@@ -33,16 +33,36 @@ const orePrices = [4,6,9];
 const rareOre = 'Xenit';
 const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
 const crystalName = 'Csillagszív';
+const dustName = 'Fénypor';
+// Finomítási lánc: ércek → Ötvözet / Izzókő → Edzett ötvözet → Csillagacél, plusz hadianyag-gyártás
+const materialNames = {alloy:'Ötvözet', glowstone:'Izzókő', hardAlloy:'Edzett ötvözet', starSteel:'Csillagacél'};
+function have(key) {
+  if (key==='ore0') return profile.minerals[0]; if (key==='ore1') return profile.minerals[1]; if (key==='ore2') return profile.minerals[2];
+  if (key==='xenit') return profile.xenit; if (key==='dust') return profile.dust; if (key==='crystals') return profile.crystals;
+  return profile[key];
+}
+function take(key, amount) {
+  if (key.startsWith('ore')) profile.minerals[+key[3]]-=amount;
+  else profile[key]-=amount;
+}
+const ingredientNames = {ore0:'Vasit', ore1:'Ködérc', ore2:'Karminit', xenit:rareOre, dust:dustName, crystals:crystalName, ...materialNames};
+function recipe(key, name, tier, cost, yieldAmount=1, stockKey=null) {
+  return {key, name, tier, cost, yieldAmount, stockKey,
+    need: Object.entries(cost).map(([k,n])=>n+' '+ingredientNames[k]).join(', '),
+    can:()=>Object.entries(cost).every(([k,n])=>have(k)>=n),
+    pay:()=>Object.entries(cost).forEach(([k,n])=>take(k,n))};
+}
 const refineRecipes = [
-  {key:'alloy', name:'Ötvözet', need:'3 Vasit, 2 Ködérc, 1 Karminit',
-    can:()=>profile.minerals.every((amount,index)=>amount>=[3,2,1][index]),
-    pay:()=>{profile.minerals=profile.minerals.map((amount,index)=>amount-[3,2,1][index]);}},
-  {key:'hardAlloy', name:'Edzett ötvözet', need:'3 Ötvözet, 1 '+rareOre,
-    can:()=>profile.alloy>=3 && profile.xenit>=1,
-    pay:()=>{profile.alloy-=3;profile.xenit-=1;}},
-  {key:'starSteel', name:'Csillagacél', need:'2 Edzett ötvözet, 2 '+crystalName,
-    can:()=>profile.hardAlloy>=2 && profile.crystals>=2,
-    pay:()=>{profile.hardAlloy-=2;profile.crystals-=2;}}
+  recipe('alloy','Ötvözet','Finomított',{ore0:4, ore1:2}),
+  recipe('glowstone','Izzókő','Finomított',{ore2:4, ore1:2}),
+  recipe('hardAlloy','Edzett ötvözet','Fejlett',{alloy:2, glowstone:2, xenit:1}),
+  recipe('starSteel','Csillagacél','Fejlett erősítőanyag',{hardAlloy:2, dust:3, crystals:1})
+];
+const munitionRecipes = [
+  recipe('pulse','Erősített töltet','Hadianyag',{glowstone:2},30,'pulse'),
+  recipe('ion','Pajzsbontó töltet','Hadianyag',{alloy:1, glowstone:1},24,'ion'),
+  recipe('rocket','Rakéta','Hadianyag',{alloy:2, glowstone:1},6,'rocket'),
+  recipe('repair','Javító','Hadianyag',{alloy:2, dust:1},3,'repair')
 ];
 const upgradeTiers = [
   {material:'alloy', name:'Ötvözet', label:'I. fokozat'},
@@ -50,8 +70,9 @@ const upgradeTiers = [
   {material:'starSteel', name:'Csillagacél', label:'III. fokozat'}
 ];
 const maxUpgrade = 9;
-function upgradeCost(level) {
-  const tier = upgradeTiers[Math.floor(level/3)];
+function upgradeCost(level, key) {
+  let tier = upgradeTiers[Math.floor(level/3)];
+  if (tier && tier.material==='alloy' && key==='laser') tier = {material:'glowstone', name:'Izzókő', label:tier.label};
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
@@ -63,7 +84,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:180, minerals:[0,0,0], alloy:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:180, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),'','']};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -183,6 +204,11 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+sector, mineral:sector, xenit, box:credit && (target.heavy || Math.random()<.30)});
   if (enemyPilot && Math.random()<(target.heavy ? .5 : .25)) gainCrystals(1,'ellenséges pilóta');
+  if (credit) {
+    const boss=(models[target.type]?.tough||0)>=7;
+    const dust=boss ? 2+Math.floor(Math.random()*3) : target.heavy && Math.random()<.15 ? 1 : 0;
+    if (dust) { profile.dust+=dust; notify('+'+dust+' '+dustName+' · a csillag szívének pora'); }
+  }
   if (credit && (models[target.type]?.tough||0)>=7) gainCrystals(models[target.type].tough>=14 ? 3 : 1, models[target.type].name);
   if (credit) {
     const points = target.heavy ? 250 : 100;
@@ -201,6 +227,7 @@ function collectLoot(drop) {
   profile.minerals[drop.mineral ?? sector]+=amount;
   if (drop.xenit) { profile.xenit+=drop.xenit; notify('+'+drop.xenit+' '+rareOre+' · ritka érc'); }
   if (drop.box && Math.random()<(sector===2 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
+  if (drop.box && Math.random()<(sector===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
   if (drop.box && Math.random()<.08) gainCrystals(1,'láda');
   if (drop.box) {
     const action = ['pulse','ion','rocket','bomb','mine','repair'][Math.floor(Math.random()*6)];
@@ -309,6 +336,36 @@ const atlasLinks = [
   ['Törmeléköv','Csillagcitadella'],['Törmeléköv','Smaragdkorona'],['Törmeléköv','Lángtrón'],
   ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv']
 ];
+
+// Finomítási útmutató: a teljes lánc ábraként, a saját készlettel
+function buildRefineGuide(container) {
+  const box=document.createElement('details');
+  box.className='refine-guide';
+  box.open=!profile.alloy && !profile.glowstone;
+  const head=document.createElement('summary'); head.textContent='Finomítási útmutató'; box.append(head);
+  const rows=[
+    ['Alapércek',[['Vasit','ore0','Hajnal'],['Ködérc','ore1','Törmeléköv'],['Karminit','ore2','Vörös Határ']],'ore'],
+    ['Finomított',[['Ötvözet','alloy','4 Vasit + 2 Ködérc'],['Izzókő','glowstone','4 Karminit + 2 Ködérc']],'refined'],
+    ['Különleges',[[rareOre,'xenit','nehézhajók, ládák'],[dustName,'dust','főellenségek, ládák'],[crystalName,'crystals','pilóták, szintlépés']],'special'],
+    ['Fejlett',[['Edzett ötvözet','hardAlloy','2 Ötvözet + 2 Izzókő + 1 Xenit']],'advanced'],
+    ['Fejlett erősítőanyag',[['Csillagacél','starSteel','2 Edzett ötvözet + 3 Fénypor + 1 Csillagszív']],'top']
+  ];
+  for (const [label,items,kind] of rows) {
+    const row=document.createElement('div'); row.className='guide-row';
+    const tag=document.createElement('span'); tag.className='guide-label'; tag.textContent=label; row.append(tag);
+    for (const [name,key,hint] of items) {
+      const chip=document.createElement('span'); chip.className='guide-chip '+kind;
+      const b=document.createElement('b'); b.textContent=name+' · '+have(key);
+      const small=document.createElement('small'); small.textContent=hint;
+      chip.append(b,small); row.append(chip);
+    }
+    box.append(row);
+  }
+  const tip=document.createElement('p'); tip.className='guide-tip';
+  tip.textContent='Tipp: az Ötvözet a pajzsot, az Izzókő a lézert fejleszti. A felesleges anyagból lőszert is gyárthatsz.';
+  box.append(tip);
+  container.append(box);
+}
 
 function buildSectorMap(container, text) {
   const panel = document.createElement('section');
@@ -446,25 +503,33 @@ function buildSystems() {
       });
       text(content,'p',rareOre+' · '+profile.xenit+' (ritka: ellenséges nehézhajókból és ládákból, főleg a Vörös Határban)');
       text(content,'h3','Finomított anyagok');
-      text(content,'p','Ötvözet · '+profile.alloy+' · Edzett ötvözet · '+profile.hardAlloy+' · Csillagacél · '+profile.starSteel);
+      text(content,'p',dustName+' · '+profile.dust+' (főellenségekből, nehéz drónokból és a Törmelékövi ládákból)');
+      text(content,'p',Object.entries(materialNames).map(([k,n])=>n+' · '+profile[k]).join(' · '));
       text(content,'p',crystalName+' · '+profile.crystals);
       text(content,'h3','Felvett ládák · '+profile.boxes);
       if (!profile.rewards.length) text(content,'p','Közelíts a borostyánszínű ládákhoz a begyűjtéshez.');
       profile.rewards.forEach(reward=>text(content,'p',reward));
     }
     if (tab==='craft') {
+      buildRefineGuide(content);
       text(content,'h3','Finomítás');
-      text(content,'p','Vasit a Hajnalban, Ködérc a Törmelékövben, Karminit a Vörös Határban található.');
-      for (const recipe of refineRecipes) {
-        button(recipe.name+' +1 · '+recipe.need,()=>{
-          if (!recipe.can()) return;
-          recipe.pay();profile[recipe.key]++;saveProfile();show(tab);
-        },!recipe.can());
+      for (const r of refineRecipes) {
+        button(r.name+' +1 · '+r.need+' · van: '+profile[r.key],()=>{
+          if (!r.can()) return;
+          r.pay();profile[r.key]++;saveProfile();show(tab);
+        },!r.can());
+      }
+      text(content,'h3','Hadianyag-gyártás');
+      for (const r of munitionRecipes) {
+        button(r.name+' ×'+r.yieldAmount+' · '+r.need,()=>{
+          if (!r.can()) return;
+          r.pay();profile.stock[r.stockKey]+=r.yieldAmount;saveProfile();refreshSlots?.();show(tab);
+        },!r.can());
       }
       text(content,'h3','Fejlesztés');
-      text(content,'p','1–3. szint: Ötvözet · 4–6. szint: Edzett ötvözet · 7–9. szint: Csillagacél.');
+      text(content,'p','1–3. szint: Izzókő (lézer) vagy Ötvözet (pajzs) · 4–6. szint: Edzett ötvözet · 7–9. szint: Csillagacél.');
       for (const [key,label,effect] of [['laser','Lézererősítés','sebzés '+laserDamage().toFixed(2)],['shield','Pajzsbővítés','pajzs '+shieldCapacity()]]) {
-        const cost=upgradeCost(profile[key]);
+        const cost=upgradeCost(profile[key],key);
         const tierLabel=upgradeTiers[Math.min(2,Math.floor(Math.max(0,profile[key]-1)/3))].label;
         if (!cost) { text(content,'p',label+' · '+maxUpgrade+'/'+maxUpgrade+' · kész ('+effect+')'); continue; }
         button(label+' · '+profile[key]+'/'+maxUpgrade+(profile[key] ? ' ('+tierLabel+')' : '')+' · '+cost.amount+' '+cost.name+' · most: '+effect,()=>{
