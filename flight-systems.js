@@ -340,6 +340,136 @@ const atlasLinks = [
 ];
 
 // Finomítási útmutató: a teljes lánc ábraként, a saját készlettel
+// ── Csillagtelep: saját termelőállomás, időalapú (offline is termel) ──
+const stationModules = [
+  {key:'core', name:'Magmodul', kind:'core', info:'A telep központja: a szintje szabja meg, meddig fejleszthetők a többiek (szint × 2).'},
+  {key:'solar', name:'Napvitorla', kind:'energy', info:'Energiát termel, minden modul ebből fogyaszt.'},
+  {key:'storage', name:'Raktárgyűrű', kind:'storage', info:'Ennyi fér el anyagonként a telepen.'},
+  {key:'transport', name:'Szállítókapu', kind:'transport', info:'Egy szállítással ennyit küld a hajó rakományába anyagonként.'},
+  {key:'c0', name:'Ferron-gyűjtő', kind:'collector', out:'ore0', rate:24},
+  {key:'c1', name:'Nebulit-gyűjtő', kind:'collector', out:'ore1', rate:20},
+  {key:'c2', name:'Pyrion-gyűjtő', kind:'collector', out:'ore2', rate:16},
+  {key:'r0', name:'Ferrolit-finomító', kind:'refinery', out:'alloy', rate:3, cost:{ore0:4, ore1:2}},
+  {key:'r1', name:'Pyronit-finomító', kind:'refinery', out:'glowstone', rate:3, cost:{ore2:4, ore1:2}},
+  {key:'r2', name:'Nexalit-finomító', kind:'refinery', out:'hardAlloy', rate:1, cost:{alloy:2, glowstone:2, xenit:1}},
+  {key:'xlab', name:'Xyrium-labor', kind:'collector', out:'xenit', rate:.4},
+  {key:'dust', name:'Lumenpor-szűrő', kind:'collector', out:'dust', rate:.5},
+  {key:'forge', name:'Solarium-kohó', kind:'refinery', out:'starSteel', rate:.25, cost:{hardAlloy:2, dust:3, crystals:1}}
+];
+const stationStoreKeys = ['ore0','ore1','ore2','xenit','dust','crystals','alloy','glowstone','hardAlloy','starSteel'];
+function newStation() {
+  const levels = Object.fromEntries(stationModules.map(m=>[m.key,0]));
+  Object.assign(levels,{core:1, solar:1, storage:1, transport:1, c0:1});
+  return {last:Date.now(), levels, off:{}, store:Object.fromEntries(stationStoreKeys.map(k=>[k,0]))};
+}
+function stationOf() {
+  if (!profile.station) profile.station = newStation();
+  const st = profile.station;
+  for (const m of stationModules) st.levels[m.key] ??= 0;
+  for (const k of stationStoreKeys) st.store[k] ??= 0;
+  st.off ??= {};
+  return st;
+}
+const solarOutput = level => level ? 20 + 20*level : 0;
+const moduleUse = (m, level) => ['core','energy','storage','transport'].includes(m.kind) || !level ? 0 : 4*level;
+const storageCap = level => 150*level;
+const transportBatch = level => 60*level;
+function stationEnergy(st=stationOf()) {
+  const out = solarOutput(st.levels.solar);
+  const use = stationModules.reduce((sum,m)=>sum + (st.off[m.key] ? 0 : moduleUse(m, st.levels[m.key])),0);
+  return {out, use, ratio: use ? Math.min(1, out/use) : 1};
+}
+// Időarányos termelés: kis lépésekben, hogy a finomítók a közben gyűjtött ércet is feldolgozzák (legfeljebb 72 óra).
+function stationTick(now=Date.now()) {
+  const st = stationOf();
+  let hours = Math.min(72, Math.max(0, (now - st.last)/3600000));
+  st.last = now;
+  const cap = storageCap(st.levels.storage), {ratio} = stationEnergy(st);
+  while (hours > 0) {
+    const h = Math.min(.1, hours); hours -= h;
+    for (const m of stationModules) {
+      const level = st.levels[m.key];
+      if (!level || st.off[m.key] || !m.out) continue;
+      let amount = m.rate * level * ratio * h;
+      if (m.cost) amount = Math.min(amount, ...Object.entries(m.cost).map(([k,n])=>st.store[k]/n));
+      amount = Math.max(0, Math.min(amount, cap - st.store[m.out]));
+      if (m.cost) for (const [k,n] of Object.entries(m.cost)) st.store[k] -= amount*n;
+      st.store[m.out] += amount;
+    }
+  }
+}
+function stationUpgradeCost(level) {
+  const next = level + 1;
+  return {credits: 120*next*next, alloy: next>=3 && next<6 ? next-1 : 0, hardAlloy: next>=6 && next<9 ? next-4 : 0, starSteel: next>=9 ? next-7 : 0};
+}
+function buildStation(content, text, button, rerender) {
+  stationTick();
+  const st = stationOf(), energy = stationEnergy(st), cap = storageCap(st.levels.storage);
+  text(content,'p','A Védőr-rend napvitorláival a telep akkor is gyűjt és finomít, amikor nem vagy játékban (legfeljebb 72 órányit).').className='station-intro';
+  const bar = document.createElement('div'); bar.className='station-energy'+(energy.ratio<1?' short':'');
+  bar.textContent = 'Energia: '+energy.use+' / '+energy.out+(energy.ratio<1 ? ' · energiahiány: a modulok '+Math.round(energy.ratio*100)+'%-on mennek' : ' · elég');
+  content.append(bar);
+  text(content,'h3','Telepraktár · anyagonként legfeljebb '+cap);
+  const grid = document.createElement('div'); grid.className='station-store'; content.append(grid);
+  for (const k of stationStoreKeys) {
+    const cell = document.createElement('span'); cell.className='station-chip';
+    cell.style.borderColor = materialColors[k]; cell.style.color = materialColors[k];
+    cell.textContent = ingredientNames[k]+' · '+Math.floor(st.store[k]);
+    grid.append(cell);
+  }
+  const batch = transportBatch(st.levels.transport);
+  button('Szállítás a hajóra · anyagonként legfeljebb '+batch,()=>{
+    stationTick();
+    for (const k of stationStoreKeys) {
+      const n = Math.min(batch, Math.floor(st.store[k])); if (!n) continue;
+      st.store[k] -= n;
+      if (k.startsWith('ore')) profile.minerals[+k[3]] += n; else profile[k] += n;
+    }
+    saveProfile(); notify('Szállítókapu: anyag a rakományban'); rerender();
+  }, !st.levels.transport || stationStoreKeys.every(k=>st.store[k]<1));
+  text(content,'p','Beadás a telepre (a Nexalit-finomítónak Xyrium, a Solarium-kohónak Lumenpor és Csillagszív kell):');
+  for (const [k,n] of [['xenit',1],['dust',3],['crystals',1],['alloy',2],['glowstone',2]]) {
+    button(ingredientNames[k]+' ×'+n+' beadása (van: '+have(k)+')',()=>{
+      if (have(k)<n) return; take(k,n); st.store[k]+=n; saveProfile(); rerender();
+    }, have(k)<n);
+  }
+  text(content,'h3','Modulok');
+  const maxLevel = Math.min(10, st.levels.core*2);
+  for (const m of stationModules) {
+    const level = st.levels[m.key];
+    const card = document.createElement('div'); card.className='station-module'+(level?'':' unbuilt')+(st.off[m.key]?' off':'');
+    const head = document.createElement('b'); head.textContent = m.name+(level ? ' · '+level+'. szint' : ' · nincs megépítve'); card.append(head);
+    let line = m.info || '';
+    if (m.kind==='energy') line += ' Most: '+solarOutput(level)+' energia.';
+    if (m.kind==='storage') line += ' Most: '+cap+'.';
+    if (m.kind==='transport') line += ' Most: '+batch+'.';
+    if (m.out) line = (m.cost ? Object.entries(m.cost).map(([k,n])=>n+' '+ingredientNames[k]).join(' + ')+' → ' : '')+ingredientNames[m.out]+' · '+(m.rate*Math.max(1,level)).toFixed(m.rate<1?1:0)+'/óra'+(level?'':' (1. szinten)')+' · energia: '+4*Math.max(1,level);
+    const small = document.createElement('small'); small.textContent=line; card.append(small);
+    const actions = document.createElement('div'); actions.className='station-actions'; card.append(actions);
+    const cost = stationUpgradeCost(level);
+    const costText = Object.entries(cost).filter(([,n])=>n).map(([k,n])=>n+' '+(k==='credits'?'G':ingredientNames[k])).join(', ');
+    const canPay = Object.entries(cost).every(([k,n])=>!n || (k==='credits' ? profile.credits>=n : have(k)>=n));
+    const limit = m.key==='core' ? 5 : maxLevel;
+    const up = document.createElement('button');
+    up.textContent = level>=limit ? (level>=10||m.key==='core'&&level>=5 ? 'Maximális szint' : 'Magmodul-fejlesztés kell') : (level?'Fejlesztés':'Megépítés')+' · '+costText;
+    up.disabled = level>=limit || !canPay;
+    up.addEventListener('click',()=>{
+      stationTick();
+      for (const [k,n] of Object.entries(cost)) if (n) { if (k==='credits') profile.credits-=n; else take(k,n); }
+      st.levels[m.key]++; saveProfile(); notify(m.name+' · '+st.levels[m.key]+'. szint'); rerender();
+    });
+    actions.append(up);
+    if (level && moduleUse(m,level)) {
+      const toggle = document.createElement('button');
+      toggle.textContent = st.off[m.key] ? 'Bekapcsolás' : 'Kikapcsolás';
+      toggle.addEventListener('click',()=>{ stationTick(); st.off[m.key]=!st.off[m.key]; saveProfile(); rerender(); });
+      actions.append(toggle);
+    }
+    content.append(card);
+  }
+  saveProfile();
+}
+
 function buildRefineGuide(container) {
   const box=document.createElement('details');
   box.className='refine-guide';
@@ -460,7 +590,7 @@ function buildSystems() {
   }
   function show(tab) {
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',faction:'Frakció',map:'Térképek',rank:'Rang'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang'}[tab];
     if (tab === 'map') { buildSectorMap(content, text); return; }
     text(content,'p',profile.credits+' G ('+coinName+') · '+profile.crystals+' '+crystalName+' · '+factions[profile.faction].name);
     if (tab==='gear') {
@@ -541,6 +671,7 @@ function buildSystems() {
         },profile[cost.material]<cost.amount);
       }
     }
+    if (tab==='station') buildStation(content, text, button, ()=>show(tab));
     if (tab==='rank') {
       const rank=rankInfo(), points=rankPoints(), level=pilotLevel();
       const bar=(value,max)=>{const node=document.createElement('progress');node.max=max;node.value=value;node.className='rank-bar';content.append(node);};
