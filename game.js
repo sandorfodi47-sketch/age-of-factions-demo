@@ -143,9 +143,21 @@ function reset() {
 
 function hud() {
   $('sector').textContent = maps[sector].name;
-  const rank = rankInfo();
-  const pilotLine = playerCallsign + ' · ' + rank.name + ' · ' + pilotLevel() + '. szint';
-  if ($('pilot-name').textContent !== pilotLine) $('pilot-name').textContent = pilotLine;
+  const rank = rankInfo(), level = pilotLevel();
+  const pilotLine = playerCallsign + ' · ' + rank.name;
+  if ($('pilot-name').textContent !== pilotLine) {
+    $('pilot-name').textContent = pilotLine;
+    $('hud-rank').innerHTML = rankBadge(rank.index); $('hud-rank').title = rank.name;
+  }
+  const faction = factions[profile.faction], badge = $('hud-faction');
+  if (badge.textContent !== faction.letter) { badge.textContent = faction.letter; badge.style.color = faction.color; badge.style.borderColor = faction.color; badge.title = faction.name; }
+  const low = levelExperience(level), high = levelExperience(level + 1);
+  $('xp-fill').style.width = Math.max(0, Math.min(100, (profile.experience - low) / (high - low) * 100)) + '%';
+  const xpText = level + '. szint · ' + fmt(profile.experience - low) + ' / ' + fmt(high - low) + ' TP';
+  if ($('xp-text').textContent !== xpText) $('xp-text').textContent = xpText;
+  $('honor').textContent = fmt(profile.honor);
+  $('hud-credits').textContent = fmt(profile.credits);
+  $('hud-crystals').textContent = fmt(profile.crystals || 0);
   $('hp').max = models[hull].hp;
   $('shield').max = shieldCapacity();
   $('wave').textContent = String(Math.max(1, wave)).padStart(2, '0');
@@ -153,9 +165,45 @@ function hud() {
   $('ore').textContent = String(ore).padStart(2, '0');
   for (const name of ['hp', 'shield']) {
     $(name).value = player[name];
-    $(name + 'Value').textContent = Math.ceil(player[name] / $(name).max * 100) + '%';
+    $(name + 'Value').textContent = Math.ceil(player[name]) + ' / ' + Math.round($(name).max);
   }
+  hudFrame();
+}
 
+// Hajópanel, célpontpanel, töltődés, koordináták
+const shipPortrait = $('ship-portrait').getContext('2d'), targetPortrait = $('target-portrait').getContext('2d');
+let portraitHull = null;
+function drawPortrait(surface, unit, hostile) {
+  const model = models[unit.type], zoom = 1.05 / (model.size || 1);
+  surface.setTransform(1, 0, 0, 1, 0, 0); surface.clearRect(0, 0, 96, 64);
+  surface.setTransform(zoom, 0, 0, zoom, 0, 0);
+  ship({type:unit.type, x:50 / zoom, y:32 / zoom, angle:-.3, phase:unit.phase || 0}, hostile, surface);
+  surface.setTransform(1, 0, 0, 1, 0, 0);
+}
+function hudFrame() {
+  if (!player) return;
+  if (portraitHull !== hull) { portraitHull = hull; drawPortrait(shipPortrait, {type:hull}, false); $('ship-name').textContent = models[hull].name; }
+  const speed = Math.round(models[hull].speed * skillSpeed() * (player.boost > 4.35 ? 2.14 : 1));
+  $('speed-value').textContent = speed + ' seb.';
+  const b = player.boost;
+  $('boost-state').textContent = b > 4.35 ? 'Hajtómű: AKTÍV' : b > 0 ? 'Hajtómű: ' + Math.ceil(b) + ' mp' : 'Hajtómű: kész';
+  const t = selected?.hp > 0 ? selected : null, panel = $('target-panel');
+  panel.hidden = !t || mode !== 'play';
+  if (!panel.hidden) {
+    const pilot = t.faction !== undefined, model = models[t.type];
+    drawPortrait(targetPortrait, t, !pilot);
+    const ally = pilot && isAlly(t);
+    $('target-name').textContent = pilot ? t.name : (t.title || model.name);
+    $('target-name').style.color = ally ? '#8dffb0' : '#ffb09a';
+    $('target-sub').textContent = (pilot ? factions[t.faction].name + (ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m';
+    const maxHp = t.maxHp || t.hp, maxShield = t.maxShield || 0;
+    $('target-hp').style.width = (t.hp / maxHp * 100) + '%';
+    $('target-hp-text').textContent = Math.ceil(t.hp) + ' / ' + Math.ceil(maxHp);
+    $('target-shield-bar').hidden = !maxShield;
+    if (maxShield) { $('target-shield').style.width = ((t.shield || 0) / maxShield * 100) + '%'; $('target-shield-text').textContent = Math.ceil(t.shield || 0) + ' / ' + Math.ceil(maxShield); }
+  }
+  slotCooldowns();
+  $('radar-coords').textContent = 'X ' + Math.round(player.x / 10) + ' · Y ' + Math.round(player.y / 10);
 }
 
 function setMode(state) {
@@ -418,7 +466,6 @@ function creature(unit, model, surface = ctx) {
   surface.translate(unit.x, unit.y);
   const scale = (model.size || 1) * (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1);
   surface.scale(scale, scale);
-  if (unit.rank > 1) { surface.lineWidth = 2; surface.strokeStyle = unit.rank === 8 ? '#ff4a6bcc' : '#ffd23ccc'; surface.beginPath(); surface.arc(0, 0, r + 9, 0, tau); surface.stroke(); }
   surface.rotate(unit.angle);
   const body = surface.createRadialGradient(-4, -4, 2, 0, 0, r * 1.4);
   body.addColorStop(0, '#ffffffcc'); body.addColorStop(.25, color); body.addColorStop(1, '#0b1020');
@@ -455,8 +502,8 @@ function ship(unit, hostile, surface = ctx) {
   if (model.creature) return creature(unit, model, surface);
   surface.save();
   surface.translate(unit.x, unit.y); surface.rotate(unit.angle);
-  if (unit.rank > 1) { surface.lineWidth = 2; surface.strokeStyle = unit.rank === 8 ? '#ff4a6bcc' : '#ffd23ccc'; surface.beginPath(); surface.arc(0, 0, 32, 0, tau); surface.stroke(); }
-  if (model.size || unit.rank > 1) { const k = (model.size || 1) * (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1); surface.scale(k, k); }
+  const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1;
+  if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); }
   const accent = model.color;
   const thrust = hostile ? 11 : unit.boost > 4.35 ? 63 : 27;
   const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
@@ -623,7 +670,7 @@ function renderOwnPilot() {
   if (ownRank.title !== rank.name) {
     ownRank.title = rank.name;
     ownRank.setAttribute('aria-label', rank.name);
-    ownRank.textContent = rank.insignia;
+    ownRank.innerHTML = rankBadge(rank.index);
     ownRank.className = rank.traitor ? 'traitor' : rank.index >= 6 ? 'officer' : '';
   }
 }
@@ -701,8 +748,9 @@ function render() {
       continue;
     }
     if (drop.box) { box3d(drop.x, drop.y, 12, 12, 12, spin * 1.3, '#5a4120', '#ffcb79'); continue; }
-    ring(drop.x, drop.y, 13 + Math.sin(elapsed * 5) * 3, drop.box ? '#ffc46ca0' : '#81ffd581');
+    { const tone = drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4'; ctx.save(); ctx.shadowColor = tone; ctx.shadowBlur = 10 + Math.sin(elapsed * 5) * 4; }
     polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
+    ctx.restore();
   }
   for(const mine of mines) ring(mine.x,mine.y,8,'#ffbc64');
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
@@ -778,7 +826,7 @@ window.addEventListener('keydown', event => {
   if ($('systems').open || $('hangar').open) return;
   if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
-    event.preventDefault();weaponAction(key===' ' ? laserMode : profile.slots[(Number(key)+9)%10]);return;
+    event.preventDefault();weaponAction(key===' ' ? laserMode : slotAction((Number(key)+9)%10));return;
   }
   if (key === 'escape' && !event.repeat) {
     if (mode === 'play') setMode('pause');
@@ -795,6 +843,15 @@ window.addEventListener('resize', resize);
 $('pause').addEventListener('click', () => setMode('pause'));
 $('center-camera').addEventListener('click', centerCamera);
 $('skill').addEventListener('click', () => useSkill());
+$('slot-page').addEventListener('click', () => { slotPage = 1 - slotPage; refreshSlots(); });
+$('menu-hangar').addEventListener('click', () => $('open-hangar').click());
+$('settings-btn').addEventListener('click', () => { $('settings-panel').hidden = !$('settings-panel').hidden; });
+$('settings-close').addEventListener('click', () => { $('settings-panel').hidden = true; });
+$('set-allbars').checked = hudSettings.allBars;
+$('set-log').checked = hudSettings.log;
+$('set-allbars').addEventListener('change', event => { hudSettings.allBars = event.target.checked; saveHudSettings(); });
+$('set-log').addEventListener('change', event => { hudSettings.log = event.target.checked; saveHudSettings(); });
+$('set-fullscreen').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); });
 $('jump').addEventListener('click', startJump);
 $('cancel-jump').addEventListener('click', () => {
   transit = null;

@@ -45,6 +45,81 @@ const ranks = [
   ['Dandártábornok',18000,'★'],['Tábornok',25000,'★★'],['Főparancsnok',35000,'★★★']
 ];
 const traitorHonor = -500;
+// ===== HUD-ikonok (saját rajz, 24×24) =====
+const strokeIcon = d => '<g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+d+'</g>';
+const ammoCells = (c, extra='') => '<rect x="3" y="5" width="4.5" height="14" rx="1.2" fill="'+c+'"/><rect x="9.75" y="5" width="4.5" height="14" rx="1.2" fill="'+c+'"/><rect x="16.5" y="5" width="4.5" height="14" rx="1.2" fill="'+c+'"/><path d="M3 6.5h18" stroke="#fff8" stroke-width="1.4"/>'+extra;
+const icons = {
+  laser: ammoCells('#ff5a5a'),
+  pulse: ammoCells('#ffb347','<path d="M12 1l2 3h-4z" fill="#fff3b0"/>'),
+  ion: ammoCells('#5aa8ff','<path d="M4 21q8-5 16 0" stroke="#cfe6ff" stroke-width="1.6" fill="none" stroke-dasharray="3 2"/>'),
+  rocket: '<path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11z" fill="#d8e4f0"/><path d="M8 12l-3 5 3 1zM16 12l3 5-3 1z" fill="#ff7a4a"/><path d="M10 17l2 5 2-5z" fill="#ffb347"/><circle cx="12" cy="9" r="1.7" fill="#4a90c8"/>',
+  bomb: '<circle cx="11" cy="14" r="7" fill="#3a4658" stroke="#9fb4c8" stroke-width="1.2"/><path d="M15.5 8.5l3-3" stroke="#c8a060" stroke-width="2"/><circle cx="19.5" cy="4.5" r="2.2" fill="#ffb347"/><circle cx="8.5" cy="11.5" r="2" fill="#ffffff40"/>',
+  mine: '<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" stroke="#ffbc64" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="#4a3a2a" stroke="#ffbc64" stroke-width="1.5"/><circle cx="12" cy="12" r="2" fill="#ff5a4a"/>',
+  repair: '<path d="M14.5 3a5 5 0 0 0-4.6 6.9L3 16.8 7.2 21l6.9-6.9A5 5 0 0 0 21 9.5l-3 3-3.5-1-1-3.5 3-3a5 5 0 0 0-2-.5z" fill="#7dffb0"/>',
+  boost: '<path d="M3 6l6 6-6 6M10 6l6 6-6 6" stroke="#6fe8ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8l4 4-4 4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>',
+  skill: '<path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#ffd23c" stroke="#7a5a00" stroke-width=".8"/>',
+  credits: '<circle cx="12" cy="12" r="9.5" fill="#ffc93c" stroke="#a87412" stroke-width="1.5"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#fff4"/><text x="12" y="16.2" text-anchor="middle" font-size="11" font-weight="900" fill="#7a4e00" font-family="system-ui,sans-serif">G</text>',
+  crystals: '<path d="M12 2l7 7-7 13-7-13z" fill="#ff6fc8"/><path d="M5 9h14M12 2l-3 7 3 13 3-13z" fill="none" stroke="#ffd0ee" stroke-width=".8"/>',
+  ore: '<path d="M4 15l5-10 6 2 5 8-7 6-7-1z" fill="#4dff88" opacity=".9"/><path d="M9 5l2 9 9 1M11 14l-7 1" stroke="#0b5" fill="none" stroke-width="1.1"/>',
+  xp: '<path d="M12 2l2.6 6.5 7 .5-5.4 4.4 1.8 6.8L12 16.4l-6 3.8 1.8-6.8L2.4 9l7-.5z" fill="#c9a2ff"/>',
+  key: '<circle cx="7" cy="12" r="4.5" fill="none" stroke="#ffd23c" stroke-width="2.4"/><path d="M11 12h10M17 12v4M20 12v3" stroke="#ffd23c" stroke-width="2.4"/>',
+  settings: strokeIcon('<circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke-width="2.4"/>'),
+  'm-gear': strokeIcon('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/>'),
+  'm-hangar': strokeIcon('<path d="M2 12l8-3.5 12 3.5-12 3.5z"/><path d="M7 10V6l4 3M7 14v4l4-3"/>'),
+  'm-shop': strokeIcon('<path d="M5 8h14l-1.2 13H6.2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>'),
+  'm-cargo': strokeIcon('<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>'),
+  'm-craft': strokeIcon('<path d="M14 3l7 7-3 3-7-7z"/><path d="M12.5 8.5L3 18l3 3 9.5-9.5"/>'),
+  'm-station': strokeIcon('<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M12 2v7M12 15v7"/>'),
+  'm-rank': strokeIcon('<path d="M4 5l8 5 8-5M4 11l8 5 8-5M4 17l8 5 8-5"/>'),
+  'm-map': strokeIcon('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')
+};
+function svgIcon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (icons[name] || '') + '</svg>'; }
+function paintIcons(root=document) { root.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = svgIcon(node.dataset.icon); }); }
+
+// ===== Rangjelvények (saját): ezüst csíkok → bronz pajzs → arany pajzs csillagokkal → szárnyas tábornoki jel =====
+function rankBadge(index) {
+  if (index < 0) return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v9q0 7-7 10-7-3-7-10z" fill="#5a1418" stroke="#ff5a5a" stroke-width="1.4"/><path d="M8.5 7.5l7 8M15.5 7.5l-7 8" stroke="#ff7070" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const metal = index <= 5 ? ['#f1f6fb','#8796a8','#3c4654'] : index <= 8 ? ['#ffd2a6','#b8693a','#4a2610'] : ['#fff1a8','#d39a1e','#5a3a00'];
+  const id = 'rb' + index, fill = 'url(#' + id + ')', line = 'stroke="' + metal[2] + '" stroke-width=".9"';
+  const defs = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + metal[0] + '"/><stop offset="1" stop-color="' + metal[1] + '"/></linearGradient></defs>';
+  const chevron = y => '<path d="M4 ' + y + 'L12 ' + (y + 5) + 'L20 ' + y + 'V' + (y + 3.4) + 'L12 ' + (y + 8.4) + 'L4 ' + (y + 3.4) + 'z" fill="' + fill + '" ' + line + '/>';
+  const rocker = y => '<path d="M4 ' + y + 'Q12 ' + (y - 5) + ' 20 ' + y + 'V' + (y + 3) + 'Q12 ' + (y - 2) + ' 4 ' + (y + 3) + 'z" fill="' + fill + '" ' + line + '/>';
+  const star = (cx, cy, r) => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .45 : r; d += (k ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(2) + ' ' + (cy + Math.sin(a) * q).toFixed(2); } return '<path d="' + d + 'z" fill="' + fill + '" ' + line + '/>'; };
+  const shield = '<path d="M5 2.5h14v9.5q0 7-7 10-7-3-7-10z" fill="' + (index <= 8 ? '#3a2214' : '#3a2a08') + '" stroke="' + fill + '" stroke-width="1.8"/>';
+  let g = '';
+  if (index === 0) g = '<rect x="6" y="10.5" width="12" height="3.4" rx="1.7" fill="' + fill + '" ' + line + '/>';
+  else if (index <= 3) g = [[9],[6,12],[3,9,15]][index - 1].map(chevron).join('');
+  else if (index === 4) g = chevron(3) + chevron(9) + rocker(20);
+  else if (index === 5) g = chevron(1) + chevron(7) + chevron(13) + rocker(23);
+  else if (index <= 8) g = shield + [[11],[8,13],[6.5,10.5,14.5]][index - 6].map(y => '<rect x="8" y="' + y + '" width="8" height="2.4" rx=".8" fill="' + fill + '"/>').join('');
+  else if (index <= 11) g = shield + [[[12,11,4.6]],[[9.3,10,3.3],[14.7,10,3.3]],[[12,7.6,3],[9,13,3],[15,13,3]]][index - 9].map(a => star(...a)).join('');
+  else {
+    g = '<path d="M12 15L1 9l2 4.5L.5 15l5 3L12 20l6.5-2 5-3-2.5-1.5L23 9z" fill="' + fill + '" ' + line + '/><path d="M12 13.5l-6.5-2.8M12 13.5l6.5-2.8" stroke="' + metal[2] + '" stroke-width=".8"/>';
+    g += [[[12,6,4.2]],[[8.6,6.5,3.4],[15.4,6.5,3.4]],[[12,4.2,3.1],[7.4,7.6,3.1],[16.6,7.6,3.1]]][index - 12].map(a => star(...a)).join('');
+  }
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + defs + g + '</svg>';
+}
+const rankImages = {};
+function rankImage(index) {
+  if (!rankImages[index]) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rankBadge(index).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ')); rankImages[index] = img; }
+  return rankImages[index];
+}
+// HUD-beállítások (külön mentve a profiltól)
+const hudSettings = (() => { try { return Object.assign({allBars:false, log:true}, JSON.parse(localStorage.getItem('viharfal-hud') || '{}')); } catch { return {allBars:false, log:true}; } })();
+function saveHudSettings() { localStorage.setItem('viharfal-hud', JSON.stringify(hudSettings)); }
+// Zsákmánynapló: felúszó sorok a bal alsó sarok fölött
+function lootLog(message) {
+  const box = document.getElementById('loot-log'); if (!box || !hudSettings.log || !message) return;
+  const line = document.createElement('div');
+  const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
+  line.innerHTML = icon ? svgIcon(icon) : '';
+  const span = document.createElement('span'); span.textContent = message; line.append(span);
+  if (message.startsWith('+')) line.className = 'gain';
+  box.append(line); while (box.children.length > 6) box.firstChild.remove();
+  setTimeout(() => line.remove(), 4200);
+}
+let slotPage = 0;
+function slotAction(index) { return profile.slots[slotPage * 10 + index]; }
 // Ércek, finomítás, ritka fizetőeszköz
 const oreNames = ['Ferron','Nebulit','Pyrion'];
 // Anyagszínek (érc a földön, útmutató, rakomány)
@@ -118,11 +193,12 @@ function gainCrystals(amount, reason) {
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
   const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
-    rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),'','']};
+    rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),...Array(12).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
     if (saved && factions[saved.faction]) {
       const merged = {...base,...saved,stock:{...base.stock,...saved.stock},keys:{...base.keys,...saved.keys}};
+      merged.slots = [...(saved.slots || base.slots), ...Array(20).fill('')].slice(0, 20); // két gyorssáv-lap
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
       return merged;
@@ -171,6 +247,8 @@ function saveProfile() {
   refreshSlots();
 }
 function notify(message) {
+  // zsákmány (+…) a naplóba megy, minden más a középső üzenetsávba
+  if (message.startsWith('+')) { message.split(' · ').forEach(lootLog); return; }
   lastBusMessage = message;
   busTimeout = 2.8;
 }
@@ -179,12 +257,26 @@ function shieldCapacity() { return models[hull].shield + Math.min(profile.shield
 function laserDamage() { return models[hull].damage + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25; }
 function refreshSlots() {
   slotNodes.forEach((button,index)=>{
-    const item = gear.find(entry=>entry.action===profile.slots[index]);
+    const action = slotAction(index) || '';
+    const item = gear.find(entry=>entry.action===action);
     const amount = item && profile.stock[item.action];
+    if (button.dataset.action !== action) { button.dataset.action = action; button.querySelector('i').innerHTML = item ? svgIcon(item.action) : ''; }
     button.querySelector('strong').textContent = item?.name ?? 'Üres';
     button.querySelector('small').textContent = amount ?? (item?.action==='laser' ? '∞' : '');
+    button.classList.toggle('empty', !item);
+    button.classList.toggle('out', amount === 0);
     button.classList.toggle('armed',Boolean(item && autoFire && item.action===laserMode));
+    button.title = item ? item.name : 'Üres hely';
     button.setAttribute('aria-label',(index+1)%10 + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
+  });
+  const page = document.getElementById('slot-page'); if (page) page.textContent = (slotPage+1) + '/2';
+}
+// töltődés: a fogyóeszközöknél a közös újratöltés, a hajtóműnél a saját ideje
+function slotCooldowns() {
+  slotNodes.forEach(button => {
+    const action = button.dataset.action;
+    const frac = action === 'boost' ? (player?.boost || 0) / 5 : !action || ['laser','pulse','ion'].includes(action) ? 0 : weaponDelay / .65;
+    button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
 function weaponAction(action) {
@@ -229,7 +321,11 @@ function skillStep(dt) {
   button.hidden=!ability || mode!=='play';
   if (!ability) return;
   const label=ability.name+(skill.time>0 ? ' · '+Math.ceil(skill.time)+' mp' : skill.cool>0 ? ' · '+Math.ceil(skill.cool)+' mp' : ' · Q');
-  if (button.textContent!==label) button.textContent=label;
+  const span=button.querySelector('span')||button;
+  if (span.textContent!==label) span.textContent=label;
+  button.title=ability.name+': '+ability.desc+' (Q)';
+  button.style.setProperty('--cd', skill.time>0 || !ability.cool ? 0 : Math.min(1, skill.cool/ability.cool).toFixed(3));
+  button.classList.toggle('active', skill.time>0);
   button.classList.toggle('ready', !skill.cool);
 }
 function useSkill() {
@@ -477,7 +573,7 @@ function unitBars(x, y, hp, maxHp, shield, maxShield, width=46) {
 function drawUnitBars(unit) {
   if (unit.hp<=0) return;
   const pilot = unit.faction!==undefined;
-  if (!pilot && unit!==selected) return;   // szörnynél csak kijelöléskor
+  if (!pilot && unit!==selected && !hudSettings.allBars) return;   // szörnynél csak kijelöléskor (beállítható)
   const size = (models[unit.type]?.size || 1) * (unit.rank>1 && !pilot ? (unit.rank===8 ? 1.5 : 1.25) : 1);
   const y = pilot ? unit.y + 44 : unit.y + 24*size + 6;
   unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size));
@@ -498,7 +594,9 @@ function pilotLabel(unit) {
   ctx.fillStyle=faction.color; ctx.font='bold 8px system-ui'; ctx.fillText(faction.letter,left+3.4,y);
   ctx.fillStyle='#eef7ff'; ctx.font='bold 12px system-ui'; ctx.fillText(name,left+16,y);
   const rankX=left+22+w;
-  if (veteran) polygon([[rankX,y],[rankX+4,y-4],[rankX+8,y],[rankX+4,y+4]],'#ffc979');
+  const badge = rankImage(veteran ? 7 : 3);
+  if (badge.complete && badge.naturalWidth) ctx.drawImage(badge, rankX-2, y-6, 12, 12);
+  else if (veteran) polygon([[rankX,y],[rankX+4,y-4],[rankX+8,y],[rankX+4,y+4]],'#ffc979');
   else {ctx.fillStyle='#b9ccdf';ctx.fillRect(rankX,y-2,7,3);}
   ctx.fillStyle = faction.color;
   ctx.beginPath();ctx.arc(left+39+w,y,2,0,tau);ctx.fill();
@@ -833,7 +931,8 @@ function refreshLobby() {
   row('Név', playerCallsign);
   row('Frakció', profile.factionChosen ? f.name : 'még nincs kiválasztva', profile.factionChosen ? f.color : '#ffd27a');
   if (profile.factionChosen) row('Vezető', f.leader + ', ' + f.title);
-  row('Rang', rank.insignia + ' ' + rank.name);
+  row('Rang', rank.name);
+  body.lastChild.lastChild.insertAdjacentHTML('afterbegin', '<span class="rank-badge">' + rankBadge(rank.index) + '</span>');
   row('Szint', pilotLevel() + '.');
   row('Hajó', models[hull]?.name || '');
   row(coinName, fmt(profile.credits) + ' G', '#ffe08a');
@@ -868,7 +967,7 @@ function buildSystems() {
     if (tab==='gear') {
       profile.slots.forEach((action,index)=>{
         const row=document.createElement('label');
-        row.textContent=(index+1)%10+' · ';
+        row.textContent=(index<10 ? '1. lap · ' : '2. lap · ')+(index+1)%10+' · ';
         const select=document.createElement('select');
         select.setAttribute('aria-label','Gyorshely '+((index+1)%10));
         for (const item of [{name:'Üres',action:''},...gear]) {
@@ -948,7 +1047,8 @@ function buildSystems() {
     if (tab==='rank') {
       const rank=rankInfo(), points=rankPoints(), level=pilotLevel();
       const bar=(value,max)=>{const node=document.createElement('progress');node.max=max;node.value=value;node.className='rank-bar';content.append(node);};
-      text(content,'h3',rank.insignia+' '+rank.name+' · '+level+'. szint').className='rank-title'+(rank.traitor?' traitor':'');
+      const title=text(content,'h3',rank.name+' · '+level+'. szint');title.className='rank-title'+(rank.traitor?' traitor':'');
+      title.insertAdjacentHTML('afterbegin','<span class="rank-badge big">'+rankBadge(rank.index)+'</span>');
       text(content,'p','Tapasztalat: '+profile.experience+' / '+levelExperience(level+1)+' (következő szint)');
       bar(profile.experience-levelExperience(level),levelExperience(level+1)-levelExperience(level));
       if (rank.traitor) text(content,'p','Áruló vagy: a saját frakciód is rád lő. Szerezz tiszteletet az ellenséges pilóták lelövésével, '+traitorHonor+' fölé kell jutnod.');
@@ -961,7 +1061,7 @@ function buildSystems() {
       const ladder=document.createElement('ol');ladder.className='rank-ladder';
       ranks.forEach(([name,need,insignia],i)=>{
         const item=text(ladder,'li','');
-        text(item,'span',insignia);text(item,'b',name);text(item,'small',need+' rangpont');
+        text(item,'span','').innerHTML=rankBadge(i);text(item,'b',name);text(item,'small',need+' rangpont');
         if (i===rank.index) {item.className='current';item.setAttribute('aria-current','true');}
       });
       content.append(ladder);
@@ -981,10 +1081,11 @@ function buildSystems() {
       });
     }
   }
+  paintIcons();
   slotNodes=Array.from({length:10},(_,index)=>{
     const node=text(bar,'button','');
-    text(node,'kbd',String((index+1)%10));text(node,'strong','');text(node,'small','');
-    node.addEventListener('click',()=>weaponAction(profile.slots[index]));
+    text(node,'kbd',String((index+1)%10));text(node,'i','');text(node,'strong','');text(node,'small','');text(node,'span','').className='cd';
+    node.addEventListener('click',()=>weaponAction(slotAction(index)));
     return node;
   });
   document.querySelectorAll('[data-system]').forEach(node=>node.addEventListener('click',()=>{
