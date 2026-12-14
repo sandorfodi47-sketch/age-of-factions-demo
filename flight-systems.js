@@ -96,7 +96,8 @@ function upgradeCost(level, key) {
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
-  ['pulse',100,25,'Erősített lőszer'],['ion',100,50,'Pajzsbontó lőszer'],['mine',4,200,'Akna'],['xenit',1,250,rareOre]
+  ['pulse',100,25,'Erősített lőszer'],['ion',100,50,'Pajzsbontó lőszer'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
+  ['pirateKey',1,750,'Kalózkulcs'],['starKey',1,2500,'Csillagkulcs']
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
 // A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
@@ -116,12 +117,12 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),'','']};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
     if (saved && factions[saved.faction]) {
-      const merged = {...base,...saved,stock:{...base.stock,...saved.stock}};
+      const merged = {...base,...saved,stock:{...base.stock,...saved.stock},keys:{...base.keys,...saved.keys}};
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
       return merged;
@@ -278,6 +279,8 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+sector, mineral:sector, xenit, box:credit && (target.heavy || Math.random()<.30)});
+  if (credit && ['marauder','raider','plunderer','annihilator','warlord'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
+  if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
   if (credit) {
     const boss=Boolean(models[target.type]?.boss) || (target.rank||1)>=8;
     const dust=boss ? 2+Math.floor(Math.random()*3) : target.heavy && Math.random()<.15 ? 1 : 0;
@@ -318,11 +321,47 @@ function openBonusBox() {
   notify('Fényláda · '+reward);
   saveProfile();
 }
+// Saját ládakészlet: Fényláda (szabad), Kalózláda (Kalózkulcs kell), Csillagláda (Csillagkulcs kell)
+const chestKinds = {
+  pirate:{name:'Kalózláda', key:'pirateKey', keyName:'Kalózkulcs', color:'#5dff9a', picks:2},
+  star:{name:'Csillagláda', key:'starKey', keyName:'Csillagkulcs', color:'#ffd23c', picks:3}
+};
+function canOpenChest(drop) { return (profile.keys[chestKinds[drop.chest].key]||0)>0; }
+function openChest(drop) {
+  const kind = chestKinds[drop.chest], big = drop.chest==='star' ? 2.5 : 1;
+  profile.keys[kind.key]--;
+  const between = (a,b) => Math.round((a+Math.random()*(b-a))*big);
+  const table = [
+    () => { const n=between(50,150), a=Math.random()<.5?'pulse':'ion'; profile.stock[a]+=n; return '+'+n+' '+gear.find(item=>item.action===a).name; },
+    () => { const n=between(10,30); profile.stock.rocket+=n; return '+'+n+' Rakéta'; },
+    () => { const n=between(4,8); profile.stock.mine+=n; return '+'+n+' Akna'; },
+    () => { const n=between(2,5); profile.xenit+=n; return '+'+n+' '+rareOre; },
+    () => { const n=between(2,4); profile.dust+=n; return '+'+n+' '+dustName; },
+    () => { const n=between(50,200); profile.crystals+=n; return '+'+n+' '+crystalName; },
+    () => { const n=between(2000,8000); profile.credits+=n; return '+'+fmt(n)+' G'; },
+    () => { const n=between(1,3); profile.gateEnergy=(profile.gateEnergy||0)+n; return '+'+n+' kapuenergia'; }
+  ];
+  const got = [];
+  for (let i=0;i<kind.picks;i++) got.push(table[Math.floor(Math.random()*table.length)]());
+  // Csillagládában ritka főnyeremény: egy még nem birtokolt különleges hajó
+  if (drop.chest==='star' && Math.random()<.03) {
+    const special = Object.keys(models).filter(type => models[type].crystals && models[type].ability && !profile.ships.includes(type));
+    if (special.length) { const type = special[Math.floor(Math.random()*special.length)]; profile.ships.push(type); got.push('ÚJ HAJÓ: '+models[type].name); }
+  }
+  profile.boxes++;
+  profile.rewards=[kind.name+': '+got.join(', '),...profile.rewards].slice(0,12);
+  notify(kind.name+' · '+got.join(' · '));
+  saveProfile();
+}
+function placeChest(kind, x, y) {
+  drops.push({x:x ?? 140+Math.random()*(width-280), y:y ?? 140+Math.random()*(height-280), chest:kind});
+}
 function scatterBonusBoxes(count) {
   for (let i=0;i<count;i++) drops.push({x:120+Math.random()*(width-240), y:120+Math.random()*(height-240), bonus:true, phase:Math.random()*6});
 }
 function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
+  if (drop.chest) { openChest(drop); return; }
   const amount = drop.amount || 0;
   ore+=amount; score+=amount*25;
   profile.minerals[drop.mineral ?? sector]+=amount;
@@ -351,6 +390,9 @@ function seedSector() {
   }
   for (let i=0;i<5;i++) drops.push({x:480+i*208,y:520+Math.sin(i*2.7+sector)*175,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:sector});
   scatterBonusBoxes(8);
+  // Kalózládák a Törmelékövben és a Vörös Határban, Csillagláda ritkán bárhol
+  if (sector>=1) for (let i=0;i<sector+1;i++) placeChest('pirate');
+  if (Math.random()<.35) placeChest('star');
 }
 function pilotStep(unit, dt) {
   const ai = unit.faction!==undefined;
@@ -784,12 +826,13 @@ function buildSystems() {
     }
     if (tab==='shop') {
       text(content,'h3','Kristálybolt');
+      text(content,'p','Kulcsaid: '+(profile.keys.pirateKey||0)+' Kalózkulcs · '+(profile.keys.starKey||0)+' Csillagkulcs');
       text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár, később a Védőr-rendtől csomagban is.');
       for (const [item,quantity,price,label] of crystalMarket) {
         button(label+' ×'+quantity+' · '+fmt(price)+' '+crystalName,()=>{
           if (profile.crystals<price) return;
           profile.crystals-=price;
-          if (item==='xenit') profile.xenit+=quantity; else profile.stock[item]+=quantity;
+          if (item==='xenit') profile.xenit+=quantity; else if (item.endsWith('Key')) profile.keys[item]=(profile.keys[item]||0)+quantity; else profile.stock[item]+=quantity;
           saveProfile();show(tab);
         },profile.crystals<price);
       }

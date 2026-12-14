@@ -372,7 +372,11 @@ function update(dt) {
   shots = shots.filter(shot => shot.life > 0);
   if (drops.filter(drop => drop.bonus).length < 8 && Math.random() < dt / 6) scatterBonusBoxes(1);
   drops = drops.filter(drop => {
-    if (distance(drop, p) > 32) return true;
+    if (distance(drop, p) > 32) { drop.warned = false; return true; }
+    if (drop.chest && !canOpenChest(drop)) {
+      if (!drop.warned) { notify(chestKinds[drop.chest].name + ' · ' + chestKinds[drop.chest].keyName + ' kell hozzá (Kristálybolt)'); drop.warned = true; }
+      return true;
+    }
     collectLoot(drop);
     burst(drop.x, drop.y, '#7bffb5', 8);
     return false;
@@ -664,6 +668,15 @@ function render() {
   });
   maps[sector].gates.forEach(drawGate);
   for (const drop of drops) {
+    if (drop.chest) {
+      const kind = chestKinds[drop.chest], bob = Math.sin(elapsed * 3 + drop.x) * 2;
+      ctx.shadowColor = kind.color; ctx.shadowBlur = 14;
+      ctx.fillStyle = '#1b2333'; ctx.fillRect(drop.x - 11, drop.y - 7 + bob, 22, 14);
+      ctx.strokeStyle = kind.color; ctx.lineWidth = 2; ctx.strokeRect(drop.x - 11, drop.y - 7 + bob, 22, 14);
+      ctx.fillStyle = kind.color; ctx.fillRect(drop.x - 11, drop.y - 2 + bob, 22, 3); ctx.fillRect(drop.x - 2, drop.y - 4 + bob, 4, 6);
+      ctx.shadowBlur = 0;
+      continue;
+    }
     if (drop.bonus) {
       // izzó narancs mag, körülötte szürke füstfelhő
       const pulse = 1 + Math.sin(elapsed * 4 + drop.phase) * .12;
