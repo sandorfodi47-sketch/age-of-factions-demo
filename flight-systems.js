@@ -326,6 +326,35 @@ const chestKinds = {
   pirate:{name:'Kalózláda', key:'pirateKey', keyName:'Kalózkulcs', color:'#5dff9a', picks:2},
   star:{name:'Csillagláda', key:'starKey', keyName:'Csillagkulcs', color:'#ffd23c', picks:3}
 };
+// Évszakos események dátum szerint (hónap, nap). Ilyenkor eseményládák lebegnek minden szektorban, kulcs nélkül nyithatók.
+const seasonalEvents = [
+  {key:'winter', name:'Téli Ünnep', from:[12,1], to:[1,6], box:'Jégláda', color:'#9fe8ff', glyph:'❄', text:'Hópelyhes Jégládák lebegnek minden szektorban.'},
+  {key:'valentine', name:'Szívek Napja', from:[2,7], to:[2,21], box:'Szívláda', color:'#ff7fb0', glyph:'♥', text:'Szívládák a szektorokban, dupla Csillagszív-esély.'},
+  {key:'spring', name:'Tavaszi Ébredés', from:[3,20], to:[4,25], box:'Tojásláda', color:'#9dff8a', glyph:'✿', text:'Tojásládák a szektorokban.'},
+  {key:'summer', name:'Napforduló', from:[6,15], to:[7,15], box:'Napláda', color:'#ffd23c', glyph:'☀', text:'Izzó Napládák a szektorokban.'},
+  {key:'harvest', name:'Tökös Éjszakák', from:[10,20], to:[11,5], box:'Tökláda', color:'#ff9a3c', glyph:'◆', text:'Tökládák a szektorokban.'}
+];
+function activeEvent(date = new Date()) {
+  const md = (date.getMonth()+1)*100 + date.getDate();
+  return seasonalEvents.find(e => {
+    const from = e.from[0]*100+e.from[1], to = e.to[0]*100+e.to[1];
+    return from <= to ? md>=from && md<=to : md>=from || md<=to;
+  }) || null;
+}
+function openEventBox() {
+  const ev = activeEvent() || seasonalEvents[0];
+  const got = [];
+  const coins = 500+Math.round(Math.random()*1500); profile.credits+=coins; got.push('+'+fmt(coins)+' G');
+  const starChance = ev.key==='valentine' ? .9 : .5;
+  if (Math.random()<starChance) { const n=25+Math.round(Math.random()*75); profile.crystals+=n; got.push('+'+n+' '+crystalName); }
+  if (Math.random()<.5) { const a=Math.random()<.5?'pulse':'ion', n=20+Math.round(Math.random()*30); profile.stock[a]+=n; got.push('+'+n+' '+gear.find(item=>item.action===a).name); }
+  if (Math.random()<.1) { profile.keys.pirateKey++; got.push('+1 Kalózkulcs'); }
+  if (Math.random()<.04) { profile.keys.starKey++; got.push('+1 Csillagkulcs'); }
+  profile.eventBoxes=(profile.eventBoxes||0)+1; profile.boxes++;
+  profile.rewards=[ev.box+': '+got.join(', '),...profile.rewards].slice(0,12);
+  notify(ev.name+' · '+ev.box+' · '+got.join(' · '));
+  saveProfile();
+}
 function canOpenChest(drop) { return (profile.keys[chestKinds[drop.chest].key]||0)>0; }
 function openChest(drop) {
   const kind = chestKinds[drop.chest], big = drop.chest==='star' ? 2.5 : 1;
@@ -361,6 +390,7 @@ function scatterBonusBoxes(count) {
 }
 function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
+  if (drop.event) { openEventBox(); return; }
   if (drop.chest) { openChest(drop); return; }
   const amount = drop.amount || 0;
   ore+=amount; score+=amount*25;
@@ -393,6 +423,8 @@ function seedSector() {
   // Kalózládák a Törmelékövben és a Vörös Határban, Csillagláda ritkán bárhol
   if (sector>=1) for (let i=0;i<sector+1;i++) placeChest('pirate');
   if (Math.random()<.35) placeChest('star');
+  const ev = activeEvent();
+  if (ev) for (let i=0;i<4;i++) drops.push({x:140+Math.random()*(width-280), y:140+Math.random()*(height-280), event:ev.key});
 }
 function pilotStep(unit, dt) {
   const ai = unit.faction!==undefined;
@@ -759,6 +791,11 @@ function openFactionPicker() {
 }
 // ── Kezdőoldal: pilótaengedély ──
 function refreshLobby() {
+  const banner = $('event-banner'), ev = activeEvent();
+  if (banner) {
+    banner.hidden = !ev;
+    if (ev) { banner.style.setProperty('--ev', ev.color); banner.innerHTML = '<b>'+ev.glyph+' Esemény: '+ev.name+'</b> · '+ev.text; }
+  }
   const body = $('license-body'); if (!body) return;
   const f = factions[profile.faction], rank = rankInfo();
   body.replaceChildren();

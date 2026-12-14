@@ -110,3 +110,5 @@ button.ship-card[aria-pressed=true]{border-color:#8bffe3;color:#b5fff0;backgroun
 @media (max-height:520px) and (min-width:600px){.lobby{grid-template-columns:minmax(0,1fr) minmax(250px,320px)}}
 
 #skill{min-height:34px;padding:4px 10px;border:1px solid #ffd23c70;border-radius:6px;background:#2a2410;color:#ffe9a8;font-size:.72rem;font-weight:700;white-space:nowrap;opacity:.6}#skill.ready{opacity:1;box-shadow:0 0 10px #ffd23c66}
+
+#event-banner{margin:0 0 8px;padding:7px 9px;border-radius:6px;border:1px solid var(--ev,#9fe8ff);background:#0b1626;color:#eaf8ff;font-size:.78rem;box-shadow:0 0 12px color-mix(in srgb,var(--ev,#9fe8ff) 40%,transparent)}#event-banner b{color:var(--ev,#9fe8ff)}

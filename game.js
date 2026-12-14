@@ -668,6 +668,15 @@ function render() {
   });
   maps[sector].gates.forEach(drawGate);
   for (const drop of drops) {
+    if (drop.event) {
+      const ev = seasonalEvents.find(e => e.key === drop.event), bob = Math.sin(elapsed * 2.5 + drop.y) * 3;
+      ctx.shadowColor = ev.color; ctx.shadowBlur = 16;
+      ctx.fillStyle = '#16202f'; ctx.strokeStyle = ev.color; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(drop.x - 12, drop.y - 12 + bob, 24, 24, 6); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0; ctx.save(); ctx.fillStyle = ev.color; ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ev.glyph, drop.x, drop.y + 1 + bob); ctx.restore();
+      continue;
+    }
     if (drop.chest) {
       const kind = chestKinds[drop.chest], bob = Math.sin(elapsed * 3 + drop.x) * 2;
       ctx.shadowColor = kind.color; ctx.shadowBlur = 14;
