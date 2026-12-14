@@ -677,35 +677,31 @@ function render() {
   });
   maps[sector].gates.forEach(drawGate);
   for (const drop of drops) {
+    const spin = elapsed * .8 + (drop.x + drop.y) * .01;
     if (drop.event) {
       const ev = seasonalEvents.find(e => e.key === drop.event), bob = Math.sin(elapsed * 2.5 + drop.y) * 3;
-      ctx.shadowColor = ev.color; ctx.shadowBlur = 16;
-      ctx.fillStyle = '#16202f'; ctx.strokeStyle = ev.color; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.roundRect(drop.x - 12, drop.y - 12 + bob, 24, 24, 6); ctx.fill(); ctx.stroke();
-      ctx.shadowBlur = 0; ctx.save(); ctx.fillStyle = ev.color; ctx.font = '15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(ev.glyph, drop.x, drop.y + 1 + bob); ctx.restore();
+      box3d(drop.x, drop.y + bob, 22, 22, 22, spin, '#1c2a3d', ev.color, ev.glyph);
       continue;
     }
     if (drop.chest) {
       const kind = chestKinds[drop.chest], bob = Math.sin(elapsed * 3 + drop.x) * 2;
-      ctx.shadowColor = kind.color; ctx.shadowBlur = 14;
-      ctx.fillStyle = '#1b2333'; ctx.fillRect(drop.x - 11, drop.y - 7 + bob, 22, 14);
-      ctx.strokeStyle = kind.color; ctx.lineWidth = 2; ctx.strokeRect(drop.x - 11, drop.y - 7 + bob, 22, 14);
-      ctx.fillStyle = kind.color; ctx.fillRect(drop.x - 11, drop.y - 2 + bob, 22, 3); ctx.fillRect(drop.x - 2, drop.y - 4 + bob, 4, 6);
-      ctx.shadowBlur = 0;
+      box3d(drop.x, drop.y + bob, 26, 16, 18, spin * .7, '#232c3d', kind.color, null, true);
       continue;
     }
     if (drop.bonus) {
-      // izzó narancs mag, körülötte szürke füstfelhő
+      // izzó narancs mag, körülötte szürke füstfelhő, lassan forgó csillanással
       const pulse = 1 + Math.sin(elapsed * 4 + drop.phase) * .12;
       const haze = ctx.createRadialGradient(drop.x, drop.y, 2, drop.x, drop.y, 22 * pulse);
       haze.addColorStop(0, '#fff2c0'); haze.addColorStop(.25, '#ffb347'); haze.addColorStop(.55, '#9aa4b866'); haze.addColorStop(1, '#9aa4b800');
       ctx.fillStyle = haze; ctx.beginPath(); ctx.arc(drop.x, drop.y, 22 * pulse, 0, tau); ctx.fill();
+      ctx.save(); ctx.translate(drop.x, drop.y); ctx.rotate(elapsed * .9 + drop.phase); ctx.fillStyle = '#fff4d090';
+      for (let k = 0; k < 4; k++) { ctx.rotate(tau / 4); ctx.beginPath(); ctx.moveTo(0, -1.6); ctx.lineTo(13 * pulse, 0); ctx.lineTo(0, 1.6); ctx.fill(); }
+      ctx.restore();
       ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(drop.x, drop.y, 4.5, 0, tau); ctx.fill();
       continue;
     }
+    if (drop.box) { box3d(drop.x, drop.y, 12, 12, 12, spin * 1.3, '#5a4120', '#ffcb79'); continue; }
     ring(drop.x, drop.y, 13 + Math.sin(elapsed * 5) * 3, drop.box ? '#ffc46ca0' : '#81ffd581');
-    if(drop.box){ctx.fillStyle='#ffcb79';ctx.fillRect(drop.x-5,drop.y-5,10,10);continue;}
     polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
   }
   for(const mine of mines) ring(mine.x,mine.y,8,'#ffbc64');
@@ -833,3 +829,44 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+
+// Forgó 3D doboz: w széles, h magas, d mély; fények szerint árnyalt lapok, keret a színnel
+function box3d(cx, cy, w, h, d, yaw, base, edge, glyph, band) {
+  const tilt = .55, cosY = Math.cos(yaw), sinY = Math.sin(yaw), cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+  const pts = [];
+  for (const [x, y, z] of [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]]) {
+    const X = x * w / 2, Y = y * h / 2, Z = z * d / 2;
+    const rx = X * cosY + Z * sinY, rz = -X * sinY + Z * cosY;
+    const ry = Y * cosT - rz * sinT, rz2 = Y * sinT + rz * cosT;
+    pts.push([cx + rx, cy + ry, rz2]);
+  }
+  const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]];
+  const shades = [.75, .75, 1.25, .55, .9, .9];
+  const list = faces.map((f, i) => {
+    const [a, b, c] = f.map(k => pts[k]);
+    const cross = (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+    return {f, i, z: f.reduce((t, k) => t + pts[k][2], 0) / 4, cross};
+  }).sort((p, q) => p.z - q.z);
+  ctx.save();
+  ctx.shadowColor = edge; ctx.shadowBlur = 12;
+  ctx.lineJoin = 'round'; ctx.lineWidth = 1.6; ctx.strokeStyle = edge;
+  for (const {f, i} of list) {
+    ctx.beginPath(); f.forEach((k, n) => n ? ctx.lineTo(pts[k][0], pts[k][1]) : ctx.moveTo(pts[k][0], pts[k][1])); ctx.closePath();
+    ctx.globalAlpha = 1; ctx.fillStyle = base; ctx.fill();
+    ctx.globalAlpha = Math.max(0, shades[i] - .55) * .5; ctx.fillStyle = '#ffffff'; ctx.fill();
+    ctx.globalAlpha = 1; ctx.stroke();
+    if (band) {
+      // a láda közepén körbefutó színes pánt
+      const m = (p, q) => [(pts[p][0]+pts[q][0])/2, (pts[p][1]+pts[q][1])/2];
+      const [a, b, c, e] = f;
+      ctx.beginPath(); const s1 = m(a,b), s2 = m(e,c); ctx.moveTo(s1[0], s1[1]); ctx.lineTo(s2[0], s2[1]); ctx.lineWidth = 2.6; ctx.stroke(); ctx.lineWidth = 1.6;
+    }
+  }
+  ctx.shadowBlur = 0;
+  if (glyph) {
+    const top = list[list.length - 1].f, gx = top.reduce((t, k) => t + pts[k][0], 0) / 4, gy = top.reduce((t, k) => t + pts[k][1], 0) / 4;
+    ctx.fillStyle = edge; ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(glyph, gx, gy + 1);
+  }
+  ctx.restore();
+}
