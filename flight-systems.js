@@ -294,13 +294,17 @@ const atlas = [
   {name:'Vérhold', faction:2, role:'középhaladó', x:74, y:86, color:'#6e1f30'},
   {name:'Vörös Határ', faction:2, role:'veszélyes', x:66, y:66, color:'#8a1f2f'},
   {name:'Törmeléköv', role:'központi harc', x:46, y:52, color:'#6a2a8f', big:true},
-  {name:'Kalózfészek', role:'kalózok', x:46, y:12, color:'#4a3a2a'},
-  {name:'Ősköd', role:'felső terület', x:46, y:90, color:'#3a1f5a'}
+  {name:'Csillagcitadella', faction:0, role:'felső terület', x:28, y:66, color:'#1f3f8a'},
+  {name:'Smaragdkorona', faction:1, role:'felső terület', x:58, y:20, color:'#1f6a3a'},
+  {name:'Lángtrón', faction:2, role:'felső terület', x:60, y:84, color:'#8a2a1f'},
+  {name:'Kalózfészek', role:'kalózok', x:38, y:10, color:'#4a3a2a'},
+  {name:'Ősköd', role:'legfelső terület', x:38, y:92, color:'#3a1f5a'}
 ];
 const atlasLinks = [
   ['Hajnal','Azúr-öböl'],['Azúr-öböl','Fellegvár'],['Fellegvár','Őrláng'],['Őrláng','Törmeléköv'],
   ['Harmatkapu','Érctelep'],['Érctelep','Gyökérmély'],['Gyökérmély','Zöld Perem'],['Zöld Perem','Törmeléköv'],
   ['Parázsöv','Hamuföld'],['Hamuföld','Vérhold'],['Vérhold','Vörös Határ'],['Vörös Határ','Törmeléköv'],
+  ['Törmeléköv','Csillagcitadella'],['Törmeléköv','Smaragdkorona'],['Törmeléköv','Lángtrón'],
   ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv']
 ];
 
