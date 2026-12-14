@@ -28,14 +28,16 @@ const ranks = [
 ];
 const traitorHonor = -500;
 // Ércek, finomítás, ritka fizetőeszköz
-const oreNames = ['Vasit','Ködérc','Karminit'];
+const oreNames = ['Ferron','Nebulit','Pyrion'];
+// Anyagszínek (érc a földön, útmutató, rakomány)
+const materialColors = {ore0:'#5aa8ff', ore1:'#b07cff', ore2:'#ff5a4a', xenit:'#4dff88', dust:'#ffe08a', alloy:'#8fd8ff', glowstone:'#ff9a3c', hardAlloy:'#ffd23c', starSteel:'#f2e8ff', crystals:'#ff7fd0'};
 const orePrices = [4,6,9];
-const rareOre = 'Xenit';
+const rareOre = 'Xyrium';
 const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
 const crystalName = 'Csillagszív';
-const dustName = 'Fénypor';
-// Finomítási lánc: ércek → Ötvözet / Izzókő → Edzett ötvözet → Csillagacél, plusz hadianyag-gyártás
-const materialNames = {alloy:'Ötvözet', glowstone:'Izzókő', hardAlloy:'Edzett ötvözet', starSteel:'Csillagacél'};
+const dustName = 'Lumenpor';
+// Finomítási lánc: ércek → Ferrolit / Pyronit → Nexalit → Solarium, plusz hadianyag-gyártás
+const materialNames = {alloy:'Ferrolit', glowstone:'Pyronit', hardAlloy:'Nexalit', starSteel:'Solarium'};
 function have(key) {
   if (key==='ore0') return profile.minerals[0]; if (key==='ore1') return profile.minerals[1]; if (key==='ore2') return profile.minerals[2];
   if (key==='xenit') return profile.xenit; if (key==='dust') return profile.dust; if (key==='crystals') return profile.crystals;
@@ -45,7 +47,7 @@ function take(key, amount) {
   if (key.startsWith('ore')) profile.minerals[+key[3]]-=amount;
   else profile[key]-=amount;
 }
-const ingredientNames = {ore0:'Vasit', ore1:'Ködérc', ore2:'Karminit', xenit:rareOre, dust:dustName, crystals:crystalName, ...materialNames};
+const ingredientNames = {ore0:'Ferron', ore1:'Nebulit', ore2:'Pyrion', xenit:rareOre, dust:dustName, crystals:crystalName, ...materialNames};
 function recipe(key, name, tier, cost, yieldAmount=1, stockKey=null) {
   return {key, name, tier, cost, yieldAmount, stockKey,
     need: Object.entries(cost).map(([k,n])=>n+' '+ingredientNames[k]).join(', '),
@@ -53,10 +55,10 @@ function recipe(key, name, tier, cost, yieldAmount=1, stockKey=null) {
     pay:()=>Object.entries(cost).forEach(([k,n])=>take(k,n))};
 }
 const refineRecipes = [
-  recipe('alloy','Ötvözet','Finomított',{ore0:4, ore1:2}),
-  recipe('glowstone','Izzókő','Finomított',{ore2:4, ore1:2}),
-  recipe('hardAlloy','Edzett ötvözet','Fejlett',{alloy:2, glowstone:2, xenit:1}),
-  recipe('starSteel','Csillagacél','Fejlett erősítőanyag',{hardAlloy:2, dust:3, crystals:1})
+  recipe('alloy','Ferrolit','Finomított',{ore0:4, ore1:2}),
+  recipe('glowstone','Pyronit','Finomított',{ore2:4, ore1:2}),
+  recipe('hardAlloy','Nexalit','Fejlett',{alloy:2, glowstone:2, xenit:1}),
+  recipe('starSteel','Solarium','Fejlett erősítőanyag',{hardAlloy:2, dust:3, crystals:1})
 ];
 const munitionRecipes = [
   recipe('pulse','Erősített töltet','Hadianyag',{glowstone:2},30,'pulse'),
@@ -65,14 +67,14 @@ const munitionRecipes = [
   recipe('repair','Javító','Hadianyag',{alloy:2, dust:1},3,'repair')
 ];
 const upgradeTiers = [
-  {material:'alloy', name:'Ötvözet', label:'I. fokozat'},
-  {material:'hardAlloy', name:'Edzett ötvözet', label:'II. fokozat'},
-  {material:'starSteel', name:'Csillagacél', label:'III. fokozat'}
+  {material:'alloy', name:'Ferrolit', label:'I. fokozat'},
+  {material:'hardAlloy', name:'Nexalit', label:'II. fokozat'},
+  {material:'starSteel', name:'Solarium', label:'III. fokozat'}
 ];
 const maxUpgrade = 9;
 function upgradeCost(level, key) {
   let tier = upgradeTiers[Math.floor(level/3)];
-  if (tier && tier.material==='alloy' && key==='laser') tier = {material:'glowstone', name:'Izzókő', label:tier.label};
+  if (tier && tier.material==='alloy' && key==='laser') tier = {material:'glowstone', name:'Pyronit', label:tier.label};
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
@@ -344,17 +346,18 @@ function buildRefineGuide(container) {
   box.open=!profile.alloy && !profile.glowstone;
   const head=document.createElement('summary'); head.textContent='Finomítási útmutató'; box.append(head);
   const rows=[
-    ['Alapércek',[['Vasit','ore0','Hajnal'],['Ködérc','ore1','Törmeléköv'],['Karminit','ore2','Vörös Határ']],'ore'],
-    ['Finomított',[['Ötvözet','alloy','4 Vasit + 2 Ködérc'],['Izzókő','glowstone','4 Karminit + 2 Ködérc']],'refined'],
+    ['Alapércek',[['Ferron','ore0','Hajnal'],['Nebulit','ore1','Törmeléköv'],['Pyrion','ore2','Vörös Határ']],'ore'],
+    ['Finomított',[['Ferrolit','alloy','4 Ferron + 2 Nebulit'],['Pyronit','glowstone','4 Pyrion + 2 Nebulit']],'refined'],
     ['Különleges',[[rareOre,'xenit','nehézhajók, ládák'],[dustName,'dust','főellenségek, ládák'],[crystalName,'crystals','pilóták, szintlépés']],'special'],
-    ['Fejlett',[['Edzett ötvözet','hardAlloy','2 Ötvözet + 2 Izzókő + 1 Xenit']],'advanced'],
-    ['Fejlett erősítőanyag',[['Csillagacél','starSteel','2 Edzett ötvözet + 3 Fénypor + 1 Csillagszív']],'top']
+    ['Fejlett',[['Nexalit','hardAlloy','2 Ferrolit + 2 Pyronit + 1 Xyrium']],'advanced'],
+    ['Fejlett erősítőanyag',[['Solarium','starSteel','2 Nexalit + 3 Lumenpor + 1 Csillagszív']],'top']
   ];
   for (const [label,items,kind] of rows) {
     const row=document.createElement('div'); row.className='guide-row';
     const tag=document.createElement('span'); tag.className='guide-label'; tag.textContent=label; row.append(tag);
     for (const [name,key,hint] of items) {
       const chip=document.createElement('span'); chip.className='guide-chip '+kind;
+      chip.style.borderColor=materialColors[key]; chip.style.color=materialColors[key];
       const b=document.createElement('b'); b.textContent=name+' · '+have(key);
       const small=document.createElement('small'); small.textContent=hint;
       chip.append(b,small); row.append(chip);
@@ -362,7 +365,7 @@ function buildRefineGuide(container) {
     box.append(row);
   }
   const tip=document.createElement('p'); tip.className='guide-tip';
-  tip.textContent='Tipp: az Ötvözet a pajzsot, az Izzókő a lézert fejleszti. A felesleges anyagból lőszert is gyárthatsz.';
+  tip.textContent='Tipp: az Ferrolit a pajzsot, az Pyronit a lézert fejleszti. A felesleges anyagból lőszert is gyárthatsz.';
   box.append(tip);
   container.append(box);
 }
@@ -527,7 +530,7 @@ function buildSystems() {
         },!r.can());
       }
       text(content,'h3','Fejlesztés');
-      text(content,'p','1–3. szint: Izzókő (lézer) vagy Ötvözet (pajzs) · 4–6. szint: Edzett ötvözet · 7–9. szint: Csillagacél.');
+      text(content,'p','1–3. szint: Pyronit (lézer) vagy Ferrolit (pajzs) · 4–6. szint: Nexalit · 7–9. szint: Solarium.');
       for (const [key,label,effect] of [['laser','Lézererősítés','sebzés '+laserDamage().toFixed(2)],['shield','Pajzsbővítés','pajzs '+shieldCapacity()]]) {
         const cost=upgradeCost(profile[key],key);
         const tierLabel=upgradeTiers[Math.min(2,Math.floor(Math.max(0,profile[key]-1)/3))].label;

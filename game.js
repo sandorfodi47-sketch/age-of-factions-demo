@@ -558,7 +558,7 @@ function render() {
   for (const drop of drops) {
     ring(drop.x, drop.y, 13 + Math.sin(elapsed * 5) * 3, drop.box ? '#ffc46ca0' : '#81ffd581');
     if(drop.box){ctx.fillStyle='#ffcb79';ctx.fillRect(drop.x-5,drop.y-5,10,10);continue;}
-    polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? '#d49bff' : '#85ffc4');
+    polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
   }
   for(const mine of mines) ring(mine.x,mine.y,8,'#ffbc64');
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
