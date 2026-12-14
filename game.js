@@ -71,18 +71,40 @@ const models = {
   needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
   ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
   lance: {name:'Lándzsa', role:'Távolsági drón', color:'#e5a1ff', shape:[[29,0],[11,4],[4,13],[-18,19],[-10,7],[-24,0],[-10,-7],[-18,-19],[4,-13],[11,-4]]},
+  // Lények és kalózok (DarkOrbit-minta: darkorbitwiki.com/aliens, saját nevekkel). creature: lényrajz (blob, crystal, beast, cube)
+  slime: {name:'Zöld Nyálka', role:'Lassú nyálkalény', color:'#7dff6b', creature:'blob', pace:.8, tough:1, reward:1, size:.9},
+  blot: {name:'Páncélpaca', role:'Kemény héjú paca', color:'#ffb84d', creature:'blob', pace:.7, tough:3, reward:1, size:1.05},
+  swampbeast: {name:'Mocsárdög', role:'Nehéz, lassú dög', color:'#8fae4a', creature:'beast', heavy:true, pace:.55, tough:6, reward:1, size:1.35},
+  leech: {name:'Szívóka', role:'Pajzsszívó óriáspaca', color:'#c06bff', creature:'blob', heavy:true, pace:.6, tough:9, reward:1, size:1.45},
+  whalet: {name:'Bálnafióka', role:'Az űrbálna kicsinye', color:'#6bc8ff', creature:'beast', pace:.9, tough:4, reward:1, size:1},
+  spacewhale: {name:'Űrbálna', role:'Hatalmas vándordög', color:'#4f9dff', creature:'beast', heavy:true, boss:true, pace:.45, tough:14, reward:1, size:2.1},
+  slimequeen: {name:'Nyálkakirálynő', role:'A nyálkák anyja', color:'#4dff88', creature:'blob', heavy:true, boss:true, pace:.4, tough:18, reward:1, size:2.2},
+  crystalspider: {name:'Kristálypók', role:'Éles kristálylény', color:'#8fe8ff', creature:'crystal', pace:1.15, tough:4, reward:1, size:.95},
+  crystalmother: {name:'Kristályanya', role:'Óriás kristálylény', color:'#c8f4ff', creature:'crystal', heavy:true, boss:true, pace:.4, tough:22, reward:1, size:2.1},
+  hivewarden: {name:'Kaptárőr', role:'A Kockakaptár védője', color:'#ffd23c', creature:'cube', pace:1, tough:5, reward:1, size:.9},
+  cubehive: {name:'Kockakaptár', role:'Ritka, óriás kaptár', color:'#ffe08a', creature:'cube', heavy:true, boss:true, pace:.2, tough:40, reward:1, size:2.4},
+  marauder: {name:'Martalóc', role:'Kalóz vadász', color:'#ff5a8a', pace:1.2, tough:5, reward:1,
+    shape:[[26,0],[10,5],[2,14],[-14,16],[-10,5],[-20,0],[-10,-5],[-14,-16],[2,-14],[10,-5]]},
+  raider: {name:'Portyázó', role:'Kalóz rajtaütő', color:'#ff3d6b', sniper:true, pace:1.1, tough:7, reward:1, size:1.1,
+    shape:[[30,0],[12,4],[4,12],[-18,18],[-12,6],[-24,0],[-12,-6],[-18,-18],[4,-12],[12,-4]]},
+  plunderer: {name:'Fosztogató', role:'Kalóz cirkáló', color:'#d6335a', heavy:true, pace:.85, tough:9, reward:1, size:1.3,
+    shape:[[24,-10],[28,0],[24,10],[8,16],[-16,16],[-24,6],[-24,-6],[-16,-16],[8,-16]]},
+  annihilator: {name:'Megsemmisítő', role:'Kalóz csatahajó', color:'#ff2d4a', heavy:true, pace:.7, tough:12, reward:1, size:1.55,
+    shape:[[28,0],[20,10],[4,14],[-2,24],[-18,20],[-26,8],[-20,0],[-26,-8],[-18,-20],[-2,-24],[4,-14],[20,-10]]},
+  warlord: {name:'Kalóz Hadúr', role:'A Kalózfészek ura', color:'#ff7a2d', heavy:true, boss:true, pace:.6, tough:20, reward:1, size:1.9,
+    shape:[[30,0],[22,12],[8,14],[2,26],[-16,26],[-20,12],[-30,10],[-24,0],[-30,-10],[-20,-12],[-16,-26],[2,-26],[8,-14],[22,-12]]},
   // További ellenfelek, szektoronként más-más összetételben (pace: sebességszorzó, tough: plusz élet, reward: érmeszorzó)
   gnat: {name:'Szúnyog', role:'Gyors rajdrón', color:'#ffb36b', pace:1.45, tough:-1, reward:.7, size:.8,
     shape:[[18,0],[4,5],[-4,13],[-10,5],[-6,0],[-10,-5],[-4,-13],[4,-5]]},
   scrap: {name:'Roncsfaló', role:'Páncélos gyűjtő', color:'#c9a27a', heavy:true, pace:.75, tough:3, reward:1.3, size:1.15,
     shape:[[20,-10],[24,0],[20,10],[6,18],[-14,18],[-22,8],[-22,-8],[-14,-18],[6,-18]]},
-  hive: {name:'Rajanya', role:'Nehéz anyahajó', color:'#d46bff', heavy:true, pace:.6, tough:7, reward:2.2, size:1.45,
+  hive: {name:'Rajanya', role:'Nehéz anyahajó', color:'#d46bff', heavy:true, boss:true, pace:.6, tough:7, reward:2.2, size:1.45,
     shape:[[24,0],[16,14],[0,20],[-16,16],[-24,6],[-18,0],[-24,-6],[-16,-16],[0,-20],[16,-14]]},
   ember: {name:'Izzó', role:'Gyors vadászdrón', color:'#ff6b4a', pace:1.3, tough:1, reward:1.1,
     shape:[[26,0],[8,6],[0,16],[-10,8],[-20,10],[-14,0],[-20,-10],[-10,-8],[0,-16],[8,-6]]},
   wraith: {name:'Kísértet', role:'Lopakodó mesterlövész', color:'#9fb7ff', sniper:true, pace:1.1, tough:1, reward:1.4,
     shape:[[30,0],[6,3],[-6,16],[-14,14],[-8,3],[-22,0],[-8,-3],[-14,-14],[-6,-16],[6,-3]]},
-  ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, pace:.7, tough:14, reward:4, size:1.75,
+  ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, boss:true, pace:.7, tough:14, reward:4, size:1.75,
     shape:[[28,0],[20,12],[6,14],[0,24],[-14,22],[-18,10],[-28,8],[-22,0],[-28,-8],[-18,-10],[-14,-22],[0,-24],[6,-14],[20,-12]]},
   guard: {name:'Védőr', role:'Kapuőrző rend, semleges', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
 };
@@ -155,17 +177,21 @@ function setMode(state) {
 }
 
 // Szektoronkénti ellenfélkínálat: [típus, súly, hányadik hullámtól]
+// [típus, súly, hányadik hullámtól]. A főellenségek (boss) minden 5. hullámban jönnek.
 const enemyRoster = [
-  [['needle',5,1],['gnat',4,1],['ram',2,2],['scrap',1,4],['hive',1,7]],
-  [['needle',3,1],['gnat',2,1],['lance',3,1],['scrap',2,1],['ram',2,2],['hive',1,4],['ravager',1,9]],
-  [['lance',3,1],['ember',4,1],['wraith',2,1],['ram',2,1],['hive',1,3],['ravager',1,6]]
+  [['needle',5,1],['gnat',4,1],['slime',4,1],['ram',2,2],['blot',2,3],['scrap',1,4],['swampbeast',1,6],['hive',1,5],['slimequeen',1,10]],
+  [['needle',3,1],['lance',3,1],['slime',2,1],['blot',3,1],['crystalspider',3,2],['whalet',2,3],['scrap',2,2],['ram',2,2],['marauder',2,4],['swampbeast',1,5],
+   ['hive',1,5],['spacewhale',1,10],['crystalmother',1,15]],
+  [['lance',3,1],['ember',4,1],['wraith',2,1],['marauder',3,1],['raider',2,3],['leech',2,4],['swampbeast',2,2],['hivewarden',2,6],['plunderer',1,6],['annihilator',1,9],
+   ['ravager',1,5],['slimequeen',1,10],['warlord',1,15],['cubehive',1,20]]
 ];
 function pickEnemy(i) {
   if (i === 0 && wave >= 5 && wave % 5 === 0) {
-    const boss = enemyRoster[sector].filter(([, , from]) => from <= wave).map(([type]) => type).filter(type => (models[type].tough || 0) >= 7).pop();
+    const bosses = enemyRoster[sector].filter(([type, , from]) => from <= wave && models[type].boss).map(([type]) => type);
+    const boss = bosses[Math.floor(random(0, bosses.length))] || bosses[0];
     if (boss) return boss;
   }
-  const pool = enemyRoster[sector].filter(([type, , from]) => from <= wave && (models[type].tough || 0) < 7);
+  const pool = enemyRoster[sector].filter(([type, , from]) => from <= wave && !models[type].boss);
   let roll = random(0, pool.reduce((sum, [, weight]) => sum + weight, 0));
   for (const [type, weight] of pool) if ((roll -= weight) <= 0) return type;
   return pool[0][0];
@@ -180,9 +206,12 @@ function spawnWave() {
     const model = models[type];
     const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
     const x=width/2+Math.cos(angle)*radius, y=clamp(height/2+Math.sin(angle)*radius,45,height-45);
+    // Vezér (×4 élet és jutalom) és Óriás (×8) változat, mint a DarkOrbit Boss és Uber lényei
+    const roll = random(0, 1), rank = model.boss ? 1 : wave >= 8 && roll < .03 ? 8 : wave >= 3 && roll < .11 ? 4 : 1;
+    const baseHp = Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + sector + Math.floor(wave / 4));
     targets.push({
-      x,y,home:{x,y},phase:angle,
-      hp: Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + sector + Math.floor(wave / 4)), type, heavy, sniper, angle, cooldown: random(.4, 2), attacker: false
+      x,y,home:{x,y},phase:angle, rank, title: (rank === 8 ? 'Óriás ' : rank === 4 ? 'Vezér ' : '') + model.name,
+      hp: baseHp * rank, type, heavy: heavy || rank > 1, sniper, angle, cooldown: random(.4, 2), attacker: false
     });
   }
 }
@@ -374,11 +403,53 @@ function ring(x, y, radius, color) {
   ctx.strokeStyle = color; ctx.stroke();
 }
 
+// Lények rajza: lüktető, nem hajó alakú test (nyálka, paca, dög, kristály, kocka)
+function creature(unit, model, surface = ctx) {
+  const t = elapsed * 3 + (unit.phase || 0), r = 15;
+  const style = model.creature, color = model.color;
+  surface.save();
+  surface.translate(unit.x, unit.y);
+  const scale = (model.size || 1) * (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1);
+  surface.scale(scale, scale);
+  if (unit.rank > 1) { surface.lineWidth = 2; surface.strokeStyle = unit.rank === 8 ? '#ff4a6bcc' : '#ffd23ccc'; surface.beginPath(); surface.arc(0, 0, r + 9, 0, tau); surface.stroke(); }
+  surface.rotate(unit.angle);
+  const body = surface.createRadialGradient(-4, -4, 2, 0, 0, r * 1.4);
+  body.addColorStop(0, '#ffffffcc'); body.addColorStop(.25, color); body.addColorStop(1, '#0b1020');
+  surface.fillStyle = body; surface.strokeStyle = color; surface.lineWidth = 1.5;
+  surface.beginPath();
+  if (style === 'crystal') {
+    for (let i = 0; i < 8; i++) { const a = i / 8 * tau, k = i % 2 ? .55 : 1.25 + Math.sin(t + i) * .08; surface.lineTo(Math.cos(a) * r * k, Math.sin(a) * r * k); }
+  } else if (style === 'cube') {
+    const k = r * (1 + Math.sin(t) * .05); surface.rect(-k, -k, k * 2, k * 2);
+  } else {
+    const n = 18, beast = style === 'beast';
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * tau;
+      const wob = 1 + Math.sin(a * 3 + t) * (beast ? .06 : .13) + Math.sin(a * 5 - t * 1.3) * .05;
+      surface.lineTo(Math.cos(a) * r * wob * (beast ? 1.35 : 1), Math.sin(a) * r * wob * (beast ? .85 : 1));
+    }
+  }
+  surface.closePath(); surface.fill(); surface.stroke();
+  if (style === 'beast') for (const side of [-1, 1]) for (let j = 0; j < 3; j++) {
+    surface.beginPath(); surface.moveTo(-r * .6 + j * 6, side * r * .7);
+    surface.quadraticCurveTo(-r * .9 + j * 6, side * (r * 1.3 + Math.sin(t + j) * 4), -r * 1.4 + j * 6, side * (r * 1.1));
+    surface.stroke();
+  }
+  if (style === 'cube') { surface.strokeStyle = '#0b1020'; surface.strokeRect(-r * .55, -r * .55, r * 1.1, r * 1.1); }
+  surface.fillStyle = '#0b1020';
+  for (const side of [-1, 1]) { surface.beginPath(); surface.arc(r * .45, side * r * .3, 2.6, 0, tau); surface.fill(); }
+  surface.fillStyle = '#fff';
+  for (const side of [-1, 1]) { surface.beginPath(); surface.arc(r * .5, side * r * .3, 1, 0, tau); surface.fill(); }
+  surface.restore();
+}
+
 function ship(unit, hostile, surface = ctx) {
   const model = models[unit.type];
+  if (model.creature) return creature(unit, model, surface);
   surface.save();
   surface.translate(unit.x, unit.y); surface.rotate(unit.angle);
-  if (model.size) surface.scale(model.size, model.size);
+  if (unit.rank > 1) { surface.lineWidth = 2; surface.strokeStyle = unit.rank === 8 ? '#ff4a6bcc' : '#ffd23ccc'; surface.beginPath(); surface.arc(0, 0, 32, 0, tau); surface.stroke(); }
+  if (model.size || unit.rank > 1) { const k = (model.size || 1) * (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1); surface.scale(k, k); }
   const accent = model.color;
   const thrust = hostile ? 11 : unit.boost > 4.35 ? 63 : 27;
   const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);

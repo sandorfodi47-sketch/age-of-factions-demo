@@ -99,10 +99,16 @@ const crystalMarket = [
   ['pulse',100,25,'Erősített lőszer'],['ion',100,50,'Pajzsbontó lőszer'],['mine',4,200,'Akna'],['xenit',1,250,rareOre]
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
-const killRewards = {gnat:[200,.5], ember:[400,1], wraith:[400,1], scrap:[800,2], hive:[12800,16], ravager:[51200,16]};
+// A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
+const killRewards = {gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[3200,4], hive:[12800,16], ravager:[51200,16],
+  slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
+  crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
+  marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
 function killReward(target, enemyPilot) {
   if (enemyPilot) return target.heavy ? [2000,4] : [1000,2];
-  return killRewards[target.type] || (target.heavy ? [3200,4] : [200,.5]);
+  const [coins, stars] = killRewards[target.type] || (target.heavy ? [3200,4] : [200,.5]);
+  const rank = target.rank || 1;
+  return [coins*rank, stars>=1 ? stars*rank : rank>1 ? rank/2 : stars];
 }
 function gainCrystals(amount, reason) {
   profile.crystals += amount;
@@ -273,7 +279,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+sector, mineral:sector, xenit, box:credit && (target.heavy || Math.random()<.30)});
   if (credit) {
-    const boss=(models[target.type]?.tough||0)>=7;
+    const boss=Boolean(models[target.type]?.boss) || (target.rank||1)>=8;
     const dust=boss ? 2+Math.floor(Math.random()*3) : target.heavy && Math.random()<.15 ? 1 : 0;
     if (dust) { profile.dust+=dust; notify('+'+dust+' '+dustName+' · a csillag szívének pora'); }
   }
@@ -287,7 +293,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     const [coins, star] = killReward(target, enemyPilot);
     const stars = star>=1 ? star : Math.random()<star ? 1 : 0;
     profile.credits += coins; profile.crystals += stars;
-    if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+' · '+(enemyPilot ? 'ellenséges pilóta' : models[target.type]?.name || 'drón'));
+    if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+' · '+(enemyPilot ? 'ellenséges pilóta' : target.title || models[target.type]?.name || 'drón'));
     saveProfile();
   }
 }
