@@ -269,6 +269,8 @@ function detectionRadius(unit) {
 }
 function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.hp<=0) return;
+  // a pajzs fogja fel először a sebzést
+  if (target.shield>0) { const absorbed=Math.min(target.shield,damage); target.shield-=absorbed; damage-=absorbed; }
   target.hp=Math.max(0,target.hp-damage);
   burst(target.x,target.y,'#ff926c',5);
   if (target.hp) {
@@ -414,7 +416,7 @@ function seedSector() {
   const names=[['Kova','Vektor'],['Harmat','Írisz'],['Szikra','Penge']];
   for (let faction=0;faction<3;faction++) for (let i=0;i<2;i++) {
     const x=420+faction*440+i*90, y=250+i*510;
-    targets.push({x,y,home:{x,y},hp:8+sector,faction,name:names[faction][i],rank:i,
+    targets.push({x,y,home:{x,y},hp:8+sector,maxHp:8+sector,shield:6+sector,maxShield:6+sector,faction,name:names[faction][i],rank:i,
       type:i ? 'forge':'swift',heavy:Boolean(i),angle:0,cooldown:1+i*.7,combatTarget:null,
       temperament:i ? .68 : .34, nextDecision:0, phase:faction*2+i});
   }
@@ -456,6 +458,28 @@ function pilotStep(unit, dt) {
     fire(unit,aim,target===player,target,target===player ? 12 : 1.4);
     unit.cooldown=random(1.05,2.4);
   }
+}
+// Élet- (zöld) és pajzscsík (kék) egy egység alatt
+function unitBars(x, y, hp, maxHp, shield, maxShield, width=46) {
+  const left = x - width/2;
+  ctx.save();
+  ctx.fillStyle='#050910cc'; ctx.fillRect(left-1, y-1, width+2, maxShield ? 9 : 5);
+  ctx.fillStyle='#1a2b1f'; ctx.fillRect(left, y, width, 3);
+  ctx.fillStyle = hp/maxHp > .5 ? '#5dff7a' : hp/maxHp > .25 ? '#ffd23c' : '#ff5a4a';
+  ctx.fillRect(left, y, width*Math.max(0,Math.min(1,hp/maxHp)), 3);
+  if (maxShield) {
+    ctx.fillStyle='#16233a'; ctx.fillRect(left, y+4, width, 3);
+    ctx.fillStyle='#5aa8ff'; ctx.fillRect(left, y+4, width*Math.max(0,Math.min(1,shield/maxShield)), 3);
+  }
+  ctx.restore();
+}
+function drawUnitBars(unit) {
+  if (unit.hp<=0) return;
+  const pilot = unit.faction!==undefined;
+  if (!pilot && unit!==selected) return;   // szörnynél csak kijelöléskor
+  const size = (models[unit.type]?.size || 1) * (unit.rank>1 && !pilot ? (unit.rank===8 ? 1.5 : 1.25) : 1);
+  const y = pilot ? unit.y + 44 : unit.y + 24*size + 6;
+  unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size));
 }
 function pilotLabel(unit) {
   if (unit.faction===undefined || (unit.combatTarget!==player && unit!==selected && distance(unit,player)>460)) return;

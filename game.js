@@ -209,9 +209,11 @@ function spawnWave() {
     // Vezér (×4 élet és jutalom) és Óriás (×8) változat, mint a DarkOrbit Boss és Uber lényei
     const roll = random(0, 1), rank = model.boss ? 1 : wave >= 8 && roll < .03 ? 8 : wave >= 3 && roll < .11 ? 4 : 1;
     const baseHp = Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + sector + Math.floor(wave / 4));
+    // pajzs: lényeknek kevesebb, kalózoknak és drónoknak több
+    const shieldShare = model.creature ? .4 : .6;
     targets.push({
       x,y,home:{x,y},phase:angle, rank, title: (rank === 8 ? 'Óriás ' : rank === 4 ? 'Vezér ' : '') + model.name,
-      hp: baseHp * rank, type, heavy: heavy || rank > 1, sniper, angle, cooldown: random(.4, 2), attacker: false
+      hp: baseHp * rank, maxHp: baseHp * rank, shield: Math.round(baseHp * rank * shieldShare), maxShield: Math.round(baseHp * rank * shieldShare), type, heavy: heavy || rank > 1, sniper, angle, cooldown: random(.4, 2), attacker: false
     });
   }
 }
@@ -711,6 +713,7 @@ function render() {
   for (const enemy of targets) {
     ship(enemy, enemy.faction===undefined);
     pilotLabel(enemy);
+    drawUnitBars(enemy);
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#ff9a76');
   }
   for (const shot of shots) {
@@ -723,6 +726,7 @@ function render() {
   if (player.hp) {
     ship(player, false);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
+    unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, models[hull].hp, player.shield, shieldCapacity(), 50);
 
   }
   for (const spark of sparks) {
