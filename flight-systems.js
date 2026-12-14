@@ -32,7 +32,7 @@ const oreNames = ['Vasit','Ködérc','Karminit'];
 const orePrices = [4,6,9];
 const rareOre = 'Xenit';
 const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
-const crystalName = 'Csillagkristály';
+const crystalName = 'Csillagszív';
 const refineRecipes = [
   {key:'alloy', name:'Ötvözet', need:'3 Vasit, 2 Ködérc, 1 Karminit',
     can:()=>profile.minerals.every((amount,index)=>amount>=[3,2,1][index]),

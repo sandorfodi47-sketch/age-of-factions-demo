@@ -422,7 +422,7 @@ function buildGallery() {
       card.addEventListener('click', () => {
         if (!profile.ships.includes(type)) {
           if (pilotLevel() < model.level) { notify(model.name + ': ' + model.level + '. szinttől vásárolható'); offer.textContent = 'Még ' + model.level + '. szint kell'; return; }
-          if (profile.credits < model.price || profile.crystals < (model.crystals || 0)) { offer.textContent = 'Nincs elég Galaktikus érme vagy kristály'; return; }
+          if (profile.credits < model.price || profile.crystals < (model.crystals || 0)) { offer.textContent = 'Nincs elég Galaktikus érme vagy Csillagszív'; return; }
           profile.credits -= model.price; profile.crystals -= model.crystals || 0;
           profile.ships.push(type);
           notify('Új hajó a hangárban · ' + model.name);
