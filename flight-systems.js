@@ -31,6 +31,7 @@ const traitorHonor = -500;
 const oreNames = ['Vasit','Ködérc','Karminit'];
 const orePrices = [4,6,9];
 const rareOre = 'Xenit';
+const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
 const crystalName = 'Csillagkristály';
 const refineRecipes = [
   {key:'alloy', name:'Ötvözet', need:'3 Vasit, 2 Ködérc, 1 Karminit',
@@ -206,7 +207,7 @@ function collectLoot(drop) {
     const count = ['ion','pulse'].includes(action) ? 12 : 2;
     const credits = 28+sector*15;
     profile.stock[action]+=count; profile.credits+=credits; profile.boxes++;
-    const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+credits+' kredit';
+    const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+credits+' G';
     profile.rewards=[reward,...profile.rewards].slice(0,12);
     notify('Ládajutalom · '+reward);
   }
@@ -401,7 +402,7 @@ function buildSystems() {
     content.replaceChildren();
     $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',faction:'Frakció',map:'Térképek',rank:'Rang'}[tab];
     if (tab === 'map') { buildSectorMap(content, text); return; }
-    text(content,'p',profile.credits+' kredit · '+profile.crystals+' '+crystalName+' · '+factions[profile.faction].name);
+    text(content,'p',profile.credits+' G ('+coinName+') · '+profile.crystals+' '+crystalName+' · '+factions[profile.faction].name);
     if (tab==='gear') {
       profile.slots.forEach((action,index)=>{
         const row=document.createElement('label');
@@ -418,7 +419,7 @@ function buildSystems() {
     }
     if (tab==='shop') for (const [action,quantity,price] of market) {
       const item=gear.find(entry=>entry.action===action);
-      button(item.name+' ×'+quantity+' · '+price+' kredit',()=>{
+      button(item.name+' ×'+quantity+' · '+price+' G',()=>{
         if (profile.credits<price) return;
         profile.credits-=price;profile.stock[action]+=quantity;saveProfile();show(tab);
       },profile.credits<price);
@@ -439,7 +440,7 @@ function buildSystems() {
       text(content,'h3','Ércek');
       profile.minerals.forEach((amount,index)=>{
         text(content,'p',oreNames[index]+' · '+amount+' ('+maps[index].name+')');
-        button(oreNames[index]+' eladása · '+amount+' × '+orePrices[index]+' kredit',()=>{
+        button(oreNames[index]+' eladása · '+amount+' × '+orePrices[index]+' G',()=>{
           profile.credits+=profile.minerals[index]*orePrices[index];profile.minerals[index]=0;saveProfile();show(tab);
         },!amount);
       });

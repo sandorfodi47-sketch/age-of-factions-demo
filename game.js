@@ -40,7 +40,7 @@ const models = {
   needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
   ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
   lance: {name:'Lándzsa', role:'Távolsági drón', color:'#e5a1ff', shape:[[29,0],[11,4],[4,13],[-18,19],[-10,7],[-24,0],[-10,-7],[-18,-19],[4,-13],[11,-4]]},
-  // További ellenfelek, szektoronként más-más összetételben (pace: sebességszorzó, tough: plusz élet, reward: kreditszorzó)
+  // További ellenfelek, szektoronként más-más összetételben (pace: sebességszorzó, tough: plusz élet, reward: érmeszorzó)
   gnat: {name:'Szúnyog', role:'Gyors rajdrón', color:'#ffb36b', pace:1.45, tough:-1, reward:.7, size:.8,
     shape:[[18,0],[4,5],[-4,13],[-10,5],[-6,0],[-10,-5],[-4,-13],[4,-5]]},
   scrap: {name:'Roncsfaló', role:'Páncélos gyűjtő', color:'#c9a27a', heavy:true, pace:.75, tough:3, reward:1.3, size:1.15,
@@ -53,7 +53,7 @@ const models = {
     shape:[[30,0],[6,3],[-6,16],[-14,14],[-8,3],[-22,0],[-8,-3],[-14,-14],[-6,-16],[6,-3]]},
   ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, pace:.7, tough:14, reward:4, size:1.75,
     shape:[[28,0],[20,12],[6,14],[0,24],[-14,22],[-18,10],[-28,8],[-22,0],[-28,-8],[-18,-10],[-14,-22],[0,-24],[6,-14],[20,-12]]},
-  guard: {name:'Őrszem', role:'Kapuőrség', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
+  guard: {name:'Védőr', role:'Kapuőrző rend, semleges', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
 };
 let hull = models[profile.hull] && profile.ships.includes(profile.hull) ? profile.hull : 'sail', sector = 0, sectorStates = [], transit = null, guardCooldown = 0;
 const galleryView = new URLSearchParams(location.search).has('hangar');
@@ -416,13 +416,13 @@ function buildGallery() {
         card.setAttribute('aria-pressed', String(hull === type));
         card.classList.toggle('locked', !owned);
         offer.textContent = owned ? (hull === type ? 'Ezzel repülsz' : 'Saját hajó · kiválasztás')
-          : 'Ár: ' + model.price + ' kredit' + (model.crystals ? ' + ' + model.crystals + ' ' + crystalName : '') + ' · ' + model.level + '. szinttől';
+          : 'Ár: ' + model.price + ' G' + (model.crystals ? ' + ' + model.crystals + ' ' + crystalName : '') + ' · ' + model.level + '. szinttől';
       };
       cards.push(mark);
       card.addEventListener('click', () => {
         if (!profile.ships.includes(type)) {
           if (pilotLevel() < model.level) { notify(model.name + ': ' + model.level + '. szinttől vásárolható'); offer.textContent = 'Még ' + model.level + '. szint kell'; return; }
-          if (profile.credits < model.price || profile.crystals < (model.crystals || 0)) { offer.textContent = 'Nincs elég kredit vagy kristály'; return; }
+          if (profile.credits < model.price || profile.crystals < (model.crystals || 0)) { offer.textContent = 'Nincs elég Galaktikus érme vagy kristály'; return; }
           profile.credits -= model.price; profile.crystals -= model.crystals || 0;
           profile.ships.push(type);
           notify('Új hajó a hangárban · ' + model.name);
