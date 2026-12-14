@@ -62,7 +62,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:180, minerals:[0,0,0], alloy:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:180, minerals:[0,0,0], alloy:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),'','']};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -279,14 +279,60 @@ function pilotLabel(unit) {
   ctx.restore();
 }
 
+// A teljes tervezett szektorháló (név szerint, kódok nélkül). Ami a maps-ben is szerepel, az már játszható.
+const atlas = [
+  {name:'Hajnal', faction:0, role:'kezdőterület', x:10, y:84, color:'#1b5c8c'},
+  {name:'Azúr-öböl', faction:0, role:'könnyű', x:10, y:52, color:'#1d4f7a'},
+  {name:'Fellegvár', faction:0, role:'középhaladó', x:14, y:18, color:'#243f73'},
+  {name:'Őrláng', faction:0, role:'veszélyes', x:31, y:36, color:'#2b3c6e'},
+  {name:'Harmatkapu', faction:1, role:'kezdőterület', x:90, y:12, color:'#1f6a4a'},
+  {name:'Érctelep', faction:1, role:'könnyű', x:90, y:38, color:'#2a6a3a'},
+  {name:'Gyökérmély', faction:1, role:'középhaladó', x:74, y:14, color:'#2f5e34'},
+  {name:'Zöld Perem', faction:1, role:'veszélyes', x:66, y:34, color:'#3a5a2a'},
+  {name:'Parázsöv', faction:2, role:'kezdőterület', x:90, y:88, color:'#7a2a1f'},
+  {name:'Hamuföld', faction:2, role:'könnyű', x:90, y:62, color:'#6a2a26'},
+  {name:'Vérhold', faction:2, role:'középhaladó', x:74, y:86, color:'#6e1f30'},
+  {name:'Vörös Határ', faction:2, role:'veszélyes', x:66, y:66, color:'#8a1f2f'},
+  {name:'Törmeléköv', role:'központi harc', x:46, y:52, color:'#6a2a8f', big:true},
+  {name:'Kalózfészek', role:'kalózok', x:46, y:12, color:'#4a3a2a'},
+  {name:'Ősköd', role:'felső terület', x:46, y:90, color:'#3a1f5a'}
+];
+const atlasLinks = [
+  ['Hajnal','Azúr-öböl'],['Azúr-öböl','Fellegvár'],['Fellegvár','Őrláng'],['Őrláng','Törmeléköv'],
+  ['Harmatkapu','Érctelep'],['Érctelep','Gyökérmély'],['Gyökérmély','Zöld Perem'],['Zöld Perem','Törmeléköv'],
+  ['Parázsöv','Hamuföld'],['Hamuföld','Vérhold'],['Vérhold','Vörös Határ'],['Vörös Határ','Törmeléköv'],
+  ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv']
+];
+
 function buildSectorMap(container, text) {
   const panel = document.createElement('section');
   panel.className = 'starmap';
   container.append(panel);
-  const route = document.createElement('nav');
-  route.className = 'starmap-route';
-  route.setAttribute('aria-label', 'Összekötött szektorok');
+  // Csillagtérkép: minden szektor egy kártya, a vonalak mutatják, melyik kapu hova visz.
+  // Folytonos vonal = meglévő ugrókapu, szaggatott = tervezett. A még meg nem épült szektorok halványak.
+  const route = document.createElement('div');
+  route.className = 'starmap-atlas';
+  route.setAttribute('aria-label', 'Csillagtérkép');
   panel.append(route);
+  const links = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  links.setAttribute('viewBox', '0 0 100 100'); links.setAttribute('preserveAspectRatio', 'none');
+  links.setAttribute('aria-hidden', 'true');
+  route.append(links);
+  const byName = name => atlas.find(entry => entry.name === name);
+  const built = new Set();
+  maps.forEach((map, from) => map.gates.forEach(gate => built.add([map.name, maps[gate.to].name].sort().join('|'))));
+  const drawn = new Set();
+  for (const [a, b] of [...atlasLinks, ...[...built].map(key => key.split('|'))]) {
+    const key = [a, b].sort().join('|');
+    if (drawn.has(key)) continue; drawn.add(key);
+    const p = byName(a), q = byName(b);
+    if (!p || !q) continue;
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', p.x); line.setAttribute('y1', p.y); line.setAttribute('x2', q.x); line.setAttribute('y2', q.y);
+    line.setAttribute('class', built.has(key) ? 'link-built' : 'link-planned');
+    line.setAttribute('vector-effect', 'non-scaling-stroke');
+    links.append(line);
+  }
   const detail = document.createElement('section');
   detail.className = 'starmap-detail';
   panel.append(detail);
@@ -301,7 +347,7 @@ function buildSectorMap(container, text) {
   }
 
   function showSector(index) {
-    buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    buttons.forEach((button, i) => button?.setAttribute('aria-pressed', String(i === index)));
     detail.replaceChildren();
     const map = maps[index];
     const current = index === sector;
@@ -315,19 +361,23 @@ function buildSectorMap(container, text) {
     text(detail, 'p', 'Kapuk: ' + map.gates.map(gate => maps[gate.to].name).join(' · '));
   }
 
-  const buttons = maps.map((map, index) => {
-    if (index && maps[index - 1].gates.some(gate => gate.to === index)) {
-      text(route, 'span', '↔').setAttribute('aria-hidden', 'true');
+  const buttons = [];
+  for (const entry of atlas) {
+    const index = maps.findIndex(map => map.name === entry.name);
+    const tile = document.createElement(index >= 0 ? 'button' : 'div');
+    tile.className = 'starmap-tile' + (index >= 0 ? '' : ' planned') + (entry.big ? ' big' : '') + (index === sector ? ' current-sector' : '');
+    tile.style.left = entry.x + '%'; tile.style.top = entry.y + '%';
+    tile.style.setProperty('--tile', entry.color);
+    tile.style.setProperty('--edge', entry.faction === undefined ? '#9fb3c8' : factions[entry.faction].color);
+    text(tile, 'b', entry.name);
+    text(tile, 'small', index === sector ? 'Itt vagy' : index >= 0 ? entry.role : 'tervben');
+    if (index >= 0) {
+      if (index === sector) tile.setAttribute('aria-current', 'location');
+      tile.addEventListener('click', () => showSector(index));
+      buttons[index] = tile;
     }
-    const button = text(route, 'button', map.name);
-    button.className = 'starmap-sector';
-    if (index === sector) {
-      button.classList.add('current-sector');
-      button.setAttribute('aria-current', 'location');
-    }
-    button.addEventListener('click', () => showSector(index));
-    return button;
-  });
+    route.append(tile);
+  }
   showSector(sector);
 }
 

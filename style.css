@@ -18,7 +18,7 @@
 .ship-card{display:grid;gap:3px;justify-items:center;text-align:center;background:#111e32;border:1px solid #82bee035;padding:6px;color:#d0e7f5;font-size:.75rem}
 button.ship-card[aria-pressed=true]{border-color:#8bffe3;color:#b5fff0;background:#163142}
 .ship-card canvas{width:118px;height:53px}
-.ship-card b{font-size:.91rem}
+.ship-card b{font-size:.91rem}.ship-card .ship-offer{color:#8bffe3;font-size:.7rem}.ship-card.locked{opacity:.78}.ship-card.locked .ship-offer{color:#ffd27a}
 
 #weapon-slots{display:grid;grid-template-columns:repeat(10,minmax(45px,1fr));gap:4px;flex:1}
 #weapon-slots button{position:relative;display:grid;align-content:center;justify-items:center;min-height:42px;padding:2px 3px;color:#dcfffd}
@@ -70,3 +70,4 @@ button.ship-card[aria-pressed=true]{border-color:#8bffe3;color:#b5fff0;backgroun
 .starmap-pilot{width:7px;height:7px;border:0;background:#ffe36b;box-shadow:0 0 9px #ffe36b;color:#ffe36b}
 .starmap-pilot>span{top:-17px}
 @media(max-height:500px){.starmap-route{margin-bottom:6px}.starmap-plot{height:clamp(105px,32dvh,140px)}}
+.starmap-atlas{position:relative;aspect-ratio:16/10;max-height:46dvh;margin:0 auto 12px;border:1px solid #6beede45;background:radial-gradient(circle at 46% 52%,#3a1f5a55,transparent 45%),#060b16}.starmap-atlas svg{position:absolute;inset:0;width:100%;height:100%}.starmap-atlas line{stroke-width:2}.starmap-atlas .link-built{stroke:#7fffe0}.starmap-atlas .link-planned{stroke:#7fa6c455;stroke-dasharray:5 5}.starmap-tile{position:absolute;transform:translate(-50%,-50%);display:grid;gap:1px;justify-items:center;min-width:76px;padding:5px 6px;border:1px solid var(--edge);background:radial-gradient(circle at 70% 30%,#ffffff22,transparent 40%),linear-gradient(135deg,var(--tile),#0a1222);color:#eaf8ff;font:600 .68rem system-ui,sans-serif;text-align:center;box-shadow:0 0 10px #0008}.starmap-tile b{font-size:.74rem}.starmap-tile small{color:#b8cde0;font-size:.6rem}.starmap-tile.big{min-width:96px;padding:9px 8px}.starmap-tile.planned{opacity:.45;border-style:dashed}.starmap-tile.current-sector{outline:2px solid #ffe36b;color:#ffe36b}.starmap-tile[aria-pressed=true]{box-shadow:0 0 0 2px #86e9ec,0 0 14px #86e9ec88}
