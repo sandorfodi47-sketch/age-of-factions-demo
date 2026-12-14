@@ -23,19 +23,19 @@ const models = {
   forge: {name:'Bástya', role:'Nehéz cirkáló', hp:155, shield:95, speed:180, cadence:.25, damage:2, color:'#ffcb83',
     shape:[[21,0],[25,7],[12,17],[-14,17],[-23,13],[-23,5],[-15,0],[-23,-5],[-23,-13],[-14,-17],[12,-17],[25,-7]]},
   // Megvásárolható hajók a Hangárban, a hajólétra csúcsán a Titán
-  hawk: {name:'Sólyom', role:'Vadász', hp:130, shield:90, speed:285, cadence:.14, damage:1.5, color:'#9fe8ff', price:1500, level:2,
+  hawk: {name:'Sólyom', role:'Vadász', hp:130, shield:90, speed:285, cadence:.14, damage:1.5, color:'#9fe8ff', price:20000, level:2,
     shape:[[26,0],[10,4],[2,14],[-10,22],[-6,9],[-18,6],[-14,0],[-18,-6],[-6,-9],[-10,-22],[2,-14],[10,-4]]},
-  rover: {name:'Vándor', role:'Többcélú', hp:175, shield:120, speed:250, cadence:.15, damage:1.5, color:'#b6f59a', price:3000, level:3,
+  rover: {name:'Vándor', role:'Többcélú', hp:175, shield:120, speed:250, cadence:.15, damage:1.5, color:'#b6f59a', price:50000, level:3,
     shape:[[24,0],[16,8],[4,10],[-4,18],[-20,16],[-16,6],[-22,0],[-16,-6],[-20,-16],[-4,-18],[4,-10],[16,-8]]},
-  wasp: {name:'Darázs', role:'Gyors támadó', hp:145, shield:110, speed:330, cadence:.12, damage:2, color:'#ffe36b', price:5000, level:4,
+  wasp: {name:'Darázs', role:'Gyors támadó', hp:145, shield:110, speed:330, cadence:.12, damage:2, color:'#ffe36b', price:97500, level:4,
     shape:[[30,3],[14,5],[8,14],[-2,8],[-16,12],[-24,4],[-18,0],[-24,-4],[-16,-12],[-2,-8],[8,-14],[14,-5],[30,-3],[18,0]]},
-  maul: {name:'Pöröly', role:'Nehéz harci hajó', hp:235, shield:150, speed:205, cadence:.2, damage:2.5, color:'#ff9f6b', price:8000, level:5, size:1.1,
+  maul: {name:'Pöröly', role:'Nehéz harci hajó', hp:235, shield:150, speed:205, cadence:.2, damage:2.5, color:'#ff9f6b', price:142500, level:5, size:1.1,
     shape:[[22,-14],[26,-6],[26,6],[22,14],[10,12],[-12,18],[-24,12],[-20,0],[-24,-12],[-12,-18],[10,-12]]},
-  raven: {name:'Hollószárny', role:'Elit vadász', hp:205, shield:185, speed:300, cadence:.13, damage:2.5, color:'#c8a6ff', price:12000, crystals:80, level:6, size:1.1,
+  raven: {name:'Hollószárny', role:'Elit vadász', hp:205, shield:185, speed:300, cadence:.13, damage:2.5, color:'#c8a6ff', price:0, crystals:7500, level:6, size:1.1,
     shape:[[28,0],[12,5],[0,8],[-8,24],[-14,24],[-12,8],[-22,5],[-18,0],[-22,-5],[-12,-8],[-14,-24],[-8,-24],[0,-8],[12,-5]]},
-  colossus: {name:'Kolosszus', role:'Ostromhajó', hp:330, shield:205, speed:195, cadence:.19, damage:3, color:'#ff7f9e', price:16000, crystals:160, level:7, size:1.25,
+  colossus: {name:'Kolosszus', role:'Ostromhajó', hp:330, shield:205, speed:195, cadence:.19, damage:3, color:'#ff7f9e', price:0, crystals:15000, level:7, size:1.25,
     shape:[[26,0],[20,10],[8,14],[0,22],[-18,22],[-24,12],[-20,0],[-24,-12],[-18,-22],[0,-22],[8,-14],[20,-10]]},
-  titan: {name:'Titán', role:'Csatahajó, a flotta zászlóshajója', hp:400, shield:270, speed:240, cadence:.15, damage:3.5, color:'#7dffcf', price:25000, crystals:350, level:8, size:1.4,
+  titan: {name:'Titán', role:'Csatahajó, a flotta zászlóshajója', hp:400, shield:270, speed:240, cadence:.15, damage:3.5, color:'#7dffcf', price:0, crystals:25000, level:8, size:1.4,
     shape:[[28,0],[22,8],[10,10],[6,24],[-10,26],[-14,14],[-26,12],[-22,0],[-26,-12],[-14,-14],[-10,-26],[6,-24],[10,-10],[22,-8]]},
   needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
   ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
@@ -417,7 +417,7 @@ function buildGallery() {
         card.setAttribute('aria-pressed', String(hull === type));
         card.classList.toggle('locked', !owned);
         offer.textContent = owned ? (hull === type ? 'Ezzel repülsz' : 'Saját hajó · kiválasztás')
-          : 'Ár: ' + model.price + ' G' + (model.crystals ? ' + ' + model.crystals + ' ' + crystalName : '') + ' · ' + model.level + '. szinttől';
+          : 'Ár: ' + [model.price ? fmt(model.price) + ' G' : '', model.crystals ? fmt(model.crystals) + ' ' + crystalName : ''].filter(Boolean).join(' + ') + ' · ' + model.level + '. szinttől';
       };
       cards.push(mark);
       card.addEventListener('click', () => {

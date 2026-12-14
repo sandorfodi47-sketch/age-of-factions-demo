@@ -33,8 +33,10 @@ const gear = [
   {name:'Hajtómű', icon:'H', action:'boost'}
 ];
 const startingStock = {pulse:30, ion:24, rocket:8, bomb:3, mine:4, repair:3};
+// Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
+const fmt = n => Math.round(n).toLocaleString('hu-HU');
 const market = [
-  ['pulse',30,95],['ion',24,110],['rocket',6,100],['bomb',3,150],['mine',4,105],['repair',3,90]
+  ['rocket',10,500],['bomb',3,750],['repair',3,750]
 ];
 const playerCallsign = decodeURIComponent(document.documentElement.dataset.callsign ?? '') || 'Pilóta';
 const ranks = [
@@ -47,7 +49,7 @@ const traitorHonor = -500;
 const oreNames = ['Ferron','Nebulit','Pyrion'];
 // Anyagszínek (érc a földön, útmutató, rakomány)
 const materialColors = {ore0:'#5aa8ff', ore1:'#b07cff', ore2:'#ff5a4a', xenit:'#4dff88', dust:'#ffe08a', alloy:'#8fd8ff', glowstone:'#ff9a3c', hardAlloy:'#ffd23c', starSteel:'#f2e8ff', crystals:'#ff7fd0'};
-const orePrices = [4,6,9];
+const orePrices = [5,8,13];
 const rareOre = 'Xyrium';
 const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
 const crystalName = 'Csillagszív';
@@ -74,7 +76,7 @@ const refineRecipes = [
   recipe('alloy','Ferrolit','Finomított',{ore0:4, ore1:2}),
   recipe('glowstone','Pyronit','Finomított',{ore2:4, ore1:2}),
   recipe('hardAlloy','Nexalit','Fejlett',{alloy:2, glowstone:2, xenit:1}),
-  recipe('starSteel','Solarium','Fejlett erősítőanyag',{hardAlloy:2, dust:3, crystals:1})
+  recipe('starSteel','Solarium','Fejlett erősítőanyag',{hardAlloy:2, dust:3, crystals:50})
 ];
 const munitionRecipes = [
   recipe('pulse','Erősített töltet','Hadianyag',{glowstone:2},30,'pulse'),
@@ -94,19 +96,30 @@ function upgradeCost(level, key) {
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
-  ['xenit',1,4,rareOre],['repair',5,3,'Javító'],['rocket',10,4,'Rakéta']
+  ['pulse',100,25,'Erősített lőszer'],['ion',100,50,'Pajzsbontó lőszer'],['mine',4,200,'Akna'],['xenit',1,250,rareOre]
 ];
+// Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
+const killRewards = {gnat:[200,.5], ember:[400,1], wraith:[400,1], scrap:[800,2], hive:[12800,16], ravager:[51200,16]};
+function killReward(target, enemyPilot) {
+  if (enemyPilot) return target.heavy ? [2000,4] : [1000,2];
+  return killRewards[target.type] || (target.heavy ? [3200,4] : [200,.5]);
+}
 function gainCrystals(amount, reason) {
   profile.crystals += amount;
-  notify('+'+amount+' '+crystalName+' · '+reason);
+  notify('+'+fmt(amount)+' '+crystalName+' · '+reason);
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:180, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),'','']};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
-    if (saved && factions[saved.faction]) return {...base,...saved,stock:{...base.stock,...saved.stock}};
+    if (saved && factions[saved.faction]) {
+      const merged = {...base,...saved,stock:{...base.stock,...saved.stock}};
+      // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
+      if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
+      return merged;
+    }
   } catch {}
   return base;
 }
@@ -140,11 +153,11 @@ function gainMerit(experience, honor) {
   if (after.traitor && !before.traitor) notify('Árulónak nyilvánítottak · a saját flottád is rád lő');
   else if (before.traitor && !after.traitor) notify('Visszafogadtak · rang: '+after.name);
   else if (after.index>before.index) {
-    profile.crystals += 2*after.index;
-    notify('Előléptetés · '+after.name+' · +'+2*after.index+' '+crystalName);
+    profile.crystals += 100*after.index;
+    notify('Előléptetés · '+after.name+' · +'+fmt(100*after.index)+' '+crystalName);
   }
   else if (after.index<before.index) notify('Lefokozás · '+after.name);
-  else if (pilotLevel()>level) { profile.crystals += 3; notify('Szintlépés · '+pilotLevel()+'. szint · +3 '+crystalName); }
+  else if (pilotLevel()>level) { profile.crystals += 100; notify('Szintlépés · '+pilotLevel()+'. szint · +100 '+crystalName); }
 }
 function saveProfile() {
   try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
@@ -221,13 +234,11 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+sector, mineral:sector, xenit, box:credit && (target.heavy || Math.random()<.30)});
-  if (enemyPilot && Math.random()<(target.heavy ? .5 : .25)) gainCrystals(1,'ellenséges pilóta');
   if (credit) {
     const boss=(models[target.type]?.tough||0)>=7;
     const dust=boss ? 2+Math.floor(Math.random()*3) : target.heavy && Math.random()<.15 ? 1 : 0;
     if (dust) { profile.dust+=dust; notify('+'+dust+' '+dustName+' · a csillag szívének pora'); }
   }
-  if (credit && (models[target.type]?.tough||0)>=7) gainCrystals(models[target.type].tough>=14 ? 3 : 1, models[target.type].name);
   if (credit) {
     const points = target.heavy ? 250 : 100;
     score += points;
@@ -235,7 +246,10 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     else if (target.faction===profile.faction) {
       if (!isTraitor()) { profile.allyKills++; gainMerit(0,-200); }
     } else { profile.pilotKills++; gainMerit(target.heavy ? 300 : 150, target.heavy ? 100 : 50); }
-    profile.credits+=Math.round((target.heavy ? 35 : 16)*(models[target.type]?.reward || 1));
+    const [coins, star] = killReward(target, enemyPilot);
+    const stars = star>=1 ? star : Math.random()<star ? 1 : 0;
+    profile.credits += coins; profile.crystals += stars;
+    if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+' · '+(enemyPilot ? 'ellenséges pilóta' : models[target.type]?.name || 'drón'));
     saveProfile();
   }
 }
@@ -246,13 +260,13 @@ function collectLoot(drop) {
   if (drop.xenit) { profile.xenit+=drop.xenit; notify('+'+drop.xenit+' '+rareOre+' · ritka érc'); }
   if (drop.box && Math.random()<(sector===2 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
   if (drop.box && Math.random()<(sector===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
-  if (drop.box && Math.random()<.08) gainCrystals(1,'láda');
+  if (drop.box && Math.random()<.08) gainCrystals(10,'láda');
   if (drop.box) {
     const action = ['pulse','ion','rocket','bomb','mine','repair'][Math.floor(Math.random()*6)];
     const count = ['ion','pulse'].includes(action) ? 12 : 2;
-    const credits = 28+sector*15;
+    const credits = 200+sector*100;
     profile.stock[action]+=count; profile.credits+=credits; profile.boxes++;
-    const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+credits+' G';
+    const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+fmt(credits)+' G';
     profile.rewards=[reward,...profile.rewards].slice(0,12);
     notify('Ládajutalom · '+reward);
   }
@@ -370,7 +384,7 @@ const stationModules = [
   {key:'r2', name:'Nexalit-finomító', kind:'refinery', out:'hardAlloy', rate:1, cost:{alloy:2, glowstone:2, xenit:1}},
   {key:'xlab', name:'Xyrium-labor', kind:'collector', out:'xenit', rate:.4},
   {key:'dust', name:'Lumenpor-szűrő', kind:'collector', out:'dust', rate:.5},
-  {key:'forge', name:'Solarium-kohó', kind:'refinery', out:'starSteel', rate:.25, cost:{hardAlloy:2, dust:3, crystals:1}}
+  {key:'forge', name:'Solarium-kohó', kind:'refinery', out:'starSteel', rate:.25, cost:{hardAlloy:2, dust:3, crystals:50}}
 ];
 const stationStoreKeys = ['ore0','ore1','ore2','xenit','dust','crystals','alloy','glowstone','hardAlloy','starSteel'];
 function newStation() {
@@ -416,7 +430,7 @@ function stationTick(now=Date.now()) {
 }
 function stationUpgradeCost(level) {
   const next = level + 1;
-  return {credits: 120*next*next, alloy: next>=3 && next<6 ? next-1 : 0, hardAlloy: next>=6 && next<9 ? next-4 : 0, starSteel: next>=9 ? next-7 : 0};
+  return {credits: 3000*next*next, alloy: next>=3 && next<6 ? next-1 : 0, hardAlloy: next>=6 && next<9 ? next-4 : 0, starSteel: next>=9 ? next-7 : 0};
 }
 function buildStation(content, text, button, rerender) {
   stationTick();
@@ -444,7 +458,7 @@ function buildStation(content, text, button, rerender) {
     saveProfile(); notify('Szállítókapu: anyag a rakományban'); rerender();
   }, !st.levels.transport || stationStoreKeys.every(k=>st.store[k]<1));
   text(content,'p','Beadás a telepre (a Nexalit-finomítónak Xyrium, a Solarium-kohónak Lumenpor és Csillagszív kell):');
-  for (const [k,n] of [['xenit',1],['dust',3],['crystals',1],['alloy',2],['glowstone',2]]) {
+  for (const [k,n] of [['xenit',1],['dust',3],['crystals',50],['alloy',2],['glowstone',2]]) {
     button(ingredientNames[k]+' ×'+n+' beadása (van: '+have(k)+')',()=>{
       if (have(k)<n) return; take(k,n); st.store[k]+=n; saveProfile(); rerender();
     }, have(k)<n);
@@ -463,7 +477,7 @@ function buildStation(content, text, button, rerender) {
     const small = document.createElement('small'); small.textContent=line; card.append(small);
     const actions = document.createElement('div'); actions.className='station-actions'; card.append(actions);
     const cost = stationUpgradeCost(level);
-    const costText = Object.entries(cost).filter(([,n])=>n).map(([k,n])=>n+' '+(k==='credits'?'G':ingredientNames[k])).join(', ');
+    const costText = Object.entries(cost).filter(([,n])=>n).map(([k,n])=>fmt(n)+' '+(k==='credits'?'G':ingredientNames[k])).join(', ');
     const canPay = Object.entries(cost).every(([k,n])=>!n || (k==='credits' ? profile.credits>=n : have(k)>=n));
     const limit = m.key==='core' ? 5 : maxLevel;
     const up = document.createElement('button');
@@ -648,8 +662,8 @@ function refreshLobby() {
   row('Rang', rank.insignia + ' ' + rank.name);
   row('Szint', pilotLevel() + '.');
   row('Hajó', models[hull]?.name || '');
-  row(coinName, profile.credits + ' G', '#ffe08a');
-  row(crystalName, String(profile.crystals), '#ff7fd0');
+  row(coinName, fmt(profile.credits) + ' G', '#ffe08a');
+  row(crystalName, fmt(profile.crystals), '#ff7fd0');
 }
 
 function buildSystems() {
@@ -676,7 +690,7 @@ function buildSystems() {
     content.append(tabs);
     document.querySelectorAll('[data-system]').forEach(node=>node.classList.toggle('active-tab', node.dataset.system===tab));
     if (tab === 'map') { buildSectorMap(content, text); return; }
-    text(content,'p',profile.credits+' G ('+coinName+') · '+profile.crystals+' '+crystalName+' · '+factions[profile.faction].name);
+    text(content,'p',fmt(profile.credits)+' G ('+coinName+') · '+fmt(profile.crystals)+' '+crystalName+' · '+factions[profile.faction].name);
     if (tab==='gear') {
       profile.slots.forEach((action,index)=>{
         const row=document.createElement('label');
@@ -693,16 +707,16 @@ function buildSystems() {
     }
     if (tab==='shop') for (const [action,quantity,price] of market) {
       const item=gear.find(entry=>entry.action===action);
-      button(item.name+' ×'+quantity+' · '+price+' G',()=>{
+      button(item.name+' ×'+quantity+' · '+fmt(price)+' G',()=>{
         if (profile.credits<price) return;
         profile.credits-=price;profile.stock[action]+=quantity;saveProfile();show(tab);
       },profile.credits<price);
     }
     if (tab==='shop') {
       text(content,'h3','Kristálybolt');
-      text(content,'p',crystalName+': ritka fizetőeszköz. Ellenséges pilóták lelövéséért, ládákból, szintlépésért és előléptetésért jár.');
+      text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár, később a Védőr-rendtől csomagban is.');
       for (const [item,quantity,price,label] of crystalMarket) {
-        button(label+' ×'+quantity+' · '+price+' '+crystalName,()=>{
+        button(label+' ×'+quantity+' · '+fmt(price)+' '+crystalName,()=>{
           if (profile.crystals<price) return;
           profile.crystals-=price;
           if (item==='xenit') profile.xenit+=quantity; else profile.stock[item]+=quantity;
@@ -722,7 +736,7 @@ function buildSystems() {
       text(content,'h3','Finomított anyagok');
       text(content,'p',dustName+' · '+profile.dust+' (főellenségekből, nehéz drónokból és a Törmelékövi ládákból)');
       text(content,'p',Object.entries(materialNames).map(([k,n])=>n+' · '+profile[k]).join(' · '));
-      text(content,'p',crystalName+' · '+profile.crystals);
+      text(content,'p',crystalName+' · '+fmt(profile.crystals));
       text(content,'h3','Felvett ládák · '+profile.boxes);
       if (!profile.rewards.length) text(content,'p','Közelíts a borostyánszínű ládákhoz a begyűjtéshez.');
       profile.rewards.forEach(reward=>text(content,'p',reward));
