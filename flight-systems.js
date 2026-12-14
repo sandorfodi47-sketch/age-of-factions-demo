@@ -182,6 +182,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+sector, mineral:sector, xenit, box:credit && (target.heavy || Math.random()<.30)});
   if (enemyPilot && Math.random()<(target.heavy ? .5 : .25)) gainCrystals(1,'ellenséges pilóta');
+  if (credit && (models[target.type]?.tough||0)>=7) gainCrystals(models[target.type].tough>=14 ? 3 : 1, models[target.type].name);
   if (credit) {
     const points = target.heavy ? 250 : 100;
     score += points;
@@ -189,7 +190,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     else if (target.faction===profile.faction) {
       if (!isTraitor()) { profile.allyKills++; gainMerit(0,-200); }
     } else { profile.pilotKills++; gainMerit(target.heavy ? 300 : 150, target.heavy ? 100 : 50); }
-    profile.credits+=target.heavy ? 35 : 16;
+    profile.credits+=Math.round((target.heavy ? 35 : 16)*(models[target.type]?.reward || 1));
     saveProfile();
   }
 }
@@ -240,7 +241,7 @@ function pilotStep(unit, dt) {
   const aim=bearing(unit,target ?? patrol);
   unit.angle=aim;
   const stride=target && distance(unit,target)<150 ? aim+Math.PI*.62 : aim;
-  const speed=target ? (unit.heavy ? 79 : 112) : 43;
+  const speed=(target ? (unit.heavy ? 79 : 112) : 43)*(models[unit.type]?.pace || 1);
   if (target || distance(unit,patrol)>4) {
     unit.x=clamp(unit.x+Math.cos(stride)*speed*dt,18,width-18);
     unit.y=clamp(unit.y+Math.sin(stride)*speed*dt,18,height-18);

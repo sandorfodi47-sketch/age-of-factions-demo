@@ -40,6 +40,19 @@ const models = {
   needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
   ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
   lance: {name:'Lándzsa', role:'Távolsági drón', color:'#e5a1ff', shape:[[29,0],[11,4],[4,13],[-18,19],[-10,7],[-24,0],[-10,-7],[-18,-19],[4,-13],[11,-4]]},
+  // További ellenfelek, szektoronként más-más összetételben (pace: sebességszorzó, tough: plusz élet, reward: kreditszorzó)
+  gnat: {name:'Szúnyog', role:'Gyors rajdrón', color:'#ffb36b', pace:1.45, tough:-1, reward:.7, size:.8,
+    shape:[[18,0],[4,5],[-4,13],[-10,5],[-6,0],[-10,-5],[-4,-13],[4,-5]]},
+  scrap: {name:'Roncsfaló', role:'Páncélos gyűjtő', color:'#c9a27a', heavy:true, pace:.75, tough:3, reward:1.3, size:1.15,
+    shape:[[20,-10],[24,0],[20,10],[6,18],[-14,18],[-22,8],[-22,-8],[-14,-18],[6,-18]]},
+  hive: {name:'Rajanya', role:'Nehéz anyahajó', color:'#d46bff', heavy:true, pace:.6, tough:7, reward:2.2, size:1.45,
+    shape:[[24,0],[16,14],[0,20],[-16,16],[-24,6],[-18,0],[-24,-6],[-16,-16],[0,-20],[16,-14]]},
+  ember: {name:'Izzó', role:'Gyors vadászdrón', color:'#ff6b4a', pace:1.3, tough:1, reward:1.1,
+    shape:[[26,0],[8,6],[0,16],[-10,8],[-20,10],[-14,0],[-20,-10],[-10,-8],[0,-16],[8,-6]]},
+  wraith: {name:'Kísértet', role:'Lopakodó mesterlövész', color:'#9fb7ff', sniper:true, pace:1.1, tough:1, reward:1.4,
+    shape:[[30,0],[6,3],[-6,16],[-14,14],[-8,3],[-22,0],[-8,-3],[-14,-14],[-6,-16],[6,-3]]},
+  ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, pace:.7, tough:14, reward:4, size:1.75,
+    shape:[[28,0],[20,12],[6,14],[0,24],[-14,22],[-18,10],[-28,8],[-22,0],[-28,-8],[-18,-10],[-14,-22],[0,-24],[6,-14],[20,-12]]},
   guard: {name:'Őrszem', role:'Kapuőrség', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
 };
 let hull = models[profile.hull] && profile.ships.includes(profile.hull) ? profile.hull : 'sail', sector = 0, sectorStates = [], transit = null, guardCooldown = 0;
@@ -108,17 +121,35 @@ function setMode(state) {
   $('start').focus();
 }
 
+// Szektoronkénti ellenfélkínálat: [típus, súly, hányadik hullámtól]
+const enemyRoster = [
+  [['needle',5,1],['gnat',4,1],['ram',2,2],['scrap',1,4],['hive',1,7]],
+  [['needle',3,1],['gnat',2,1],['lance',3,1],['scrap',2,1],['ram',2,2],['hive',1,4],['ravager',1,9]],
+  [['lance',3,1],['ember',4,1],['wraith',2,1],['ram',2,1],['hive',1,3],['ravager',1,6]]
+];
+function pickEnemy(i) {
+  if (i === 0 && wave >= 5 && wave % 5 === 0) {
+    const boss = enemyRoster[sector].filter(([, , from]) => from <= wave).map(([type]) => type).filter(type => (models[type].tough || 0) >= 7).pop();
+    if (boss) return boss;
+  }
+  const pool = enemyRoster[sector].filter(([type, , from]) => from <= wave && (models[type].tough || 0) < 7);
+  let roll = random(0, pool.reduce((sum, [, weight]) => sum + weight, 0));
+  for (const [type, weight] of pool) if ((roll -= weight) <= 0) return type;
+  return pool[0][0];
+}
+
 function spawnWave() {
   wave++;
   for (let i = 0; i < Math.min(3 + wave + sector, 22); i++) {
     const angle = random(0, tau);
     const radius = random(470, 650);
-    const heavy = wave + sector >= 3 && i % 4 === 0;
-    const sniper = sector > 0 && !heavy && i % 3 === 1;
+    const type = pickEnemy(i);
+    const model = models[type];
+    const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
     const x=width/2+Math.cos(angle)*radius, y=clamp(height/2+Math.sin(angle)*radius,45,height-45);
     targets.push({
       x,y,home:{x,y},phase:angle,
-      hp: (heavy ? 5 : 2) + sector + Math.floor(wave / 4), type: heavy ? 'ram' : sniper ? 'lance' : 'needle', heavy, sniper, angle, cooldown: random(.4, 2), attacker: false
+      hp: Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + sector + Math.floor(wave / 4)), type, heavy, sniper, angle, cooldown: random(.4, 2), attacker: false
     });
   }
 }
@@ -267,7 +298,7 @@ function update(dt) {
     }
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
-      if (distance(hit, shot) >= (hit.heavy ? 24 : 17)) continue;
+      if (distance(hit, shot) >= (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1)) continue;
       shot.life = 0;
       damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit);
     }
