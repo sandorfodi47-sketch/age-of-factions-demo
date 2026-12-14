@@ -5,16 +5,29 @@ const field = $('field');
 const ctx = field.getContext('2d');
 const radar = $('radar').getContext('2d');
 const tau = Math.PI * 2;
-const width = 1800;
-const height = 1150;
+// A szektorok a régi méret négyszeresei (1800×1150 → 7200×4600)
+const width = 7200;
+const height = 4600;
 const keys = new Set();
 const portraitPhone = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
 const jumpRadius = 108;
-const maps = [
-  {name:'Hajnal', tint:'#173b6025', gates:[{x:1420,y:575,to:1}]},
-  {name:'Törmeléköv', tint:'#50216e66', gates:[{x:340,y:575,to:0},{x:1470,y:810,to:2}]},
-  {name:'Vörös Határ', tint:'#841d3666', gates:[{x:345,y:780,to:1}]}
-];
+// Az összes szektor a csillagatlaszból épül: minden kapcsolat egy ugrókapu mindkét oldalon,
+// a kapu a térkép szélén abban az irányban áll, amerre a szomszéd szektor van az atlaszon.
+const dangerByRole = {'kezdőterület':0, 'könnyű':1, 'középhaladó':2, 'veszélyes':3, 'központi harc':4, 'felső terület':5, 'kalózok':5, 'legfelső terület':6};
+const maps = atlas.map(entry => {
+  const danger = dangerByRole[entry.role] ?? 2;
+  const look = entry.name === 'Törmeléköv' ? 1 : entry.name === 'Kalózfészek' ? 4 : entry.name === 'Ősköd' ? 5 : [0, 3, 2][entry.faction];
+  const home = entry.role === 'kezdőterület';
+  return {name:entry.name, tint:entry.color + '40', danger, mineral: danger <= 1 ? 0 : danger <= 3 ? 1 : 2, look, faction:entry.faction, gates:[],
+    base: home ? {x:width / 2, y:height / 2, faction:entry.faction, aims:[], cool:0} : null};
+});
+for (const [a, b] of atlasLinks) for (const [from, to] of [[a, b], [b, a]]) {
+  const A = atlas.find(entry => entry.name === from), B = atlas.find(entry => entry.name === to);
+  const dx = B.x - A.x, dy = B.y - A.y, length = Math.hypot(dx, dy) || 1;
+  maps[atlas.indexOf(A)].gates.push({x:Math.round(width / 2 + dx / length * width * .41), y:Math.round(height / 2 + dy / length * height * .39), to:atlas.indexOf(B)});
+}
+function danger() { return maps[sector]?.danger ?? 0; }
+function homeSector() { const index = maps.findIndex(map => map.base && map.faction === profile.faction); return index >= 0 ? index : 0; }
 const models = {
   sail: {name:'Viharszárny', role:'Járőr', hp:100, shield:60, speed:238, cadence:.145, damage:1, color:'#8bffe5',
     shape:[[24,0],[8,6],[-8,18],[-20,15],[-13,4],[-17,0],[-13,-4],[-20,-15],[-8,-18],[8,-6]]},
@@ -121,7 +134,7 @@ const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const bearing = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
 const stars = Array.from({length: 260}, () => [Math.random(), Math.random(), random(.4, 1.65), random(.2, .8)]);
-const rocks = Array.from({length: 28}, () => ({
+const rocks = Array.from({length: 340}, () => ({
   x: random(40, width - 40), y: random(40, height - 40), r: random(8, 39),
   angle: random(0, tau), spin: random(-.15, .15), facets: Array.from({length: 9}, () => random(.72, 1.08))
 })).filter(rock => distance(rock, {x: width / 2, y: height / 2}) > 160);
@@ -131,9 +144,9 @@ let viewWidth, viewHeight, player, targets, shots, drops, sparks, wave, score, o
 let heldBoost = false;
 
 function reset() {
-  sector = 0; sectorStates = []; transit = null; guardCooldown = 0;
+  sector = homeSector(); sectorStates = []; transit = null; guardCooldown = 0;
   skill = {time:0, cool:0, kind:null, charge:false};
-  player = {type:hull, x: width / 2, y: height / 2, angle: -0.5, hp: models[hull].hp, shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
+  player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: models[hull].hp, shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
@@ -231,15 +244,18 @@ const enemyRoster = [
   [['needle',3,1],['lance',3,1],['slime',2,1],['blot',3,1],['crystalspider',3,2],['whalet',2,3],['scrap',2,2],['ram',2,2],['marauder',2,4],['swampbeast',1,5],
    ['hive',1,5],['spacewhale',1,10],['crystalmother',1,15]],
   [['lance',3,1],['ember',4,1],['wraith',2,1],['marauder',3,1],['raider',2,3],['leech',2,4],['swampbeast',2,2],['hivewarden',2,6],['plunderer',1,6],['annihilator',1,9],
-   ['ravager',1,5],['slimequeen',1,10],['warlord',1,15],['cubehive',1,20]]
+   ['ravager',1,5],['slimequeen',1,10],['warlord',1,15],['cubehive',1,20]],
+  // Kalózfészek: szinte csak kalózok
+  [['marauder',5,1],['raider',4,1],['plunderer',2,3],['annihilator',1,6],['ember',2,2],['warlord',1,10]]
 ];
+function rosterIndex() { const map = maps[sector]; return map.name === 'Kalózfészek' ? 3 : map.danger <= 1 ? 0 : map.danger <= 3 ? 1 : 2; }
 function pickEnemy(i) {
   if (i === 0 && wave >= 5 && wave % 5 === 0) {
-    const bosses = enemyRoster[sector].filter(([type, , from]) => from <= wave && models[type].boss).map(([type]) => type);
+    const bosses = enemyRoster[rosterIndex()].filter(([type, , from]) => from <= wave && models[type].boss).map(([type]) => type);
     const boss = bosses[Math.floor(random(0, bosses.length))] || bosses[0];
     if (boss) return boss;
   }
-  const pool = enemyRoster[sector].filter(([type, , from]) => from <= wave && !models[type].boss);
+  const pool = enemyRoster[rosterIndex()].filter(([type, , from]) => from <= wave && !models[type].boss);
   let roll = random(0, pool.reduce((sum, [, weight]) => sum + weight, 0));
   for (const [type, weight] of pool) if ((roll -= weight) <= 0) return type;
   return pool[0][0];
@@ -247,16 +263,19 @@ function pickEnemy(i) {
 
 function spawnWave() {
   wave++;
-  for (let i = 0; i < Math.min(3 + wave + sector, 22); i++) {
+  // a hullámok a játékos körül jelennek meg (a nagy térképen), de nem az anyahajó védett zónájában
+  const base = maps[sector].base;
+  const centre = base && distance(player, base) < 1300 ? {x: base.x + Math.cos(random(0, tau)) * 1400, y: base.y + Math.sin(random(0, tau)) * 1100} : player;
+  for (let i = 0; i < Math.min(3 + wave + danger(), 22); i++) {
     const angle = random(0, tau);
     const radius = random(470, 650);
     const type = pickEnemy(i);
     const model = models[type];
     const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
-    const x=width/2+Math.cos(angle)*radius, y=clamp(height/2+Math.sin(angle)*radius,45,height-45);
+    const x=clamp(centre.x+Math.cos(angle)*radius,45,width-45), y=clamp(centre.y+Math.sin(angle)*radius,45,height-45);
     // Vezér (×4 élet és jutalom) és Óriás (×8) változat, mint a DarkOrbit Boss és Uber lényei
     const roll = random(0, 1), rank = model.boss ? 1 : wave >= 8 && roll < .03 ? 8 : wave >= 3 && roll < .11 ? 4 : 1;
-    const baseHp = Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + sector + Math.floor(wave / 4));
+    const baseHp = Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + danger() + Math.floor(wave / 4));
     // pajzs: lényeknek kevesebb, kalózoknak és drónoknak több
     const shieldShare = model.creature ? .4 : .6;
     targets.push({
@@ -370,6 +389,7 @@ function update(dt) {
   if (p.delay <= 0) p.shield = Math.min(shieldCapacity(), p.shield + 13 * dt);
 
   for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
+  baseStep(dt);
   mines=mines.filter(mine=>{
     mine.life-=dt;
     if(mine.life<=0)return false;
@@ -420,7 +440,7 @@ function update(dt) {
   }
   targets = targets.filter(enemy => enemy.hp > 0);
   shots = shots.filter(shot => shot.life > 0);
-  if (drops.filter(drop => drop.bonus).length < 8 && Math.random() < dt / 6) scatterBonusBoxes(1);
+  if (drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2) scatterBonusBoxes(1);
   drops = drops.filter(drop => {
     if (distance(drop, p) > 32) { drop.warned = false; return true; }
     if (drop.chest && !canOpenChest(drop)) {
@@ -690,7 +710,7 @@ function render() {
 
   if (backdrop) {
     ctx.clearRect(0, 0, w, h);
-    backdrop.render({w, h, camX: camera.centerX, camY: camera.centerY, worldW: width, worldH: height, scale, sector, coarse: matchMedia('(pointer: coarse)').matches});
+    backdrop.render({w, h, camX: camera.centerX, camY: camera.centerY, worldW: width, worldH: height, scale, sector: maps[sector].look, coarse: matchMedia('(pointer: coarse)').matches});
   } else {
   ctx.fillStyle = '#08091a'; ctx.fillRect(0, 0, w, h);
   if (bg.complete && bg.naturalWidth) {
@@ -717,12 +737,15 @@ function render() {
 
   ctx.save(); ctx.scale(scale, scale); ctx.translate(-camera.x, -camera.y);
   ctx.strokeStyle = '#75fff258'; ctx.setLineDash([6, 12]); ctx.strokeRect(1, 1, width - 2, height - 2); ctx.setLineDash([]);
+  const viewLeft = camera.x - 80, viewTop = camera.y - 80, viewRight = camera.x + viewWidth / camera.scale + 80, viewBottom = camera.y + viewHeight / camera.scale + 80;
   rocks.forEach((rock, index) => {
-    if (sector === 0) { drawRock(rock); return; }
-    const moved = {...rock, x:(rock.x + 169 * sector + index * 23) % width, y:(rock.y + 261 * sector) % height};
+    const moved = sector === 0 ? rock : {...rock, x:(rock.x + 169 * sector + index * 23) % width, y:(rock.y + 261 * sector) % height};
+    if (moved.x < viewLeft || moved.x > viewRight || moved.y < viewTop || moved.y > viewBottom) return;
+    if (maps[sector].base && distance(moved, maps[sector].base) < 620) return;
     drawRock(moved);
   });
   maps[sector].gates.forEach(drawGate);
+  if (maps[sector].base) drawMothership(maps[sector].base);
   for (const drop of drops) {
     const spin = elapsed * .8 + (drop.x + drop.y) * .01;
     if (drop.event) {
@@ -786,6 +809,8 @@ function render() {
     radar.fillStyle = color;
     for (const unit of units) radar.fillRect(3 + unit.x / width * 154 - size / 2, 3 + unit.y / height * 94 - size / 2, size, size);
   }
+  const base = maps[sector].base;
+  if (base) { radar.fillStyle = factions[base.faction].color; radar.fillRect(3 + base.x / width * 154 - 6, 3 + base.y / height * 94 - 3, 12, 6); }
   for (const unit of targets) {
     radarPilotMarker(unit, factions[unit.faction]?.color ?? '#a6aebf', 1.8);
   }
@@ -925,5 +950,96 @@ function box3d(cx, cy, w, h, d, yaw, base, edge, glyph, band) {
     const top = list[list.length - 1].f, gx = top.reduce((t, k) => t + pts[k][0], 0) / 4, gy = top.reduce((t, k) => t + pts[k][1], 0) / 4;
     ctx.fillStyle = edge; ctx.font = '12px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(glyph, gx, gy + 1);
   }
+  ctx.restore();
+}
+
+// ===== Frakciók anyahajói: egy-egy óriási bázis a három kezdőterület közepén =====
+// Saját anyahajó: védett zóna (gyors pajzs- és páncéltöltés), a lövegtornyok lelövik a szörnyeket és az ellenséges pilótákat.
+// Idegen anyahajó: a tornyai rád is lőnek, ha a közelébe repülsz.
+const baseZone = 700, baseRange = 950;
+function baseTurrets(base) {
+  return [[-280,-150],[-60,-175],[170,-130],[-280,150],[-60,175],[170,130],[400,0]].map(([dx, dy]) => ({x:base.x + dx, y:base.y + dy}));
+}
+function baseStep(dt) {
+  const base = maps[sector].base;
+  if (!base || !player) return;
+  const own = base.faction === profile.faction, near = distance(player, base);
+  if (own && player.hp > 0 && near < baseZone) {
+    player.shield = Math.min(shieldCapacity(), player.shield + 45 * dt);
+    player.hp = Math.min(models[hull].hp, player.hp + 12 * dt);
+    if (!base.welcomed) { notify(factions[base.faction].name + ' anyahajója · védett zóna: javítás és pajzstöltés'); base.welcomed = true; }
+  } else if (near > baseZone + 200) base.welcomed = false;
+  if (!own && player.hp > 0 && near < baseRange && !base.warned) { notify('Idegen anyahajó! A lövegtornyai rád lőnek'); base.warned = true; }
+  if (near > baseRange + 200) base.warned = false;
+  base.cool -= dt;
+  if (base.cool > 0) return;
+  base.cool = .6;
+  const foes = targets.filter(unit => unit.hp > 0 && unit.faction !== base.faction && distance(unit, base) < baseRange);
+  const color = factions[base.faction].color;
+  baseTurrets(base).forEach((turret, k) => {
+    const foe = foes[k % Math.max(1, foes.length)];
+    if (foe) {
+      const angle = bearing(turret, foe); base.aims[k] = angle;
+      shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:3, color});
+    } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak')) {
+      const angle = bearing(turret, player); base.aims[k] = angle;
+      shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
+    }
+  });
+}
+function drawMothership(base) {
+  const color = factions[base.faction].color;
+  ctx.save();
+  ctx.translate(base.x, base.y);
+  // védett zóna határa
+  ctx.strokeStyle = color + '38'; ctx.lineWidth = 3; ctx.setLineDash([18, 22]);
+  ctx.beginPath(); ctx.arc(0, 0, baseZone, 0, tau); ctx.stroke(); ctx.setLineDash([]);
+  // hajtóművek lángja hátul
+  for (const y of [-80, 0, 80]) {
+    const flame = ctx.createLinearGradient(-640, 0, -450, 0);
+    flame.addColorStop(0, 'transparent'); flame.addColorStop(1, color);
+    ctx.fillStyle = flame; ctx.beginPath();
+    ctx.moveTo(-450, y - 26); ctx.lineTo(-600 - Math.sin(elapsed * 9 + y) * 28, y); ctx.lineTo(-450, y + 26); ctx.fill();
+  }
+  ctx.lineWidth = 4;
+  // két oldalsó hangárszárny
+  for (const side of [-1, 1]) {
+    polygon([[-400, side * 115], [240, side * 115], [330, side * 205], [-190, side * 250], [-440, side * 185]], '#18202e', color);
+    polygon([[-360, side * 150], [200, side * 150], [250, side * 185], [-330, side * 205]], '#222e42');
+  }
+  // fő törzs
+  polygon([[500, 0], [400, -64], [130, -100], [-310, -112], [-460, -96], [-460, 96], [-310, 112], [130, 100], [400, 64]], '#243248', color);
+  // gerinc és orr-páncél
+  polygon([[430, 0], [320, -24], [-400, -28], [-400, 28], [320, 24]], '#38496a');
+  polygon([[500, 0], [400, -64], [440, 0], [400, 64]], color);
+  // parancsnoki torony
+  polygon([[30, -34], [130, -46], [170, 0], [130, 46], [30, 34], [-12, 0]], '#56708f', color);
+  polygon([[110, -16], [150, 0], [110, 16]], '#dff6ff');
+  // hangárfények, ablaksorok
+  ctx.fillStyle = color;
+  for (let i = 0; i < 10; i++) {
+    ctx.globalAlpha = .35 + (Math.sin(elapsed * 3 - i * .6) + 1) / 2 * .65;
+    ctx.fillRect(-340 + i * 58, -178, 28, 9); ctx.fillRect(-340 + i * 58, 169, 28, 9);
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = '#dff6ff';
+  for (let i = 0; i < 15; i++) { ctx.fillRect(-380 + i * 50, -76, 12, 5); ctx.fillRect(-380 + i * 50, 71, 12, 5); }
+  // jelzőfény az orron
+  ctx.fillStyle = Math.sin(elapsed * 4) > 0 ? color : '#ffffff';
+  ctx.beginPath(); ctx.arc(500, 0, 7, 0, tau); ctx.fill();
+  // frakció jele a törzsön
+  ctx.fillStyle = color; ctx.font = 'bold 64px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(factions[base.faction].letter, -170, 0);
+  ctx.restore();
+  // lövegtornyok, a célpont felé fordulva
+  baseTurrets(base).forEach((turret, k) => {
+    ctx.save(); ctx.translate(turret.x, turret.y);
+    ctx.fillStyle = '#2e3d55'; ctx.strokeStyle = color; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 17, 0, tau); ctx.fill(); ctx.stroke();
+    ctx.rotate(base.aims[k] ?? 0); ctx.fillStyle = color; ctx.fillRect(4, -3.5, 26, 7);
+    ctx.restore();
+  });
+  ctx.save();
+  ctx.fillStyle = '#eef7ff'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText(factions[base.faction].name + ' · anyahajó', base.x, base.y - 285);
   ctx.restore();
 }

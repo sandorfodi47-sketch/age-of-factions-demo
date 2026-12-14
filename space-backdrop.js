@@ -32,6 +32,27 @@
       planets: [
         {type: 2, x: -.34, y: .30, r: .19, p: .11, tilt: .2, speed: .02, a: '#6e2a1a', b: '#b5582e', c: '#ff7a2a', atmo: '#ff8a5a', seed: 5.5}
       ]
+    },
+    { // Zöld frakció – smaragd köd, dzsungelbolygó
+      neb: ['#1f6a4a', '#2f7a3a', '#3a8f6a'], tint: '#b8ffd0', rock: '#7d8f80',
+      planets: [
+        {type: 0, x: .32, y: .26, r: .26, p: .10, tilt: -.3, speed: .022, a: '#1e4a2a', b: '#4a8a3a', c: '#9ac878', atmo: '#8affb0', seed: 2.2},
+        {type: 2, x: -.36, y: -.28, r: .05, p: .14, tilt: .1, speed: .04, a: '#4a5a4e', b: '#9aa89c', c: '#000000', atmo: '#a8c8b0', seed: 8.4}
+      ]
+    },
+    { // Kalózfészek – rozsdabarna, kopár bolygó
+      neb: ['#4a3a2a', '#6a4a2a', '#3a2a1f'], tint: '#ffd8a8', rock: '#8e8070',
+      planets: [
+        {type: 2, x: -.3, y: .28, r: .2, p: .1, tilt: .15, speed: .02, a: '#3a2a1f', b: '#7a5a3a', c: '#c89a5a', atmo: '#d8a868', seed: 6.6}
+      ]
+    },
+    { // Ősköd – mélylila, gyűrűs óriás és fekete lyuk
+      neb: ['#3a1f5a', '#2a1f4a', '#5a2a7a'], tint: '#d8c0ff', rock: '#7a7090',
+      blackHole: {x: -.28, y: -.2, r: .07, p: .06},
+      planets: [
+        {type: 1, x: .3, y: .25, r: .2, p: .1, tilt: .3, speed: .03, a: '#4a3a6a', b: '#2a2050', c: '#b8a8e8', atmo: '#c8a8ff', seed: 9.1,
+          ring: {inner: 1.4, outer: 2.2, n: normalize([.2, .9, .35]), col: '#b8a8d8'}}
+      ]
     }
   ];
 

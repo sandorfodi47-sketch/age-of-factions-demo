@@ -376,7 +376,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   burst(target.x,target.y,'#ffb378',19);
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
-  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+sector, mineral:sector, xenit, box:credit && (target.heavy || Math.random()<.30)});
+  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, xenit, box:credit && (target.heavy || Math.random()<.30)});
   if (credit && ['marauder','raider','plunderer','annihilator','warlord'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
   if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
   if (credit) {
@@ -401,7 +401,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
 // Fényláda (bónuszláda): szabadon lebeg a szektorban, a DarkOrbit-ládák tartalmának fele.
 // Felső szektorban (Vörös Határ) másfélszeres mennyiség.
 function openBonusBox() {
-  const tier = Math.random()<.6 ? 0 : Math.random()<.75 ? 1 : 2, upper = sector>=2 ? 1.5 : 1;
+  const tier = Math.random()<.6 ? 0 : Math.random()<.75 ? 1 : 2, upper = danger()>=3 ? 1.5 : 1;
   const roll = Math.random();
   let reward;
   if (roll<.4) {
@@ -412,7 +412,7 @@ function openBonusBox() {
   } else if (roll<.95) {
     const stars = Math.round([10,25,50][tier]*upper); profile.crystals+=stars; reward = '+'+stars+' '+crystalName;
   } else {
-    const energy = sector>=2 ? 2 : 1; profile.gateEnergy=(profile.gateEnergy||0)+energy; reward = '+'+energy+' kapuenergia';
+    const energy = danger()>=3 ? 2 : 1; profile.gateEnergy=(profile.gateEnergy||0)+energy; reward = '+'+energy+' kapuenergia';
   }
   profile.boxes++;
   profile.rewards=['Fényláda: '+reward,...profile.rewards].slice(0,12);
@@ -480,11 +480,21 @@ function openChest(drop) {
   notify(kind.name+' · '+got.join(' · '));
   saveProfile();
 }
+// szabad hely a térképen: nem az anyahajó testén
+function freeSpot(margin) {
+  const base = maps[sector]?.base;
+  for (let k=0;k<20;k++) {
+    const spot = {x:margin+Math.random()*(width-margin*2), y:margin+Math.random()*(height-margin*2)};
+    if (!base || distance(spot, base) > 560) return spot;
+  }
+  return {x:margin, y:margin};
+}
 function placeChest(kind, x, y) {
-  drops.push({x:x ?? 140+Math.random()*(width-280), y:y ?? 140+Math.random()*(height-280), chest:kind});
+  const spot = freeSpot(140);
+  drops.push({x:x ?? spot.x, y:y ?? spot.y, chest:kind});
 }
 function scatterBonusBoxes(count) {
-  for (let i=0;i<count;i++) drops.push({x:120+Math.random()*(width-240), y:120+Math.random()*(height-240), bonus:true, phase:Math.random()*6});
+  for (let i=0;i<count;i++) drops.push({...freeSpot(120), bonus:true, phase:Math.random()*6});
 }
 function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
@@ -492,15 +502,15 @@ function collectLoot(drop) {
   if (drop.chest) { openChest(drop); return; }
   const amount = drop.amount || 0;
   ore+=amount; score+=amount*25;
-  profile.minerals[drop.mineral ?? sector]+=amount;
+  profile.minerals[drop.mineral ?? maps[sector].mineral]+=amount;
   if (drop.xenit) { profile.xenit+=drop.xenit; notify('+'+drop.xenit+' '+rareOre+' · ritka érc'); }
-  if (drop.box && Math.random()<(sector===2 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
-  if (drop.box && Math.random()<(sector===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
+  if (drop.box && Math.random()<(danger()>=4 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
+  if (drop.box && Math.random()<(maps[sector].mineral===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
   if (drop.box && Math.random()<.08) gainCrystals(10,'láda');
   if (drop.box) {
     const action = ['pulse','ion','rocket','bomb','mine','repair'][Math.floor(Math.random()*6)];
     const count = ['ion','pulse'].includes(action) ? 12 : 2;
-    const credits = 200+sector*100;
+    const credits = 200+danger()*100;
     profile.stock[action]+=count; profile.credits+=credits; profile.boxes++;
     const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+fmt(credits)+' G';
     profile.rewards=[reward,...profile.rewards].slice(0,12);
@@ -511,18 +521,21 @@ function collectLoot(drop) {
 function seedSector() {
   const names=[['Kova','Vektor'],['Harmat','Írisz'],['Szikra','Penge']];
   for (let faction=0;faction<3;faction++) for (let i=0;i<2;i++) {
-    const x=420+faction*440+i*90, y=250+i*510;
-    targets.push({x,y,home:{x,y},hp:8+sector,maxHp:8+sector,shield:6+sector,maxShield:6+sector,faction,name:names[faction][i],rank:i,
+    const x=width*(.22+faction*.28)+i*140, y=height*(.3+i*.4);
+    const d=danger();
+    targets.push({x,y,home:{x,y},hp:8+d,maxHp:8+d,shield:6+d,maxShield:6+d,faction,name:names[faction][i],rank:i,
       type:i ? 'forge':'swift',heavy:Boolean(i),angle:0,cooldown:1+i*.7,combatTarget:null,
       temperament:i ? .68 : .34, nextDecision:0, phase:faction*2+i});
   }
-  for (let i=0;i<5;i++) drops.push({x:480+i*208,y:520+Math.sin(i*2.7+sector)*175,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:sector});
-  scatterBonusBoxes(8);
+  for (let i=0;i<14;i++) drops.push({x:width*.12+i*width*.055,y:height/2+Math.sin(i*2.7+sector)*height*.3,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:maps[sector].mineral});
+  if (maps[sector].base) drops = drops.filter(drop => distance(drop, maps[sector].base) > 560);
+  scatterBonusBoxes(40);
   // Kalózládák a Törmelékövben és a Vörös Határban, Csillagláda ritkán bárhol
-  if (sector>=1) for (let i=0;i<sector+1;i++) placeChest('pirate');
-  if (Math.random()<.35) placeChest('star');
+  const pirates = maps[sector].name==='Kalózfészek' ? 8 : Math.min(danger()+1, 6)*(danger()>=1 ? 1 : 0);
+  for (let i=0;i<pirates;i++) placeChest('pirate');
+  for (let i=0;i<3;i++) if (Math.random()<.35) placeChest('star');
   const ev = activeEvent();
-  if (ev) for (let i=0;i<4;i++) drops.push({x:140+Math.random()*(width-280), y:140+Math.random()*(height-280), event:ev.key});
+  if (ev) for (let i=0;i<16;i++) drops.push({...freeSpot(140), event:ev.key});
 }
 function pilotStep(unit, dt) {
   const ai = unit.faction!==undefined;
