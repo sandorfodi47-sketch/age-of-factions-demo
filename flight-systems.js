@@ -116,7 +116,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),'','']};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -297,7 +297,32 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     saveProfile();
   }
 }
+// Fényláda (bónuszláda): szabadon lebeg a szektorban, a DarkOrbit-ládák tartalmának fele.
+// Felső szektorban (Vörös Határ) másfélszeres mennyiség.
+function openBonusBox() {
+  const tier = Math.random()<.6 ? 0 : Math.random()<.75 ? 1 : 2, upper = sector>=2 ? 1.5 : 1;
+  const roll = Math.random();
+  let reward;
+  if (roll<.4) {
+    const action = Math.random()<.5 ? 'pulse' : 'ion', count = Math.round([5,10,20][tier]*upper);
+    profile.stock[action]+=count; reward = '+'+count+' '+gear.find(item=>item.action===action).name;
+  } else if (roll<.7) {
+    const coins = Math.round([100,250,500][tier]*upper); profile.credits+=coins; reward = '+'+fmt(coins)+' G';
+  } else if (roll<.95) {
+    const stars = Math.round([10,25,50][tier]*upper); profile.crystals+=stars; reward = '+'+stars+' '+crystalName;
+  } else {
+    const energy = sector>=2 ? 2 : 1; profile.gateEnergy=(profile.gateEnergy||0)+energy; reward = '+'+energy+' kapuenergia';
+  }
+  profile.boxes++;
+  profile.rewards=['Fényláda: '+reward,...profile.rewards].slice(0,12);
+  notify('Fényláda · '+reward);
+  saveProfile();
+}
+function scatterBonusBoxes(count) {
+  for (let i=0;i<count;i++) drops.push({x:120+Math.random()*(width-240), y:120+Math.random()*(height-240), bonus:true, phase:Math.random()*6});
+}
 function collectLoot(drop) {
+  if (drop.bonus) { openBonusBox(); return; }
   const amount = drop.amount || 0;
   ore+=amount; score+=amount*25;
   profile.minerals[drop.mineral ?? sector]+=amount;
@@ -325,6 +350,7 @@ function seedSector() {
       temperament:i ? .68 : .34, nextDecision:0, phase:faction*2+i});
   }
   for (let i=0;i<5;i++) drops.push({x:480+i*208,y:520+Math.sin(i*2.7+sector)*175,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:sector});
+  scatterBonusBoxes(8);
 }
 function pilotStep(unit, dt) {
   const ai = unit.faction!==undefined;

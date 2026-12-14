@@ -370,6 +370,7 @@ function update(dt) {
   }
   targets = targets.filter(enemy => enemy.hp > 0);
   shots = shots.filter(shot => shot.life > 0);
+  if (drops.filter(drop => drop.bonus).length < 8 && Math.random() < dt / 6) scatterBonusBoxes(1);
   drops = drops.filter(drop => {
     if (distance(drop, p) > 32) return true;
     collectLoot(drop);
@@ -663,6 +664,15 @@ function render() {
   });
   maps[sector].gates.forEach(drawGate);
   for (const drop of drops) {
+    if (drop.bonus) {
+      // izzó narancs mag, körülötte szürke füstfelhő
+      const pulse = 1 + Math.sin(elapsed * 4 + drop.phase) * .12;
+      const haze = ctx.createRadialGradient(drop.x, drop.y, 2, drop.x, drop.y, 22 * pulse);
+      haze.addColorStop(0, '#fff2c0'); haze.addColorStop(.25, '#ffb347'); haze.addColorStop(.55, '#9aa4b866'); haze.addColorStop(1, '#9aa4b800');
+      ctx.fillStyle = haze; ctx.beginPath(); ctx.arc(drop.x, drop.y, 22 * pulse, 0, tau); ctx.fill();
+      ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(drop.x, drop.y, 4.5, 0, tau); ctx.fill();
+      continue;
+    }
     ring(drop.x, drop.y, 13 + Math.sin(elapsed * 5) * 3, drop.box ? '#ffc46ca0' : '#81ffd581');
     if(drop.box){ctx.fillStyle='#ffcb79';ctx.fillRect(drop.x-5,drop.y-5,10,10);continue;}
     polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
