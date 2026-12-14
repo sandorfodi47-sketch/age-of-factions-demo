@@ -461,16 +461,17 @@ function pilotStep(unit, dt) {
 }
 // Élet- (zöld) és pajzscsík (kék) egy egység alatt
 function unitBars(x, y, hp, maxHp, shield, maxShield, width=46) {
-  const left = x - width/2;
+  // felül kék pajzs, alatta zöld élet
+  const left = x - width/2, hpY = maxShield ? y+4 : y;
   ctx.save();
   ctx.fillStyle='#050910cc'; ctx.fillRect(left-1, y-1, width+2, maxShield ? 9 : 5);
-  ctx.fillStyle='#1a2b1f'; ctx.fillRect(left, y, width, 3);
-  ctx.fillStyle = hp/maxHp > .5 ? '#5dff7a' : hp/maxHp > .25 ? '#ffd23c' : '#ff5a4a';
-  ctx.fillRect(left, y, width*Math.max(0,Math.min(1,hp/maxHp)), 3);
   if (maxShield) {
-    ctx.fillStyle='#16233a'; ctx.fillRect(left, y+4, width, 3);
-    ctx.fillStyle='#5aa8ff'; ctx.fillRect(left, y+4, width*Math.max(0,Math.min(1,shield/maxShield)), 3);
+    ctx.fillStyle='#16233a'; ctx.fillRect(left, y, width, 3);
+    ctx.fillStyle='#5aa8ff'; ctx.fillRect(left, y, width*Math.max(0,Math.min(1,shield/maxShield)), 3);
   }
+  ctx.fillStyle='#1a2b1f'; ctx.fillRect(left, hpY, width, 3);
+  ctx.fillStyle = hp/maxHp > .5 ? '#5dff7a' : hp/maxHp > .25 ? '#ffd23c' : '#ff5a4a';
+  ctx.fillRect(left, hpY, width*Math.max(0,Math.min(1,hp/maxHp)), 3);
   ctx.restore();
 }
 function drawUnitBars(unit) {
