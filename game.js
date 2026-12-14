@@ -37,6 +37,37 @@ const models = {
     shape:[[26,0],[20,10],[8,14],[0,22],[-18,22],[-24,12],[-20,0],[-24,-12],[-18,-22],[0,-22],[8,-14],[20,-10]]},
   titan: {name:'Titán', role:'Csatahajó, a flotta zászlóshajója', hp:400, shield:270, speed:240, cadence:.15, damage:3.5, color:'#7dffcf', price:0, crystals:25000, level:8, size:1.4,
     shape:[[28,0],[22,8],[10,10],[6,24],[-10,26],[-14,14],[-26,12],[-22,0],[-26,-12],[-14,-14],[-10,-26],[6,-24],[10,-10],[22,-8]]},
+  // Különleges hajók (DarkOrbit-minta: darkorbitwiki.com/ships, saját nevekkel). Q: képesség
+  needle2: {name:'Nyíl', role:'Villámgyors vadász', hp:253, shield:216, speed:303, cadence:0.12, damage:3.75, color:'#7fe9ff', price:0, crystals:20000, level:8, size:1.05,
+    shape:[[30,0],[14,3],[3,7],[-16,20],[-22,12],[-20,4],[-14,0],[-20,-4],[-22,-12],[-16,-20],[3,-7],[14,-3]]},
+  guardian: {name:'Oltalom', role:'Támogató, gyógyító', hp:421, shield:270, speed:246, cadence:0.15, damage:2.75, color:'#8dffb0', price:0, crystals:30000, level:9, size:1.25, ability:{name:'Javítóköd', desc:'Visszatölti a páncél felét és a pajzsot', kind:'repair', value:0.5, time:0, cool:30},
+    shape:[[24,0],[11,4],[2,11],[-14,24],[-20,14],[-24,6],[-19,0],[-24,-6],[-20,-14],[-14,-24],[2,-11],[11,-4]]},
+  wall: {name:'Pajzsfal', role:'Erődhajó', hp:730, shield:360, speed:197, cadence:0.2, damage:2.25, color:'#9fb4ff', price:0, crystals:40000, level:11, size:1.5, ability:{name:'Megerősítés', desc:'8 mp-ig 80%-kal kevesebb sebzés, de lassabb', kind:'fortify', value:0.8, time:8, cool:40},
+    shape:[[22,0],[10,6],[2,15],[-12,26],[-18,16],[-26,8],[-22,0],[-26,-8],[-18,-16],[-12,-26],[2,-15],[10,-6]]},
+  shade: {name:'Árnyék', role:'Lopakodó felderítő', hp:225, shield:216, speed:303, cadence:0.13, damage:1.75, color:'#b9a3ff', price:0, crystals:30000, level:9, size:1.05, ability:{name:'Álcázás', desc:'6 mp-ig a lövések átsuhannak rajtad', kind:'cloak', value:1, time:6, cool:35},
+    shape:[[30,0],[14,2],[3,6],[-18,22],[-24,13],[-22,3],[-15,0],[-22,-3],[-24,-13],[-18,-22],[3,-6],[14,-2]]},
+  fury: {name:'Őrjöngő', role:'Közelharci romboló', hp:562, shield:288, speed:238, cadence:0.15, damage:1.75, color:'#ff6f5f', price:0, crystals:35000, level:10, size:1.3, ability:{name:'Tombolás', desc:'8 mp-ig 60%-kal erősebb lézer', kind:'rage', value:0.6, time:8, cool:30},
+    shape:[[26,0],[12,5],[3,12],[-10,22],[-16,13],[-22,7],[-17,0],[-22,-7],[-16,-13],[-10,-22],[3,-12],[12,-5]]},
+  fang: {name:'Méregfog', role:'Sorvasztó vadász', hp:400, shield:270, speed:246, cadence:0.15, damage:3.5, color:'#a7ff5a', price:0, crystals:45000, level:12, size:1.3, ability:{name:'Méregfelhő', desc:'A kijelölt célpont 6 mp-ig folyamatosan sérül', kind:'burn', value:2, time:6, cool:25},
+    shape:[[28,0],[13,4],[3,9],[-16,24],[-22,14],[-22,5],[-16,0],[-22,-5],[-22,-14],[-16,-24],[3,-9],[13,-4]]},
+  anchor: {name:'Horgony', role:'Gravitációs csatahajó', hp:449, shield:288, speed:246, cadence:0.15, damage:3.5, color:'#5fd0ff', price:0, crystals:45000, level:12, size:1.35, ability:{name:'Gravitációs horgony', desc:'A kijelölt célpont 3 mp-re megdermed', kind:'freeze', value:1, time:3, cool:30},
+    shape:[[24,0],[11,5],[2,12],[-12,26],[-18,16],[-24,7],[-19,0],[-24,-7],[-18,-16],[-12,-26],[2,-12],[11,-5]]},
+  spinner: {name:'Pörgető', role:'Gyorstüzelő ágyúhajó', hp:404, shield:270, speed:180, cadence:0.15, damage:3.25, color:'#ffb347', price:0, crystals:40000, level:11, size:1.35, ability:{name:'Sortűz', desc:'6 mp-ig kétszer olyan gyorsan lő', kind:'rapid', value:0.5, time:6, cool:30},
+    shape:[[24,0],[11,5],[2,13],[-8,20],[-14,12],[-24,7],[-19,0],[-24,-7],[-14,-12],[-8,-20],[2,-13],[11,-5]]},
+  gale: {name:'Szélvész', role:'Gyors portyázó', hp:281, shield:288, speed:246, cadence:0.13, damage:3, color:'#c2fff1', price:0, crystals:35000, level:10, size:1.15, ability:{name:'Hátszél', desc:'6 mp-ig 80%-kal gyorsabb', kind:'haste', value:0.8, time:6, cool:25},
+    shape:[[32,0],[14,3],[3,7],[-20,24],[-26,14],[-22,4],[-14,0],[-22,-4],[-26,-14],[-20,-24],[3,-7],[14,-3]]},
+  forgefire: {name:'Napkohó', role:'Tűzvihar-hajó', hp:424, shield:270, speed:246, cadence:0.15, damage:3.5, color:'#ffd23c', price:0, crystals:50000, level:13, size:1.35, ability:{name:'Napkitörés', desc:'Lángkör: minden közeli ellenfél nagyot sérül', kind:'nova', value:12, time:0, cool:30},
+    shape:[[26,0],[12,4],[3,11],[-14,24],[-20,14],[-24,6],[-18,0],[-24,-6],[-20,-14],[-14,-24],[3,-11],[12,-4]]},
+  prism: {name:'Prizma', role:'Pajzsmester', hp:400, shield:320, speed:246, cadence:0.15, damage:3.5, color:'#f2e8ff', price:0, crystals:50000, level:13, size:1.35, ability:{name:'Prizmapajzs', desc:'Teli pajzs és 6 mp-ig fele sebzés', kind:'barrier', value:0.5, time:6, cool:35},
+    shape:[[26,0],[12,4],[3,10],[-16,26],[-22,16],[-24,6],[-19,0],[-24,-6],[-22,-16],[-16,-26],[3,-10],[12,-4]]},
+  glutton: {name:'Falánk', role:'Elnyelő csatahajó', hp:337, shield:270, speed:230, cadence:0.15, damage:3.5, color:'#ff7fd0', price:0, crystals:50000, level:13, size:1.35, ability:{name:'Elnyelés', desc:'4 mp-ig a találatok gyógyítanak', kind:'absorb', value:1, time:4, cool:40},
+    shape:[[24,0],[11,5],[2,12],[-12,22],[-18,13],[-24,7],[-19,0],[-24,-7],[-18,-13],[-12,-22],[2,-12],[11,-5]]},
+  storm: {name:'Villám', role:'Villámláncos hajó', hp:337, shield:270, speed:271, cadence:0.15, damage:3.25, color:'#7fb6ff', price:0, crystals:55000, level:14, size:1.35, ability:{name:'Villámlánc', desc:'A három legközelebbi ellenfelet villám sújtja', kind:'chain', value:10, time:0, cool:25},
+    shape:[[28,0],[13,4],[3,10],[-14,24],[-20,14],[-22,6],[-16,0],[-22,-6],[-20,-14],[-14,-24],[3,-10],[13,-4]]},
+  harpoon: {name:'Szigony', role:'Mesterlövész', hp:434, shield:252, speed:254, cadence:0.15, damage:3.5, color:'#ffe08a', price:0, crystals:55000, level:14, size:1.35, ability:{name:'Töltött lövés', desc:'A következő lövés ötszörös sebzés', kind:'charge', value:5, time:10, cool:20},
+    shape:[[32,0],[14,3],[3,8],[-16,22],[-22,13],[-22,4],[-15,0],[-22,-4],[-22,-13],[-16,-22],[3,-8],[14,-3]]},
+  breaker: {name:'Pajzstörő', role:'Pajzsromboló', hp:400, shield:270, speed:246, cadence:0.15, damage:3.5, color:'#8fd8ff', price:0, crystals:60000, level:15, size:1.4, ability:{name:'Gyengítés', desc:'A kijelölt célpont 8 mp-ig dupla sebzést kap', kind:'mark', value:2, time:8, cool:30},
+    shape:[[26,0],[12,4],[3,11],[-14,26],[-20,16],[-24,6],[-19,0],[-24,-6],[-20,-16],[-14,-26],[3,-11],[12,-4]]},
   needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
   ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
   lance: {name:'Lándzsa', role:'Távolsági drón', color:'#e5a1ff', shape:[[29,0],[11,4],[4,13],[-18,19],[-10,7],[-24,0],[-10,-7],[-18,-19],[4,-13],[11,-4]]},
@@ -79,6 +110,7 @@ let heldBoost = false;
 
 function reset() {
   sector = 0; sectorStates = []; transit = null; guardCooldown = 0;
+  skill = {time:0, cool:0, kind:null, charge:false};
   player = {type:hull, x: width / 2, y: height / 2, angle: -0.5, hp: models[hull].hp, shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
@@ -237,7 +269,7 @@ function update(dt) {
   p.boost = Math.max(0, p.boost - dt);
   if (!p.boost && (heldBoost || keys.has('shift'))) p.boost = 5;
   if (transit) { dx = dy = 0; p.destination = null; }
-  const speed = models[hull].speed * (p.boost > 4.35 ? 2.14 : 1);
+  const speed = models[hull].speed * (p.boost > 4.35 ? 2.14 : 1) * skillSpeed();
   if (dx || dy) {
     const length = Math.hypot(dx, dy);
     const step = p.destination ? Math.min(speed * dt, length) : speed * dt;
@@ -251,13 +283,14 @@ function update(dt) {
   p.cooldown -= dt;
   if (firing && lock && p.cooldown <= 0) {
     laserShot(lock);
-    p.cooldown = models[hull].cadence;
+    p.cooldown = models[hull].cadence * (skillActive('rapid') ? .5 : 1);
   }
   p.flash = Math.max(0, p.flash - dt);
+  skillStep(dt);
   p.delay -= dt;
   if (p.delay <= 0) p.shield = Math.min(shieldCapacity(), p.shield + 13 * dt);
 
-  for (const enemy of targets) if(enemy.hp>0) pilotStep(enemy,dt);
+  for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
   mines=mines.filter(mine=>{
     mine.life-=dt;
     if(mine.life<=0)return false;
@@ -290,7 +323,9 @@ function update(dt) {
     shot.x += shot.vx * dt;
     shot.y += shot.vy * dt;
     shot.life -= dt;
-    if (shot.hostile && distance(shot, p) < 17) {
+    if (shot.hostile && distance(shot, p) < 17 && !skillActive('cloak')) {
+      if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(models[hull].hp, p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
+      shot.damage *= skillShield();
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       const absorbed = Math.min(p.shield, shot.damage);
@@ -408,7 +443,7 @@ function buildGallery() {
     card.append(portrait, name, role);
     if (model.hp) {
       const stats = document.createElement('span');
-      stats.textContent = model.hp + ' páncél · ' + model.shield + ' pajzs · ' + model.speed + ' seb. · ' + model.damage + '× lézer';
+      stats.textContent = model.hp + ' páncél · ' + model.shield + ' pajzs · ' + model.speed + ' seb. · ' + model.damage + '× lézer' + (model.ability ? ' · Q: ' + model.ability.name + ' (' + model.ability.desc + ')' : '');
       const offer = document.createElement('small');
       offer.className = 'ship-offer';
       card.append(stats, offer);
@@ -631,6 +666,7 @@ field.addEventListener('pointerdown', event => {
 window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if ($('systems').open || $('hangar').open) return;
+  if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
     event.preventDefault();weaponAction(key===' ' ? laserMode : profile.slots[(Number(key)+9)%10]);return;
   }
@@ -648,6 +684,7 @@ window.addEventListener('blur', () => { if (mode === 'play') setMode('pause'); }
 window.addEventListener('resize', resize);
 $('pause').addEventListener('click', () => setMode('pause'));
 $('center-camera').addEventListener('click', centerCamera);
+$('skill').addEventListener('click', () => useSkill());
 $('jump').addEventListener('click', startJump);
 $('cancel-jump').addEventListener('click', () => {
   transit = null;

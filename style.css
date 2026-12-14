@@ -108,3 +108,5 @@ button.ship-card[aria-pressed=true]{border-color:#8bffe3;color:#b5fff0;backgroun
 #overlay{z-index:6;overflow:auto;background:linear-gradient(90deg,#050914f2,#050914d9 58%,#050914b0)}
 @media (max-height:520px){.lobby{gap:10px;align-items:start}.lobby h1{font-size:2rem;margin:2px 0 6px}#description,.news{display:none}#kicker{margin:0}.license{padding:6px 8px}.license-row{font-size:.7rem;padding:1px 0}.lobby-menu button,#overlay .lobby-menu #open-hangar,#overlay .lobby-menu [data-system]{padding:6px 2px;font-size:.72rem}#start{padding:9px 14px}}
 @media (max-height:520px) and (min-width:600px){.lobby{grid-template-columns:minmax(0,1fr) minmax(250px,320px)}}
+
+#skill{min-height:34px;padding:4px 10px;border:1px solid #ffd23c70;border-radius:6px;background:#2a2410;color:#ffe9a8;font-size:.72rem;font-weight:700;white-space:nowrap;opacity:.6}#skill.ready{opacity:1;box-shadow:0 0 10px #ffd23c66}

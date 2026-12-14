@@ -205,6 +205,41 @@ function weaponAction(action) {
   if (action==='repair') player.hp=Math.min(models[hull].hp,player.hp+30);
   saveProfile();
 }
+// Különleges hajók képessége (Q): időtartam, újratöltés
+let skill = {time:0, cool:0, kind:null, charge:false};
+function skillActive(kind) { return skill.time>0 && skill.kind===kind; }
+function skillSpeed() { return skillActive('haste') ? 1+models[hull].ability.value : skillActive('fortify') ? .6 : 1; }
+function skillShield() { return skillActive('fortify') || skillActive('barrier') ? 1-models[hull].ability.value : 1; }
+function skillStep(dt) {
+  skill.cool=Math.max(0,skill.cool-dt);
+  if (skill.time>0) {
+    skill.time=Math.max(0,skill.time-dt);
+    if (skill.kind==='burn' && skill.target?.hp>0) damageUnit(skill.target, models[hull].ability.value*dt, true, true);
+    if (skill.kind==='mark' && skill.target?.hp<=0) skill.time=0;
+  }
+  const button=$('skill'), ability=models[hull].ability;
+  if (!button) return;
+  button.hidden=!ability || mode!=='play';
+  if (!ability) return;
+  const label=ability.name+(skill.time>0 ? ' · '+Math.ceil(skill.time)+' mp' : skill.cool>0 ? ' · '+Math.ceil(skill.cool)+' mp' : ' · Q');
+  if (button.textContent!==label) button.textContent=label;
+  button.classList.toggle('ready', !skill.cool);
+}
+function useSkill() {
+  const ability=models[hull].ability;
+  if (!ability || mode!=='play' || !player.hp) return;
+  if (skill.cool>0) { notify(ability.name+' · még '+Math.ceil(skill.cool)+' mp'); return; }
+  const foe=selected?.hp>0 && !isAlly(selected) ? selected : null;
+  if (['burn','freeze','mark'].includes(ability.kind) && !foe) { notify(ability.name+' · előbb jelölj ki egy ellenfelet'); return; }
+  skill={time:ability.time, cool:ability.cool, kind:ability.kind, target:foe, charge:ability.kind==='charge'};
+  const near=targets.filter(unit=>unit.hp>0 && !isAlly(unit)).sort((a,b)=>distance(a,player)-distance(b,player));
+  if (ability.kind==='repair') { player.hp=Math.min(models[hull].hp, player.hp+models[hull].hp*ability.value); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
+  if (ability.kind==='barrier') { player.shield=shieldCapacity(); burst(player.x,player.y,'#f2e8ff',24); }
+  if (ability.kind==='freeze') foe.frozen=ability.time;
+  if (ability.kind==='nova') { for (const unit of near.filter(unit=>distance(unit,player)<240)) damageUnit(unit,ability.value,true,true); burst(player.x,player.y,'#ffd23c',40); }
+  if (ability.kind==='chain') for (const unit of near.filter(unit=>distance(unit,player)<480).slice(0,3)) { damageUnit(unit,ability.value,true,true); burst(unit.x,unit.y,'#7fb6ff',16); }
+  notify(ability.name+' · '+ability.desc);
+}
 function laserShot(target) {
   if (laserMode!=='laser' && !profile.stock[laserMode]) {
     notify('Elfogyott a lőszer · alaplézer betöltve');
@@ -212,7 +247,10 @@ function laserShot(target) {
   }
   if (laserMode!=='laser') { profile.stock[laserMode]--; saveProfile(); }
   const shielded = target.heavy || target.faction!==undefined;
-  const damage = laserDamage() * (laserMode==='pulse' ? 1.8 : laserMode==='ion' && shielded ? 2.2 : 1);
+  let damage = laserDamage() * (laserMode==='pulse' ? 1.8 : laserMode==='ion' && shielded ? 2.2 : 1);
+  if (skillActive('rage')) damage *= 1+models[hull].ability.value;
+  if (skillActive('mark') && skill.target===target) damage *= models[hull].ability.value;
+  if (skill.charge) { damage *= models[hull].ability.value; skill.charge=false; skill.time=0; burst(player.x,player.y,'#ffe08a',14); }
   fire(player,bearing(player,target),false,target,damage,laserMode==='ion' ? '#b798ff' : laserMode==='pulse' ? '#ff817d' : '#97fff2');
 }
 function isAlly(unit) {
