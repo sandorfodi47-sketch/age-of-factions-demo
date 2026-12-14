@@ -107,12 +107,13 @@ function hud() {
 function setMode(state) {
   mode = state;
   $('overlay').hidden = state === 'play';
+  if (state !== 'play') window.refreshLobby?.();
   $('pause').disabled = state !== 'play';
   keys.clear();
   heldBoost = false;
   if (state === 'play') { $('start').blur(); return; }
   if (state === 'over') { transit = null; updateGatePanel(); }
-  $('kicker').textContent = state === 'over' ? 'KÜLDETÉS VÉGE' : 'JÁRŐRKÜLDETÉS';
+  $('kicker').textContent = state === 'over' ? 'KÜLDETÉS VÉGE' : 'PILÓTAKÖZPONT';
   $('heading').textContent = state === 'over' ? 'Hajó elveszett' : 'Szünet';
   $('description').textContent = state === 'over'
     ? `${wave}. hullám · ${score} pont · ${ore} egység érc`
@@ -661,11 +662,14 @@ portraitPhone.addEventListener('change', () => {
 });
 $('start').addEventListener('click', () => {
   if (portraitPhone.matches) return;
-  if (mode !== 'pause' && !profile.factionChosen) { $('choose-faction').click(); return; }
+  if (mode !== 'pause' && !profile.factionChosen) { openFactionPicker(); return; }
   if (mode !== 'pause') reset();
   setMode('play');
 });
 reset();resize();buildGallery();buildSystems();
+$('choose-faction').addEventListener('click', openFactionPicker);
+$('fp-cancel').addEventListener('click', () => $('faction-picker').close());
+refreshLobby();
 $('pilot-name').textContent=playerCallsign;
 $('own-callsign').textContent=playerCallsign;
 $('own-marker').style.backgroundColor=ownMarkerColor;

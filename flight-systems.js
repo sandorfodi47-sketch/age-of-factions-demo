@@ -2,10 +2,26 @@
 
 const ownMarkerColor = '#ffe36b';
 const factions = [
-  {name:'Astra Flotta', letter:'A', color:'#71baff'},
-  {name:'Verdán Szövetség', letter:'V', color:'#80e9a1'},
-  {name:'Karmazsin Kollektíva', letter:'K', color:'#ff746e'}
+  {name:'Astra Flotta', letter:'A', color:'#71baff', home:'Azúria',
+    leader:'Orion Vasakarat', title:'Főadmirális', motto:'A rend a csillagok fölött áll.',
+    speech:'Pilóta. A galaxis azért ég, mert túl sokan hitték, hogy a szabadság fontosabb a rendnél. Az Astra Flotta nem ígér kényelmet. Fegyelmet ígér, parancsot és győzelmet. Ha követed a parancsot, a flotta mögötted áll. Ha nem, a flotta átgázol rajtad. Válassz.'},
+  {name:'Verdán Szövetség', letter:'V', color:'#80e9a1', home:'Verda',
+    leader:'Mirra', title:'a Gyökéranya', motto:'Ami nő, az túlél.',
+    speech:'Gyere közelebb, pilóta. A háborút nem a fegyverek nyerik meg, hanem azok, akik tovább bírják. Mi bányászunk, kereskedünk és növekszünk, és minden ércből, amit hozol, mindannyian erősebbek leszünk. Velünk soha nem leszel üres zsebű. Csak ne felejtsd el, kinek a gyökerei tartanak meg.'},
+  {name:'Karmazsin Kollektíva', letter:'K', color:'#ff746e', home:'Parázs',
+    leader:'Vorax', title:'a Hamukirály', motto:'Minden a miénk lesz.',
+    speech:'Hallod, ahogy zúg a hamu? Az Egység hazugság volt, amit a gyengék találtak ki, hogy megvédjék magukat az erősektől. Mi nem kérünk. Mi elvesszük: minden szektort, minden szilánkot, minden érmét. Ha van benned tűz, köztünk a helyed. Ha nincs, állj félre.'}
 ];
+// Helyőrző vezetőportrék (a végleges képeket a Codex rajzolja)
+function leaderPortrait(index) {
+  const c = factions[index].color;
+  const parts = [
+    `<path d="M60 150 Q60 105 100 100 Q140 105 140 150Z" fill="#1d2c44"/><ellipse cx="100" cy="68" rx="30" ry="36" fill="#2a3a55"/><rect x="74" y="60" width="52" height="9" rx="4" fill="${c}"/><path d="M70 82 L130 82" stroke="#5b7090" stroke-width="3"/><circle cx="80" cy="120" r="5" fill="${c}"/><circle cx="120" cy="120" r="5" fill="${c}"/>`,
+    `<path d="M62 150 Q66 104 100 100 Q134 104 138 150Z" fill="#1f3a2a"/><ellipse cx="100" cy="70" rx="26" ry="36" fill="#3a5a3a"/><path d="M76 44 Q60 20 70 10 M88 38 Q84 14 96 6 M112 38 Q118 14 106 6 M124 44 Q142 22 132 10" stroke="#6fbf6a" stroke-width="4" fill="none"/><path d="M100 50 L100 100 M100 70 L86 84 M100 70 L114 84" stroke="${c}" stroke-width="2"/><circle cx="90" cy="66" r="3" fill="${c}"/><circle cx="110" cy="66" r="3" fill="${c}"/>`,
+    `<path d="M50 150 Q54 100 100 96 Q146 100 150 150Z" fill="#2a1414"/><ellipse cx="100" cy="68" rx="34" ry="34" fill="#1a1414"/><path d="M70 46 Q52 20 56 6 Q72 30 82 40 M130 46 Q148 20 144 6 Q128 30 118 40" fill="#3a2a2a"/><path d="M84 80 L96 92 L90 104 M118 58 L108 72 L116 84" stroke="${c}" stroke-width="2.5" fill="none"/><circle cx="88" cy="66" r="4.5" fill="#ffb347"/><circle cx="112" cy="66" r="4.5" fill="#ffb347"/>`
+  ];
+  return `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><radialGradient id="lp${index}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="#05080f"/></radialGradient></defs><rect width="200" height="150" fill="url(#lp${index})"/>${parts[index]}</svg>`;
+}
 const gear = [
   {name:'Lézer', icon:'L', action:'laser'},
   {name:'Erősített', icon:'E', action:'pulse'},
@@ -577,6 +593,65 @@ function buildSectorMap(container, text) {
   showSector(sector);
 }
 
+// ── Frakcióválasztó: vezetők, jelmondat, toborzóbeszéd ──
+function openFactionPicker() {
+  const dialog = $('faction-picker');
+  let chosen = profile.factionChosen ? profile.faction : 0;
+  const cards = $('fp-cards'); cards.replaceChildren();
+  const canChange = ['intro','over'].includes(mode);
+  function pick(index) {
+    chosen = index;
+    const f = factions[index];
+    dialog.style.setProperty('--fc', f.color);
+    $('fp-motto').textContent = f.motto;
+    $('fp-leader').textContent = f.leader + ', ' + f.title + ' · ' + f.name;
+    $('fp-speech').textContent = '„' + f.speech + '”';
+    [...cards.children].forEach((card,i)=>card.setAttribute('aria-pressed', String(i===index)));
+    const already = profile.factionChosen && profile.faction===index;
+    $('fp-join').textContent = already ? 'Ez a frakciód' : 'Csatlakozom: ' + f.name;
+    $('fp-join').disabled = already || !canChange;
+  }
+  factions.forEach((f,index)=>{
+    const card = document.createElement('button');
+    card.type = 'button'; card.className = 'fp-card'; card.style.setProperty('--fc', f.color);
+    card.innerHTML = leaderPortrait(index);
+    const name = document.createElement('b'); name.textContent = f.leader;
+    const sub = document.createElement('small'); sub.textContent = f.name;
+    card.append(name, sub);
+    card.addEventListener('click',()=>pick(index));
+    card.addEventListener('mouseenter',()=>pick(index));
+    cards.append(card);
+  });
+  $('fp-note').textContent = canChange ? 'Anyabolygó és saját szektorok a frakcióval járnak. Saját flottád hajói csak válaszul tüzelnek rád.' : 'Frakciót csak bevetés előtt vagy után válthatsz.';
+  $('fp-join').onclick = () => {
+    profile.faction = chosen; profile.factionChosen = true; saveProfile();
+    dialog.close(); refreshLobby(); $('start').focus();
+  };
+  pick(chosen);
+  keys.clear(); heldBoost=false;
+  if (!dialog.open) dialog.showModal();
+}
+// ── Kezdőoldal: pilótaengedély ──
+function refreshLobby() {
+  const body = $('license-body'); if (!body) return;
+  const f = factions[profile.faction], rank = rankInfo();
+  body.replaceChildren();
+  const row = (label, value, color) => {
+    const line = document.createElement('div'); line.className = 'license-row';
+    const l = document.createElement('span'); l.textContent = label;
+    const v = document.createElement('b'); v.textContent = value; if (color) v.style.color = color;
+    line.append(l, v); body.append(line);
+  };
+  row('Név', playerCallsign);
+  row('Frakció', profile.factionChosen ? f.name : 'még nincs kiválasztva', profile.factionChosen ? f.color : '#ffd27a');
+  if (profile.factionChosen) row('Vezető', f.leader + ', ' + f.title);
+  row('Rang', rank.insignia + ' ' + rank.name);
+  row('Szint', pilotLevel() + '.');
+  row('Hajó', models[hull]?.name || '');
+  row(coinName, profile.credits + ' G', '#ffe08a');
+  row(crystalName, String(profile.crystals), '#ff7fd0');
+}
+
 function buildSystems() {
   const dialog=$('systems');
   const content=$('system-content');
@@ -591,6 +666,15 @@ function buildSystems() {
   function show(tab) {
     content.replaceChildren();
     $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang'}[tab];
+    // Fülsor: az aktív fül kiemelve, előrébb áll
+    const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['cargo','Raktár'],['rank','Rang'],['map','Térkép'],['gear','Gyorssáv']]) {
+      const t=document.createElement('button'); t.type='button'; t.textContent=label;
+      if (key===tab) t.setAttribute('aria-current','page');
+      t.addEventListener('click',()=>show(key)); tabs.append(t);
+    }
+    content.append(tabs);
+    document.querySelectorAll('[data-system]').forEach(node=>node.classList.toggle('active-tab', node.dataset.system===tab));
     if (tab === 'map') { buildSectorMap(content, text); return; }
     text(content,'p',profile.credits+' G ('+coinName+') · '+profile.crystals+' '+crystalName+' · '+factions[profile.faction].name);
     if (tab==='gear') {
@@ -719,5 +803,6 @@ function buildSystems() {
     if (!dialog.open) {keys.clear();heldBoost=false;dialog.showModal();}
   }));
   $('system-close').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>document.querySelectorAll('[data-system]').forEach(node=>node.classList.remove('active-tab')));
   refreshSlots();
 }
