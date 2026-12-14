@@ -1,0 +1,616 @@
+'use strict';
+
+const $ = id => document.getElementById(id);
+const field = $('field');
+const ctx = field.getContext('2d');
+const radar = $('radar').getContext('2d');
+const tau = Math.PI * 2;
+const width = 1800;
+const height = 1150;
+const keys = new Set();
+const portraitPhone = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
+const jumpRadius = 108;
+const maps = [
+  {name:'Hajnal', tint:'#173b6025', gates:[{x:1420,y:575,to:1}]},
+  {name:'Törmeléköv', tint:'#50216e66', gates:[{x:340,y:575,to:0},{x:1470,y:810,to:2}]},
+  {name:'Vörös Határ', tint:'#841d3666', gates:[{x:345,y:780,to:1}]}
+];
+const models = {
+  sail: {name:'Viharszárny', role:'Járőr', hp:100, shield:60, speed:238, cadence:.145, damage:1, color:'#8bffe5',
+    shape:[[24,0],[8,6],[-8,18],[-20,15],[-13,4],[-17,0],[-13,-4],[-20,-15],[-8,-18],[8,-6]]},
+  swift: {name:'Fecske', role:'Felderítő', hp:76, shield:45, speed:320, cadence:.13, damage:1, color:'#75caff',
+    shape:[[27,0],[3,5],[-5,12],[-21,20],[-13,8],[-19,5],[-11,0],[-19,-5],[-13,-8],[-21,-20],[-5,-12],[3,-5]]},
+  forge: {name:'Bástya', role:'Nehéz cirkáló', hp:155, shield:95, speed:180, cadence:.25, damage:2, color:'#ffcb83',
+    shape:[[21,0],[25,7],[12,17],[-14,17],[-23,13],[-23,5],[-15,0],[-23,-5],[-23,-13],[-14,-17],[12,-17],[25,-7]]},
+  needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
+  ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
+  lance: {name:'Lándzsa', role:'Távolsági drón', color:'#e5a1ff', shape:[[29,0],[11,4],[4,13],[-18,19],[-10,7],[-24,0],[-10,-7],[-18,-19],[4,-13],[11,-4]]},
+  guard: {name:'Őrszem', role:'Kapuőrség', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
+};
+let hull = 'sail', sector = 0, sectorStates = [], transit = null, guardCooldown = 0;
+const galleryView = new URLSearchParams(location.search).has('hangar');
+const camera = {x: 0, y: 0, scale: 1, centerX: 0, centerY: 0, follow: true};
+const bg = new Image();
+bg.src = 'nebula.jpg';
+// 3D-s háttér; ha a böngésző nem tudja, vagy a címben ?bg=2d áll, marad a régi lapos háttér
+const backdrop = new URLSearchParams(location.search).get('bg') === '2d' ? null : window.SpaceBackdrop?.init($('backdrop'));
+if (!backdrop) $('backdrop')?.remove();
+const random = (min, max) => min + Math.random() * (max - min);
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const bearing = (a, b) => Math.atan2(b.y - a.y, b.x - a.x);
+const stars = Array.from({length: 260}, () => [Math.random(), Math.random(), random(.4, 1.65), random(.2, .8)]);
+const rocks = Array.from({length: 28}, () => ({
+  x: random(40, width - 40), y: random(40, height - 40), r: random(8, 39),
+  angle: random(0, tau), spin: random(-.15, .15), facets: Array.from({length: 9}, () => random(.72, 1.08))
+})).filter(rock => distance(rock, {x: width / 2, y: height / 2}) > 160);
+
+let mode = 'intro';
+let viewWidth, viewHeight, player, targets, shots, drops, sparks, wave, score, ore, nextWave, selected, elapsed;
+let heldBoost = false;
+
+function reset() {
+  sector = 0; sectorStates = []; transit = null; guardCooldown = 0;
+  player = {type:hull, x: width / 2, y: height / 2, angle: -0.5, hp: models[hull].hp, shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
+  centerCamera();
+  targets = []; shots = []; drops = []; sparks = [];
+  wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
+  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];
+  seedSector();hud();updateGatePanel();refreshSlots();
+}
+
+function hud() {
+  $('sector').textContent = maps[sector].name;
+  const rank = rankInfo();
+  const pilotLine = playerCallsign + ' · ' + rank.name + ' · ' + pilotLevel() + '. szint';
+  if ($('pilot-name').textContent !== pilotLine) $('pilot-name').textContent = pilotLine;
+  $('hp').max = models[hull].hp;
+  $('shield').max = shieldCapacity();
+  $('wave').textContent = String(Math.max(1, wave)).padStart(2, '0');
+  $('score').textContent = String(score).padStart(5, '0');
+  $('ore').textContent = String(ore).padStart(2, '0');
+  for (const name of ['hp', 'shield']) {
+    $(name).value = player[name];
+    $(name + 'Value').textContent = Math.ceil(player[name] / $(name).max * 100) + '%';
+  }
+
+}
+
+function setMode(state) {
+  mode = state;
+  $('overlay').hidden = state === 'play';
+  $('pause').disabled = state !== 'play';
+  keys.clear();
+  heldBoost = false;
+  if (state === 'play') { $('start').blur(); return; }
+  if (state === 'over') { transit = null; updateGatePanel(); }
+  $('kicker').textContent = state === 'over' ? 'KÜLDETÉS VÉGE' : 'JÁRŐRKÜLDETÉS';
+  $('heading').textContent = state === 'over' ? 'Hajó elveszett' : 'Szünet';
+  $('description').textContent = state === 'over'
+    ? `${wave}. hullám · ${score} pont · ${ore} egység érc`
+    : 'A játék folytatásához térj vissza a szektorba.';
+  $('start').firstChild.textContent = state === 'over' ? 'Új bevetés ' : 'Folytatás ';
+  $('start').focus();
+}
+
+function spawnWave() {
+  wave++;
+  for (let i = 0; i < Math.min(3 + wave + sector, 22); i++) {
+    const angle = random(0, tau);
+    const radius = random(470, 650);
+    const heavy = wave + sector >= 3 && i % 4 === 0;
+    const sniper = sector > 0 && !heavy && i % 3 === 1;
+    const x=width/2+Math.cos(angle)*radius, y=clamp(height/2+Math.sin(angle)*radius,45,height-45);
+    targets.push({
+      x,y,home:{x,y},phase:angle,
+      hp: (heavy ? 5 : 2) + sector + Math.floor(wave / 4), type: heavy ? 'ram' : sniper ? 'lance' : 'needle', heavy, sniper, angle, cooldown: random(.4, 2), attacker: false
+    });
+  }
+}
+
+function fire(source, angle, hostile, target, damage, color) {
+  const speed = hostile ? (source.sniper ? 380 : 290) : 780;
+  shots.push({
+    x: source.x + Math.cos(angle) * 18, y: source.y + Math.sin(angle) * 18,
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, hostile, attacker: hostile ? source : null, target, damage, color, credit:source===player, life: hostile ? 2 : 1
+  });
+}
+
+function burst(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = random(0, tau);
+    const speed = random(25, 200);
+    sparks.push({x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, color, life: random(.16, .6)});
+  }
+}
+
+function nearbyGate() {
+  return maps[sector].gates.find(gate => distance(gate, player) <= jumpRadius);
+}
+
+function gateGuards(gate) {
+  return [-1, 1].map(side => ({type:'guard', x: gate.x + side * 72, y: gate.y + side * 31, angle: side * .43}));
+}
+
+function updateGatePanel() {
+  const gate = transit?.gate ?? nearbyGate();
+  $('gate-panel').hidden = !gate;
+  if (gate) $('gate-panel').style.bottom = (innerHeight - document.querySelector('footer').getBoundingClientRect().top + 10) + 'px';
+  $('jump').hidden = Boolean(transit);
+  $('cancel-jump').hidden = !transit;
+  $('jump-progress').hidden = !transit;
+  if (!gate) return;
+  const label = transit ? 'Ugrás: ' + Math.ceil(transit.left) + ' mp' : 'Cél: ' + maps[gate.to].name;
+  if ($('gate-route').textContent !== label) $('gate-route').textContent = label;
+  if (transit) $('jump-progress').value = 3 - transit.left;
+}
+
+function finishJump() {
+  const previous = sector;
+  sectorStates[previous] = {targets, drops, wave, nextWave, mines};
+  sector = transit.gate.to;
+  const arrival = maps[sector].gates.find(gate => gate.to === previous);
+  ({targets, drops, wave, nextWave, mines} = sectorStates[sector] ?? {targets:[],drops:[],wave:0,nextWave:1.15,mines:[]});
+  if (!sectorStates[sector]) seedSector();
+  for(const enemy of targets) if(enemy.combatTarget===player) enemy.combatTarget=null;
+  autoFire=false;refreshSlots();
+  player.x = arrival.x; player.y = arrival.y;
+  centerCamera();
+  player.destination = null;
+  selected = null; transit = null; shots = []; sparks = [];
+}
+
+function startJump() {
+  const gate = nearbyGate();
+  if (mode !== 'play' || portraitPhone.matches || !gate || transit) return;
+  player.destination = null;
+  guardCooldown = 0;
+  for (const enemy of targets) enemy.attacker = false;
+  transit = {gate, left:3};
+  updateGatePanel();
+}
+
+function update(dt) {
+  elapsed += dt;
+  panCamera(dt);
+  weaponDelay=Math.max(0,weaponDelay-dt);busTimeout=Math.max(0,busTimeout-dt);
+  if (!targets.some(unit=>unit.hp>0 && unit.faction===undefined)) {
+    nextWave -= dt;
+    if (nextWave <= 0) { spawnWave(); nextWave = 3.2; }
+  }
+  const p = player;
+  let dx = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
+  let dy = Number(keys.has('arrowdown')) - Number(keys.has('arrowup'));
+  if (dx || dy) p.destination = null;
+  if (p.destination) {
+    dx = p.destination.x - p.x;
+    dy = p.destination.y - p.y;
+    if (Math.hypot(dx, dy) < .01) { p.destination = null; dx = dy = 0; }
+  }
+  p.boost = Math.max(0, p.boost - dt);
+  if (!p.boost && (heldBoost || keys.has('shift'))) p.boost = 5;
+  if (transit) { dx = dy = 0; p.destination = null; }
+  const speed = models[hull].speed * (p.boost > 4.35 ? 2.14 : 1);
+  if (dx || dy) {
+    const length = Math.hypot(dx, dy);
+    const step = p.destination ? Math.min(speed * dt, length) : speed * dt;
+    p.x = clamp(p.x + dx / length * step, 22, width - 22);
+    p.y = clamp(p.y + dy / length * step, 22, height - 22);
+    p.angle = Math.atan2(dy, dx);
+  }
+  const firing = !transit && autoFire;
+  const lock = selected?.hp > 0 && distance(p, selected) <= 660 ? selected : null;
+  if (lock) p.angle = bearing(p, lock);
+  p.cooldown -= dt;
+  if (firing && lock && p.cooldown <= 0) {
+    laserShot(lock);
+    p.cooldown = models[hull].cadence;
+  }
+  p.flash = Math.max(0, p.flash - dt);
+  p.delay -= dt;
+  if (p.delay <= 0) p.shield = Math.min(shieldCapacity(), p.shield + 13 * dt);
+
+  for (const enemy of targets) if(enemy.hp>0) pilotStep(enemy,dt);
+  mines=mines.filter(mine=>{
+    mine.life-=dt;
+    if(mine.life<=0)return false;
+    if(mine.life>17.35)return true;
+    const contact=targets.find(unit=>unit.hp>0 && !isAlly(unit) && distance(unit,mine)<43);
+    if(!contact)return true;
+    damageUnit(contact,5,true);burst(mine.x,mine.y,'#ffca83',14);return false;
+  });
+
+  if (transit) {
+    guardCooldown -= dt;
+    const attacker = targets.find(enemy => enemy.attacker && enemy.hp > 0);
+    if (attacker && guardCooldown <= 0) {
+      for (const guard of gateGuards(transit.gate)) {
+        const angle = bearing(guard, attacker);
+        shots.push({x:guard.x,y:guard.y,vx:Math.cos(angle)*950,vy:Math.sin(angle)*950,
+          target:attacker,life:1.2,hostile:false,guard:true});
+      }
+      guardCooldown = .37;
+    }
+  }
+
+  for (const shot of shots) {
+    if (!shot.hostile && shot.target?.hp > 0) {
+      const angle = bearing(shot, shot.target);
+      const speed = Math.hypot(shot.vx, shot.vy);
+      shot.vx = Math.cos(angle) * speed;
+      shot.vy = Math.sin(angle) * speed;
+    }
+    shot.x += shot.vx * dt;
+    shot.y += shot.vy * dt;
+    shot.life -= dt;
+    if (shot.hostile && distance(shot, p) < 17) {
+      shot.life = 0; p.delay = 3.3; p.flash = .25;
+      if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
+      const absorbed = Math.min(p.shield, shot.damage);
+      p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed));
+      burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
+    }
+    if (!shot.hostile && shot.target?.hp > 0) {
+      const hit = shot.target;
+      if (distance(hit, shot) >= (hit.heavy ? 24 : 17)) continue;
+      shot.life = 0;
+      damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit);
+    }
+  }
+  targets = targets.filter(enemy => enemy.hp > 0);
+  shots = shots.filter(shot => shot.life > 0);
+  drops = drops.filter(drop => {
+    if (distance(drop, p) > 32) return true;
+    collectLoot(drop);
+    burst(drop.x, drop.y, '#7bffb5', 8);
+    return false;
+  });
+  for (const spark of sparks) {
+    spark.x += spark.vx * dt; spark.y += spark.vy * dt; spark.life -= dt;
+  }
+  sparks = sparks.filter(spark => spark.life > 0);
+  $('alert').textContent=busTimeout ? lastBusMessage : '';
+  if (transit && p.hp > 0) {
+    transit.left -= dt;
+    if (transit.left <= .000001) finishJump();
+  }
+  updateGatePanel();
+  hud();
+  if (!p.hp) setMode('over');
+}
+
+function polygon(points, color, outline, surface = ctx) {
+  surface.beginPath();
+  points.forEach(([x, y], i) => i ? surface.lineTo(x, y) : surface.moveTo(x, y));
+  surface.closePath();
+  surface.fillStyle = color; surface.fill();
+  if (outline) { surface.strokeStyle = outline; surface.stroke(); }
+}
+
+function ring(x, y, radius, color) {
+  ctx.beginPath(); ctx.arc(x, y, radius, 0, tau);
+  ctx.strokeStyle = color; ctx.stroke();
+}
+
+function ship(unit, hostile, surface = ctx) {
+  const model = models[unit.type];
+  surface.save();
+  surface.translate(unit.x, unit.y); surface.rotate(unit.angle);
+  const accent = model.color;
+  const thrust = hostile ? 11 : unit.boost > 4.35 ? 63 : 27;
+  const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
+  glow.addColorStop(0, 'transparent'); glow.addColorStop(1, accent);
+  for (const side of [-1, 1]) {
+    polygon([[-13,side*8-3],[-thrust-10-Math.sin(elapsed*31)*5,side*8],[-13,side*8+3]], glow, undefined, surface);
+  }
+  polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);
+  polygon([[20,0],[1,3],[-12,12],[-9,3],[-14,0],[-9,-3],[-12,-12],[1,-3]], hostile ? '#bc615f' : '#b6d6e5', undefined, surface);
+  polygon([[14,0],[1,3],[-5,0],[1,-3]], accent, undefined, surface);
+  surface.restore();
+}
+
+function drawGate(gate) {
+  const active = transit?.gate === gate;
+  const inRange = distance(gate, player) <= jumpRadius;
+  ctx.setLineDash([5, 6]);
+  ring(gate.x, gate.y, jumpRadius, inRange ? '#81ffd6a9' : '#81ffd645');
+  ctx.setLineDash([]);
+  const portal = ctx.createRadialGradient(gate.x, gate.y, 0, gate.x, gate.y, 46);
+  portal.addColorStop(0, active ? '#d5fff3' : '#66ffca77');
+  portal.addColorStop(1, '#158a9700');
+  ctx.fillStyle = portal;
+  ctx.fillRect(gate.x-46, gate.y-46, 92, 92);
+  ctx.lineWidth = 3;
+  ring(gate.x, gate.y, 37, active ? '#e5fff7' : '#77ffd1');
+  ctx.lineWidth = 1;
+  ring(gate.x, gate.y, 46, '#6dd9ef9c');
+  for (let i = 0; i < 3; i++) {
+    const angle = elapsed * (active ? 3.7 : .45) + i * tau / 3;
+    ctx.beginPath(); ctx.arc(gate.x, gate.y, 46, angle, angle + .35);
+    ctx.strokeStyle = '#acfff0'; ctx.stroke();
+  }
+  for (const guard of gateGuards(gate)) {
+    const attacker = active && targets.find(enemy => enemy.attacker);
+    if (attacker) guard.angle = bearing(guard, attacker);
+    ship(guard, false);
+  }
+  ctx.fillStyle = '#dcfff5';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 14px system-ui';
+  ctx.fillText(maps[gate.to].name, gate.x, gate.y - 56);
+}
+
+function buildGallery() {
+  const dialog = $('hangar');
+  const cards = [];
+  for (const [type, model] of Object.entries(models)) {
+    const card = document.createElement(model.hp ? 'button' : 'article');
+    card.className = 'ship-card';
+    const portrait = document.createElement('canvas');
+    portrait.width = 236; portrait.height = 106;
+    portrait.setAttribute('aria-hidden', 'true');
+    const surface = portrait.getContext('2d');
+    surface.scale(2.6, 2.6);
+    ship({type, x:49, y:21, angle:-.21}, !model.hp && type !== 'guard', surface);
+    const name = document.createElement('b');
+    name.textContent = model.name;
+    const role = document.createElement('span');
+    role.textContent = model.role;
+    card.append(portrait, name, role);
+    if (model.hp) {
+      const stats = document.createElement('span');
+      stats.textContent = model.hp + ' páncél · ' + model.shield + ' pajzs';
+      card.append(stats);
+      const mark = () => card.setAttribute('aria-pressed', String(hull === type));
+      cards.push(mark);
+      card.addEventListener('click', () => {
+        hull = type;
+        if (mode === 'intro') reset();
+        cards.forEach(updateCard => updateCard());
+        dialog.close();
+      });
+    }
+    $('gallery').append(card);
+  }
+  cards.forEach(mark => mark());
+  $('open-hangar').addEventListener('click', () => {
+    for (const card of $('gallery').querySelectorAll('button')) card.disabled = mode !== 'intro' && mode !== 'over';
+    dialog.showModal();
+  });
+  $('close-hangar').addEventListener('click', () => dialog.close());
+  if (galleryView && !portraitPhone.matches) dialog.showModal();
+}
+
+function drawRock(rock) {
+  ctx.save(); ctx.translate(rock.x, rock.y); ctx.rotate(rock.angle + elapsed * rock.spin);
+  const vertices = rock.facets.map((size, i) => {
+    const angle = i * tau / rock.facets.length;
+    return [Math.cos(angle) * rock.r * size, Math.sin(angle) * rock.r * size * .82];
+  });
+  polygon(vertices, '#282944', '#363553');
+  vertices.forEach((point, i) => polygon([[-rock.r * .24, -rock.r * .19], point, vertices[(i + 1) % vertices.length]],
+    ['#41405a', '#33314b', '#24253b', '#292a43', '#36324c', '#57445c', '#51435c', '#60516b', '#4b415d'][i]));
+  ctx.restore();
+}
+
+function centerCamera() {
+  camera.follow = true;
+  camera.centerX = player.x;
+  camera.centerY = player.y;
+  for (const key of ['w', 'a', 's', 'd']) keys.delete(key);
+  $('center-camera').setAttribute('aria-pressed', 'true');
+}
+
+function panCamera(dt) {
+  const x = Number(keys.has('d')) - Number(keys.has('a'));
+  const y = Number(keys.has('s')) - Number(keys.has('w'));
+  if (!x && !y) return;
+  if (camera.follow) {
+    camera.centerX = player.x;
+    camera.centerY = player.y;
+    camera.follow = false;
+    $('center-camera').setAttribute('aria-pressed', 'false');
+  }
+  const step = 510 * dt / (camera.scale * Math.hypot(x, y));
+  camera.centerX = clamp(camera.centerX + x * step, 0, width);
+  camera.centerY = clamp(camera.centerY + y * step, 0, height);
+}
+
+const ownPilotLabel = $('own-pilot-label');
+const ownFaction = $('own-faction');
+const ownRank = $('own-rank');
+
+function renderOwnPilot() {
+  const x = (player.x - camera.x) * camera.scale;
+  const y = (player.y - camera.y) * camera.scale;
+  ownPilotLabel.hidden = mode !== 'play' || !player.hp || x < 0 || x > viewWidth || y < 0 || y > viewHeight;
+  if (ownPilotLabel.hidden) return;
+  ownPilotLabel.style.transform = 'translate(' + x + 'px,' + (y + 22 * camera.scale + 5) + 'px) translateX(-50%)';
+
+  const faction = factions[profile.faction];
+  if (ownFaction.textContent !== faction.letter) {
+    ownFaction.textContent = faction.letter;
+    ownFaction.style.color = faction.color;
+    ownFaction.title = faction.name;
+    ownFaction.setAttribute('aria-label', faction.name);
+  }
+  const rank = rankInfo();
+  if (ownRank.title !== rank.name) {
+    ownRank.title = rank.name;
+    ownRank.setAttribute('aria-label', rank.name);
+    ownRank.textContent = rank.insignia;
+    ownRank.className = rank.traitor ? 'traitor' : rank.index >= 6 ? 'officer' : '';
+  }
+}
+
+function render() {
+  const w = viewWidth, h = viewHeight;
+  const scale = clamp(Math.min(w / 860, h / 560), .65, 1.55);
+  const sceneWidth = w / scale, sceneHeight = h / scale;
+  camera.scale = scale;
+  if (camera.follow) {
+    camera.centerX = player.x;
+    camera.centerY = player.y;
+  }
+  camera.x = camera.centerX - sceneWidth / 2;
+  camera.y = camera.centerY - sceneHeight / 2;
+  renderOwnPilot();
+
+  if (backdrop) {
+    ctx.clearRect(0, 0, w, h);
+    backdrop.render({w, h, camX: camera.centerX, camY: camera.centerY, worldW: width, worldH: height, scale, sector, coarse: matchMedia('(pointer: coarse)').matches});
+  } else {
+  ctx.fillStyle = '#08091a'; ctx.fillRect(0, 0, w, h);
+  if (bg.complete && bg.naturalWidth) {
+    const factor = Math.max((w + 95) / bg.width, (h + 95) / bg.height);
+    const bw = bg.width * factor, bh = bg.height * factor;
+    ctx.drawImage(bg, (w - bw) / 2 - (camera.centerX / width - .5) * 80, (h - bh) / 2 - (camera.centerY / height - .5) * 80, bw, bh);
+    ctx.fillStyle = '#05081836'; ctx.fillRect(0, 0, w, h);
+  } else {
+    for (const [x, y, color] of [[.85, .44, '#6d245f'], [.24, .12, '#184852'], [.54, .72, '#412671']]) {
+      const nebula = ctx.createRadialGradient(w*x, h*y, 0, w*x, h*y, Math.max(w,h)*.42);
+      nebula.addColorStop(0, color); nebula.addColorStop(1, 'transparent');
+      ctx.fillStyle = nebula; ctx.fillRect(0, 0, w, h);
+    }
+  }
+  ctx.fillStyle = maps[sector].tint; ctx.fillRect(0, 0, w, h);
+  for (const [x, y, size, alpha] of stars) {
+    const sx = ((x * w - camera.x * .09) % w + w) % w;
+    const sy = ((y * h - camera.y * .09) % h + h) % h;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#bcdcf9'; ctx.fillRect(sx, sy, size, size);
+  }
+  ctx.globalAlpha = 1;
+  }
+
+  ctx.save(); ctx.scale(scale, scale); ctx.translate(-camera.x, -camera.y);
+  ctx.strokeStyle = '#75fff258'; ctx.setLineDash([6, 12]); ctx.strokeRect(1, 1, width - 2, height - 2); ctx.setLineDash([]);
+  rocks.forEach((rock, index) => {
+    if (sector === 0) { drawRock(rock); return; }
+    const moved = {...rock, x:(rock.x + 169 * sector + index * 23) % width, y:(rock.y + 261 * sector) % height};
+    drawRock(moved);
+  });
+  maps[sector].gates.forEach(drawGate);
+  for (const drop of drops) {
+    ring(drop.x, drop.y, 13 + Math.sin(elapsed * 5) * 3, drop.box ? '#ffc46ca0' : '#81ffd581');
+    if(drop.box){ctx.fillStyle='#ffcb79';ctx.fillRect(drop.x-5,drop.y-5,10,10);continue;}
+    polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? '#d49bff' : '#85ffc4');
+  }
+  for(const mine of mines) ring(mine.x,mine.y,8,'#ffbc64');
+  if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
+  for (const enemy of targets) {
+    ship(enemy, enemy.faction===undefined);
+    pilotLabel(enemy);
+    if (selected === enemy) ring(enemy.x, enemy.y, 28, '#ff9a76');
+  }
+  for (const shot of shots) {
+    ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
+    ctx.lineWidth = shot.hostile ? 2 : 3;
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * .022, shot.y - shot.vy * .022); ctx.lineTo(shot.x, shot.y); ctx.stroke();
+  }
+  ctx.shadowBlur = 0; ctx.lineWidth = 1;
+  if (player.hp) {
+    ship(player, false);
+    if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
+
+  }
+  for (const spark of sparks) {
+    ctx.globalAlpha = Math.min(1, spark.life * 3);
+    ctx.fillStyle = spark.color; ctx.fillRect(spark.x, spark.y, 3, 3);
+  }
+  ctx.restore();
+
+  radar.clearRect(0, 0, 160, 100);
+  radar.strokeStyle = '#9dcfff24';
+  radar.strokeRect(2, 2, 156, 96); radar.strokeRect(camera.x / width * 154 + 3, camera.y / height * 94 + 3, sceneWidth / width * 154, sceneHeight / height * 94);
+  for (const [units, color, size] of [[rocks, '#72748c', 1], [drops, '#8bffa8', 2], [maps[sector].gates, '#95ffbd', 5]]) {
+    radar.fillStyle = color;
+    for (const unit of units) radar.fillRect(3 + unit.x / width * 154 - size / 2, 3 + unit.y / height * 94 - size / 2, size, size);
+  }
+  for (const unit of targets) {
+    radarPilotMarker(unit, factions[unit.faction]?.color ?? '#a6aebf', 1.8);
+  }
+  if (player.hp > 0) radarPilotMarker(player, ownMarkerColor, 2.5);
+}
+
+function radarPilotMarker(unit, color, radius) {
+  radar.fillStyle = color;
+  radar.beginPath();
+  radar.arc(3 + unit.x / width * 154, 3 + unit.y / height * 94, radius, 0, tau);
+  radar.fill();
+}
+
+function resize() {
+  viewWidth = field.clientWidth; viewHeight = field.clientHeight;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  field.width = Math.round(viewWidth * dpr); field.height = Math.round(viewHeight * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+field.addEventListener('pointerdown', event => {
+  if (mode !== 'play' || portraitPhone.matches || event.button !== 0) return;
+  const box = field.getBoundingClientRect();
+  const world = {x: camera.x + (event.clientX - box.left) / camera.scale, y: camera.y + (event.clientY - box.top) / camera.scale};
+  if (transit) return;
+  const clicked = targets.filter(enemy => distance(enemy, world) <= 27 / camera.scale)
+    .sort((a, b) => distance(a, world) - distance(b, world))[0];
+  if (clicked) {
+    if (clicked!==selected && isAlly(clicked)) { autoFire=false;refreshSlots(); }
+    selected = clicked;
+    return;
+  }
+  player.destination = {x:clamp(world.x,22,width-22), y:clamp(world.y,22,height-22)};
+});
+
+window.addEventListener('keydown', event => {
+  const key = event.key.toLowerCase();
+  if ($('systems').open || $('hangar').open) return;
+  if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
+    event.preventDefault();weaponAction(key===' ' ? laserMode : profile.slots[(Number(key)+9)%10]);return;
+  }
+  if (key === 'escape' && !event.repeat) {
+    if (mode === 'play') setMode('pause');
+    else if (mode === 'pause') setMode('play');
+  }
+  if (mode === 'play' && ['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','shift'].includes(key)) {
+    if (key === ' ' && document.activeElement?.tagName === 'BUTTON') return;
+    event.preventDefault(); keys.add(key);
+  }
+});
+window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
+window.addEventListener('blur', () => { if (mode === 'play') setMode('pause'); });
+window.addEventListener('resize', resize);
+$('pause').addEventListener('click', () => setMode('pause'));
+$('center-camera').addEventListener('click', centerCamera);
+$('jump').addEventListener('click', startJump);
+$('cancel-jump').addEventListener('click', () => {
+  transit = null;
+  shots = shots.filter(shot => !shot.guard);
+  updateGatePanel();
+});
+portraitPhone.addEventListener('change', () => {
+  if (portraitPhone.matches && $('hangar').open) $('hangar').close();
+  if (portraitPhone.matches && $('systems').open) $('systems').close();
+  if (!portraitPhone.matches && galleryView && mode === 'intro' && !$('hangar').open) $('hangar').showModal();
+  keys.clear(); heldBoost = false;
+});
+$('start').addEventListener('click', () => {
+  if (portraitPhone.matches) return;
+  if (mode !== 'pause' && !profile.factionChosen) { $('choose-faction').click(); return; }
+  if (mode !== 'pause') reset();
+  setMode('play');
+});
+reset();resize();buildGallery();buildSystems();
+$('pilot-name').textContent=playerCallsign;
+$('own-callsign').textContent=playerCallsign;
+$('own-marker').style.backgroundColor=ownMarkerColor;
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.035, (now - last) / 1000);
+  last = now;
+  if (mode === 'play' && !portraitPhone.matches && !$('systems').open) update(dt);
+  render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
