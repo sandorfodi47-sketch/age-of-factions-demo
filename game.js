@@ -437,6 +437,7 @@ function update(dt) {
       const hit = shot.target;
       if (distance(hit, shot) >= (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1)) continue;
       shot.life = 0;
+      if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
       damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit);
     }
   }
@@ -787,9 +788,16 @@ function render() {
   }
   for (const shot of shots) {
     ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
-    ctx.lineWidth = shot.hostile ? 2 : 3;
-    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
-    ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * .022, shot.y - shot.vy * .022); ctx.lineTo(shot.x, shot.y); ctx.stroke();
+    ctx.lineWidth = shot.hostile ? 2 : shot.ammo === 'x6' ? 6 : 3;
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = shot.ammo === 'x6' ? 18 : 10;
+    if (shot.ammo === 'ion') {
+      const a = Math.atan2(shot.vy, shot.vx);
+      for (const back of [0, .016]) { ctx.beginPath(); ctx.ellipse(shot.x - shot.vx * back, shot.y - shot.vy * back, 3, 8, a, 0, tau); ctx.stroke(); }
+      continue;
+    }
+    const tail = shot.ammo === 'x6' ? .034 : .022;
+    ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * tail, shot.y - shot.vy * tail); ctx.lineTo(shot.x, shot.y); ctx.stroke();
+    if (!shot.hostile && shot.ammo) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.ammo === 'x6' ? 3.5 : 2, 0, tau); ctx.fill(); }
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {

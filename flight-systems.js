@@ -23,16 +23,25 @@ function leaderPortrait(index) {
   return `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><radialGradient id="lp${index}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="#05080f"/></radialGradient></defs><rect width="200" height="150" fill="url(#lp${index})"/>${parts[index]}</svg>`;
 }
 const gear = [
-  {name:'Lézer', icon:'L', action:'laser'},
-  {name:'Erősített', icon:'E', action:'pulse'},
-  {name:'Pajzsbontó', icon:'P', action:'ion'},
+  {name:'Alapcella', icon:'1', action:'laser'},
+  {name:'Kettős cella', icon:'2', action:'pulse'},
+  {name:'Hármas cella', icon:'3', action:'x3'},
+  {name:'Négyes cella', icon:'4', action:'x4'},
+  {name:'Viharcella', icon:'6', action:'x6'},
+  {name:'Pajzsszívó', icon:'P', action:'ion'},
+  {name:'Szörnyölő', icon:'S', action:'xa'},
   {name:'Rakéta', icon:'R', action:'rocket'},
   {name:'Bomba', icon:'B', action:'bomb'},
   {name:'Akna', icon:'A', action:'mine'},
   {name:'Javító', icon:'+', action:'repair'},
   {name:'Hajtómű', icon:'H', action:'boost'}
 ];
-const startingStock = {pulse:30, ion:24, rocket:8, bomb:3, mine:4, repair:3};
+// Lézerlőszer (TERV 5/g): szorzó a lézersebzésre. A Viharcella lassan tölt, közben alapcellával lő.
+const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa'];
+const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5};
+let stormReady = 0;
+function randomAmmo() { const r = Math.random(); return r<.4 ? 'pulse' : r<.65 ? 'x3' : r<.8 ? 'ion' : r<.93 ? 'x4' : 'x6'; }
+const startingStock = {pulse:30, x3:0, x4:0, x6:0, xa:0, ion:24, rocket:8, bomb:3, mine:4, repair:3};
 // Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
 const fmt = n => Math.round(n).toLocaleString('hu-HU');
 const market = [
@@ -50,8 +59,12 @@ const strokeIcon = d => '<g fill="none" stroke="currentColor" stroke-width="1.8"
 const ammoCells = (c, extra='') => '<rect x="3" y="5" width="4.5" height="14" rx="1.2" fill="'+c+'"/><rect x="9.75" y="5" width="4.5" height="14" rx="1.2" fill="'+c+'"/><rect x="16.5" y="5" width="4.5" height="14" rx="1.2" fill="'+c+'"/><path d="M3 6.5h18" stroke="#fff8" stroke-width="1.4"/>'+extra;
 const icons = {
   laser: ammoCells('#ff5a5a'),
-  pulse: ammoCells('#ffb347','<path d="M12 1l2 3h-4z" fill="#fff3b0"/>'),
-  ion: ammoCells('#5aa8ff','<path d="M4 21q8-5 16 0" stroke="#cfe6ff" stroke-width="1.6" fill="none" stroke-dasharray="3 2"/>'),
+  pulse: ammoCells('#4aa8ff'),
+  x3: ammoCells('#5dff6a'),
+  x4: ammoCells('#fff2c8'),
+  x6: ammoCells('#ffb030','<path d="M12 1l2 3h-4z" fill="#fff3b0"/>'),
+  xa: ammoCells('#ff7ad9'),
+  ion: ammoCells('#5ff6f0','<path d="M4 21q8-5 16 0" stroke="#cfe6ff" stroke-width="1.6" fill="none" stroke-dasharray="3 2"/>'),
   rocket: '<path d="M12 2c3 3 4 7 4 11l-4 3-4-3c0-4 1-8 4-11z" fill="#d8e4f0"/><path d="M8 12l-3 5 3 1zM16 12l3 5-3 1z" fill="#ff7a4a"/><path d="M10 17l2 5 2-5z" fill="#ffb347"/><circle cx="12" cy="9" r="1.7" fill="#4a90c8"/>',
   bomb: '<circle cx="11" cy="14" r="7" fill="#3a4658" stroke="#9fb4c8" stroke-width="1.2"/><path d="M15.5 8.5l3-3" stroke="#c8a060" stroke-width="2"/><circle cx="19.5" cy="4.5" r="2.2" fill="#ffb347"/><circle cx="8.5" cy="11.5" r="2" fill="#ffffff40"/>',
   mine: '<path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l3 3M16 16l3 3M19 5l-3 3M8 16l-3 3" stroke="#ffbc64" stroke-width="2"/><circle cx="12" cy="12" r="6" fill="#4a3a2a" stroke="#ffbc64" stroke-width="1.5"/><circle cx="12" cy="12" r="2" fill="#ff5a4a"/>',
@@ -241,6 +254,9 @@ const oreNames = ['Ferron','Nebulit','Pyrion'];
 // Anyagszínek (érc a földön, útmutató, rakomány)
 const materialColors = {ore0:'#5aa8ff', ore1:'#b07cff', ore2:'#ff5a4a', xenit:'#4dff88', dust:'#ffe08a', alloy:'#8fd8ff', glowstone:'#ff9a3c', hardAlloy:'#ffd23c', starSteel:'#f2e8ff', crystals:'#ff7fd0'};
 const orePrices = [5,8,13];
+// Kereskedő: az ár a becsülettel nő, legfeljebb a duplájáig (a DarkOrbit-képlet fele)
+const oreHonorStep = [100000,66666,40000];
+function orePrice(index) { return Math.min(orePrices[index]*2, orePrices[index] + Math.max(0, profile.honor||0)/oreHonorStep[index]); }
 const rareOre = 'Xyrium';
 const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
 const crystalName = 'Csillagszív';
@@ -270,8 +286,9 @@ const refineRecipes = [
   recipe('starSteel','Solarium','Fejlett erősítőanyag',{hardAlloy:2, dust:3, crystals:50})
 ];
 const munitionRecipes = [
-  recipe('pulse','Erősített töltet','Hadianyag',{glowstone:2},30,'pulse'),
-  recipe('ion','Pajzsbontó töltet','Hadianyag',{alloy:1, glowstone:1},24,'ion'),
+  recipe('pulse','Kettős cella','Hadianyag',{glowstone:2},30,'pulse'),
+  recipe('x3','Hármas cella','Hadianyag',{glowstone:3, alloy:2},30,'x3'),
+  recipe('ion','Pajzsszívó cella','Hadianyag',{alloy:1, glowstone:1},24,'ion'),
   recipe('rocket','Rakéta','Hadianyag',{alloy:2, glowstone:1},6,'rocket'),
   recipe('repair','Javító','Hadianyag',{alloy:2, dust:1},3,'repair')
 ];
@@ -287,7 +304,7 @@ function upgradeCost(level, key) {
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
-  ['pulse',100,25,'Erősített lőszer'],['ion',100,50,'Pajzsbontó lőszer'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
+  ['pulse',100,25,'Kettős cella'],['x3',100,50,'Hármas cella'],['x6',100,250,'Viharcella'],['ion',100,50,'Pajzsszívó cella'],['xa',100,25,'Szörnyölő cella'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
   ['pirateKey',1,750,'Kalózkulcs'],['starKey',1,2500,'Csillagkulcs']
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
@@ -309,12 +326,13 @@ function gainCrystals(amount, reason) {
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
   const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
-    rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),...Array(12).fill('')]};
+    rewards:[], stock:{...startingStock}, slots:['laser','pulse','x3','x4','x6','ion','rocket','mine','repair','boost','xa','bomb',...Array(8).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
     if (saved && factions[saved.faction]) {
       const merged = {...base,...saved,stock:{...base.stock,...saved.stock},keys:{...base.keys,...saved.keys}};
       merged.slots = [...(saved.slots || base.slots), ...Array(20).fill('')].slice(0, 20); // két gyorssáv-lap
+      for (const ammo of ['x3','x4','x6','xa']) if (!merged.slots.includes(ammo)) { const free = merged.slots.indexOf(''); if (free >= 0) merged.slots[free] = ammo; }
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
       return merged;
@@ -511,13 +529,13 @@ function refreshSlots() {
 function slotCooldowns() {
   slotNodes.forEach(button => {
     const action = button.dataset.action;
-    const frac = action === 'boost' ? (player?.boost || 0) / 5 : !action || ['laser','pulse','ion'].includes(action) ? 0 : weaponDelay / .65;
+    const frac = action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action || laserAmmo.includes(action) ? 0 : weaponDelay / .65;
     button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
 function weaponAction(action) {
   if (mode!=='play' || portraitPhone.matches || transit || !action || $('systems').open) return;
-  if (['laser','pulse','ion'].includes(action)) {
+  if (laserAmmo.includes(action)) {
     autoFire = !autoFire || laserMode!==action;
     laserMode = action;
     refreshSlots();
@@ -584,16 +602,25 @@ function laserShot(target) {
     notify('Elfogyott a lőszer · alaplézer betöltve');
     laserMode='laser'; refreshSlots();
   }
-  if (laserMode!=='laser') { profile.stock[laserMode]--; saveProfile(); }
-  const shielded = target.heavy || target.faction!==undefined;
-  let damage = laserDamage(target) * (laserMode==='pulse' ? 1.8 : laserMode==='ion' && shielded ? 2.2 : 1);
+  // Viharcella: saját, lassabb töltés; amíg tölt, alapcellával lő
+  const ammo = laserMode==='x6' && elapsed < stormReady ? 'laser' : laserMode;
+  if (ammo==='x6') stormReady = elapsed + models[hull].cadence * 2;
+  if (ammo!=='laser') { profile.stock[ammo]--; saveProfile(); }
+  const pilot = target.faction!==undefined;
+  let damage = laserDamage(target) * (ammo==='xa' && pilot ? 2 : ammoMult[ammo]);
+  const drain = ammo==='ion' && target.shield > 0;
+  if (ammo==='ion' && !drain) damage = laserDamage(target);
   if (skillActive('rage')) damage *= 1+models[hull].ability.value;
   if (skillActive('mark') && skill.target===target) damage *= models[hull].ability.value;
   if (skill.charge) { damage *= models[hull].ability.value; skill.charge=false; skill.time=0; burst(player.x,player.y,'#ffe08a',14); }
   damage *= 1 + (target.faction!==undefined ? skillBonus('hunter1')+skillBonus('hunter2') : skillBonus('alien'));
   const critical = Math.random() < skillBonus('optics');
   if (critical) damage *= 2;
-  fire(player,bearing(player,target),false,target,damage,critical ? '#6fb8ff' : laserMode==='ion' ? '#b798ff' : laserMode==='pulse' ? '#ff817d' : skillMaxed('hunter2') && target.faction!==undefined ? '#ff4a4a' : '#97fff2');
+  // lövésszín a minta szerint: csupa Szikra III-mal kék (1×, 2×) vagy zöld (3×)
+  const topLasers = gearOf(hull).lasers.length > 0 && gearOf(hull).lasers.every(key => key === 'laser3');
+  const color = critical ? '#e8f6ff' : {laser: topLasers ? '#4aa8ff' : '#ff3b3b', pulse: topLasers ? '#4aa8ff' : '#ff3b3b', x3: topLasers ? '#4dff5a' : '#ff3b3b', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ff7ad9'}[ammo];
+  fire(player,bearing(player,target),false,target,damage,color);
+  const shot = shots[shots.length-1]; shot.ammo = ammo; shot.drain = drain;
 }
 function isAlly(unit) {
   return !isTraitor() && unit?.faction === profile.faction;
@@ -646,7 +673,7 @@ function openBonusBox() {
   const roll = Math.random();
   let reward;
   if (roll<.4) {
-    const action = Math.random()<.5 ? 'pulse' : 'ion', count = Math.round([5,10,20][tier]*upper);
+    const action = randomAmmo(), count = Math.round([5,10,20][tier]*upper);
     profile.stock[action]+=count; reward = '+'+count+' '+gear.find(item=>item.action===action).name;
   } else if (roll<.7) {
     const coins = Math.round([100,250,500][tier]*upper); profile.credits+=coins; reward = '+'+fmt(coins)+' G';
@@ -687,7 +714,7 @@ function openEventBox() {
   const coins = 500+Math.round(Math.random()*1500); profile.credits+=coins; got.push('+'+fmt(coins)+' G');
   const starChance = ev.key==='valentine' ? .9 : .5;
   if (Math.random()<starChance) { const n=25+Math.round(Math.random()*75); profile.crystals+=n; got.push('+'+n+' '+crystalName); }
-  if (Math.random()<.5) { const a=Math.random()<.5?'pulse':'ion', n=20+Math.round(Math.random()*30); profile.stock[a]+=n; got.push('+'+n+' '+gear.find(item=>item.action===a).name); }
+  if (Math.random()<.5) { const a=randomAmmo(), n=20+Math.round(Math.random()*30); profile.stock[a]+=n; got.push('+'+n+' '+gear.find(item=>item.action===a).name); }
   if (Math.random()<.1) { profile.keys.pirateKey++; got.push('+1 Kalózkulcs'); }
   if (Math.random()<.04) { profile.keys.starKey++; got.push('+1 Csillagkulcs'); }
   profile.eventBoxes=(profile.eventBoxes||0)+1; profile.boxes++;
@@ -701,7 +728,7 @@ function openChest(drop) {
   profile.keys[kind.key]--;
   const between = (a,b) => Math.round((a+Math.random()*(b-a))*big);
   const table = [
-    () => { const n=between(50,150), a=Math.random()<.5?'pulse':'ion'; profile.stock[a]+=n; return '+'+n+' '+gear.find(item=>item.action===a).name; },
+    () => { const n=between(50,150), a=randomAmmo(); profile.stock[a]+=n; return '+'+n+' '+gear.find(item=>item.action===a).name; },
     () => { const n=between(10,30); profile.stock.rocket+=n; return '+'+n+' Rakéta'; },
     () => { const n=between(4,8); profile.stock.mine+=n; return '+'+n+' Akna'; },
     () => { const n=between(2,5); profile.xenit+=n; return '+'+n+' '+rareOre; },
@@ -1261,8 +1288,8 @@ function buildSystems() {
       text(content,'h3','Ércek');
       profile.minerals.forEach((amount,index)=>{
         text(content,'p',oreNames[index]+' · '+amount+' ('+maps[index].name+')');
-        button(oreNames[index]+' eladása · '+amount+' × '+orePrices[index]+' G',()=>{
-          profile.credits+=profile.minerals[index]*orePrices[index];profile.minerals[index]=0;saveProfile();show(tab);
+        button(oreNames[index]+' eladása · '+amount+' × '+orePrice(index).toFixed(1).replace('.',',')+' G (becsülettől függ, legfeljebb '+orePrices[index]*2+')',()=>{
+          profile.credits+=Math.round(profile.minerals[index]*orePrice(index));profile.minerals[index]=0;saveProfile();show(tab);
         },!amount);
       });
       text(content,'p',rareOre+' · '+profile.xenit+' (ritka: ellenséges nehézhajókból és ládákból, főleg a Vörös Határban)');
