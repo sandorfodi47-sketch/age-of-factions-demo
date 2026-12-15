@@ -2326,7 +2326,9 @@ function collectLoot(drop) {
   }
   ore+=amount; score+=amount*25;
   profile.minerals[drop.mineral ?? maps[sector].mineral]+=amount;
-  if (drop.xenit) { profile.xenit+=drop.xenit; notify('+'+drop.xenit+' '+rareOre+' · ritka érc'); }
+  const oreText = amount > 0 ? '+' + amount + ' ' + oreNames[drop.mineral ?? maps[sector].mineral] : '';
+  if (drop.xenit) { profile.xenit+=drop.xenit; notify((oreText ? oreText + ' · ' : '') + '+'+drop.xenit+' '+rareOre+' · ritka érc'); }
+  else if (!drop.box) notify(oreText ? oreText + ' érc' : 'Üres kristály · nem volt benne érc');
   if (drop.box && Math.random()<(danger()>=4 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
   if (drop.box && Math.random()<(maps[sector].mineral===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
   if (drop.box && Math.random()<.08) gainCrystals(10,'láda');
@@ -2338,7 +2340,7 @@ function collectLoot(drop) {
     profile.stock[action]+=count; profile.credits+=credits; profile.boxes++;
     const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+fmt(credits)+' G';
     profile.rewards=[reward,...profile.rewards].slice(0,12);
-    notify('Ládajutalom · '+reward);
+    notify('Roncsláda · '+(oreText ? oreText+' · ' : '')+reward);
   }
   saveProfile();
 }
@@ -2474,11 +2476,14 @@ function aiPickGoal(p) {
   if (p.tier === 'strong' && Math.random() < .4) { const foes = [0, 1, 2].filter(f => f !== p.faction); return factionHome(foes[Math.floor(Math.random() * 2)]); }
   const gates = maps[p.sector].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : p.sector;
 }
+// jellem: békés (inkább gyűjtöget), vegyes, harcias (pilótákra vadászik); a bajnokok mind harciasak
+const aiStyles = {bekes:{name:'békés gyűjtögető', icon:'⛏', temper:.12}, vegyes:{name:'vegyes', icon:'⚖', temper:.45}, harcias:{name:'harcias', icon:'⚔', temper:.85}};
+function aiStyle(p) { return p.style ??= p.tier === 'champion' ? 'harcias' : ['bekes', 'vegyes', 'harcias', 'bekes', 'vegyes'][(p.id * 7 + 3) % 5]; }
 function aiUnit(p, at) {
   const s = aiStats(p);
   return {x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
-    name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
-    aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:p.tier === 'champion' ? .85 : p.tier === 'strong' ? .6 : .3 + Math.random() * .3, nextDecision:0, phase:Math.random() * 6};
+    name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' ' + aiStyles[aiStyle(p)].icon + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
+    aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:Math.min(.95, aiStyles[aiStyle(p)].temper + (p.tier === 'strong' ? .1 : 0) + Math.random() * .08), style:aiStyle(p), nextDecision:0, phase:Math.random() * 6};
 }
 function aiArrivalPoint(p, from) {
   const map = maps[sector];
@@ -2569,13 +2574,15 @@ function aiRankPoints(p) { return Math.max(0, Math.floor((p.exp || 0) / 100) + M
 function rankNameOf(points) { let index = 0; ranks.forEach(([, need], i) => { if (points >= need) index = i; }); return ranks[index][0]; }
 // a nem látott szektorokban is harcolnak: időnként lelőnek valamit, a gyorsabban fejlődők gyakrabban
 function aiOffscreenBattle(p, dt) {
-  if (Math.random() < p.growth * dt * .02) aiCreditKill(p, {faction:undefined, type:'needle', heavy:Math.random() < .25, rank:1});
-  if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006) * (aiSeason.mode === 'battle' ? 3 : 1)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
+  const style = aiStyle(p);
+  if (Math.random() < p.growth * dt * .02 * (style === 'bekes' ? .7 : 1)) aiCreditKill(p, {faction:undefined, type:'needle', heavy:Math.random() < .25, rank:1});
+  if (style === 'bekes' && Math.random() < p.growth * dt * .03) { p.xp += 15; p.exp = (p.exp || 0) + 10; } // gyűjtöget
+  if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006) * (aiSeason.mode === 'battle' ? 3 : 1) * (style === 'harcias' ? 2 : style === 'bekes' ? .2 : 1)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
 }
 function buildLadder(content, text) {
   aiInit();
   const me = {me:true, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel()};
-  const all = [me, ...aiRoster.map(p => ({name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name, faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle || 0), exp:Math.round(p.exp || 0), level:aiLevelOf(p.xp)}))];
+  const all = [me, ...aiRoster.map(p => ({name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' ' + aiStyles[aiStyle(p)].icon, faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle || 0), exp:Math.round(p.exp || 0), level:aiLevelOf(p.xp)}))];
   text(content, 'p', 'Te és a három frakció 60 pilótája egy listában. Mindig frissül: bárki lelő egy szörnyet, NPC-t vagy pilótát, pontot kap.').className = 'skill-tip';
   for (const [key, title, unit] of [['rank', 'Rangpont', 'rangpont'], ['battle', 'Csatapont', 'csatapont'], ['exp', 'Tapasztalat', 'TP']]) {
     const list = [...all].sort((a, b) => b[key] - a[key]), mine = list.indexOf(me);
@@ -2585,6 +2592,7 @@ function buildLadder(content, text) {
     if (mine >= 15) { const li = document.createElement('li'); li.value = mine + 1; li.className = 'me'; li.textContent = me.name + ' · ' + fmt(me[key]) + ' ' + unit; box.append(li); }
     content.append(box);
   }
+  text(content, 'p', 'Jellem: ⛏ békés gyűjtögető (inkább ércet, ládát szed, kerüli a harcot), ⚖ vegyes, ⚔ harcias (a legerősebb ellenfelet keresi, hogy ő legyen az első).').className = 'skill-tip';
   text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), bajnok 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
 }
 function aiPilotKilled(unit) {
@@ -2676,7 +2684,7 @@ function aiLife(unit, dt) {
   if (!p || unit.exitGate || maps[sector].bossMap) return false;
   const pace = models[unit.type]?.pace || 1;
   // visszavonulás: 30% élet alatt elhúz, gyógyul, 75%-nál visszatér
-  if (!unit.retreat && unit.hp < unit.maxHp * .3) {
+  if (!unit.retreat && unit.hp < unit.maxHp * (unit.style === 'bekes' ? .5 : unit.style === 'harcias' ? .2 : .3)) {
     unit.retreat = true; unit.chase = null; unit.loot = null; unit.combatTarget = null;
     const base = maps[sector].base, own = base && base.faction === unit.faction;
     unit.home = own ? {x:base.x + (Math.random() - .5) * 300, y:base.y + (Math.random() - .5) * 300} : {x:clamp(unit.x * 2 - (unit.lastFoe?.x ?? player.x), 80, width - 80), y:clamp(unit.y * 2 - (unit.lastFoe?.y ?? player.y), 80, height - 80)};
@@ -2699,15 +2707,20 @@ function aiLife(unit, dt) {
   if (!unit.combatTarget && unit.nextJob <= 0) {
     unit.nextJob = 3 + Math.random() * 4; unit.chase = null; unit.loot = null;
     const near = (list, r) => list.filter(o => distance(unit, o) < r).sort((a, b) => distance(unit, a) - distance(unit, b))[0];
-    const battle = aiSeason.mode === 'battle' || unit.temperament > .8 && Math.random() < .35;
-    let foe = battle ? near(targets.filter(o => aiFoe(unit, o)), 2400) : null;
-    if (battle && !playerCloak && player.hp > 0 && !isAlly(unit) && Math.random() < unit.temperament && (!foe || distance(unit, player) < distance(unit, foe))) foe = distance(unit, player) < 2400 ? player : foe;
+    // a cél a hatalom: a harciasak a legerősebb (legtöbb rangpontú) ellenfelet keresik, hogy feljebb jussanak
+    const style = unit.style || 'vegyes';
+    const battle = style !== 'bekes' && (aiSeason.mode === 'battle' || style === 'harcias' && Math.random() < .45);
+    const foes = battle ? targets.filter(o => aiFoe(unit, o) && distance(unit, o) < 2400) : [];
+    if (battle && !playerCloak && player.hp > 0 && !isAlly(unit) && distance(unit, player) < 2400 && Math.random() < unit.temperament) foes.push(player);
+    const power = o => o === player ? rankPoints() : aiRankPoints(aiRoster[o.aiId] || {});
+    const foe = !foes.length ? null : style === 'harcias' ? foes.sort((a, b) => power(b) - power(a))[0] : foes.sort((a, b) => distance(unit, a) - distance(unit, b))[0];
     if (foe) unit.chase = foe;
     else {
-      const roll = Math.random();
+      // békés: inkább gyűjt (70%), vegyes: fele-fele, harcias: inkább szörnyet lő
+      const roll = style === 'bekes' ? .5 + Math.random() * .5 : style === 'harcias' ? Math.random() * .6 : Math.random();
       const prey = near(targets.filter(o => aiPrey(unit, o)), 1300);
       const loot = near(drops.filter(d => !d.chest && !d.event && !d.wisp && !d.hunter && distance(d, player) > 160 && !targets.some(o => o !== unit && o.loot === d)), 1100);
-      if (prey && (roll < .5 || !loot)) unit.chase = prey;
+      if (prey && (roll < .5 || !loot) && (style !== 'bekes' || roll < .75 || !loot)) unit.chase = prey;
       else if (loot && roll < .9) unit.loot = loot;
       else unit.home = {x:clamp(unit.x + (Math.random() - .5) * 1600, 120, width - 120), y:clamp(unit.y + (Math.random() - .5) * 1200, 120, height - 120)};
     }
