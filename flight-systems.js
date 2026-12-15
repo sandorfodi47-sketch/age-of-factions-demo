@@ -1018,6 +1018,7 @@ function refreshSlots() {
     button.querySelector('small').textContent = amount ?? (item?.action==='laser' ? '∞' : '');
     button.classList.toggle('empty', !item);
     button.classList.toggle('out', amount === 0);
+    button.dataset.tag = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP'}[action] || '';
     button.classList.toggle('armed',Boolean(item && autoFire && item.action===laserMode));
     button.title = item ? item.name : 'Üres hely';
     button.setAttribute('aria-label',(index+1)%10 + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
