@@ -358,14 +358,14 @@ function makeMonster(type, x, y, level, phase = random(0, tau)) {
   const model = models[type];
   const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
   // Vezér (×4 élet és jutalom) és Óriás (×8) változat
-  const roll = random(0, 1), rank = model.boss ? 1 : level >= 8 && roll < .03 ? 8 : level >= 3 && roll < .11 ? 4 : 1;
+  const roll = random(0, 1), rank = model.boss ? 1 : level >= 6 && roll < .05 ? 8 : level >= 2 && roll < .16 ? 4 : 1;
   // erősség széthúzva: a legkisebb drón 1-2 lövés, a főellenség hosszú harc
   const tough = model.tough || 0, zone = 1 + danger() * .35 + level / 40;
-  const baseHp = Math.max(2, Math.round(((heavy ? 12 : 4) + tough * 3) * zone * (model.boss ? 4 : 1)));
+  const baseHp = Math.max(3, Math.round(((heavy ? 12 : 4) + tough * 3) * zone * (model.boss ? 4 : 1) * 1.5)); // másfélszer szívósabbak
   // pajzs: lényeknek kevesebb, kalózoknak és drónoknak több
   const shieldShare = model.creature ? .4 : .6;
   // sebzés lövésenként: Szúnyog 2-3, átlagos 6-10, nehéz 16+, főellenség 30+; mesterlövész másfélszeres
-  const hit = Math.max(2, Math.round((model.boss ? 30 : heavy ? 16 : 4 + tough * 1.2) * (1 + danger() * .15) * Math.sqrt(rank) * (sniper ? 1.5 : 1)));
+  const hit = Math.max(2, Math.round((model.boss ? 30 : heavy ? 16 : 4 + tough * 1.2) * (1 + danger() * .15) * Math.sqrt(rank) * (sniper ? 1.5 : 1) * 1.35)); // keményebben ütnek
   return {
     x,y,home:{x,y},phase, rank, title: (rank === 8 ? 'Óriás ' : rank === 4 ? 'Vezér ' : '') + model.name,
     hp: baseHp * rank, maxHp: baseHp * rank, shield: Math.round(baseHp * rank * shieldShare), maxShield: Math.round(baseHp * rank * shieldShare), type, heavy: heavy || rank > 1, sniper, hit, unitHit: hit * .5, angle: phase, cooldown: random(.4, 2),

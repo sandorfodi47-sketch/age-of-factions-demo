@@ -1745,7 +1745,7 @@ function collectLoot(drop) {
 // ===== Nyílt térkép (MMO): minden szektorban állandóan élnek szörnyek és kalózok =====
 // Lelőtt ellenfél helyett 15–35 mp múlva új jelenik meg, messze a játékostól. Főellenség ritkán, egyszerre egy.
 function sectorLevel() { return danger() * 3; }
-function populationCap() { return maps[sector].name === 'Kalózfészek' ? 36 : 24 + danger() * 4; }
+function populationCap() { return maps[sector].name === 'Kalózfészek' ? 46 : 32 + danger() * 5; }
 function sectorPool() { return enemyRoster[rosterIndex()].filter(([type, , from]) => !models[type].boss && from <= 4 + sectorLevel()); }
 function sectorBosses() { return enemyRoster[rosterIndex()].filter(([type]) => models[type].boss).map(([type]) => type); }
 function farSpot(min = 650) {
@@ -1798,6 +1798,10 @@ function eliteStep(dt, state) {
 const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Holló','Orkán','Bástya','Csillag','Penge-7','Tárnok','Vasfog','Kormos','Sólyomszem','Dörej','Ezüst','Hajnal','Rém'],
   ['Harmat','Írisz','Moha','Fűz','Liget','Szirom','Berek','Nádas','Tölgy','Gyopár','Vadrózsa','Zsálya','Kankalin','Bükk','Szellő','Patak','Mohar','Tüske','Rügy','Boróka'],
   ['Szikra','Penge','Hamu','Parázs','Tövis','Vér','Karom','Üszök','Korom','Láng','Salak','Bíbor','Kaszás','Rozsda','Vihar','Agyar','Fekete','Tűzfog','Hamvas','Skarlát']];
+// frakciónként még 30 pilóta (összesen 50), hogy élettel teljenek a térképek
+const pilotNames2=[['Ion','Kobalt','Nyíl','Szárnyas','Tengely','Radar','Kvarc','Pulzár','Iránytű','Rotor','Neon','Halogén','Prizma','Titán-3','Rakéta','Kristály','Fénysáv','Szonda','Orbit','Platina','Zenit','Horgony','Járőr','Kompasz','Lézer-9','Szikla','Aszter','Gyémánt','Vasmadár','Égőr'],
+  ['Páfrány','Lóhere','Mákvirág','Fenyő','Csalán','Kökény','Rozmaring','Mohos','Gyökér','Hárs','Nyír','Iszalag','Levendula','Bodza','Akác','Szeder','Kamilla','Galagonya','Lápi','Venyige','Ciprus','Juhar','Ibolya','Tavirózsa','Kakukkfű','Erdész','Rét','Csermely','Mohaszív','Fűzfa'],
+  ['Hamuvér','Izzó','Vasmarok','Füst','Kénkő','Lávakő','Pörkölt','Szurok','Árnyék','Sárkány','Pokol','Vasrozsda','Tüzes','Csontos','Lángnyelv','Égetés','Kráter','Vulkán','Rézfog','Karmos','Vérhold','Dúló','Zsarátnok','Kohó','Bosszú','Rémisztő','Szénfekete','Pusztító','Hamuszárny','Vörösszem']];
 const aiShips = ['swift','sail','hawk','rover','wasp','maul','raven','colossus','titan'];
 const aiKey = () => profileKey + '-ai';
 function factionHome(faction) { const i = maps.findIndex(map => map.base && map.faction === faction); return i >= 0 ? i : 0; }
@@ -1806,7 +1810,7 @@ function aiXpFor(level) { return 400 * (level - 1) ** 2; }
 let aiRoster = null;
 function aiInit() {
   if (aiRoster) { aiSeedPoints(); return; }
-  aiRoster = (() => { try { const saved = JSON.parse(localStorage.getItem(aiKey()) || 'null'); if (Array.isArray(saved) && saved.length === 60) return saved; } catch {} return null; })();
+  aiRoster = (() => { try { const saved = JSON.parse(localStorage.getItem(aiKey()) || 'null'); if (Array.isArray(saved) && saved.length >= 60) return saved; } catch {} return null; })();
 if (!aiRoster) {
   aiRoster = [];
   for (let faction = 0; faction < 3; faction++) for (let i = 0; i < 20; i++) {
@@ -1818,6 +1822,18 @@ if (!aiRoster) {
     aiRoster.push({id:faction * 20 + i, faction, name:pilotNames[faction][i], tier, growth, xp:aiXpFor(level), kills:0,
       sector:tier === 'normal' && Math.random() < .6 ? roam[Math.floor(Math.random() * roam.length)] : home, dead:0, move:30 + Math.random() * 90, goal:null});
   }
+  }
+  // régi mentésben 60 pilóta van: hozzájön frakciónként 30 új, a mostani játékos szintje körül szétszórva
+  if (aiRoster.length < 150) {
+    const roam = maps.map((m, k) => k).filter(k => !maps[k].bonus), top = Math.max(4, pilotLevel?.() || 1);
+    for (let faction = 0; faction < 3; faction++) for (let i = 0; i < 30; i++) {
+      const id = 60 + faction * 30 + i; if (aiRoster[id]) continue;
+      const tier = i < 3 ? 'champion' : i < 9 ? 'strong' : 'normal';
+      const level = Math.max(1, Math.round(tier === 'champion' ? top + 3 + Math.random() * 6 : tier === 'strong' ? top + Math.random() * 5 : top * (.4 + Math.random() * .9)));
+      const growth = tier === 'champion' ? 2.2 : tier === 'strong' ? 1.6 : +(.5 + Math.random() * 1.2).toFixed(2);
+      aiRoster[id] = {id, faction, name:pilotNames2[faction][i], tier, growth, xp:aiXpFor(level), kills:0,
+        sector:Math.random() < .9 ? roam[Math.floor(Math.random() * roam.length)] : factionHome(faction), dead:0, move:30 + Math.random() * 90, goal:null};
+    }
   }
 }
 let aiSaveTimer = 0;
