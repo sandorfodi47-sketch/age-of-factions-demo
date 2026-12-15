@@ -233,6 +233,7 @@ function reset() {
 }
 
 function hud() {
+  configButtons();
   $('sector').textContent = maps[sector].name;
   const rank = rankInfo(), level = pilotLevel();
   const pilotLine = playerCallsign + ' · ' + rank.name;

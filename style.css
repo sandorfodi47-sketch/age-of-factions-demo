@@ -295,3 +295,6 @@ h2{font-size:var(--fs3)}
 .drone-slot{width:34px;height:34px;padding:2px;display:grid;place-items:center;border:1px dashed #5ad1ff70;background:#0a1626;color:#5ad1ff;font-size:var(--fs2)}
 .drone-slot.full{border-style:solid}.drone-slot svg{width:28px;height:28px}
 .drone-fill{display:flex;gap:3px;justify-content:center;flex-wrap:wrap}.drone-fill button{padding:2px 6px;font-size:11px}
+.config-switch{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
+.config-switch button{width:24px;height:24px;padding:0;font:700 13px/1 system-ui,sans-serif;color:#9fb6cc}
+.config-switch button[aria-pressed=true],.config-row button[aria-pressed=true]{color:#0b1420;background:#ffd23c;border-color:#ffd23c}

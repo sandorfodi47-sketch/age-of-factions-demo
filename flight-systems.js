@@ -1134,7 +1134,9 @@ function gearStart() {
 }
 function gearOf(type) {
   gearStart();
-  const [lasers, gens] = shipSlots(type), gear = profile.equip[type] ||= {lasers:[], gens:[]};
+  const [lasers, gens] = shipSlots(type), set = profile.config === 2 ? (profile.equip2 ||= {}) : profile.equip;
+  // a 2. konfiguráció elsőre az 1. másolata
+  const gear = set[type] ||= profile.config === 2 && profile.equip[type] ? {lasers:[...profile.equip[type].lasers], gens:[...profile.equip[type].gens]} : {lasers:[], gens:[]};
   gear.lasers = gear.lasers.slice(0, lasers); gear.gens = gear.gens.slice(0, gens);
   return gear;
 }
@@ -1195,7 +1197,21 @@ function droneFill(d, kind) {
   const ranked = equipItems.filter(item => (kind === 'laser' ? item.kind === 'laser' : kind === 'shield' ? item.shield : item.speed)).sort((a, b) => (b.power || b.shield || b.speed) - (a.power || a.shield || a.speed));
   for (const item of ranked) while (d.items.length < droneTypes[d.type].slots && freeItems(item.key) > 0) d.items.push(item.key);
 }
-function usedItems(key) { gearStart(); return Object.values(profile.equip).reduce((sum, g) => sum + [...g.lasers, ...g.gens].filter(k => k === key).length, 0) + drones().reduce((sum, d) => sum + d.items.filter(k => k === key).length, 0); }
+// Két felszerelés-konfiguráció (pl. 1: támadás, 2: menekülés); ugyanaz a tárgy mindkettőben lehet, ezért a nagyobbik számít
+function configUse(set, key) { return Object.values(set || {}).reduce((sum, g) => sum + [...g.lasers, ...g.gens].filter(k => k === key).length, 0); }
+let configReady = 0;
+function switchConfig(n) {
+  if ((profile.config || 1) === n) return;
+  const now = performance.now() / 1000;
+  if (configReady > now) { notify('Konfigváltás ' + Math.ceil(configReady - now) + ' mp múlva'); return; }
+  profile.config = n; configReady = now + 5; gearOf(hull);
+  if (player) { player.hp = Math.min(player.hp, maxHp()); player.shield = Math.min(player.shield, shieldCapacity()); }
+  saveProfile(); configButtons(); hud(); notify(n + '. konfiguráció · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' · sebesség ' + Math.round(shipSpeed()));
+  if (document.getElementById('systems')?.open && document.querySelector('.system-tabs [aria-current]')?.textContent === 'Felszerelés') document.querySelector('.system-tabs [aria-current]').click();
+}
+function configButtons() { document.querySelectorAll('[data-config]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.config === (profile.config || 1)))); }
+document.querySelectorAll('[data-config]').forEach(b => b.addEventListener('click', () => switchConfig(+b.dataset.config)));
+function usedItems(key) { gearStart(); return Math.max(configUse(profile.equip, key), configUse(profile.equip2, key)) + drones().reduce((sum, d) => sum + d.items.filter(k => k === key).length, 0); }
 function freeItems(key) { return (profile.items[key] || 0) - usedItems(key); }
 function laserFactor(target) {
   const gear = gearOf(hull), slots = shipSlots(hull)[0];
@@ -1272,6 +1288,9 @@ function buildDroneBay(content, text, refit, redraw) {
 function buildEquip(content, text, redraw) {
   const gear = gearOf(hull), [laserSlots, genSlots] = shipSlots(hull), refit = canRefit();
   const head = document.createElement('section'); head.className = 'skill-head';
+  const cfg = document.createElement('div'); cfg.className = 'skill-actions config-row'; head.append(cfg);
+  for (const n of [1, 2]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n + '. konfiguráció'; b.setAttribute('aria-pressed', String((profile.config || 1) === n)); b.addEventListener('click', () => { configReady = 0; switchConfig(n); redraw(); }); cfg.append(b); }
+  text(head, 'p', 'Két összeállítás: pl. az 1. támadás (sok lézer), a 2. menekülés (pajzs, hajtómű). Harc közben a radar melletti 1 · 2 gombbal azonnal válthatsz (5 mp-enként).').className = 'skill-tip';
   text(head, 'p', models[hull].name + ' · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' (' + Math.round(shieldAbsorb() * 100) + '% elnyelés) · sebesség ' + Math.round(shipSpeed()));
   if (!refit) text(head, 'p', 'Felszerelni csak a saját anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
   const row = document.createElement('div'); row.className = 'skill-actions'; head.append(row);
