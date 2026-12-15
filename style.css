@@ -526,3 +526,9 @@ h2{font-size:var(--fs3)}
 #loot-log .pick-head{display:flex;align-items:center;gap:6px;padding:3px 12px;background:#050910d8;border-bottom:2px solid #ffc93c;color:#ffe9a0;font-weight:800}
 #loot-log .pick-item{display:flex;align-items:center;gap:6px;padding:3px 12px;background:#050910c8;border-bottom:2px solid #ffc93c;color:#fff2c8;animation:none}
 #loot-log .pick-item svg{width:15px;height:15px}#loot-log .pick-item canvas.loot-pic,#loot-log .pick-head canvas.loot-pic{width:20px;height:20px}
+/* felvételi kiírás a radar alatt: pontosan a radar szélességében, semmi nem lóg ki a vonalból */
+#loot-log,#loot-log[style]{align-items:stretch;box-sizing:border-box}
+#loot-log div{box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+#loot-log div.pickup{align-items:stretch;max-width:100%}
+#loot-log .pick-head,#loot-log .pick-item{width:100%;justify-content:flex-start}
+#loot-log div > span,#loot-log .pick-head b{min-width:0}
