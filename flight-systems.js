@@ -3325,7 +3325,12 @@ function drawUnitBars(unit) {
 function pilotLabel(unit) {
   if (unit.faction===undefined || (unit.combatTarget!==player && unit!==selected && distance(unit,player)>460)) return;
   const faction = factions[unit.faction];
-  const name = unit.name;
+  // mit csinál most: pilótát támad → ⚔ és piros pötty; szörnyet lő vagy gyűjt → ⛏; saját frakció zöld, idegen semleges szürke
+  const foe = unit.combatTarget, attacking = foe && foe.hp > 0 && (foe === player || foe.faction !== undefined);
+  const farming = !attacking && (foe?.hp > 0 || unit.loot);
+  const styleIcons = Object.values(aiStyles).map(s => s.icon);
+  const name = unit.aiId === undefined ? unit.name : unit.name.split(' ').map(w => styleIcons.includes(w) ? (attacking ? '⚔' : farming ? '⛏' : w) : w).join(' ');
+  const dot = attacking ? '#ff454b' : unit.faction === profile.faction ? '#5dff7a' : '#9aa4b4';
   const veteran = Boolean(unit.rank);
   const y = unit.y + 32;
   ctx.save();
@@ -3342,8 +3347,8 @@ function pilotLabel(unit) {
   if (badge.complete && badge.naturalWidth) ctx.drawImage(badge, rankX-2, y-6, 12, 12);
   else if (veteran) polygon([[rankX,y],[rankX+4,y-4],[rankX+8,y],[rankX+4,y+4]],'#ffc979');
   else {ctx.fillStyle='#b9ccdf';ctx.fillRect(rankX,y-2,7,3);}
-  ctx.fillStyle = faction.color;
-  ctx.beginPath();ctx.arc(left+39+w,y,2,0,tau);ctx.fill();
+  ctx.fillStyle = dot; if (attacking) { ctx.shadowColor = dot; ctx.shadowBlur = 6; }
+  ctx.beginPath();ctx.arc(left+39+w,y,3,0,tau);ctx.fill(); ctx.shadowBlur = 0;
   if (unit.combatTarget === player) {
     const markerY = unit.y - 28;
     polygon([[unit.x - 4, markerY - 5], [unit.x + 4, markerY - 5], [unit.x, markerY]], '#ff454b');
