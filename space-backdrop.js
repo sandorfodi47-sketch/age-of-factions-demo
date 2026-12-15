@@ -53,6 +53,101 @@
         {type: 1, x: .3, y: .25, r: .2, p: .1, tilt: .3, speed: .03, a: '#4a3a6a', b: '#2a2050', c: '#b8a8e8', atmo: '#c8a8ff', seed: 9.1,
           ring: {inner: 1.4, outer: 2.2, n: normalize([.2, .9, .35]), col: '#b8a8d8'}}
       ]
+    },
+    // ===== Saját naprendszer minden szektornak (Sanyi kérése: mind más, ne ismétlődjön) =====
+    { // 6 Azúr-öböl – jeges óceánvilág, kék öböl, kis hold
+      seed: 1.7, neb: ['#123d6e', '#1f5f9e', '#3a8fc0'], tint: '#a8e0ff', rock: '#7a8aa0',
+      planets: [
+        {type: 0, x: .32, y: -.22, r: .24, p: .10, tilt: -.2, speed: .022, a: '#0a4a8a', b: '#cfe6f2', c: '#ffffff', atmo: '#a8e8ff', seed: 4.2},
+        {type: 2, x: -.33, y: .30, r: .07, p: .14, tilt: .1, speed: .05, a: '#4a5a6e', b: '#9ab0c8', c: '#000000', atmo: '#b8d0e8', seed: 2.6}
+      ]
+    },
+    { // 7 Fellegvár – halványkék, gyűrűs gázóriás, felhőváros-hangulat
+      seed: 3.1, neb: ['#243f73', '#3a5a9a', '#7a8ac8'], tint: '#d0dcff', rock: '#808aa0',
+      planets: [
+        {type: 1, x: -.30, y: .22, r: .21, p: .10, tilt: .3, speed: .03, a: '#9ab8e8', b: '#5a78b8', c: '#eef4ff', atmo: '#b8d0ff', seed: 5.4,
+          ring: {inner: 1.4, outer: 2.1, n: normalize([-.15, .95, .28]), col: '#c8d4f0'}},
+        {type: 2, x: .36, y: -.30, r: .05, p: .14, tilt: .1, speed: .05, a: '#5a6070', b: '#a8b0c0', c: '#000000', atmo: '#c0c8d8', seed: 3.9}
+      ]
+    },
+    { // 8 Őrláng – kék és lángnarancs köd, izzó, vulkanikus bolygó
+      seed: 5.3, neb: ['#2b3c6e', '#4a3a8a', '#c86a3a'], tint: '#ffd0b0', rock: '#86808e',
+      planets: [
+        {type: 2, x: .34, y: .28, r: .18, p: .11, tilt: .25, speed: .02, a: '#24222e', b: '#5a4a6a', c: '#ff9a3a', atmo: '#ffb070', seed: 7.7},
+        {type: 0, x: -.36, y: -.26, r: .06, p: .14, tilt: .1, speed: .04, a: '#1a3a7a', b: '#4a6a8a', c: '#a8b8c8', atmo: '#8ab8ff', seed: 1.1}
+      ]
+    },
+    { // 9 Csillagcitadella – fényes, aranygyűrűs óriás és egy kék lakott bolygó
+      seed: 7.9, neb: ['#1f3f8a', '#2a5ab8', '#b8c8ff'], tint: '#ffffff', rock: '#8a90a8',
+      planets: [
+        {type: 1, x: .30, y: .25, r: .19, p: .10, tilt: -.3, speed: .03, a: '#d8b878', b: '#8a6a3a', c: '#f8e8c8', atmo: '#ffe0a0', seed: 6.1,
+          ring: {inner: 1.35, outer: 2.4, n: normalize([.22, .9, .38]), col: '#e8d0a0'}},
+        {type: 0, x: -.34, y: -.25, r: .09, p: .13, tilt: .2, speed: .03, a: '#0e3a7a', b: '#3a7a5a', c: '#d8c8a0', atmo: '#88c8ff', seed: 8.8}
+      ]
+    },
+    { // 10 Érctelep – olajzöld köd, kopár, érces bányászbolygó két holddal
+      seed: 2.3, neb: ['#2a6a3a', '#5a7a2a', '#8a8a3a'], tint: '#e8ffc0', rock: '#8a8a70',
+      planets: [
+        {type: 2, x: -.28, y: .26, r: .22, p: .10, tilt: .2, speed: .018, a: '#3a3a22', b: '#8a7a4a', c: '#e8c858', atmo: '#c8d888', seed: 3.3},
+        {type: 2, x: .30, y: -.30, r: .045, p: .15, tilt: .1, speed: .05, a: '#4a4a3a', b: '#9a9a80', c: '#000000', atmo: '#c0c0a0', seed: 9.9},
+        {type: 2, x: .40, y: -.12, r: .03, p: .16, tilt: .1, speed: .06, a: '#5a5040', b: '#a89a80', c: '#000000', atmo: '#c8b8a0', seed: 4.4}
+      ]
+    },
+    { // 11 Gyökérmély – mélyzöld, sűrű dzsungelvilág
+      seed: 4.6, neb: ['#1f4a2a', '#2f5e34', '#1f6a5a'], tint: '#b0ffd8', rock: '#708a78',
+      planets: [
+        {type: 0, x: .30, y: -.22, r: .27, p: .10, tilt: -.25, speed: .02, a: '#0e3a3a', b: '#2a6a2a', c: '#6a9a3a', atmo: '#7affc8', seed: 2.8}
+      ]
+    },
+    { // 12 Zöld Perem – mérgeszöld gázóriás és egy savas hold
+      seed: 6.8, neb: ['#3a5a2a', '#2a6a4a', '#6a8a2a'], tint: '#d8ffb0', rock: '#7a8a70',
+      planets: [
+        {type: 1, x: -.32, y: .24, r: .21, p: .10, tilt: .2, speed: .035, a: '#6a9a5a', b: '#2a5a3a', c: '#c8e8a8', atmo: '#a8ff9a', seed: 1.9},
+        {type: 2, x: .34, y: -.28, r: .06, p: .14, tilt: .1, speed: .05, a: '#3a4a1a', b: '#8aa83a', c: '#d8ff3a', atmo: '#c8ff6a', seed: 5.8}
+      ]
+    },
+    { // 13 Smaragdkorona – smaragd, széles gyűrűs óriás és egy kis kék-zöld bolygó
+      seed: 8.4, neb: ['#1f6a3a', '#2a8a5a', '#7ae8b8'], tint: '#c8fff0', rock: '#7a9a8a',
+      planets: [
+        {type: 1, x: .28, y: .24, r: .20, p: .10, tilt: .35, speed: .03, a: '#2a8a5a', b: '#0e4a3a', c: '#a8f8d8', atmo: '#8affd8', seed: 7.2,
+          ring: {inner: 1.3, outer: 2.6, n: normalize([.1, .92, .4]), col: '#b8f0d8'}},
+        {type: 0, x: -.35, y: -.26, r: .08, p: .13, tilt: .1, speed: .03, a: '#0a4a5a', b: '#2a7a4a', c: '#b8d898', atmo: '#9affe0', seed: 3.6}
+      ]
+    },
+    { // 14 Hamuföld – szürke hamuköd, kiégett, parázsló bolygó
+      seed: 1.2, neb: ['#6a2a26', '#4a2a2a', '#8a5a3a'], tint: '#ffd8c0', rock: '#8a7a74',
+      planets: [
+        {type: 2, x: .32, y: .28, r: .23, p: .10, tilt: .15, speed: .018, a: '#2e2828', b: '#6a5a50', c: '#ff6a3a', atmo: '#c89880', seed: 8.1}
+      ]
+    },
+    { // 15 Vérhold – bíbor köd, nagy vörös hold egy sötét gázóriás előtt
+      seed: 3.8, neb: ['#6e1f30', '#8a2a4a', '#3a1f3a'], tint: '#ffb8c8', rock: '#8a7078',
+      planets: [
+        {type: 1, x: .34, y: .30, r: .18, p: .09, tilt: -.2, speed: .025, a: '#4a2a4a', b: '#1e1028', c: '#8a4a6a', atmo: '#c87aa8', seed: 2.2},
+        {type: 2, x: -.30, y: -.24, r: .15, p: .12, tilt: .1, speed: .03, a: '#5a1a1a', b: '#a83a3a', c: '#ff5a4a', atmo: '#ff7a7a', seed: 6.4}
+      ]
+    },
+    { // 16 Parázsöv – izzó tűzköd, félig olvadt lávavilág
+      seed: 5.9, neb: ['#7a2a1f', '#c84a1f', '#ff8a3a'], tint: '#ffe0b0', rock: '#8e7a6a',
+      planets: [
+        {type: 2, x: -.32, y: .26, r: .25, p: .10, tilt: .2, speed: .02, a: '#3a1a10', b: '#8a3a1a', c: '#ffaa3a', atmo: '#ffa060', seed: 4.9},
+        {type: 2, x: .37, y: -.28, r: .045, p: .15, tilt: .1, speed: .05, a: '#4a3a30', b: '#9a8070', c: '#ff8a3a', atmo: '#d8a080', seed: 1.4}
+      ]
+    },
+    { // 17 Lángtrón – narancs gyűrűs óriás és egy kis fekete lyuk
+      seed: 7.1, neb: ['#8a2a1f', '#b8501f', '#5a1f1f'], tint: '#ffd0a0', rock: '#907870',
+      blackHole: {x: -.30, y: -.20, r: .045, p: .06},
+      planets: [
+        {type: 1, x: .30, y: .26, r: .22, p: .10, tilt: .25, speed: .03, a: '#e8883a', b: '#8a3a1a', c: '#ffd8a8', atmo: '#ffb070', seed: 9.4,
+          ring: {inner: 1.35, outer: 2.2, n: normalize([.25, .9, .35]), col: '#f0c890'}}
+      ]
+    },
+    { // 18 Leviatán-mélység – sötét tengerkék mélység, óriás fekete lyuk és jégóriás
+      seed: 9.6, neb: ['#0f4a6a', '#0a2a4a', '#1f8a9a'], tint: '#9ff0ff', rock: '#6a8a98',
+      blackHole: {x: .25, y: -.18, r: .09, p: .05},
+      planets: [
+        {type: 1, x: -.30, y: .28, r: .20, p: .10, tilt: -.3, speed: .025, a: '#5ac8d8', b: '#1a5a7a', c: '#c8f8ff', atmo: '#8ae8ff', seed: 5.1}
+      ]
     }
   ];
 
@@ -76,7 +171,7 @@ float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*noise3(p);p=p*2.03+
   // Legmélyebb réteg: köd. A kép mellé számolt, lassan sodródó felhők kerülnek.
   const SKY_FS = `precision highp float;
 uniform vec2 uRes;uniform vec2 uCam;uniform float uTime;uniform sampler2D uNeb;uniform float uNebReady;uniform float uNebAspect;
-uniform vec3 uC1,uC2,uC3;
+uniform vec3 uC1,uC2,uC3;uniform float uSkySeed;
 ${NOISE}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
@@ -84,9 +179,11 @@ void main(){
   float va=uRes.x/uRes.y;vec2 t=uv-.5;
   if(va>uNebAspect)t.y*=uNebAspect/va;else t.x*=va/uNebAspect;
   t=t*.86+.5+uCam*.03/uRes;
+  // szektoronként más rész és tükrözés a ködképből
+  if(uSkySeed>0.){float k=fract(uSkySeed*.37);t=(t-.5)*(.72+.2*fract(uSkySeed*.91))+.5+vec2(cos(uSkySeed*2.1),sin(uSkySeed*1.7))*.12;if(k>.5)t.x=1.-t.x;if(fract(uSkySeed*.53)>.5)t.y=1.-t.y;}
   vec3 col=vec3(.012,.016,.04);
   if(uNebReady>.5){vec3 n=texture2D(uNeb,vec2(t.x,1.-t.y)).rgb;float l=dot(n,vec3(.3,.5,.2));col+=mix(n,l*uC2*2.,.55)*.6;}
-  vec2 q=(px+uCam*.06)/min(uRes.x,uRes.y)*1.6;
+  vec2 q=(px+uCam*.06)/min(uRes.x,uRes.y)*1.6+vec2(uSkySeed*3.7,uSkySeed*2.3);
   float n1=fbm2(q+vec2(uTime*.006,0.));
   float n2=fbm2(q*1.7-vec2(0.,uTime*.004)+5.2);
   col+=uC1*smoothstep(.35,.85,n1)*.5+uC3*smoothstep(.45,.9,n2)*.4;
@@ -354,6 +451,7 @@ void main(){
         let pr = progs.sky; gl.useProgram(pr.p); bindQuad(pr);
         gl.uniform2f(pr.u.uRes, W, H); gl.uniform2f(pr.u.uCam, cam[0], cam[1]); gl.uniform1f(pr.u.uTime, time);
         gl.uniform1f(pr.u.uNebReady, nebulaReady ? 1 : 0); gl.uniform1f(pr.u.uNebAspect, nebulaAspect);
+        gl.uniform1f(pr.u.uSkySeed, s.seed || 0);
         gl.uniform3fv(pr.u.uC1, rgb(s.neb[0])); gl.uniform3fv(pr.u.uC2, rgb(s.neb[1])); gl.uniform3fv(pr.u.uC3, rgb(s.neb[2]));
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, nebula); gl.uniform1i(pr.u.uNeb, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

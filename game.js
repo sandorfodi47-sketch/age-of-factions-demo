@@ -16,7 +16,9 @@ const jumpRadius = 108;
 const dangerByRole = {'kezdőterület':0, 'könnyű':1, 'középhaladó':2, 'veszélyes':3, 'központi harc':4, 'felső terület':5, 'kalózok':5, 'legfelső terület':6, 'boss-térkép':5};
 const maps = atlas.map(entry => {
   const danger = dangerByRole[entry.role] ?? 2;
-  const look = entry.name === 'Törmeléköv' ? 1 : entry.name === 'Kalózfészek' ? 4 : entry.name === 'Ősköd' || entry.role === 'boss-térkép' ? 5 : [0, 3, 2][entry.faction];
+  // minden szektornak saját naprendszere van (space-backdrop.js SECTORS)
+  const look = {'Hajnal':0, 'Törmeléköv':1, 'Vörös Határ':2, 'Harmatkapu':3, 'Kalózfészek':4, 'Ősköd':5, 'Azúr-öböl':6, 'Fellegvár':7, 'Őrláng':8, 'Csillagcitadella':9,
+    'Érctelep':10, 'Gyökérmély':11, 'Zöld Perem':12, 'Smaragdkorona':13, 'Hamuföld':14, 'Vérhold':15, 'Parázsöv':16, 'Lángtrón':17, 'Leviatán-mélység':18}[entry.name] ?? [0, 3, 2][entry.faction] ?? 1;
   const home = entry.role === 'kezdőterület';
   return {name:entry.name, bossMap:entry.role === 'boss-térkép', tint:entry.color + '40', danger, mineral: danger <= 1 ? 0 : danger <= 3 ? 1 : 2, look, faction:entry.faction, gates:[],
     base: home ? {x:width / 2, y:height / 2, faction:entry.faction, aims:[], cool:0} : null};

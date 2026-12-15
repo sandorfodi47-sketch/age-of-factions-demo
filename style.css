@@ -483,3 +483,6 @@ h2{font-size:var(--fs3)}
 .starmap-legend .sm-dot{width:12px;height:12px;border:2px solid #9fb3c8;border-radius:2px}
 .starmap-legend .sm-dash{width:20px;border-top:2px dashed #ffd23c}
 .starmap-legend .boss b{color:#ffd23c}
+/* Sanyi: csak a keret és a korona jelezze a birtoklást, a homályos színezés ne takarja a képet */
+.starmap-tile.owned{border:2px solid var(--own);box-shadow:0 0 0 1px #0008,0 3px 8px #0009}
+.starmap-tile{background:linear-gradient(180deg,transparent 58%,#040812d0 92%),var(--thumb,linear-gradient(135deg,var(--tile),#0a1222)) center/cover no-repeat,linear-gradient(135deg,var(--tile),#0a1222)}
