@@ -182,10 +182,10 @@ function lootCanvas(id) {
 }
 function lootLog(message, lootId) {
   const box = document.getElementById('loot-log'); if (!box || !hudSettings.log || !message) return;
-  { // a felső sáv és a figyelmeztető sor (#alert) alatt
-    const head = document.querySelector('header')?.getBoundingClientRect(), al = document.getElementById('alert');
-    const alertBottom = al ? (parseFloat(getComputedStyle(al).top) || 0) + Math.max(22, al.offsetHeight) : 0;
-    if (head) box.style.top = Math.round(Math.max(head.bottom + 8, alertBottom + 6)) + 'px'; }
+  { // jobb oldalt, a radar alatt (Sanyi kérése); ha nincs radar, a felső sáv alatt
+    const sc = document.getElementById('scanner'), r = sc && sc.offsetParent ? sc.getBoundingClientRect() : null, head = document.querySelector('header')?.getBoundingClientRect();
+    if (r) { box.style.top = Math.round(r.bottom + 8) + 'px'; box.style.right = Math.round(innerWidth - r.right) + 'px'; box.style.width = Math.round(r.width) + 'px'; }
+    else if (head) { box.style.top = Math.round(head.bottom + 8) + 'px'; box.style.right = '12px'; box.style.width = ''; } }
   const line = document.createElement('div');
   const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : message.includes(wispName) ? 'wisp' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
   const pic = lootId || lootIconFor(message);
