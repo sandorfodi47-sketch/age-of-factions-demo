@@ -616,14 +616,24 @@ function droneSvg(type, level, skin) {
 }
 function droneIcon(type, level = 1, skin = '') { const key = 'drone_' + type + level + skin; icons[key] ||= droneSvg(type, level, skin); return key; }
 // a drónok ív alakban a hajó mögött; szintenként nagyobbak, a 4. szinttől szárnyuk nő
+// A raj nem egyszerre fordul a hajóval: lassabban követi az irányt, és nagy fordulónál
+// közelebb húzódik a hajóhoz (összemegy), majd a fordulás után újra szétnyílik az alakzatba.
+const droneTurn = {a:null, t:0, s:1};
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1, n = list.length, now = performance.now() / 1000;
-  const spots = formationSpots(profile.formation || 'alap', n, 30 * size + 16, now), ca = Math.cos(unit.angle), sa = Math.sin(unit.angle);
+  const gap = now - droneTurn.t, dt = Math.min(.1, Math.max(0, gap)); droneTurn.t = now;
+  if (droneTurn.a === null || gap > 1) { droneTurn.a = unit.angle; droneTurn.s = 1; } // szünet vagy ugrás után a helyükön
+  let diff = unit.angle - droneTurn.a; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  droneTurn.a += Math.sign(diff) * Math.min(Math.abs(diff), (1.2 + Math.abs(diff) * 1.6) * dt); // kb. 1 mp egy teljes fordulat
+  const squeeze = 1 - .6 * Math.min(1, Math.abs(diff) / 1.1);
+  droneTurn.s += (squeeze - droneTurn.s) * Math.min(1, dt * (squeeze < droneTurn.s ? 9 : 3)); // gyorsan összemegy, lassan nyílik szét
+  const turn = droneTurn.a, ss = droneTurn.s;
+  const spots = formationSpots(profile.formation || 'alap', n, 30 * size + 16, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
     const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .55 + level * .09;
-    surface.save(); surface.translate(x, y); surface.rotate(unit.angle); surface.scale(k, k);
+    surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
     surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56655'; surface.beginPath(); surface.ellipse(-12, 0, 6, 2.2, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
     if (level >= 4) { surface.fillStyle = c; surface.beginPath(); surface.moveTo(-2, -4); surface.lineTo(-9, -4 - level); surface.lineTo(-6, -3); surface.moveTo(-2, 4); surface.lineTo(-9, 4 + level); surface.lineTo(-6, 3); surface.fill(); }
     surface.fillStyle = '#2a3446'; surface.strokeStyle = c; surface.lineWidth = 1.3; surface.beginPath(); surface.ellipse(0, 0, 9, 5.2, 0, 0, Math.PI * 2); surface.fill(); surface.stroke();
