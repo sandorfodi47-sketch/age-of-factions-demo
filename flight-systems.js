@@ -3032,7 +3032,7 @@ function playStory(done) {
     shown = 0; lines.replaceChildren(); root.querySelector('h2').textContent = storyScenes[scene].title; t0 = performance.now();
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= scene));
     root.querySelector('.story-next').textContent = scene === storyScenes.length - 1 ? (done ? 'Frakcióválasztás ▸' : 'Vége ▸') : 'Tovább ▸';
-    hasImg = false; img.hidden = true; img.onload = () => { hasImg = true; img.hidden = false; img.style.animation = 'none'; void img.offsetWidth; img.style.animation = ''; img.className = 'kb' + (scene % 3); }; img.onerror = () => {}; img.src = 'story/' + (scene + 1) + '.jpg';
+    hasImg = false; img.hidden = true; img.onload = () => { hasImg = true; img.hidden = false; img.style.animation = 'none'; void img.offsetWidth; img.style.animation = ''; img.className = 'kb' + (scene % 3); }; img.onerror = () => { if (img.src.endsWith('.webp')) img.src = 'story/' + (scene + 1) + '.jpg'; }; img.src = 'story/' + (scene + 1) + '.webp'; // előbb webp, aztán jpg
     root.classList.remove('fade'); void root.offsetWidth; root.classList.add('fade');
     audio?.pause(); recorded = false;
     if (storyVoice()) { audio = new Audio('story/' + (scene + 1) + '.mp3'); const at = scene; audio.addEventListener('canplay', () => { if (at === scene && storyVoice()) { recorded = true; speechSynthesis?.cancel(); audio.play().catch(() => {}); } }, {once:true}); audio.addEventListener('error', () => {}); }
