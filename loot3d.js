@@ -29,7 +29,8 @@ function instance(drop, id) {
   const gltf = models[id], root = gltf.scene.clone(true), holder = new THREE.Group(); holder.add(root);
   const mixer = new THREE.AnimationMixer(root);
   if (gltf.animations[0]) { const a = mixer.clipAction(gltf.animations[0]); a.play(); a.time = Math.random() * 12; }
-  inst = {id, holder, mixer, phase:Math.random() * 6.28, spin:.6 + Math.random() * .5};
+  const crate = /lada$/.test(files[id]); // a ládák lassabban forognak (Sanyi kérése)
+  inst = {id, holder, mixer, phase:Math.random() * 6.28, spin:crate ? .3 + Math.random() * .15 : .6 + Math.random() * .5};
   instances.set(drop, inst); return inst;
 }
 
@@ -52,10 +53,15 @@ function draw(ctx, list, view) {
     scene.add(inst.holder); done.add(e.drop);
   }
   // halvány fényudvar a modell alatt, a tárgy színében
+  // erős, lüktető fényudvar a tárgy színében, hogy messziről is látszódjon (Sanyi kérése)
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of todo) {
-    const c = info[files[e.id]]?.color || '#9fd4ff', r = e.size * .6, g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
-    g.addColorStop(0, c + '55'); g.addColorStop(1, c + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
+    const c = info[files[e.id]]?.color || '#9fd4ff', pulse = .85 + .15 * Math.sin(now / 420 + e.x * .01), r = e.size * 1.5 * pulse;
+    const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
+    g.addColorStop(0, c + 'cc'); g.addColorStop(.25, c + '77'); g.addColorStop(.6, c + '26'); g.addColorStop(1, c + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
   }
+  ctx.restore();
   renderer.render(scene, cam);
   ctx.drawImage(canvas, view.x, view.y, view.w, view.h);
   return done;
