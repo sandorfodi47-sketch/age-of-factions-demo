@@ -508,7 +508,7 @@ function cpuStep(dt) {
   const bot = repairBots[profile.cpu?.repair || 0];
   if (bot && !profile.cpuOff?.repair && player.hp > 0 && player.hp < maxHp() && elapsed - (player.hitAt ?? -99) > 3) player.hp = Math.min(maxHp(), player.hp + maxHp() / bot.time * dt);
 }
-function rocketCoolMult() { return cpuOn('rocketTurbo') ? .5 : 1; }
+function rocketCoolMult() { return (cpuOn('rocketTurbo') ? .5 : 1) * formation().rocketCool; }
 function mineCoolMult() { return cpuOn('mine2') ? .5 : cpuOn('mine1') ? .75 : 1; }
 function refillAmmo(ammo) {
   if (!cpuOn('ammoBuy') || ammo === 'laser' || profile.stock[ammo] >= 100) return;
@@ -619,7 +619,7 @@ function droneIcon(type, level = 1, skin = '') { const key = 'drone_' + type + l
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1, n = list.length, now = performance.now() / 1000;
-  const spots = formationSpots(profile.formation || 'alap', n, 30 * size + 16), ca = Math.cos(unit.angle), sa = Math.sin(unit.angle);
+  const spots = formationSpots(profile.formation || 'alap', n, 30 * size + 16, now), ca = Math.cos(unit.angle), sa = Math.sin(unit.angle);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
     const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .55 + level * .09;
@@ -1070,8 +1070,9 @@ function pilotLevel() {
 }
 function gainMerit(experience, honor) {
   const before = rankInfo(), level = pilotLevel();
+  experience = Math.round(experience * formation().xp);
   profile.experience += experience;
-  profile.honor += honor>0 ? Math.round(honor*(1+skillBonus('honor1')+skillBonus('honor2'))) : honor;
+  profile.honor += honor>0 ? Math.round(honor*(1+skillBonus('honor1')+skillBonus('honor2'))*formation().honor) : honor;
   const after = rankInfo();
   if (after.traitor && !before.traitor) notify('Árulónak nyilvánítottak · a saját flottád is rád lő');
   else if (before.traitor && !after.traitor) notify('Visszafogadtak · rang: '+after.name);
@@ -1162,15 +1163,43 @@ const droneFormations = {
   aknaveto:{name:'Aknavető', text:'+50% aknasebzés', assembly:true, mult:{mine:1.5}},
   kettosek:{name:'Kettős ék', text:'+30% rakétasebzés, −20% pajzs', crystals:37500, mult:{rocket:1.3, shield:.8}},
   kristalyracs:{name:'Kristályrács', text:'a pajzs magától töltődik (1%/mp), −30% páncél', crystals:50000, mult:{hp:.7, regen:.01}},
-  eletkor:{name:'Életkör', text:'+20% páncél, +20% pajzs, −5% lézer', crystals:50000, mult:{hp:1.2, shield:1.2, laser:.95}}
+  eletkor:{name:'Életkör', text:'+20% páncél, +20% pajzs, −5% lézer', crystals:50000, mult:{hp:1.2, shield:1.2, laser:.95}},
+  csillag:{name:'Csillagtüske', text:'+25% rakétasebzés, 5% esély kitérni a lövés elől, +33% rakéta-újratöltési idő', crystals:37500, mult:{rocket:1.25, evade:.05, rocketCool:1.33}},
+  harapofogo:{name:'Harapófogó', text:'+3% lézer pilóták ellen, +5% becsület, −5% pajzs', crystals:50000, mult:{pvp:1.03, honor:1.05, shield:.95}},
+  ekszarny:{name:'Ékszárny', text:'+65% rakétasebzés, −20% páncél', crystals:37500, mult:{rocket:1.65, hp:.8}},
+  ejlepke:{name:'Éjlepke', text:'+20% páncél, +10% lézer pilóták ellen, a pajzs lassan fogy (−1%/mp)', crystals:50000, mult:{hp:1.2, pvp:1.1, regen:-.01}},
+  ollos:{name:'Ollós', text:'+20% pajzselnyelés, −15% sebesség', crystals:50000, mult:{absorb:.2, speed:.85}},
+  zapor:{name:'Zápor', text:'+5% lézer szörnyek ellen, +5% tapasztalat, −15% pajzselnyelés', crystals:50000, mult:{npc:1.05, xp:1.05, absorb:-.15}},
+  denever:{name:'Denevérraj', text:'+8% sebzés szörnyek ellen, +8% tapasztalat, −15% sebesség', crystals:62500, mult:{npc:1.08, xp:1.08, speed:.85}},
+  vedoburok:{name:'Védőburok', text:'+85% pajzs, −5% sebesség, −25% lézer, +25% rakéta-újratöltési idő', crystals:75000, mult:{shield:1.85, speed:.95, laser:.75, rocketCool:1.25}},
+  furo:{name:'Fúró', text:'+20% lézer, −25% pajzs, −5% sebesség', crystals:75000, mult:{laser:1.2, shield:.75, speed:.95}},
+  veteran:{name:'Veterán', text:'+20% becsület, −20% lézer, −20% páncél, −20% pajzs', crystals:75000, mult:{honor:1.2, laser:.8, hp:.8, shield:.8}},
+  kupola:{name:'Kupola', text:'+30% pajzs, pajzs töltődik (0,5%/mp), −25% rakéta-újratöltési idő, −50% lézer, −50% sebesség', crystals:75000, mult:{shield:1.3, regen:.005, rocketCool:.75, laser:.5, speed:.5}},
+  forgokerek:{name:'Forgókerék', text:'+5% sebesség, −20% lézer, a pajzs lassan fogy (−1%/mp); a drónok körbeforognak', crystals:75000, mult:{speed:1.05, laser:.8, regen:-.01}},
+  beke:{name:'Békekereszt', text:'pilótákat nem sebzel és nem kapsz becsületet; +5% lézer szörnyek ellen, +5% tapasztalat, +8% páncél', crystals:75000, mult:{pvp:0, honor:0, npc:1.05, xp:1.05, hp:1.08}},
+  hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}}
 };
-function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, ...(f?.mult || {})}; }
+function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, ...(f?.mult || {})}; }
 function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key]; }
 // helyek a hajóhoz képest (előre = +x), r: a hajó méretéhez igazított sugár
-function formationSpots(key, n, r) {
+function formationSpots(key, n, r, time = 0) {
   const out = [];
   for (let i = 0; i < n; i++) {
-    const t = n > 1 ? i / (n - 1) : .5, side = i % 2 ? 1 : -1, step = Math.floor(i / 2) + 1;
+    const t = n > 1 ? i / (n - 1) : .5, side = i % 2 ? 1 : -1, step = Math.floor(i / 2) + 1, a = i / n * Math.PI * 2;
+    if (key === 'csillag') { const rr = i % 2 ? r * .55 : r * 1.1; out.push([Math.cos(a) * rr, Math.sin(a) * rr]); continue; }
+    if (key === 'harapofogo') { const k = Math.floor(i / 2) / Math.max(1, Math.ceil(n / 2) - 1); out.push([r * (-.6 + 1.6 * k), side * r * (.95 - .55 * k * k)]); continue; }
+    if (key === 'ekszarny') { out.push([r * .7 - step * 10, side * step * 9]); continue; }
+    if (key === 'ejlepke') { const wing = Math.floor(i / 2) % 2; out.push([wing ? -r * .5 - step * 3 : r * .35 - step * 3, side * (r * .55 + step * 5)]); continue; }
+    if (key === 'ollos') { const k = Math.floor(i / 2); out.push([r * .9 - (k % 3) * 9, side * (r * .7 + (k % 3 === 1 ? 9 : 0))]); continue; }
+    if (key === 'zapor') { out.push([r * 1.1, (i - (n - 1) / 2) * 9]); continue; }
+    if (key === 'denever') { const k = Math.floor(i / 2); out.push([-k * 6 + Math.sin(k) * 4, side * (r * .5 + k * 10)]); continue; }
+    if (key === 'vedoburok') { out.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35]); continue; }
+    if (key === 'furo') { out.push([r * .75 + Math.floor(i / 2) * 9, (i % 2 ? 1 : -1) * (6 - Math.floor(i / 2) * 1.2)]); continue; }
+    if (key === 'veteran') { out.push([r * .2 + step * 8, side * step * 9]); continue; }
+    if (key === 'kupola') { const b = -Math.PI / 2 + t * Math.PI; out.push([Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.1]); continue; }
+    if (key === 'forgokerek') { const b = a + time * 1.5; out.push([Math.cos(b) * r, Math.sin(b) * r]); continue; }
+    if (key === 'beke') { const diag = i % 4, k = Math.floor(i / 4) + 1, dx = diag < 2 ? 1 : -1, dy = diag % 2 ? 1 : -1; out.push([dx * k * 12, dy * k * 12]); continue; }
+    if (key === 'hullam') { out.push([-r * .6 - i * 4, Math.sin(time * 3 + i * .8) * r * .6]); continue; }
     if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
     else if (key === 'kettosek') { const wing = i % 2 ? 1 : -1, k = Math.floor(i / 2); out.push([r * .4 - k * 8, wing * (r * .7 + (k % 2 ? 8 : 0))]); }
@@ -1219,12 +1248,13 @@ function laserFactor(target) {
   const sum = gear.lasers.reduce((total, key) => { const l = equipByKey[key]; return total + (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power); }, 0);
   const extra = droneGear('laser').reduce((total, [l, k]) => total + k * (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power), 0);
   // a drónok lézerei minden hajón egy 15 helyes hajóhoz mérten adnak, hogy a kis hajókon se legyenek túl erősek
-  return (.3 + .7 * sum / (65 * slots) + .7 * extra / (65 * 15)) * (droneSet('red') ? 1.1 : 1) * formation().laser;
+  const f = formation(), vs = pilot ? f.pvp : target ? f.npc : 1;
+  return (.3 + .7 * sum / (65 * slots) + .7 * extra / (65 * 15)) * (droneSet('red') ? 1.1 : 1) * f.laser * vs;
 }
 function shieldGens() { const blue = 1 + drones().filter(d => d.skin === 'blue').length / Math.max(1, drones().length) * .15; return [...gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield), ...droneGear('shield').map(([g, k]) => ({...g, shield:g.shield * k * blue * shipSlots(hull)[1] / 15}))]; }
 function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield, 0); return .3 + .7 * Math.sqrt(sum / (1000 * shipSlots(hull)[1])); }
-function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5; }
-function shipSpeed() { return models[hull].speed * (1 + (gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300); }
+function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return Math.max(.1, Math.min(.95, (sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5) + formation().absorb)); }
+function shipSpeed() { return (models[hull].speed * (1 + (gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300)) * formation().speed; }
 function canRefit() {
   if (mode !== 'play' && mode !== 'pause') return true;
   const base = maps[sector]?.base;

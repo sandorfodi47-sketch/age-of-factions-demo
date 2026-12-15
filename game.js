@@ -579,6 +579,7 @@ function update(dt) {
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
+      if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
       p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed;
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
@@ -1180,7 +1181,7 @@ function baseTurrets(base) {
   return [[-280,-150],[-60,-175],[170,-130],[-280,150],[-60,175],[170,130],[400,0]].map(([dx, dy]) => ({x:base.x + dx, y:base.y + dy}));
 }
 function baseStep(dt) {
-  if (player?.hp > 0 && formation().regen) player.shield = Math.min(shieldCapacity(), player.shield + shieldCapacity() * formation().regen * dt);
+  if (player?.hp > 0 && formation().regen) player.shield = Math.max(0, Math.min(shieldCapacity(), player.shield + shieldCapacity() * formation().regen * dt));
   const base = maps[sector].base;
   if (!base || !player) return;
   const own = base.faction === profile.faction, near = distance(player, base);
