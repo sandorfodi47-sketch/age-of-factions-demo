@@ -416,3 +416,11 @@ h2{font-size:var(--fs3)}
 .fp-pic{position:relative;display:block;aspect-ratio:4/3;overflow:hidden}
 .fp-pic svg{position:absolute;inset:0;height:100%}
 .fp-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+/* élő vezetőképek: lassú légzés, a kiválasztott kicsit közelebb jön; fölötte a szem- és részecske-réteg */
+.fp-photo{animation:leaderBreath 7s ease-in-out infinite alternate;transform-origin:50% 40%;transition:filter .3s}
+.fp-card:nth-child(2) .fp-photo{animation-delay:-2.3s}.fp-card:nth-child(3) .fp-photo{animation-delay:-4.6s}
+@keyframes leaderBreath{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.07) translateY(-1.2%)}}
+.fp-card:not([aria-pressed=true]) .fp-photo{filter:saturate(.75) brightness(.8)}
+.fp-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fp-pic.has-video .fp-fx{display:none}
+.fp-video{z-index:1}

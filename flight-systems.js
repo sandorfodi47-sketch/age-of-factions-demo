@@ -3086,6 +3086,64 @@ function playStory(done) {
   raf = requestAnimationFrame(draw);
   next();
 }
+// ── Élő vezetőképek: lassú légzés (CSS), izzó, pulzáló szem és frakciónkénti részecskék a kép fölött ──
+// A szemek helye a képen (0–1 arányban, 4:3 kép), Orionnál a vizor egy vízszintes csík.
+const leaderLive = [
+  {eyes:[[.51, .345, .2, .035]], color:'90,180,255', motes:'spark'},   // Orion: kék vizor, kék szikrák
+  {eyes:[[.44, .415, .028, .022], [.565, .415, .028, .022]], color:'190,255,90', motes:'pollen'}, // Mirra: zöld szem, arany virágpor
+  {eyes:[[.425, .385, .035, .025], [.575, .385, .035, .025]], color:'255,150,40', motes:'ember'}  // Vorax: parázsszem, felszálló parázs
+];
+// ha van mozgó változat (leaders/<név>.webm vagy .mp4, Codexszel készül), az fut a kép helyén
+function leaderVideo(pic, base) {
+  const v = document.createElement('video'); v.className = 'fp-photo fp-video'; v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true;
+  const exts = ['.webm', '.mp4']; let i = 0;
+  v.addEventListener('loadeddata', () => { pic.append(v); pic.classList.add('has-video'); v.play().catch(() => {}); }, {once:true});
+  v.addEventListener('error', () => { if (++i < exts.length) v.src = base + exts[i]; });
+  v.src = base + exts[0];
+}
+function leaderFx(pic, index) {
+  const live = leaderLive[index], cv = document.createElement('canvas'); cv.className = 'fp-fx'; pic.append(cv);
+  const g = cv.getContext('2d'), motes = [];
+  const spawn = (W, H, anywhere) => {
+    const m = {x:Math.random() * W, y:anywhere ? Math.random() * H : H + 6, r:.6 + Math.random() * 1.8, a:0, life:0, max:3 + Math.random() * 4, ph:Math.random() * 6.3};
+    if (live.motes === 'spark') { m.vx = (Math.random() - .5) * 6; m.vy = -6 - Math.random() * 12; }
+    if (live.motes === 'pollen') { m.vx = 4 + Math.random() * 8; m.vy = -2 - Math.random() * 6; m.leaf = Math.random() < .25; m.r += m.leaf ? 1.5 : 0; }
+    if (live.motes === 'ember') { m.vx = (Math.random() - .5) * 10; m.vy = -14 - Math.random() * 22; }
+    motes.push(m);
+  };
+  let last = performance.now();
+  function frame(now) {
+    if (!cv.isConnected) return; // a frakcióválasztó bezárult vagy újraépült
+    requestAnimationFrame(frame);
+    const dt = Math.min(.05, (now - last) / 1000); last = now; const t = now / 1000;
+    const W = cv.width = cv.clientWidth, H = cv.height = cv.clientHeight; if (!W) return;
+    g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+    // izzó szem: lassú pulzálás, néha egy erősebb felvillanás
+    const pulse = .55 + .3 * Math.sin(t * 1.7 + index) + (Math.sin(t * .37 + index * 2) > .97 ? .5 : 0);
+    for (const [ex, ey, rx, ry] of live.eyes) {
+      const x = ex * W, y = ey * H, R = Math.max(rx * W, ry * H) * 2.2;
+      g.save(); g.translate(x, y); g.scale(rx * W / R * 2.2, ry * H / R * 2.2 * (live.eyes.length > 1 ? 1 : 2.4));
+      const gr = g.createRadialGradient(0, 0, 0, 0, 0, R); gr.addColorStop(0, 'rgba(' + live.color + ',' + (.55 * pulse) + ')'); gr.addColorStop(.35, 'rgba(' + live.color + ',' + (.22 * pulse) + ')'); gr.addColorStop(1, 'rgba(' + live.color + ',0)');
+      g.fillStyle = gr; g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.fill(); g.restore();
+    }
+    // részecskék
+    const want = live.motes === 'ember' ? 46 : live.motes === 'pollen' ? 34 : 30;
+    if (!motes.length) for (let i = 0; i < want; i++) spawn(W, H, true);
+    while (motes.length < want) spawn(W, H, false);
+    for (let i = motes.length - 1; i >= 0; i--) {
+      const m = motes[i]; m.life += dt; m.x += (m.vx + Math.sin(t * 1.3 + m.ph) * 4) * dt; m.y += m.vy * dt;
+      const fade = Math.min(1, m.life / .8, (m.max - m.life) / 1);
+      if (fade <= 0 || m.y < -10) { motes.splice(i, 1); continue; }
+      const tw = .6 + .4 * Math.sin(t * 5 + m.ph);
+      if (m.leaf) { g.save(); g.translate(m.x, m.y); g.rotate(t * 1.5 + m.ph); g.fillStyle = 'rgba(200,230,90,' + .6 * fade + ')'; g.beginPath(); g.ellipse(0, 0, m.r * 1.6, m.r * .7, 0, 0, Math.PI * 2); g.fill(); g.restore(); continue; }
+      const col = live.motes === 'ember' ? (m.r > 1.6 ? '255,190,80' : '255,110,40') : live.motes === 'pollen' ? '255,220,110' : '140,200,255';
+      g.fillStyle = 'rgba(' + col + ',' + .85 * fade * tw + ')'; g.beginPath(); g.arc(m.x, m.y, m.r, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(' + col + ',' + .18 * fade * tw + ')'; g.beginPath(); g.arc(m.x, m.y, m.r * 3.2, 0, Math.PI * 2); g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+  }
+  requestAnimationFrame(frame);
+}
 // ── Frakcióválasztó: vezetők, jelmondat, toborzóbeszéd ──
 function openFactionPicker() {
   const dialog = $('faction-picker');
@@ -3110,7 +3168,7 @@ function openFactionPicker() {
     card.innerHTML = '<span class="fp-pic">' + leaderPortrait(index) + '</span>';
     { // festett vezetőkép (dist/leaders/orion|mirra|vorax .webp/.jpg/.png), ha megvan; különben a rajzolt helyőrző marad
       const pic = card.firstChild, img = new Image(), base = 'leaders/' + ['orion', 'mirra', 'vorax'][index], exts = ['.webp', '.jpg', '.png']; let i = 0;
-      img.alt = ''; img.className = 'fp-photo'; img.onload = () => pic.append(img); img.onerror = () => { if (++i < exts.length) img.src = base + exts[i]; }; img.src = base + exts[0]; }
+      img.alt = ''; img.className = 'fp-photo'; img.onload = () => { pic.append(img); leaderFx(pic, index); leaderVideo(pic, base); }; img.onerror = () => { if (++i < exts.length) img.src = base + exts[i]; }; img.src = base + exts[0]; }
     const name = document.createElement('b'); name.textContent = f.leader;
     const sub = document.createElement('small'); sub.textContent = f.name;
     card.append(name, sub);
