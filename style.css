@@ -520,3 +520,6 @@ h2{font-size:var(--fs3)}
 .ship-card .ship-buy.ok{border-color:#4dff8a;background:#134a26;color:#c8ffd8;cursor:pointer}.ship-card .ship-buy.ok:hover{background:#1c6a36}
 .ship-card .ship-buy[hidden]{display:none}
 #loot-log canvas.loot-pic{width:20px;height:20px;display:block;margin:-3px 0}
+#loot-log div.pickup{gap:4px;flex-wrap:wrap;justify-content:center;max-width:min(92vw,760px)}
+#loot-log .pick-item{display:inline-flex;align-items:center;gap:3px;padding:0 5px;border-left:1px solid #ffffff22}
+#loot-log .pick-item svg{width:15px;height:15px}#loot-log .pick-item canvas.loot-pic{width:17px;height:17px}

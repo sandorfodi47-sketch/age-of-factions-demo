@@ -1650,6 +1650,33 @@ function pickupLootId(drop) {
   return drop.event ? ({winter:'jeg', valentine:'sziv', spring:'tojas', summer:'nap', harvest:'tok'}[drop.event] || 'jeg') : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz')
     : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny' : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
 }
+// tételenként kis ikon a felvételi sorban: érc, Lidércfény a zsákmányrajzzal, a többi a saját ikonjával
+let itemIconNames = null;
+function itemIconFor(name) {
+  if (!itemIconNames) {
+    itemIconNames = {G:'credits', [crystalName]:'crystals', [coinName]:'credits', [logbookName]:'logbook', [dustName]:'dust'};
+    const add = (obj, key = k => k) => { for (const [k, v] of Object.entries(obj || {})) { const n = typeof v === 'string' ? v : v?.name; if (n && !itemIconNames[n]) itemIconNames[n] = key(k); } };
+    for (const g of gear) if (g.name && g.action) itemIconNames[g.name] ??= g.action;
+    add(partNames); add(rocketTypes); add(typeof salvoTypes !== 'undefined' ? salvoTypes : {}); add(monsterMats); add(materialNames); add(mineTypes); add(typeof fireworkTypes !== 'undefined' ? fireworkTypes : {});
+    for (const e of equipItems) itemIconNames[e.name] ??= 'eq_' + e.key;
+    for (const k of Object.values(chestKinds)) if (k.keyName) itemIconNames[k.keyName] ??= 'key';
+  }
+  const loot = lootIconFor(name); if (loot) return {loot};
+  const key = itemIconNames[name] || (/kulcs/i.test(name) ? 'key' : /kapudarab/i.test(name) ? 'gatePart' : '');
+  return icons[key] ? {svg:key} : null;
+}
+function pickupLine(title, gains, lootId) {
+  const box = document.getElementById('loot-log'); if (!box || !hudSettings.log) return;
+  lootLog(' ', lootId); const line = box.lastElementChild; if (!line) return;
+  line.className = 'gain pickup'; line.querySelector('span')?.remove();
+  if (title) { const t = document.createElement('b'); t.textContent = title + ':'; line.append(t); }
+  gains.forEach((g, i) => {
+    const item = document.createElement('span'); item.className = 'pick-item';
+    const icon = itemIconFor(g.replace(/^[+−-][\d\s.,]+/, '').trim());
+    if (icon?.loot) item.append(lootCanvas(icon.loot)); else if (icon?.svg) item.insertAdjacentHTML('beforeend', svgIcon(icon.svg));
+    item.append(document.createTextNode(g)); line.append(item);
+  });
+}
 function collectPickup(drop) {
   pickupBatch = [];
   let kept;
@@ -1665,7 +1692,7 @@ function collectPickup(drop) {
     // a fő zsákmány elöl (pl. a Xyrium a vele jövő Ferron előtt)
     if (drop.xenit) gains.sort((a, b) => (b.includes(rareOre) ? 1 : 0) - (a.includes(rareOre) ? 1 : 0));
     const title = drop.event ? (seasonalEvents.find(e => e.key === drop.event)?.box || 'Eseményláda') : drop.chest ? chestKinds[drop.chest].name : drop.bonus ? 'Fényláda' : drop.box ? 'Roncsláda' : drop.hunter ? 'Vadászláda' : '';
-    if (gains.length) lootLog((title ? title + ': ' : '') + gains.join(' · '), pickupLootId(drop));
+    if (gains.length) { if (title) pickupLine(title, gains, pickupLootId(drop)); else lootLog(gains.join(' · '), pickupLootId(drop)); }
     for (const w of warnings) notify(w);
   }
   return kept;
