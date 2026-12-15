@@ -455,7 +455,7 @@ function fireRocket(action, quiet=false) {
 let rocketSide = 1, fireballs = [], rocketGhosts = [];
 // minden rakéta más: van, ami nagy ívben kerül, van, ami szinte egyenesen megy, van, ami kígyózik
 function rocketLaunch(shot, side, i) {
-  const style = Math.random(), wide = style < .2 ? .15 + Math.random() * .35 : style < .75 ? .8 + Math.random() * .6 : 1.4 + Math.random() * .5;
+  const style = Math.random(), wide = style < .25 ? .1 + Math.random() * .3 : style < .8 ? .45 + Math.random() * .4 : .85 + Math.random() * .3; // legfeljebb ~65°, sosem hátrafelé
   const a = Math.atan2(shot.vy, shot.vx) + side * wide, v = 260 + Math.random() * 170;
   shot.vx = Math.cos(a) * v; shot.vy = Math.sin(a) * v; shot.life = 4; shot.age = -i * .04; shot.trail = [];
   shot.agile = .65 + Math.random() * .8;                       // milyen élesen fordul
@@ -470,7 +470,7 @@ function rocketSteer(shot, dt) {
   const near = distance(shot, shot.target) < 160; // a végső szakaszon élesen ráfordul, nem kering
   // ha már régóta repül, egyre élesebben fordul: nem kering a cél körül
   const late = Math.max(0, shot.age - .6) * 30, dist = distance(shot, shot.target);
-  const turn = (near ? 9 + shot.age * 6 : (1.8 + Math.max(0, shot.age) * 5) * (shot.agile || 1) + late) * dt;
+  const turn = (near ? 9 + shot.age * 6 : (2.8 + Math.max(0, shot.age) * 6) * (shot.agile || 1) + late) * dt;
   const wob = !near && shot.weave && shot.age < 1 ? Math.sin(shot.age * (shot.wFreq || 10) + (shot.wPhase || 0)) * shot.weave * dt * 4 : 0;
   const a = cur + Math.max(-turn, Math.min(turn, d)) + wob;
   // a sebesség a távolsághoz igazodik, hogy ne húzzon el a cél mellett
