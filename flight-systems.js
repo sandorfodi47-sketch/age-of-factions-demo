@@ -2221,12 +2221,12 @@ function pilotStep(unit, dt) {
 // Élet- (zöld) és pajzscsík (kék) egy egység alatt
 // kis alakzatjel az életcsík előtt: a drónok formája pöttyökkel, a hajó sárgán, orral felfelé
 function formationBadge(x, y) {
-  const n = drones().length; if (!n) return;
+  const have = drones().length, n = have || 10; // drón nélkül is látszik: halványan, 10 ponttal
   const spots = formationSpots(profile.formation || 'alap', n, 10), reach = Math.max(10, ...spots.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))), k = 7.4 / reach;
   ctx.save();
   ctx.shadowColor = '#000'; ctx.shadowBlur = 2; // keret nélkül, csak egy kis árnyék, hogy a háttéren is látsszon
   ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x, y - 2.6); ctx.lineTo(x + 1.7, y + 2.2); ctx.lineTo(x - 1.7, y + 2.2); ctx.fill();
-  ctx.fillStyle = '#7fd0ff'; for (const [a, b] of spots) { ctx.beginPath(); ctx.arc(x + b * k, y - a * k, 1.05, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = have ? '#7fd0ff' : '#7fd0ffaa'; for (const [a, b] of spots) { ctx.beginPath(); ctx.arc(x + b * k, y - a * k, 1.05, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 function unitBars(x, y, hp, maxHp, shield, maxShield, width=46) {
