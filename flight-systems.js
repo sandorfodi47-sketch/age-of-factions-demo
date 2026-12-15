@@ -2498,7 +2498,7 @@ function aiReconcile(scattered) {
   }
 }
 function aiWorldStep(dt) {
-  aiInit();
+  aiInit(); aiSeasonStep(dt);
   for (const p of aiRoster) {
     p.xp += p.growth * dt;
     if (p.sector !== sector && !p.dead) aiOffscreenBattle(p, dt);
@@ -2570,7 +2570,7 @@ function rankNameOf(points) { let index = 0; ranks.forEach(([, need], i) => { if
 // a nem látott szektorokban is harcolnak: időnként lelőnek valamit, a gyorsabban fejlődők gyakrabban
 function aiOffscreenBattle(p, dt) {
   if (Math.random() < p.growth * dt * .02) aiCreditKill(p, {faction:undefined, type:'needle', heavy:Math.random() < .25, rank:1});
-  if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
+  if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006) * (aiSeason.mode === 'battle' ? 3 : 1)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
 }
 function buildLadder(content, text) {
   aiInit();
@@ -2657,12 +2657,71 @@ function traderStep(unit, dt) {
   unit.x = clamp(unit.x + Math.cos(aim) * speed * dt, 18, width - 18);
   unit.y = clamp(unit.y + Math.sin(aim) * speed * dt, 18, height - 18);
 }
+// ===== Gépi pilóták élete: farmolós és csatás időszak váltakozik (Sanyi kérése: „legyen élet”) =====
+// Farmolás: ércet, ládát gyűjtenek, szörnyekre vadásznak, és kóborolnak a szektorban.
+// Csata: a más frakciójú pilótákat keresik meg az egész szektorban. Sérülten visszavonulnak, gyógyulnak.
+let aiSeason = {mode:'farm', left:150};
+function aiSeasonStep(dt) {
+  aiSeason.left -= dt; if (aiSeason.left > 0) return;
+  const battle = aiSeason.mode === 'farm';
+  aiSeason = {mode:battle ? 'battle' : 'farm', left:battle ? 70 + Math.random() * 50 : 150 + Math.random() * 90};
+  if (!maps[sector].bonus && !maps[sector].bossMap && targets.some(u => u.aiId !== undefined))
+    notify(battle ? '⚔ Csatás időszak: a frakciók pilótái egymásnak esnek!' : '⛏ Farmolós időszak: a pilóták gyűjtögetnek és szörnyekre vadásznak');
+}
+function aiPrey(unit, other) { return other !== unit && other.hp > 0 && other.aiId === undefined && other.faction === undefined && !other.titan && !other.worldBoss && !models[other.type]?.trader && !models[other.type]?.boss && (unit.heavy || (other.rank || 1) < 4); }
+function aiFoe(unit, other) { return other !== unit && other.hp > 0 && other.faction !== undefined && other.faction !== unit.faction; }
+function aiLife(unit, dt) {
+  const p = aiRoster?.[unit.aiId];
+  if (!p || unit.exitGate || maps[sector].bossMap) return false;
+  const pace = models[unit.type]?.pace || 1;
+  // visszavonulás: 30% élet alatt elhúz, gyógyul, 75%-nál visszatér
+  if (!unit.retreat && unit.hp < unit.maxHp * .3) {
+    unit.retreat = true; unit.chase = null; unit.loot = null; unit.combatTarget = null;
+    const base = maps[sector].base, own = base && base.faction === unit.faction;
+    unit.home = own ? {x:base.x + (Math.random() - .5) * 300, y:base.y + (Math.random() - .5) * 300} : {x:clamp(unit.x * 2 - (unit.lastFoe?.x ?? player.x), 80, width - 80), y:clamp(unit.y * 2 - (unit.lastFoe?.y ?? player.y), 80, height - 80)};
+  }
+  if (unit.retreat) {
+    unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .05 * dt); unit.shield = Math.min(unit.maxShield || 0, (unit.shield || 0) + (unit.maxShield || 0) * .05 * dt);
+    if (unit.hp > unit.maxHp * .75) unit.retreat = false;
+    const aim = bearing(unit, unit.home), d = distance(unit, unit.home); unit.angle = aim; unit.combatTarget = null;
+    if (d > 20) { unit.x = clamp(unit.x + Math.cos(aim) * 150 * pace * dt, 18, width - 18); unit.y = clamp(unit.y + Math.sin(aim) * 150 * pace * dt, 18, height - 18); }
+    return true;
+  }
+  if (unit.combatTarget && unit.combatTarget !== player) unit.lastFoe = unit.combatTarget;
+  // zsákmány felvétele
+  if (unit.loot) {
+    if (!drops.includes(unit.loot)) unit.loot = null;
+    else if (distance(unit, unit.loot) < 28) { drops = drops.filter(d => d !== unit.loot); burst(unit.loot.x, unit.loot.y, '#ffd27a', 6); p.xp += unit.loot.box || unit.loot.bonus ? 40 : 15; p.exp = (p.exp || 0) + 10; unit.loot = null; unit.nextJob = 0; }
+  }
+  if (unit.chase && (unit.chase.hp <= 0 || !targets.includes(unit.chase) && unit.chase !== player)) { unit.chase = null; unit.nextJob = Math.min(unit.nextJob ?? 0, .5); }
+  unit.nextJob = (unit.nextJob ?? Math.random() * 3) - dt;
+  if (!unit.combatTarget && unit.nextJob <= 0) {
+    unit.nextJob = 3 + Math.random() * 4; unit.chase = null; unit.loot = null;
+    const near = (list, r) => list.filter(o => distance(unit, o) < r).sort((a, b) => distance(unit, a) - distance(unit, b))[0];
+    const battle = aiSeason.mode === 'battle' || unit.temperament > .8 && Math.random() < .35;
+    let foe = battle ? near(targets.filter(o => aiFoe(unit, o)), 2400) : null;
+    if (battle && !playerCloak && player.hp > 0 && !isAlly(unit) && Math.random() < unit.temperament && (!foe || distance(unit, player) < distance(unit, foe))) foe = distance(unit, player) < 2400 ? player : foe;
+    if (foe) unit.chase = foe;
+    else {
+      const roll = Math.random();
+      const prey = near(targets.filter(o => aiPrey(unit, o)), 1300);
+      const loot = near(drops.filter(d => !d.chest && !d.event && !d.wisp && !d.hunter && distance(d, player) > 160 && !targets.some(o => o !== unit && o.loot === d)), 1100);
+      if (prey && (roll < .5 || !loot)) unit.chase = prey;
+      else if (loot && roll < .9) unit.loot = loot;
+      else unit.home = {x:clamp(unit.x + (Math.random() - .5) * 1600, 120, width - 120), y:clamp(unit.y + (Math.random() - .5) * 1200, 120, height - 120)};
+    }
+  }
+  if (unit.chase) unit.home = {x:unit.chase.x, y:unit.chase.y};
+  else if (unit.loot) unit.home = {x:unit.loot.x, y:unit.loot.y};
+  return false;
+}
 function pilotStep(unit, dt) {
   if (unit.titan) { titanStep(unit, dt); return; }
   if (unit.worldBoss) { worldBossStep(unit, dt); return; }
   if (worldBoss?.hp > 0 && unit.faction !== undefined && worldBossAi(unit, dt)) return; // világboss idején mindenki oda tart
   if (unit.aiId !== undefined && huntStep(unit, dt)) return;
   if (models[unit.type]?.trader) { traderStep(unit, dt); return; }
+  if (unit.aiId !== undefined && aiLife(unit, dt)) return;
   const ai = unit.faction!==undefined;
   const radius = detectionRadius(unit);
   const leash = radius+100;
@@ -2673,7 +2732,8 @@ function pilotStep(unit, dt) {
   unit.nextDecision=(unit.nextDecision ?? 0)-dt;
   if (!unit.combatTarget && unit.nextDecision<=0 && distance(unit,home)<radius) {
     unit.nextDecision=.65+Math.random()*.55;
-    const candidates=targets.filter(other=>other!==unit && other.hp>0 && (ai ? other.faction!==unit.faction : other.faction!==undefined) && distance(unit,other)<=radius);
+    const candidates=targets.filter(other=>other!==unit && other.hp>0 && (ai ? other.faction!==unit.faction && !models[other.type]?.trader : other.faction!==undefined) && distance(unit,other)<=radius);
+    if (unit.chase && unit.chase!==player && candidates.includes(unit.chase)) candidates.splice(0,candidates.length,unit.chase);
     if (!playerCloak && distance(unit,player)<=radius && (!ai || (!isAlly(unit) && Math.random()<unit.temperament))) candidates.push(player);
     unit.combatTarget=candidates.sort((a,b)=>distance(unit,a)-distance(unit,b))[0] ?? null;
   }
@@ -2684,7 +2744,8 @@ function pilotStep(unit, dt) {
   const stride=target && distance(unit,target)<150 ? aim+Math.PI*.62 : aim;
   if (unit.slowed>0) unit.slowed-=dt;
   if (unit.blind>0) unit.blind-=dt;
-  const speed=(target ? (unit.heavy ? 79 : 112) : 43)*(models[unit.type]?.pace || 1)*(unit.slowed>0 ? 1-(unit.slowAmount||.3) : 1);
+  const travel=!target && unit.aiId!==undefined && distance(unit,home)>90;
+  const speed=(target ? (unit.heavy ? 79 : 112) : travel ? (unit.heavy ? 95 : 120) : 43)*(models[unit.type]?.pace || 1)*(unit.slowed>0 ? 1-(unit.slowAmount||.3) : 1);
   if (target || distance(unit,patrol)>4) {
     unit.x=clamp(unit.x+Math.cos(stride)*speed*dt,18,width-18);
     unit.y=clamp(unit.y+Math.sin(stride)*speed*dt,18,height-18);
