@@ -1195,7 +1195,7 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'denever') { const k = Math.floor(i / 2); out.push([-k * 6 + Math.sin(k) * 4, side * (r * .5 + k * 10)]); continue; }
     if (key === 'vedoburok') { out.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35]); continue; }
     if (key === 'furo') { const k = Math.floor(i / 2), m = Math.ceil(n / 2), w = r * .75 * (1 - k / m) + 3; out.push([r * 1.0 + k * 13, side * w * (.75 + .25 * Math.cos(time * 5 - k * .9))]); continue; } // tükrös kúp előre, csúccsal előre, forgást utánozva
-    if (key === 'veteran') { out.push([r * .95 + step * 8, side * step * 11]); continue; }
+    if (key === 'veteran') { out.push([-r * .35 - step * 10, side * (r * .7 + step * 9)]); continue; } // V a hajó mögött, a hajó a csúcsa
     if (key === 'kupola') { const b = -Math.PI / 2 + t * Math.PI; out.push([Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.1]); continue; }
     if (key === 'forgokerek') { const b = a + time * 1.5; out.push([Math.cos(b) * r, Math.sin(b) * r]); continue; }
     if (key === 'beke') { const diag = i % 4, k = Math.floor(i / 4) + 1, dx = diag < 2 ? 1 : -1, dy = diag % 2 ? 1 : -1; const dd = (r + (k - 1) * 14) / Math.SQRT2; out.push([dx * dd, dy * dd]); continue; }
@@ -1203,7 +1203,7 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
     else if (key === 'kettosek') { const wing = i % 2 ? 1 : -1, k = Math.floor(i / 2); out.push([r * .4 - k * 8, wing * (r * .7 + (k % 2 ? 8 : 0))]); }
-    else if (key === 'aknaveto') out.push([-r * 1.05 - Math.floor(i / 2) * 10, side * 8]);
+    else if (key === 'aknaveto') out.push([r * .3 - Math.floor(i / 2) * 15, side * r * .97]); // két egyenes sor a hajó két oldalán, hátra nyúlva
     else if (key === 'kristalyracs') { const a = i / n * Math.PI * 2, rr = r / (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))); out.push([Math.cos(a) * rr * 1.2, Math.sin(a) * rr]); }
     else if (key === 'eletkor') { const a = i / n * Math.PI * 2, hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); out.push([hy / 16 * r, hx / 16 * r]); }
     else { const a = Math.PI + (i - (n - 1) / 2) * .3, rr = r * 1.1; out.push([Math.cos(a) * rr, Math.sin(a) * rr]); } // tükrös ív a hajó mögött
