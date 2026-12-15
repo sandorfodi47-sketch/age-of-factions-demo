@@ -309,6 +309,61 @@ function burst(x, y, color, count) {
   }
 }
 
+// ===== Látványeffektek: hajtóműcsóva, becsapódási szikrák, hatszöges pajzsburok =====
+function glowSpark(x, y, vx, vy, color, life, size, drag = 2.5) { if (sparks.length < 900) sparks.push({x, y, vx, vy, color, life, max:life, size, glow:true, drag}); }
+// becsapódás: fehér villanás, a lövés irányával szemben szétfröccsenő szikrák; pajzsos célnál a burok felvillan
+function shieldRadius(unit) { const model = models[unit.type] || {}; return 30 * (model.size || 1) * (unit.faction === undefined && unit.rank >= 4 ? 1.3 : 1) + (model.creature ? 6 : 0); }
+function impact(shot, unit) {
+  const a = Math.atan2(-shot.vy, -shot.vx), color = shot.color ?? (shot.hostile ? '#ff9878' : '#9bd7ff');
+  let x = shot.x, y = shot.y;
+  // ha van pajzs, a lövés a burok szélén akad meg
+  if (unit && (unit.shield || 0) > 0) {
+    unit.shieldHitAt = elapsed; unit.shieldAngle = Math.atan2(-shot.vy, -shot.vx);
+    const r = shieldRadius(unit); x = unit.x + Math.cos(unit.shieldAngle) * r; y = unit.y + Math.sin(unit.shieldAngle) * r;
+  }
+  glowSpark(x, y, 0, 0, '#ffffff', .14, 11, 0);
+  for (let i = 0; i < 7; i++) { const d = a + random(-1.1, 1.1), v = random(80, 260); glowSpark(x, y, Math.cos(d) * v, Math.sin(d) * v, i % 3 ? color : '#fff3c4', random(.15, .4), random(1.5, 3)); }
+}
+function hexShield(unit) {
+  const age = elapsed - (unit.shieldHitAt ?? -9); if (age > .5) return;
+  const r = shieldRadius(unit), fade = 1 - age / .5, spot = r * 1.05;
+  const hx = unit.x + Math.cos(unit.shieldAngle) * r, hy = unit.y + Math.sin(unit.shieldAngle) * r;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.beginPath(); ctx.arc(unit.x, unit.y, r, 0, tau); ctx.clip();
+  // kör alakú burok, de csak a becsapódás környékén látszik
+  const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, spot);
+  g.addColorStop(0, `rgba(170,240,255,${.45 * fade})`); g.addColorStop(.5, `rgba(60,200,255,${.18 * fade})`); g.addColorStop(1, 'rgba(60,200,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(hx - spot, hy - spot, spot * 2, spot * 2);
+  const h = Math.max(4.5, r / 6), w = h * Math.sqrt(3);
+  ctx.lineWidth = 1.2;
+  for (let row = -Math.ceil(r / (h * 1.5)) - 1; row <= r / (h * 1.5) + 1; row++) for (let col = -Math.ceil(r / w) - 1; col <= r / w + 1; col++) {
+    const cx = unit.x + col * w + (row & 1) * w / 2, cy = unit.y + row * h * 1.5, near = Math.hypot(cx - hx, cy - hy);
+    const alpha = fade * (1 - near / spot); if (alpha < .04) continue;
+    ctx.strokeStyle = `rgba(160,240,255,${alpha})`; ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * h * .92, cy + Math.sin(an) * h * .92); }
+    ctx.closePath(); ctx.stroke();
+  }
+  ctx.restore();
+  // a burok pereme is csak a becsapódásnál izzik fel
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2; ctx.strokeStyle = `rgba(150,235,255,${.7 * fade})`;
+  ctx.beginPath(); ctx.arc(unit.x, unit.y, r, unit.shieldAngle - .7, unit.shieldAngle + .7); ctx.stroke(); ctx.restore();
+}
+// hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
+function exhaust(unit, accent, level, k, hostile) {
+  const c = Math.cos(unit.angle), s = Math.sin(unit.angle), back = -15 * k;
+  for (const side of [-1, 1]) {
+    const nx = unit.x + c * back - s * side * 8 * k, ny = unit.y + s * back + c * side * 8 * k;
+    for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
+      const sp = random(60, 140) * (.5 + level), d = unit.angle + Math.PI + random(-.18, .18);
+      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level), random(1.6, 3.4) * k, 3);
+    }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, (7 + level * 9) * k);
+    g.addColorStop(0, '#ffffffcc'); g.addColorStop(.35, accent + '99'); g.addColorStop(1, accent + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, (7 + level * 9) * k, 0, tau); ctx.fill(); ctx.restore();
+  }
+}
+
 function nearbyGate() {
   return maps[sector].gates.find(gate => distance(gate, player) <= jumpRadius);
 }
@@ -436,11 +491,12 @@ function update(dt) {
     shot.x += shot.vx * dt;
     shot.y += shot.vy * dt;
     shot.life -= dt;
-    if (shot.hostile && distance(shot, p) < 17 && !skillActive('cloak') && !playerCloak) {
+    if (shot.hostile && distance(shot, p) < (p.shield > 0 ? shieldRadius(p) : 17) && !skillActive('cloak') && !playerCloak) {
       if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(maxHp(), p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
       if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
       shot.damage *= skillShield();
       if (p.shield > 0) shot.damage *= 1 - skillBonus('shieldMech');
+      impact(shot, p);
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
@@ -450,8 +506,8 @@ function update(dt) {
     }
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
-      if (distance(hit, shot) >= (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1)) continue;
-      shot.life = 0;
+      if (distance(hit, shot) >= ((hit.shield || 0) > 0 ? shieldRadius(hit) : (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1))) continue;
+      shot.life = 0; impact(shot, hit);
       if (shot.rocket) rocketHit(hit, shot);
       if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }
       if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
@@ -474,6 +530,7 @@ function update(dt) {
   });
   for (const spark of sparks) {
     spark.x += spark.vx * dt; spark.y += spark.vy * dt; spark.life -= dt;
+    if (spark.drag) { const f = Math.max(0, 1 - spark.drag * dt); spark.vx *= f; spark.vy *= f; }
   }
   sparks = sparks.filter(spark => spark.life > 0);
   $('alert').textContent=busTimeout ? lastBusMessage : '';
@@ -552,6 +609,7 @@ function ship(unit, hostile, surface = ctx) {
   // a láng hossza a valódi sebességhez igazodik: lassú járőrözésnél csak apró, pislákoló láng
   const pace = Math.min(1, moved * 60 / 240);
   unit.thrustLevel = (unit.thrustLevel ?? 0) * .85 + (moved > .15 ? pace * .15 : 0);
+  if (surface === ctx && unit.thrustLevel > .03) { surface.restore(); exhaust(unit, accent, unit.thrustLevel, (model.size || 1) * variant, hostile); surface.save(); surface.translate(unit.x, unit.y); surface.rotate(unit.angle); if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); } }
   if (unit.thrustLevel > .03) {
     const thrust = (hostile ? 11 : unit.boost > 4.35 ? 63 : 27) * unit.thrustLevel;
     const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
@@ -821,6 +879,7 @@ function render() {
     pilotLabel(enemy);
     drawUnitBars(enemy);
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#ff9a76');
+    hexShield(enemy);
   }
   for (const shot of shots) {
     ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
@@ -834,6 +893,7 @@ function render() {
     const tail = shot.ammo === 'x6' ? .034 : .022;
     ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * tail, shot.y - shot.vy * tail); ctx.lineTo(shot.x, shot.y); ctx.stroke();
     if (!shot.hostile && shot.ammo) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.ammo === 'x6' ? 3.5 : 2, 0, tau); ctx.fill(); }
+    else { ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(shot.x, shot.y, 1.6, 0, tau); ctx.fill(); }
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
@@ -841,14 +901,27 @@ function render() {
     ship(player, false);
     ctx.globalAlpha = 1;
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
+    hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
     unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50);
 
   }
+  ctx.globalCompositeOperation = 'lighter';
   for (const spark of sparks) {
+    if (!spark.glow) continue;
+    const t = spark.life / spark.max, r = spark.size * (.4 + t * .6);
+    ctx.globalAlpha = Math.min(1, t * 1.6);
+    const g = ctx.createRadialGradient(spark.x, spark.y, 0, spark.x, spark.y, r * 2.2);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(.3, spark.color); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(spark.x - r * 2.2, spark.y - r * 2.2, r * 4.4, r * 4.4);
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  for (const spark of sparks) {
+    if (spark.glow) continue;
     ctx.globalAlpha = Math.min(1, spark.life * 3);
     ctx.fillStyle = spark.color; ctx.fillRect(spark.x, spark.y, 3, 3);
   }
+  ctx.globalAlpha = 1;
   ctx.restore();
 
   radar.clearRect(0, 0, 160, 100);
