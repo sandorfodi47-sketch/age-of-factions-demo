@@ -450,3 +450,21 @@ h2{font-size:var(--fs3)}
 
 /* csillagtérkép: a Leviatán-mélység kapui aranyszínű szaggatott vonallal */
 .starmap-atlas svg line.link-boss{stroke:#ffd23c;stroke-dasharray:4 4;opacity:.85}
+
+/* Csillagtérkép: képes kártyák (a szektor festett hátterével), derékszögű összekötők */
+.starmap-atlas{aspect-ratio:16/10.5}
+.starmap-atlas svg path{stroke-width:2;stroke-linejoin:round}
+.starmap-atlas .link-built{stroke:#7fffe0aa}
+.starmap-atlas svg path.link-boss{stroke:#ffd23c;stroke-dasharray:4 4;opacity:.9}
+.starmap-tile{width:17%;height:15%;min-width:0;padding:0 5px 3px;box-sizing:border-box;align-content:end;justify-items:start;text-align:left;gap:0;
+  background:linear-gradient(180deg,transparent 30%,#040812e8 88%),var(--thumb,linear-gradient(135deg,var(--tile),#0a1222)) center/cover no-repeat,linear-gradient(135deg,var(--tile),#0a1222);
+  border:1px solid var(--edge);border-radius:3px;box-shadow:0 0 0 1px #0008,0 4px 12px #000a;overflow:hidden;text-shadow:0 1px 2px #000}
+.starmap-tile b{font-size:var(--fs1);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.starmap-tile small{font-size:10px;line-height:1.1;color:#b8cde0;white-space:nowrap}
+.starmap-tile.big{width:20%;height:17%;min-width:0;padding:0 6px 4px}
+.starmap-tile:hover{filter:brightness(1.25)}
+.starmap-atlas{max-height:64dvh;width:100%}
+.starmap-tile b{font-size:11px;letter-spacing:-.01em}
+.starmap-tile small{font-size:9px}
+.starmap-tile{background-blend-mode:normal;filter:saturate(1.25) brightness(1.15)}
+.starmap-tile:hover{filter:saturate(1.25) brightness(1.45)}

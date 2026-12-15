@@ -2936,6 +2936,19 @@ const atlas = [
   {name:'Ősköd', role:'legfelső terület', x:38, y:92, color:'#3a1f5a'},
   {name:'Leviatán-mélység', role:'boss-térkép', x:47, y:75, color:'#0f4a6a'}
 ];
+// A csillagtérkép kártyáinak képe: a szektor saját festett hátteréből, egyszer elkészítve
+const starmapThumbs = {};
+let starmapPainter;
+function starmapThumb(index) {
+  if (index in starmapThumbs) return starmapThumbs[index];
+  try {
+    if (starmapPainter === undefined) { const c = document.createElement('canvas'); c.width = 240; c.height = 140; const r = window.SpaceBackdrop?.init(c); starmapPainter = r ? {c, r} : null; }
+    if (!starmapPainter) return starmapThumbs[index] = null;
+    const map = maps[index], shift = ((index * 977) % 600) - 300;
+    starmapPainter.r.render({w:240, h:140, camX:width / 2 + shift, camY:height / 2 + shift * .4, worldW:width, worldH:height, scale:.32, sector:map.look, coarse:true});
+    return starmapThumbs[index] = starmapPainter.c.toDataURL('image/jpeg', .8);
+  } catch { return starmapThumbs[index] = null; }
+}
 // A csillagtérkép rajzának helyei (rács, hogy áttekinthető legyen; a játékbeli kapuk iránya az atlaszból jön)
 const atlasView = {
   'Fellegvár':[10,12], 'Kalózfészek':[30,12], 'Gyökérmély':[50,12], 'Érctelep':[70,12], 'Harmatkapu':[90,12],
@@ -3135,8 +3148,10 @@ function buildSectorMap(container, text) {
     if (drawn.has(key)) continue; drawn.add(key);
     const p = byName(a), q = byName(b);
     if (!p || !q) continue;
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    line.setAttribute('x1', p.x); line.setAttribute('y1', p.y); line.setAttribute('x2', q.x); line.setAttribute('y2', q.y);
+    // derékszögben törő összekötő: vízszintesen félútig, függőlegesen, majd tovább
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path'), mx = (p.x + q.x) / 2;
+    line.setAttribute('d', p.y === q.y || p.x === q.x ? `M${p.x} ${p.y}L${q.x} ${q.y}` : `M${p.x} ${p.y}H${mx}V${q.y}H${q.x}`);
+    line.setAttribute('fill', 'none');
     line.setAttribute('class', (built.has(key) ? 'link-built' : 'link-planned') + (p.role === 'boss-térkép' || q.role === 'boss-térkép' ? ' link-boss' : ''));
     line.setAttribute('vector-effect', 'non-scaling-stroke');
     links.append(line);
@@ -3173,10 +3188,11 @@ function buildSectorMap(container, text) {
   for (const entry of atlas) {
     const index = maps.findIndex(map => map.name === entry.name);
     const tile = document.createElement(index >= 0 ? 'button' : 'div');
-    tile.className = 'starmap-tile' + (index >= 0 ? '' : ' planned') + (entry.big ? ' big' : '') + (index === sector ? ' current-sector' : '');
+    tile.className = 'starmap-tile' + (index >= 0 ? '' : ' planned') + (entry.big || entry.role === 'boss-térkép' ? ' big' : '') + (index === sector ? ' current-sector' : '');
     tile.style.left = (atlasView[entry.name]?.[0] ?? entry.x) + '%'; tile.style.top = (atlasView[entry.name]?.[1] ?? entry.y) + '%';
     tile.style.setProperty('--tile', entry.color);
     tile.style.setProperty('--edge', entry.faction === undefined ? '#9fb3c8' : factions[entry.faction].color);
+    { const thumb = index >= 0 && starmapThumb(index); if (thumb) tile.style.setProperty('--thumb', 'url(' + thumb + ')'); }
     text(tile, 'b', entry.name);
     text(tile, 'small', index === sector ? 'Itt vagy' : index >= 0 ? entry.role : 'tervben');
     if (index >= 0) {
