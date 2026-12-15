@@ -521,7 +521,8 @@ function update(dt) {
     p.angle = Math.atan2(dy, dx);
   }
   const firing = !transit && autoFire;
-  const lock = selected?.hp > 0 && distance(p, selected) <= 660 ? selected : null;
+  // Javító töltettel csak csapattársra, mással csak ellenfélre lő
+  const lock = selected?.hp > 0 && distance(p, selected) <= 660 && (laserMode === 'heal' ? isAlly(selected) : !isAlly(selected)) ? selected : null;
   if (lock) p.angle = bearing(p, lock);
   p.cooldown -= dt;
   // tár: 12 lövés gyorsabb ütemben, aztán 1,5 mp újratöltés (a lövésenkénti sebzés úgy nő, hogy az összsebzés ugyanannyi maradjon)
@@ -592,6 +593,7 @@ function update(dt) {
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
       if (distance(hit, shot) >= ((hit.shield || 0) > 0 ? shieldRadius(hit) : (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1))) continue;
+      if (shot.heal) { shot.life = 0; healHit(hit, shot.heal); continue; } // gyógyító lövés: nem sebez
       shot.life = 0; impact(shot, hit);
       if (shot.rocket) rocketHit(hit, shot);
       if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }

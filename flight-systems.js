@@ -31,6 +31,7 @@ const gear = [
   {name:'Pajzsszívó', icon:'P', action:'ion'},
   {name:'Szörnyölő', icon:'S', action:'xa'},
   {name:'Vadászcella', icon:'V', action:'pvp'},
+  {name:'Javító töltet', icon:'+', action:'heal'},
   {name:'Rakéta I', icon:'R', action:'rocket'},
   {name:'Rakéta II', icon:'R', action:'rocket2'},
   {name:'Rakéta III', icon:'R', action:'rocket3'},
@@ -60,15 +61,15 @@ const gear = [
   {name:'Hajtómű', icon:'H', action:'boost'}
 ];
 // Lézerlőszer (TERV 5/g): szorzó a lézersebzésre. A Viharcella lassan tölt, közben alapcellával lő.
-const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa','pvp'];
-const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5, pvp:1};
+const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa','pvp','heal'];
+const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5, pvp:1, heal:1};
 let stormReady = 0;
 function randomAmmo() { const r = Math.random(); return r<.4 ? 'pulse' : r<.65 ? 'x3' : r<.8 ? 'ion' : r<.93 ? 'x4' : 'x6'; }
-const startingStock = {pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, mpierce:0, mshield:0, mslow:0, mreveal:0, emp:0, homejump:0, cpucloak:0, fws:0, fwm:0, fwl:0, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
+const startingStock = {heal:0, pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, mpierce:0, mshield:0, mslow:0, mreveal:0, emp:0, homejump:0, cpucloak:0, fws:0, fwm:0, fwl:0, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
 // Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
 const fmt = n => Math.round(n).toLocaleString('hu-HU');
 const market = [
-  ['rocket',10,500],['rocket2',10,2500],['eco',10,7500],['sar1',10,10000],['bomb',3,750],['repair',3,750]
+  ['rocket',10,500],['rocket2',10,2500],['eco',10,7500],['sar1',10,10000],['bomb',3,750],['repair',3,750],['heal',100,2500]
 ];
 const playerCallsign = decodeURIComponent(document.documentElement.dataset.callsign ?? '') || 'Pilóta';
 const ranks = [
@@ -652,7 +653,7 @@ icons.storage = '<ellipse cx="12" cy="12" rx="10" ry="5" fill="none" stroke="#8f
 icons.gateIcon = '<path d="M4 21V10a8 8 0 0116 0v11" fill="none" stroke="#5ff6f0" stroke-width="2.4"/><ellipse cx="12" cy="14" rx="5" ry="6" fill="#5ff6f0" opacity=".35"/>';
 // ===== Fokozatonként más felszerelés-ikon: a gyengétől a jóig nő a mérete, a részlete és a színe =====
 const qualityColors = ['#9aaac0', '#6dff8a', '#5aa8ff', '#b77dff', '#ffcc33'];
-const equipTier = {laser1:[1,3], laser2:[2,3], laser3:[3,3], needle:[1,3], hunt1:[2,3], hunt2:[3,3], engine1:[1,6], engine2:[2,6], engine3:[3,6], engine4:[4,6], engine5:[5,6], engine6:[6,6], shield1:[1,4], shield2:[2,4], shield3:[3,4], shield4:[4,4]};
+const equipTier = {medlaser:[1,1], laser1:[1,3], laser2:[2,3], laser3:[3,3], needle:[1,3], hunt1:[2,3], hunt2:[3,3], engine1:[1,6], engine2:[2,6], engine3:[3,6], engine4:[4,6], engine5:[5,6], engine6:[6,6], shield1:[1,4], shield2:[2,4], shield3:[3,4], shield4:[4,4]};
 function tierWrap(svg, t, max) { const k = .62 + .38 * (t - 1) / Math.max(1, max - 1), off = 12 * (1 - k); return '<g transform="translate(' + off + ' ' + off + ') scale(' + k + ')">' + svg + '</g>'; }
 function laserTierIcon(q, beam, t) {
   let g = '<ellipse cx="12" cy="13" rx="11" ry="7" fill="' + q + '" opacity="' + (.08 + t * .06) + '"/>';
@@ -812,6 +813,7 @@ function itemStats(key) {
     if (key === 'ion') rows.push(['Hatás', 'a célpont pajzsát szívja, a te pajzsodat tölti']);
     if (key === 'xa') rows.push(['Kinek', 'szörnyek ellen erős']);
     if (key === 'pvp') rows.push(['Kinek', 'pilóták ellen 5× sebzés']);
+    if (key === 'heal') return [['Fajta', 'javító lézerlőszer'], ['Kell hozzá', 'legalább 1 Javító lézer a hajón'], ['Hatás', 'a kijelölt csapattárs (saját frakció) életét, majd pajzsát tölti'], ['Gyógyítás', 'Javító lézerenként a cél életének 0,6%-a, legalább 6 lövésenként'], ['Ellenségre', 'nem lő']];
     return rows;
   }
   const r = rocketTypes[key];
@@ -1239,6 +1241,7 @@ const equipItems = [
   {key:'hunt1', kind:'laser', name:'Vadászsugár I', power:130, pvp:85, price:25000, text:'130 szörny ellen · 85 pilóta ellen'},
   {key:'laser2', kind:'laser', name:'Szikra II', power:140, price:125000, text:'140 sebzés'},
   {key:'hunt2', kind:'laser', name:'Vadászsugár II', power:145, pvp:90, price:150000, text:'145 szörny ellen · 90 pilóta ellen'},
+  {key:'medlaser', kind:'laser', name:'Javító lézer', power:20, heal:1, price:40000, text:'20 sebzés · Javító töltettel a csapattársat gyógyítja'},
   {key:'laser3', kind:'laser', name:'Szikra III', power:175, alien:1.15, crystals:5000, text:'175 sebzés · szörnyek ellen +15%'},
   {key:'engine1', kind:'gen', name:'Hajtómű I', speed:2, price:1000, text:'+2 sebesség'},
   {key:'engine2', kind:'gen', name:'Hajtómű II', speed:3, price:2000, text:'+3 sebesség'},
@@ -1257,6 +1260,9 @@ for (const [key, [t, max]] of Object.entries(equipTier)) {
   const svg = item.kind === 'laser' ? laserTierIcon(q, item.pvp ? '#ff4a8a' : '#ff6a5a', t) : item.shield ? shieldTierIcon(q, t) : engineTierIcon(q, t);
   icons['eq_' + key] = tierWrap(svg, t, max);
 }
+// Javító lézer és Javító töltet ikonja: zöld sugár, fehér kereszt
+icons.eq_medlaser = laserTierIcon('#4dff8a', '#4dff8a', 2) + '<rect x="15" y="2" width="8" height="8" rx="2" fill="#0d2a1a" stroke="#4dff8a"/><path d="M19 3.6v4.8M16.6 6h4.8" stroke="#eafff0" stroke-width="1.6"/>';
+icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" stroke="#4dff8a" stroke-width="1.4"/><path d="M12 8.4v7.2M8.4 12h7.2" stroke="#7dffb0" stroke-width="2.4" stroke-linecap="round"/>';
 const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 function gearStart() {
@@ -1681,6 +1687,7 @@ function laserShot(target) {
     notify('Elfogyott a lőszer · alaplézer betöltve');
     laserMode='laser'; refreshSlots();
   }
+  if (laserMode === 'heal') { healShot(target); return; }
   // Viharcella: saját, lassabb töltés; amíg tölt, alapcellával lő
   const ammo = laserMode==='x6' && elapsed < stormReady ? 'laser' : laserMode;
   if (ammo==='x6') stormReady = elapsed + models[hull].cadence * 2;
@@ -1702,6 +1709,24 @@ function laserShot(target) {
   fire(player,bearing(player,target),false,target,damage,color);
   const shot = shots[shots.length-1]; shot.ammo = ammo; shot.drain = drain;
   if (cpuOn('autoRocket') && profile.lastRocket && profile.stock[profile.lastRocket] > 0 && target === selected && fireRocket(profile.lastRocket, true)) refreshSlots();
+}
+// ===== Javító lézer: Javító töltettel a kijelölt csapattársat gyógyítja =====
+function medLasers() { return gearOf(hull).lasers.filter(key => equipByKey[key]?.heal).length; }
+function healShot(target) {
+  const n = medLasers();
+  if (!n) { notify('Ehhez Javító lézer kell a hajóra (Bolt → Felszerelés)'); autoFire = false; laserMode = 'laser'; refreshSlots(); return; }
+  if (!isAlly(target)) { notify('Javító töltettel csak csapattársat gyógyíthatsz'); autoFire = false; refreshSlots(); return; }
+  if (!profile.stock.heal) { notify('Elfogyott a Javító töltet · alaplézer betöltve'); autoFire = false; laserMode = 'laser'; refreshSlots(); return; }
+  profile.stock.heal--; refillAmmo?.('heal'); saveProfile(); setCloak(false);
+  const amount = n * Math.max(6, (target.maxHp || target.hp) * .006) * laserMagBoost();
+  fire(player, bearing(player, target), false, target, 0, '#4dff8a');
+  const shot = shots[shots.length - 1]; shot.heal = amount; shot.ammo = 'heal';
+}
+function healHit(unit, amount) {
+  const room = Math.max(0, (unit.maxHp || unit.hp) - unit.hp), toHp = Math.min(room, amount);
+  unit.hp += toHp; const rest = amount - toHp;
+  if (rest > 0 && unit.maxShield) unit.shield = Math.min(unit.maxShield, (unit.shield || 0) + rest);
+  for (let i = 0; i < 5; i++) { const a = Math.random() * Math.PI * 2; glowSpark(unit.x + Math.cos(a) * 8, unit.y + Math.sin(a) * 8, Math.cos(a) * 30, Math.sin(a) * 30 - 20, '#4dff8a', .5, 2.5, .7); }
 }
 function isAlly(unit) {
   return !isTraitor() && unit?.faction === profile.faction;
