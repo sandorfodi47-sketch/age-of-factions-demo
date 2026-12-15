@@ -638,7 +638,7 @@ function buildMatsCargo(content, text) {
 const wispName = 'Lidércfény';
 function wispAmount() { return 1 + Math.floor(Math.random() * (2 + danger())); }
 function scatterWisps(count) { for (let i = 0; i < count; i++) drops.push({...freeSpot(120), wisp:wispAmount(), phase:Math.random() * 6}); }
-icons.wisp = '<defs><radialGradient id="wispg"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#9effe0"/><stop offset="1" stop-color="#3affc0" stop-opacity="0"/></radialGradient></defs><path d="M12 2c3 4 6 7 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3-1-3-1-5 0-7z" fill="url(#wispg)" stroke="#bfffee" stroke-width=".8"/><circle cx="12" cy="14" r="2.4" fill="#fff"/>';
+icons.wisp = '<defs><radialGradient id="wispg"><stop offset="0" stop-color="#f4e8ff"/><stop offset=".45" stop-color="#b77dff" stop-opacity=".7"/><stop offset="1" stop-color="#7a3dff" stop-opacity="0"/></radialGradient><radialGradient id="wispo" cx="40%" cy="40%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d6b4ff"/><stop offset="1" stop-color="#8a4dff"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#wispg)"/><circle cx="12" cy="12" r="5" fill="url(#wispo)"/>';
 const potValues = {wisp:10, gel:.5, prism:1, plasma:.5, scrapIron:.5, cube:.5, gold:2};
 const ammoValue = {pulse:.25, x3:.5, x4:1, x6:2.5, ion:.5, xa:.25, pvp:5};
 let pot = {};
@@ -671,7 +671,7 @@ function buildCauldron(content, text, button, redraw) {
   const head = document.createElement('section'); head.className = 'skill-head';
   text(head, 'p', 'Az üst a fölösleget jutalommá főzi. Így működik:');
   const steps = document.createElement('ol'); steps.className = 'cauldron-steps';
-  for (const line of ['Gyűjts Lidércfényt: mindenhol előfordul, halványzölden lobog az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.', 'Lent dobd az üstbe (+10 vagy Mind). Az üst kiírja, mennyit ér.', 'Az anyahajód védett zónájában nyomd meg a Kavarás! gombot. A Lidércfény elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
+  for (const line of ['Gyűjts Lidércfényt: mindenhol előfordul, kis lila fénygömbként lebeg az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.', 'Lent dobd az üstbe (+10 vagy Mind). Az üst kiírja, mennyit ér.', 'Az anyahajód védett zónájában nyomd meg a Kavarás! gombot. A Lidércfény elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
   head.append(steps);
   text(head, 'p', 'Minél több Lidércfény van benne, annál több és jobb a jutalom: Csillagszív, Négyes vagy Viharcella, alkatrész, kapudarab és térképdarab (a bónuszkapukhoz), napló, ritkán NAGYDÍJ.').className = 'skill-tip';
   text(head, 'p', wispName + ': ' + fmt(profile.wisp || 0) + ' · Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0)).className = 'skill-tip';
@@ -708,7 +708,7 @@ function buildCauldron(content, text, button, redraw) {
   if (!refit) text(content, 'p', 'Kavarni csak az anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
   const choices = ['wisp'].filter(key => potHave(key) - (pot[key] || 0) > 0);
   text(content, 'h3', 'Bedobható');
-  if (!choices.length) text(content, 'p', 'Nincs Lidércfényed. Mindenhol találsz: szabadon lebeg az űrben (halványzöld, lobogó fény), a lelőtt ellenfelek gyakran elejtik, és a roncsládákban is van.').className = 'skill-tip';
+  if (!choices.length) text(content, 'p', 'Nincs Lidércfényed. Mindenhol találsz: szabadon lebeg az űrben (kis, lilán fénylő gömböcske), a lelőtt ellenfelek gyakran elejtik, és a roncsládákban is van.').className = 'skill-tip';
   for (const key of choices) {
     const left = potHave(key) - (pot[key] || 0), step = 10;
     const line = document.createElement('div'); line.className = 'cauldron-line';
@@ -844,6 +844,25 @@ function setZoom(value) {
   const place = () => { const panel = document.querySelector('.ship-panel'), foot = document.querySelector('footer'); if (!panel || !foot) return; const top = Math.min(foot.getBoundingClientRect().top, panel.getBoundingClientRect().top, ...[...foot.children].map(node => node.getBoundingClientRect().top)); bar.style.left = Math.max(8, panel.getBoundingClientRect().left) + 'px'; bar.style.bottom = (innerHeight - top + 12) + 'px'; };
   addEventListener('resize', place); setInterval(place, 1000); setTimeout(place, 50);
 })();
+// ===== Határon túl: sugárzás. Minél messzebb, annál erősebb; először a pajzs fogy, aztán a HP =====
+const outerLimit = 1400;
+let radiationWarned = 0;
+function outsideDistance(unit) { return Math.max(0, -unit.x, unit.x - width, -unit.y, unit.y - height); }
+function radiationStep(dt) {
+  const p = player, out = p ? outsideDistance(p) : 0;
+  let node = document.getElementById('radiation');
+  if (!out || mode !== 'play') { if (node) node.hidden = true; return; }
+  if (!node) { node = document.createElement('div'); node.id = 'radiation'; document.body.append(node); }
+  const level = Math.min(1, out / outerLimit);
+  // másodpercenként a teljes (pajzs + HP) 4%-a a határon, legkijjebb 40%-a
+  let dmg = (maxHp() + shieldCapacity()) * (.04 + level * .36) * dt;
+  const fromShield = Math.min(p.shield, dmg); p.shield -= fromShield; dmg -= fromShield;
+  if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+  p.hitAt = elapsed;
+  node.hidden = false; node.textContent = '☢ SUGÁRZÁS · ' + Math.round(level * 100) + '% · fordulj vissza!';
+  node.style.setProperty('--rad', (.25 + level * .6).toFixed(2));
+  if (elapsed - radiationWarned > 8) { radiationWarned = elapsed; notify('Elhagytad a térképet: a sugárzás fogyasztja a pajzsot, aztán a HP-t'); }
+}
 let laserMode = 'laser', autoFire = false, weaponDelay = 0, mines = [];
 let lastBusMessage = '', busTimeout = 0;
 let slotNodes = [];

@@ -369,8 +369,8 @@ function update(dt) {
   if (dx || dy) {
     const length = Math.hypot(dx, dy);
     const step = p.destination ? Math.min(speed * dt, length) : speed * dt;
-    p.x = clamp(p.x + dx / length * step, 22, width - 22);
-    p.y = clamp(p.y + dy / length * step, 22, height - 22);
+    p.x = clamp(p.x + dx / length * step, -outerLimit, width + outerLimit);
+    p.y = clamp(p.y + dy / length * step, -outerLimit, height + outerLimit);
     p.angle = Math.atan2(dy, dx);
   }
   const firing = !transit && autoFire;
@@ -390,6 +390,7 @@ function update(dt) {
   baseStep(dt);
   cpuStep(dt);
   gateStep(dt);
+  radiationStep(dt);
   mines=mines.filter(mine=>{
     mine.life-=dt;
     if(mine.life<=0)return false;
@@ -749,6 +750,9 @@ function render() {
 
   ctx.save(); ctx.scale(scale, scale); ctx.translate(-camera.x, -camera.y);
   ctx.strokeStyle = '#75fff258'; ctx.setLineDash([6, 12]); ctx.strokeRect(1, 1, width - 2, height - 2); ctx.setLineDash([]);
+  // a határon túl: sugárzó, vöröses sáv, kifelé egyre sűrűbb
+  for (let k = 1; k <= 4; k++) { const e = outerLimit * k / 4; ctx.fillStyle = 'rgba(255,40,40,.07)'; ctx.fillRect(-e, -e, width + 2 * e, e); ctx.fillRect(-e, height, width + 2 * e, e); ctx.fillRect(-e, 0, e, height); ctx.fillRect(width, 0, e, height); }
+  ctx.strokeStyle = '#ff5a4a88'; ctx.lineWidth = 3; ctx.strokeRect(-outerLimit, -outerLimit, width + outerLimit * 2, height + outerLimit * 2); ctx.lineWidth = 1;
   const viewLeft = camera.x - 80, viewTop = camera.y - 80, viewRight = camera.x + viewWidth / camera.scale + 80, viewBottom = camera.y + viewHeight / camera.scale + 80;
   rocks.forEach((rock, index) => {
     const moved = sector === 0 ? rock : {...rock, x:(rock.x + 169 * sector + index * 23) % width, y:(rock.y + 261 * sector) % height};
@@ -783,13 +787,14 @@ function render() {
       continue;
     }
     if (drop.wisp) {
-      // Lidércfény: lobogó halványzöld láng, fehér maggal, lassan lebeg
-      const f = 1 + Math.sin(elapsed * 7 + drop.phase) * .15 + Math.sin(elapsed * 13 + drop.phase) * .07, y = drop.y + Math.sin(elapsed * 1.6 + drop.phase) * 4;
-      const glow = ctx.createRadialGradient(drop.x, y, 1, drop.x, y, 18 * f);
-      glow.addColorStop(0, '#ffffff'); glow.addColorStop(.3, '#9effe0cc'); glow.addColorStop(1, '#3affc000');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(drop.x, y, 18 * f, 0, tau); ctx.fill();
-      ctx.fillStyle = '#c8fff0aa'; ctx.beginPath(); ctx.moveTo(drop.x - 4, y); ctx.quadraticCurveTo(drop.x + Math.sin(elapsed * 5 + drop.phase) * 4, y - 16 * f, drop.x + 1, y - 20 * f); ctx.quadraticCurveTo(drop.x + 3, y - 8, drop.x + 4, y); ctx.fill();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(drop.x, y, 2.6, 0, tau); ctx.fill();
+      // Lidércfény: kis, lilán fénylő gömböcske, lassan lebeg és lüktet
+      const f = 1 + Math.sin(elapsed * 3 + drop.phase) * .15, y = drop.y + Math.sin(elapsed * 1.6 + drop.phase) * 4;
+      const glow = ctx.createRadialGradient(drop.x, y, 1, drop.x, y, 16 * f);
+      glow.addColorStop(0, '#f4e8ffee'); glow.addColorStop(.3, '#b77dffaa'); glow.addColorStop(1, '#7a3dff00');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(drop.x, y, 16 * f, 0, tau); ctx.fill();
+      const orb = ctx.createRadialGradient(drop.x - 1.5, y - 1.5, .5, drop.x, y, 5);
+      orb.addColorStop(0, '#ffffff'); orb.addColorStop(.5, '#d6b4ff'); orb.addColorStop(1, '#8a4dff');
+      ctx.fillStyle = orb; ctx.beginPath(); ctx.arc(drop.x, y, 5, 0, tau); ctx.fill();
       continue;
     }
     if (drop.box) { box3d(drop.x, drop.y, 12, 12, 12, spin * 1.3, '#5a4120', '#ffcb79'); continue; }
@@ -875,7 +880,7 @@ field.addEventListener('pointerdown', event => {
     selected = clicked;
     return;
   }
-  player.destination = {x:clamp(world.x,22,width-22), y:clamp(world.y,22,height-22)};
+  player.destination = {x:clamp(world.x,-outerLimit,width+outerLimit), y:clamp(world.y,-outerLimit,height+outerLimit)};
 });
 
 window.addEventListener('keydown', event => {
