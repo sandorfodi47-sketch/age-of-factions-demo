@@ -869,7 +869,7 @@ let slotNodes = [];
 
 function isTraitor() { return profile.honor <= traitorHonor; }
 function rankPoints() {
-  return Math.max(0, Math.floor(profile.experience/100) + Math.floor(profile.honor/10) + profile.pilotKills*3);
+  return Math.max(0, Math.floor(profile.experience/100) + Math.floor(profile.honor/10) + Math.floor(profile.battle||0));
 }
 function rankInfo() {
   if (isTraitor()) return {name:'Áruló', insignia:'✖', index:-1, traitor:true};
@@ -1543,7 +1543,7 @@ function aiCreditKill(p, t) {
   p.battle = (p.battle || 0) + battlePoints(t); p.kills = (p.kills || 0) + 1;
 }
 function aiCreditPlayerKill(unit) { const p = aiRoster?.[unit.aiId]; if (!p) return; p.exp = (p.exp || 0) + 300; p.xp += 300; p.honor = (p.honor || 0) + 100; p.pilotKills = (p.pilotKills || 0) + 1; p.battle = (p.battle || 0) + 30; p.kills = (p.kills || 0) + 1; }
-function aiRankPoints(p) { return Math.max(0, Math.floor((p.exp || 0) / 100) + Math.floor((p.honor || 0) / 10) + (p.pilotKills || 0) * 3); }
+function aiRankPoints(p) { return Math.max(0, Math.floor((p.exp || 0) / 100) + Math.floor((p.honor || 0) / 10) + Math.floor(p.battle || 0)); }
 function rankNameOf(points) { let index = 0; ranks.forEach(([, need], i) => { if (points >= need) index = i; }); return ranks[index][0]; }
 // a nem látott szektorokban is harcolnak: időnként lelőnek valamit, a gyorsabban fejlődők gyakrabban
 function aiOffscreenBattle(p, dt) {
@@ -1563,7 +1563,7 @@ function buildLadder(content, text) {
     if (mine >= 15) { const li = document.createElement('li'); li.value = mine + 1; li.className = 'me'; li.textContent = me.name + ' · ' + fmt(me[key]) + ' ' + unit; box.append(li); }
     content.append(box);
   }
-  text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), bajnok 50, elit betévedő 60. Rangpont: tapasztalat/100 + becsület/10 + lelőtt pilóták × 3.').className = 'skill-tip';
+  text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), bajnok 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
 }
 function aiPilotKilled(unit) {
   const p = aiRoster[unit.aiId]; if (!p || unit.left) return;
