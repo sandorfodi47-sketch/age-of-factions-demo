@@ -1829,7 +1829,7 @@ function aiUnit(p, at) {
   const s = aiStats(p);
   return {x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
     name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
-    aiId:p.id, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:p.tier === 'champion' ? .85 : p.tier === 'strong' ? .6 : .3 + Math.random() * .3, nextDecision:0, phase:Math.random() * 6};
+    aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:p.tier === 'champion' ? .85 : p.tier === 'strong' ? .6 : .3 + Math.random() * .3, nextDecision:0, phase:Math.random() * 6};
 }
 function aiArrivalPoint(p, from) {
   const map = maps[sector];
@@ -1959,7 +1959,41 @@ function seedSector() {
   const ev = activeEvent();
   if (ev) for (let i=0;i<16;i++) drops.push({...freeSpot(140), event:ev.key});
 }
+// Vadászok: az erős gépi pilóták (★ bajnok, ◆ erős, vagy 16. szint fölött) nem a helyükön várnak,
+// hanem ha legalább nagyjából olyan erősek, mint te, a szektorban megkeresnek és levadásznak.
+// Tartják a lőtávot, kerülgetnek, és ha nagyon megsérülnek, visszavonulnak, majd visszajönnek.
+function huntStep(unit, dt) {
+  const base = maps[sector].base;
+  const safe = base && base.faction === profile.faction && distance(player, base) < baseRange;
+  const can = unit.hunter && player.hp > 0 && !playerCloak && !isAlly(unit) && !safe && (unit.level || 0) >= pilotLevel() - 2 && (unit.level || 0) <= pilotLevel() + 10 && distance(unit, player) < 2600; // a kezdőt nem vadássza egy sokkal nagyobb
+  if (unit.fleeing) {
+    unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .04 * dt);
+    if (unit.hp > unit.maxHp * .6) unit.fleeing = false;
+  } else if (unit.hunting && unit.hp < unit.maxHp * .25) { unit.fleeing = true; unit.hunting = false; unit.combatTarget = null; notify(unit.title + ' visszavonul, de még visszajön'); }
+  if (!unit.fleeing && can && !unit.hunting) { unit.hunting = true; if (!unit.huntWarned) { unit.huntWarned = true; notify('⚠ ' + unit.title + ' (' + unit.level + '. szint) rád vadászik!'); } }
+  if (unit.hunting && !can) unit.hunting = false;
+  if (!unit.hunting && !unit.fleeing) return false;
+  const goal = unit.fleeing ? unit.home : player, d = distance(unit, goal), aim = bearing(unit, goal);
+  let move = aim, speed = 132 * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  if (unit.fleeing) { if (d < 30) speed = 0; }
+  else if (d < 170) move = aim + Math.PI * .75 * (unit.phase > 3 ? 1 : -1); // túl közel: hátrál és kerülget
+  else if (d < 260) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .7; } // lőtávon: körbejár
+  if (unit.slowed > 0) unit.slowed -= dt;
+  if (unit.blind > 0) unit.blind -= dt;
+  unit.angle = aim;
+  unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 18, width - 18);
+  unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 18, height - 18);
+  unit.combatTarget = unit.fleeing ? null : player;
+  unit.cooldown -= dt;
+  if (!unit.fleeing && d <= detectionRadius(unit) + 25 && unit.cooldown <= 0) {
+    if (transit) unit.attacker = true;
+    if (!(unit.blind > 0 && Math.random() < .4)) fire(unit, aim, true, player, unit.hit ?? 12);
+    unit.cooldown = random(.9, 1.8);
+  }
+  return true;
+}
 function pilotStep(unit, dt) {
+  if (unit.aiId !== undefined && huntStep(unit, dt)) return;
   const ai = unit.faction!==undefined;
   const radius = detectionRadius(unit);
   const leash = radius+100;
