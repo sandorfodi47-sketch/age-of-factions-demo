@@ -513,3 +513,6 @@ h2{font-size:var(--fs3)}
 .config-row{flex-wrap:wrap}.config-row button{min-width:30px;padding:3px 8px}
 .config-name{display:flex;gap:6px;align-items:center;margin:4px 0}.config-name input{width:180px}
 #config-menu .config-bare{margin-top:3px;border-top:1px solid #3b6a8a;color:#ff9a8a}
+.skill-msg{margin:0 0 8px;padding:7px 10px;border-radius:6px;border:1px solid #ff8a6a;background:#3a1a14;color:#ffd0c0;font-weight:600}
+.skill-msg.ok{border-color:#6fe08a;background:#123a20;color:#c8ffd6}
+.skill-card.skill-poor small{color:#ff8a7a}

@@ -249,14 +249,17 @@ function upgradeSkill(s) {
   if (freePilotPoints() < 1) return 'Nincs szabad pilótapontod';
   const cost = s.cost[level], nex = s.nexalit?.[level] || 0;
   if (profile.credits < cost) return 'Kevés a G: ' + fmt(cost) + ' G kell';
-  if ((profile.hardAlloy || 0) < nex) return 'Kevés a Nexalit: ' + nex + ' kell';
+  if ((profile.hardAlloy || 0) < nex) return 'Kevés a Nexalit: ' + nex + ' kell, ' + (profile.hardAlloy || 0) + ' van · a Műhelyben készül (2 Ferrolit + 2 Pyronit + 1 ' + rareOre + ')';
   profile.credits -= cost; profile.hardAlloy -= nex;
   profile.skills = {...profile.skills, [s.key]: level + 1};
   saveProfile();
   return s.name + ' · ' + (level + 1) + '. fok';
 }
+let skillMsg = null; // az utolsó kattintás eredménye a lapon belül is látszik (a felső üzenet a lap mögé eshet)
 function buildSkillTree(content, text, redraw) {
   const points = profile.pilotPoints || 0, need = nextPointLogs(), logs = profile.logbooks || 0;
+  if (skillMsg) { const m = document.createElement('p'); m.className = 'skill-msg' + (skillMsg.ok ? ' ok' : ''); m.textContent = (skillMsg.ok ? '✓ ' : '⚠ ') + skillMsg.text; content.append(m); skillMsg = null; }
+  { const m = document.createElement('p'); m.className = 'skill-tip'; m.textContent = 'Nálad: ' + fmt(profile.credits) + ' G · ' + fmt(profile.hardAlloy || 0) + ' Nexalit. A 2. körtől minden fok Nexalitba is kerül (Műhely: 2 Ferrolit + 2 Pyronit + 1 ' + rareOre + ').'; content.append(m); }
   const head = document.createElement('section'); head.className = 'skill-head';
   text(head, 'p', logbookName + ': ' + fmt(logs) + (need ? ' / ' + fmt(need) : '') + ' · Pilótapont: ' + freePilotPoints() + ' szabad · ' + points + ' / ' + maxPilotPoints + ' megszerezve');
   const row = document.createElement('div'); row.className = 'skill-actions'; head.append(row);
@@ -286,9 +289,11 @@ function buildSkillTree(content, text, redraw) {
         const next = full ? 'legmagasabb fok' + (s.max ? ' · ' + s.max : '') : 'következő: +' + s.values[level] + s.text + ' · ' + fmt(s.cost[level]) + ' G' + (s.nexalit ? ' + ' + s.nexalit[level] + ' Nexalit' : '') + ' + 1 pont';
         const lock = open ? '' : ' · Feltétel: ' + s.req.need + ' pont ebben: ' + s.req.keys.map(key => pilotSkills.find(e => e.key === key).name).join(' vagy ');
         card.title = s.name + ' · most: ' + now + ' · ' + next + lock;
-        text(card, 'small', full ? 'MAX' : fmt(s.cost[level]) + ' G' + (s.nexalit ? ' · ' + s.nexalit[level] + ' Nx' : ''));
+        text(card, 'small', full ? 'MAX' : fmt(s.cost[level]) + ' G' + (s.nexalit ? ' · ' + s.nexalit[level] + ' Nexalit' : ''));
         infoDot(card, s.icon, s.name, [['Szint', level + ' / ' + s.values.length], ['Most', now], ['Következő', full ? 'legmagasabb fok' : '+' + s.values[level] + s.text], ['Ár', full ? '–' : fmt(s.cost[level]) + ' G' + (s.nexalit ? ' + ' + s.nexalit[level] + ' Nexalit' : '') + ' + 1 pilótapont'], ...(s.max ? [['Maximumon', s.max]] : []), ...(open ? [] : [['Feltétel', s.req.need + ' pont ebben: ' + s.req.keys.map(key => pilotSkills.find(e => e.key === key).name).join(' vagy ')]])]);
-        card.addEventListener('click', () => { notify(upgradeSkill(s)); redraw(); });
+        const lacks = !full && (profile.credits < s.cost[level] || (profile.hardAlloy || 0) < (s.nexalit?.[level] || 0));
+        if (lacks && open) card.classList.add('skill-poor');
+        card.addEventListener('click', () => { const msg = upgradeSkill(s); skillMsg = {text:msg, ok:skillLevel(s.key) > level}; notify(msg); redraw(); });
         line.append(card);
       }
       column.append(line);
