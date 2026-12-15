@@ -493,8 +493,12 @@ const cpuList = [
   {key:'autoRocket', name:'Automata rakéta', text:'a lézerrel együtt magától lövi az utoljára használt rakétát', crystals:12500},
   {key:'ammoBuy', name:'Lőszerpótló', text:'ha a használt lőszer 100 alá fogy, magától vesz 1000-et (Csillagszívért)', crystals:7500},
   {key:'mine1', name:'Turbóakna I', text:'aknák töltése −25%', price:2500000},
-  {key:'mine2', name:'Turbóakna II', text:'aknák töltése −50%', crystals:12500}
+  {key:'mine2', name:'Turbóakna II', text:'aknák töltése −50%', crystals:12500},
+  {key:'cargo2', name:'Raktársűrítő', text:'kétszer annyi érc fér a raktérbe', price:1500000}
 ];
+// ===== Raktér: hajónként más méret (a páncél kétszerese, 50-re kerekítve); csak az ércek számítanak =====
+function cargoCap() { const model = models[hull] || models.sail; return Math.max(100, Math.round(model.hp * 2 / 50) * 50) * (cpuOn('cargo2') ? 2 : 1); }
+function cargoLoad() { return profile.minerals.reduce((a, b) => a + b, 0) + (profile.xenit || 0); }
 let playerCloak = false;
 icons.homejump = '<path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z" fill="#5aa8ff" stroke="#dff2ff" stroke-width="1"/><path d="M2 21l4-4M5 22l3-3" stroke="#ffd23c" stroke-width="1.6"/>';
 icons.cpucloak = '<path d="M3 12q9-9 18 0-9 9-18 0z" fill="none" stroke="#b9a3ff" stroke-width="1.8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3" fill="#b9a3ff" opacity=".6"/><path d="M4 20L20 4" stroke="#fff" stroke-width="1.4"/>';
@@ -660,7 +664,11 @@ function brewRewards(value) {
 }
 function buildCauldron(content, text, button, redraw) {
   const head = document.createElement('section'); head.className = 'skill-head';
-  text(head, 'p', 'Dobj az üstbe szörnyanyagot, alkatrészt vagy lőszert, aztán kavard meg. Minél értékesebb, ami benne van, annál több és jobb a jutalom: Csillagszív, ritka lőszer, alkatrész, kapudarab, térképdarab, napló, nagy szerencsével különleges hajó.');
+  text(head, 'p', 'Az üst a fölösleget jutalommá főzi. Így működik:');
+  const steps = document.createElement('ol'); steps.className = 'cauldron-steps';
+  for (const line of ['Gyűjts szörnyanyagot (a lelőtt szörnyekből esik), alkatrészt (ládákból) vagy lőszert.', 'Lent, a „Bedobható” résznél dobd bele, amit nem sajnálsz (+10, +100 vagy Mind). Az üst kiírja, mennyit ér.', 'Menj az anyahajód védett zónájába, és nyomd meg a Kavarás! gombot. A bedobott holmi elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
+  head.append(steps);
+  text(head, 'p', 'Minél többet ér a bedobott holmi, annál több és jobb a jutalom: Csillagszív, Négyes vagy Viharcella, alkatrész, kapudarab és térképdarab (a bónuszkapukhoz), napló, ritkán NAGYDÍJ.').className = 'skill-tip';
   text(head, 'p', 'Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0)).className = 'skill-tip';
   content.append(head);
   const stage = document.createElement('div'); stage.className = 'cauldron-stage';
@@ -695,7 +703,7 @@ function buildCauldron(content, text, button, redraw) {
   if (!refit) text(content, 'p', 'Kavarni csak az anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
   const choices = [...Object.keys(monsterMats), ...Object.keys(partNames), ...Object.keys(ammoValue)].filter(key => potHave(key) - (pot[key] || 0) > 0);
   text(content, 'h3', 'Bedobható');
-  if (!choices.length) text(content, 'p', 'Nincs mit bedobni. Szörnyanyag a szörnyekből, alkatrész a ládákból jön.').className = 'skill-tip';
+  if (!choices.length) text(content, 'p', 'Most nincs mit bedobnod. Lőj le szörnyeket (anyagot dobnak), nyiss ládákat (alkatrész), vagy vegyél Kettős, Hármas cellát a Boltban, aztán gyere vissza.').className = 'skill-tip';
   for (const key of choices) {
     const left = potHave(key) - (pot[key] || 0), step = partNames[key] ? 1 : ammoValue[key] ? 100 : 10;
     const line = document.createElement('div'); line.className = 'cauldron-line';
@@ -1268,7 +1276,14 @@ function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
   if (drop.event) { openEventBox(); return; }
   if (drop.chest) { openChest(drop); return; }
-  const amount = luckyRound((drop.amount || 0)*(1+skillBonus('cargo')));
+  let amount = luckyRound((drop.amount || 0)*(1+skillBonus('cargo')));
+  const free = cargoCap() - cargoLoad() - (drop.xenit || 0);
+  if (amount > 0 && free < amount) {
+    if (free <= 0) { if (!drop.warned) { notify('Megtelt a raktér · add el az ércet az anyahajónál (Raktár)'); drop.warned = true; } return true; }
+    drop.amount = Math.max(1, Math.round((amount - free) / (1 + skillBonus('cargo')))); amount = free;
+    profile.minerals[drop.mineral ?? maps[sector].mineral] += amount; ore += amount; score += amount * 25;
+    notify('+' + amount + ' érc · megtelt a raktér'); saveProfile(); return true;
+  }
   ore+=amount; score+=amount*25;
   profile.minerals[drop.mineral ?? maps[sector].mineral]+=amount;
   if (drop.xenit) { profile.xenit+=drop.xenit; notify('+'+drop.xenit+' '+rareOre+' · ritka érc'); }
@@ -1792,7 +1807,7 @@ function buildSystems() {
       }
     }
     if (tab==='cargo') {
-      text(content,'h3','Ércek');
+      text(content,'h3','Ércek · raktér '+cargoLoad()+' / '+cargoCap()+(cargoLoad()>=cargoCap()?' · TELE':''));
       profile.minerals.forEach((amount,index)=>{
         text(content,'p',oreNames[index]+' · '+amount+' ('+maps[index].name+')');
         button(oreNames[index]+' eladása · '+amount+' × '+orePrice(index).toFixed(1).replace('.',',')+' G (becsülettől függ, legfeljebb '+orePrices[index]*2+')',()=>{

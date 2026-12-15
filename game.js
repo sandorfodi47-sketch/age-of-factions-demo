@@ -196,6 +196,7 @@ function hudFrame() {
   const speed = Math.round(shipSpeed() * skillSpeed() * (player.boost > 4.35 ? 2.14 : 1));
   $('speed-value').textContent = speed + ' seb.';
   const b = player.boost;
+  const load = cargoLoad(), cap = cargoCap(); $('cargo-state').textContent = 'Raktér ' + load + '/' + cap; $('cargo-state').className = load >= cap ? 'full' : '';
   $('boost-state').textContent = b > 4.35 ? 'Hajtómű: AKTÍV' : b > 0 ? 'Hajtómű: ' + Math.ceil(b) + ' mp' : 'Hajtómű: kész';
   const t = selected?.hp > 0 ? selected : null, panel = $('target-panel');
   panel.hidden = !t || mode !== 'play';
@@ -451,7 +452,7 @@ function update(dt) {
       if (!drop.warned) { notify(chestKinds[drop.chest].name + ' · ' + chestKinds[drop.chest].keyName + ' kell hozzá (Kristálybolt)'); drop.warned = true; }
       return true;
     }
-    collectLoot(drop);
+    if (collectLoot(drop)) return true;
     burst(drop.x, drop.y, '#7bffb5', 8);
     return false;
   });
