@@ -1781,6 +1781,14 @@ function buildSystems() {
         row.append(select);content.append(row);
       });
     }
+    if (tab==='shop') {
+      // tesztcsomag: egyszer vehető meg, 1 G-ért 100 000 000 G és 100 000 000 Csillagszív
+      text(content,'h3','Tesztcsomag');
+      button(profile.testPack ? 'Tesztcsomag · már megvetted' : 'Tesztcsomag · 100 000 000 G + 100 000 000 '+crystalName+' · 1 G (egyszer)',()=>{
+        if (profile.testPack || profile.credits<1) return;
+        profile.credits+=100000000-1; profile.crystals+=100000000; profile.testPack=true; saveProfile(); hud(); notify('Tesztcsomag · +100 000 000 G és +100 000 000 '+crystalName); show(tab);
+      },!!profile.testPack || profile.credits<1);
+    }
     if (tab==='shop') for (const [action,quantity,price] of market) {
       const item=gear.find(entry=>entry.action===action);
       button(item.name+' ×'+quantity+' · '+fmt(price)+' G',()=>{
