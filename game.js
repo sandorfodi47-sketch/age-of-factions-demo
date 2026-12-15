@@ -561,7 +561,8 @@ function update(dt) {
   }
 
   for (const shot of shots) {
-    if (!shot.hostile && shot.target?.hp > 0) {
+    if (shot.rocket && shot.target?.hp > 0) rocketSteer(shot, dt);
+    else if (!shot.hostile && shot.target?.hp > 0) {
       const angle = bearing(shot, shot.target);
       const speed = Math.hypot(shot.vx, shot.vy);
       shot.vx = Math.cos(angle) * speed;
@@ -976,6 +977,7 @@ function render() {
     hexShield(enemy);
   }
   for (const shot of shots) {
+    if (shot.rocket) { drawRocketTrail(ctx, shot); continue; }
     ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
     ctx.lineWidth = shot.hostile ? 2 : shot.ammo === 'x6' ? 6 : 3;
     ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = shot.ammo === 'x6' ? 18 : 10;
@@ -1003,6 +1005,7 @@ function render() {
 
   }
   novaDraw(ctx);
+  drawFireballs(ctx);
   ctx.globalCompositeOperation = 'lighter';
   for (const spark of sparks) {
     if (!spark.glow) continue;

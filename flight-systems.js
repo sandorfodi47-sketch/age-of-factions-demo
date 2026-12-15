@@ -435,19 +435,81 @@ function fireRocket(action, quiet=false) {
     const pilot = selected.faction !== undefined, dmg = (salvo.alien && !pilot ? salvo.alien : salvo.dmg || salvo.drain) * boost;
     for (let i = 0; i < count; i++) {
       fire(player, bearing(player, selected) + (i - (count - 1) / 2) * .22, false, selected, dmg, flame ? '#ff5a2a' : salvo.color);
-      const shot = shots[shots.length - 1]; shot.rocket = true; shot.drain = !!salvo.drain && selected.shield > 0;
+      const shot = shots[shots.length - 1]; shot.rocket = true; shot.drain = !!salvo.drain && selected.shield > 0; rocketLaunch(shot, i % 2 ? 1 : -1, i);
     }
     rocketReady.salvo = now + salvoCool * (profile.launcher === 2 ? .8 : 1) * rocketCoolMult();
   } else {
     profile.stock[action]--;
     fire(player, bearing(player, selected), false, selected, r.dmg * boost, flame && !r.effect ? '#ff5a2a' : r.color);
-    const shot = shots[shots.length - 1]; shot.rocket = true; shot.effect = r.effect; shot.pierce = r.pierce;
+    const shot = shots[shots.length - 1]; shot.rocket = true; shot.effect = r.effect; shot.pierce = r.pierce; rocketLaunch(shot, (rocketSide = -rocketSide), 0);
     if (r.cool) rocketReady[action] = now + r.cool * rocketCoolMult(); else weaponDelay = .65 * rocketCoolMult();
   }
   setCloak(false);
   return true;
 }
+// ===== Rakéták: oldalra indulnak, nagy ívben kanyarodnak rá a célra, hosszú vékony füstcsíkot
+// húznak, kis izzó fejjel; becsapódáskor tüzes, gomolygó robbanásfelhő marad utánuk =====
+let rocketSide = 1, fireballs = [], rocketGhosts = [];
+function rocketLaunch(shot, side, i) {
+  const a = Math.atan2(shot.vy, shot.vx) + side * (1.05 + Math.random() * .45), v = 330 + Math.random() * 60;
+  shot.vx = Math.cos(a) * v; shot.vy = Math.sin(a) * v; shot.life = 4; shot.age = -i * .04; shot.trail = [];
+}
+function rocketSteer(shot, dt) {
+  shot.age = (shot.age || 0) + dt;
+  const want = bearing(shot, shot.target), cur = Math.atan2(shot.vy, shot.vx);
+  let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+  const near = distance(shot, shot.target) < 160; // a végső szakaszon élesen ráfordul, nem kering
+  const turn = (near ? 9 + shot.age * 6 : 1.8 + Math.max(0, shot.age) * 5) * dt, a = cur + Math.max(-turn, Math.min(turn, d));
+  const speed = Math.min(near ? 760 : 980, Math.hypot(shot.vx, shot.vy) + 620 * dt);
+  shot.vx = Math.cos(a) * speed; shot.vy = Math.sin(a) * speed;
+  shot.trail.push([shot.x, shot.y, elapsed]); if (shot.trail.length > 46) shot.trail.shift();
+}
+// becsapódás: a célhajó testének egy pontján kis tűzpamacs-csomó, ami a hajóval együtt mozog
+// és egy ideig ég rajta; körülötte apró szikrák
+function rocketBlast(x, y, size = 1, unit = null) {
+  const puffs = [];
+  for (let i = 0; i < 5; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * 7 * size; puffs.push({dx:Math.cos(a) * d, dy:Math.sin(a) * d, r:(5 + Math.random() * 6) * size, delay:Math.random() * .18, drift:[Math.cos(a) * 6, Math.sin(a) * 6]}); }
+  fireballs.push({x, y, unit, ox:unit ? x - unit.x : 0, oy:unit ? y - unit.y : 0, born:elapsed, life:1.1 + Math.random() * .6, puffs});
+  for (let i = 0; i < 6; i++) { const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 120; glowSpark(x, y, Math.cos(a) * s, Math.sin(a) * s, i % 2 ? '#ffd23c' : '#ff7a2a', .35, 2, .6); }
+}
+function drawRocketTrail(c, shot) {
+  const t = shot.trail; if (!t || t.length < 2) return;
+  c.save(); c.lineCap = 'round'; c.shadowBlur = 0;
+  for (let i = 1; i < t.length; i++) { const k = i / t.length; c.strokeStyle = 'rgba(150,150,160,' + (k * .55).toFixed(3) + ')'; c.lineWidth = .8 + k * 1.4; c.beginPath(); c.moveTo(t[i - 1][0], t[i - 1][1]); c.lineTo(t[i][0], t[i][1]); c.stroke(); }
+  const [hx, hy] = [shot.x, shot.y], a = Math.atan2(shot.vy, shot.vx);
+  c.strokeStyle = '#ffb347'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(hx - Math.cos(a) * 9, hy - Math.sin(a) * 9); c.lineTo(hx, hy); c.stroke();
+  c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(hx, hy, 0, hx, hy, 7); g.addColorStop(0, '#fffbe0'); g.addColorStop(.4, '#ffd23caa'); g.addColorStop(1, '#ff7a2a00');
+  c.fillStyle = g; c.beginPath(); c.arc(hx, hy, 7, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+function drawFireballs(c) {
+  // a becsapódott rakéták füstcsíkja még fél másodpercig halványul
+  rocketGhosts = rocketGhosts.filter(g => elapsed - g.born < .6);
+  c.save(); c.lineCap = 'round';
+  for (const g of rocketGhosts) { const fade = 1 - (elapsed - g.born) / .6, t = g.trail;
+    for (let i = 1; i < t.length; i++) { const k = i / t.length; c.strokeStyle = 'rgba(150,150,160,' + (k * .5 * fade).toFixed(3) + ')'; c.lineWidth = .8 + k * 1.2; c.beginPath(); c.moveTo(t[i - 1][0], t[i - 1][1]); c.lineTo(t[i][0], t[i][1]); c.stroke(); } }
+  c.restore();
+  fireballs = fireballs.filter(f => elapsed - f.born < f.life);
+  for (const f of fireballs) for (const p of f.puffs) {
+    const age = elapsed - f.born - p.delay; if (age < 0) continue;
+    if (f.unit && f.unit.hp > 0) { f.x = f.unit.x + f.ox; f.y = f.unit.y + f.oy; } // a láng a hajón marad
+    const k = age / (f.life - p.delay), x = f.x + p.dx + p.drift[0] * age, y = f.y + p.dy + p.drift[1] * age, r = p.r * (.5 + Math.min(1, age * 5) * .7 + k * .5);
+    c.save();
+    // tűz: fehér-sárga mag, narancs, vörös szél; ahogy öregszik, füstszürkébe hűl
+    const fire = Math.max(0, 1 - k * 1.6), alpha = Math.max(0, 1 - k);
+    const g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(255,' + Math.round(250 - 60 * k) + ',' + Math.round(200 * fire) + ',' + (alpha * (.4 + .6 * fire)).toFixed(3) + ')');
+    g.addColorStop(.45, 'rgba(' + Math.round(255 - 140 * k) + ',' + Math.round(150 - 60 * k) + ',' + Math.round(40 + 60 * k) + ',' + (alpha * .85).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(' + Math.round(170 - 90 * k) + ',' + Math.round(50 + 30 * k) + ',' + Math.round(30 + 50 * k) + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.restore();
+  }
+}
 function rocketHit(hit, shot) {
+  if (shot.trail?.length > 1) rocketGhosts.push({trail:shot.trail, born:elapsed});
+  // a test egy véletlen pontján csapódik be, nem mindig középen
+  const reach = 14 * (models[hit.type]?.size || 1) * (hit.heavy ? 1.3 : 1), a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * reach;
+  rocketBlast(hit.x + Math.cos(a) * d, hit.y + Math.sin(a) * d, shot.pierce ? 1.4 : 1, hit);
   if (shot.effect === 'slow') { hit.slowed = 5; hit.slowAmount = .3; notify(models[hit.type]?.name + ' lelassult'); }
   if (shot.effect === 'blind') hit.blind = 5;
   if (shot.effect === 'freeze') hit.frozen = 2;
