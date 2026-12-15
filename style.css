@@ -367,3 +367,7 @@ h2{font-size:var(--fs3)}
 .pet-opts{border:1px solid #7dffd033;border-radius:8px;padding:6px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px}
 .pet-opts legend{padding:0 6px;color:#7dffd0}
 .pet-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.pet-strip{display:flex;flex-wrap:wrap;gap:4px}
+.pet-strip canvas{background:#0a1c24;border:1px solid #ffffff18;border-radius:6px}
+.pet-strip canvas.now{border-color:#7dffd0;box-shadow:0 0 8px #7dffd066}
+.pet-strip canvas.later{opacity:.55}

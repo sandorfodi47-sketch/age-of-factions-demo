@@ -787,21 +787,51 @@ function petHitTest(shot) {
   if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; burst(pet.x, pet.y, '#ffb378', 26); notify('⚠ A Szárnysegédet lelőtték! Javítás: Szárnysegéd fül'); saveProfile(); }
   return true;
 }
-// saját kinézet: keskeny törzs, a szinttel nő, az 5. szinttől oldalszárnyak, a 10.-től kettős uszony
+// saját kinézet, 15 fokozat: kerek kis gömbtestből szárnyas, ágyús vadászgép lesz (orr: +x irány)
+// 1-3: gömbtest két előre nyúló pengével · 4-6: megnyúlik, karcsúsodik · 7-8: farokuszony, hátsó lábak
+// 9: nagy hátranyilazott szárnyak · 10-12: szárnyágyúk (2, 4, 6) · 13: gerinc · 14-15: arany csíkok, izzás
 function petShape(g, level, color, scale) {
-  g.save(); g.scale(scale, scale);
-  const wing = level >= 5, fin = level >= 10;
-  if (wing) { g.fillStyle = '#1c3d4a'; g.strokeStyle = color; g.lineWidth = 1.2;
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(2, 4 * s); g.lineTo(-8, 15 * s); g.lineTo(-12, 13 * s); g.lineTo(-7, 4 * s); g.closePath(); g.fill(); g.stroke(); } }
-  if (fin) { g.fillStyle = color; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-6, 3 * s); g.lineTo(-15, 7 * s); g.lineTo(-11, 2 * s); g.closePath(); g.fill(); } }
-  g.fillStyle = '#244e5c'; g.strokeStyle = color; g.lineWidth = 1.4;
-  g.beginPath(); g.moveTo(15, 0); g.lineTo(4, 5); g.lineTo(-9, 4); g.lineTo(-6, 0); g.lineTo(-9, -4); g.lineTo(4, -5); g.closePath(); g.fill(); g.stroke();
-  g.fillStyle = '#eafff7'; g.beginPath(); g.ellipse(5, 0, 3.2, 1.8, 0, 0, Math.PI * 2); g.fill();
+  const L = Math.max(1, Math.min(15, level || 1)), hull = '#1d4250', dark = '#10262f', gold = '#ffd23c';
+  const poly = (pts, fill, stroke, w = 1) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = w; g.stroke(); } };
+  const mirror = (pts, ...rest) => { poly(pts, ...rest); poly(pts.map(([x, y]) => [x, -y]), ...rest); };
+  g.save(); g.scale(scale, scale); g.lineJoin = 'round';
+  // nagy szárnyak (9+)
+  if (L >= 9) { const span = 19 + (L - 9) * .9;
+    mirror([[3, 5], [-5, span], [-11, span + 1.5], [-13, span - 1], [-8, 6]], hull, color, 1.1);
+    if (L >= 14) mirror([[-3, 9], [-9, span - 1], [-10.5, span - 1.5], [-5, 9]], gold);
+    else mirror([[-4, 10], [-9, span - 2], [-10, span - 2.5], [-5.5, 10]], color + '55'); }
+  // szárnyágyúk (10: 2, 11: 4, 12+: 6)
+  if (L >= 10) { const guns = [[-3, 12]]; if (L >= 11) guns.push([-1, 8.5]); if (L >= 12) guns.push([-6, 17]);
+    for (const [gx, gy] of guns) for (const sy of [-1, 1]) { g.fillStyle = dark; g.fillRect(gx - 2, sy * gy - 1.6, 5, 3.2); g.strokeStyle = color; g.lineWidth = 1; g.strokeRect(gx - 2, sy * gy - 1.6, 5, 3.2); g.fillStyle = '#9fb7c0'; g.fillRect(gx + 3, sy * gy - .6, 7, 1.2); } }
+  // farokuszony (7+) és hátsó lábak (8+)
+  if (L >= 7) mirror([[-6, 3], [-15, 9], [-16, 7.5], [-10, 2.5]], hull, color, 1);
+  if (L >= 8) { g.strokeStyle = '#9fb7c0'; g.lineWidth = 1.2; for (const sy of [-1, 1]) { g.beginPath(); g.moveTo(-8, sy * 4); g.lineTo(-14, sy * 6); g.lineTo(-16, sy * 6); g.stroke(); } }
+  // előre nyúló pengék: rövidek, majd hosszú oldalpengék
+  const blade = 12 + Math.min(L, 8) * 1.3, bw = L >= 4 ? 2.8 : 3.6, by = L >= 4 ? 4.8 : 6.2;
+  mirror([[-4, by], [blade, by - 1], [blade + 2, by - 2.2], [blade - 1, by - bw], [-3, by - bw + .6]], dark, color, 1);
+  if (L >= 14) mirror([[0, by - 1.2], [blade - 2, by - 1.6], [blade - 2, by - 2], [0, by - 1.8]], gold);
+  // oldalsó hajtóműgondolák (3+), oldalpáncél (6+)
+  if (L >= 3) mirror([[-9, 5.5], [-3, 6.2], [-3, 8.6], [-9, 9]], dark, color, .9);
+  if (L >= 6) mirror([[-2, 5], [5, 4.6], [3, 7.2], [-3, 7.6]], hull, color, .9);
+  // hajtóművek
+  const eng = L >= 5 ? [[-9, 0], [-8, 3.6], [-8, -3.6]] : [[-7, 3.2], [-7, -3.2]];
+  for (const [ex, ey] of eng) { g.fillStyle = dark; g.beginPath(); g.arc(ex, ey, 2.2, 0, Math.PI * 2); g.fill(); g.fillStyle = color; g.beginPath(); g.arc(ex - 1, ey, 1.1, 0, Math.PI * 2); g.fill(); }
+  // törzs: gömbből egyre nyúlánkabb
+  const rx = L <= 3 ? 6.5 : 6.5 + (L - 3) * .75, ry = L <= 3 ? 6.5 : Math.max(4.2, 6.5 - (L - 3) * .4);
+  g.fillStyle = hull; g.strokeStyle = color; g.lineWidth = 1.3; g.beginPath(); g.ellipse(L <= 3 ? 0 : 1.5, 0, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+  if (L <= 3) { g.strokeStyle = color + '99'; g.lineWidth = .9; g.beginPath(); g.arc(0, 0, 4, 0, Math.PI * 2); g.stroke(); }
+  // gerinc (13+) és orrantenna (2+)
+  if (L >= 13) poly([[-8, 0], [rx + 3, -1], [rx + 6, 0], [rx + 3, 1]], dark, color, .9);
+  if (L >= 2) { g.strokeStyle = '#cfe9ef'; g.lineWidth = 1; g.beginPath(); g.moveTo(rx + 1, 0); g.lineTo(rx + 4 + L * .35, 0); g.stroke(); }
+  if (L >= 14) { g.fillStyle = gold; g.fillRect(-5, -.7, rx + 4, 1.4); }
+  // pilótafülke
+  g.fillStyle = L >= 15 ? '#fff7cf' : '#eafff7'; g.beginPath(); g.ellipse(L <= 3 ? 1.5 : rx * .55, 0, L <= 3 ? 2.6 : 3.4, 1.8, 0, 0, Math.PI * 2); g.fill();
+  if (L >= 15) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.strokeStyle = gold; g.lineWidth = 1.4; g.beginPath(); g.ellipse(1.5, 0, rx + .8, ry + .8, 0, 0, Math.PI * 2); g.stroke(); for (const sy of [-1, 1]) { g.beginPath(); g.moveTo(-4, sy * by); g.lineTo(blade + 2, sy * (by - 2.2)); g.stroke(); } }
   g.restore();
 }
 function drawPet(g) {
   if (!pet.on || !profile.pet) return;
-  const lvl = petLevel(), scale = 1.35 + lvl * .04;
+  const lvl = petLevel(), scale = 1.15 + lvl * .05;
   g.save(); g.translate(pet.x, pet.y); g.rotate(pet.angle);
   g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = .55 + Math.random() * .3;
   g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-20 * scale - Math.random() * 6, 0); g.lineTo(-8 * scale, 2); g.fill();
@@ -827,7 +857,7 @@ function buildPet(content, text, redraw) {
   }
   const head = document.createElement('div'); head.className = 'pet-head'; box.append(head);
   const pic = document.createElement('canvas'); pic.width = 120; pic.height = 90; head.append(pic);
-  const g = pic.getContext('2d'); g.translate(60, 45); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', 2.6);
+  const g = pic.getContext('2d'); g.translate(60, 48); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', 1.55);
   const info = document.createElement('div'); head.append(info);
   text(info, 'h3', d.name + ' · ' + d.level + '. szint' + (d.level >= petMaxLevel ? ' (max)' : ''));
   const state = pet.on ? 'Repül' : d.dead ? 'Lelőtték, javításra vár' : 'Hangárban';
@@ -837,11 +867,15 @@ function buildPet(content, text, redraw) {
   bar('Élet ' + fmt(hpNow) + ' / ' + fmt(petMaxHp()), hpNow, petMaxHp(), '#5dff8a');
   bar('Pajzs ' + fmt(petMaxShield()), pet.on ? pet.shield : petMaxShield(), petMaxShield(), '#4aa8ff');
   const lo = petXpNeed(d.level), hi = petXpNeed(d.level + 1);
-  if (d.level < petMaxLevel) bar('Tapasztalat ' + fmt(d.xp - lo) + ' / ' + fmt(hi - lo), d.xp - lo, hi - lo, '#ffd23c');
+  if (d.level < petMaxLevel) bar('Tapasztalat ' + fmt(Math.max(0, d.xp - lo)) + ' / ' + fmt(hi - lo), Math.max(0, d.xp - lo), hi - lo, '#ffd23c');
   bar('Üzemanyag ' + fmt(d.fuel) + ' (≈ ' + Math.floor(d.fuel / petFuelUse() / 60) + ' perc)', d.fuel, 20000, '#ff9a3c');
   const stats = document.createElement('p'); stats.className = 'pet-stats';
   stats.textContent = 'Lézerek: ' + petLasers() + ' · Pajzsbónusz: +' + Math.round(petShieldBonus() * 100) + '% · Sebzésbónusz: +' + Math.round(petDamageBonus() * 100) + '% · Fogyasztás: ' + petFuelUse().toFixed(2).replace('.', ',') + '/mp (harcban ×1,5)';
   box.append(stats);
+  // kinézet szintenként: mind a 15, a mostani kiemelve
+  const strip = document.createElement('div'); strip.className = 'pet-strip'; box.append(strip);
+  for (let l = 1; l <= petMaxLevel; l++) { const c = document.createElement('canvas'); c.width = 52; c.height = 60; c.title = l + '. szint'; if (l === Math.max(1, d.level)) c.className = 'now'; else if (l > d.level) c.className = 'later';
+    const x = c.getContext('2d'); x.translate(26, 28); x.rotate(-Math.PI / 2); petShape(x, l, '#7dffd0', .62 + l * .018); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#9fffd9'; x.font = 'bold 11px sans-serif'; x.textAlign = 'right'; x.fillText(String(l), 49, 57); strip.append(c); }
   const opt = document.createElement('fieldset'); opt.className = 'pet-opts'; text(opt, 'legend', 'Mit csináljon?'); box.append(opt);
   const o = petOpts();
   for (const [k, label] of petOptLabels) { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!o[k]; c.addEventListener('change', () => { o[k] = c.checked; pet.grab = null; saveProfile(); }); l.append(c, ' ' + label); opt.append(l); }
