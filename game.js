@@ -886,7 +886,7 @@ function buildGallery() {
         }
         hull = type; profile.hull = type; saveProfile();
         if (mode === 'intro' || mode === 'over') reset();
-        else if (player) { player.type = type; player.hp = maxHp(); player.shield = shieldCapacity(); refreshSlots?.(); hud(); notify('Most ezzel repülsz: ' + model.name); }
+        else if (player) { player.type = type; player.hp = maxHp(); player.shield = shieldCapacity(); refreshSlots?.(); hud(); notify('Most ezzel repülsz: ' + model.name + ' · ' + configName(cfgNo()) + ': ' + gearSummary(cfgNo())); }
         cards.forEach(updateCard => updateCard());
         dialog.close();
       });

@@ -377,7 +377,7 @@ function gainCrystals(amount, reason) {
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
   const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0, bossKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
-    rewards:[], stock:{...startingStock}, slots:['fire','stop','ammoPick','rocketPick','mine','repair','boost','bomb','','',...Array(10).fill('')], bar2:true};
+    rewards:[], stock:{...startingStock}, slots:['fire','stop','ammoPick','rocketPick','mine','repair','boost','bomb','','',...Array(10).fill('')], bar2:true, gear10:true};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
     if (saved && factions[saved.faction]) {
@@ -394,6 +394,12 @@ function loadProfile() {
       merged.slots.splice(0, 4, 'fire', 'stop', 'ammoPick', 'rocketPick');
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
+      // 10 konfiguráció (Sanyi kérése): egyszerre csak a használt hajón van felszerelés. Régi mentésnél
+      // egyszer minden hajóról minden felszerelés lekerül, és szabadon a Raktárban marad.
+      if (!saved.gear10) {
+        if (saved.gearStart) merged.gearResetNote = true;
+        delete merged.equip; delete merged.equip2; merged.loadouts = []; merged.config = 1; merged.gear10 = true;
+      }
       return merged;
     }
   } catch {}
@@ -1599,23 +1605,43 @@ const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3]
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 function gearStart() {
   if (profile.gearStart) return;
-  profile.items = profile.items || {}; profile.equip = profile.equip || {};
+  profile.items = profile.items || {};
   for (const type of profile.ships) {
     const [lasers, gens] = shipSlots(type);
-    profile.equip[type] = {lasers:Array(lasers).fill('laser1'), gens:Array(gens).fill('shield1')};
+    loadouts()[0].ships[type] = {lasers:Array(lasers).fill('laser1'), gens:Array(gens).fill('shield1')};
     profile.items.laser1 = (profile.items.laser1 || 0) + lasers;
     profile.items.shield1 = (profile.items.shield1 || 0) + gens;
   }
   profile.gearStart = true;
 }
+// ===== 10 konfiguráció: mindegyik hajónként egy mentett összeállítás. Egyszerre csak az aktív
+// konfiguráció és a használt hajó összeállítása van „felszerelve”, a többi csak mentett terv:
+// hajóváltáskor az új hajóra a mentett összeállítás kerül fel abból, ami a Raktárban van. =====
+const configCount = 10;
+function loadouts() { const list = profile.loadouts ||= []; while (list.length < configCount) list.push({ships:{}}); return list; }
+// 0 = „minden le”: egyik hajón sincs semmi, de a 10 mentett konfiguráció megmarad
+function cfgNo() { return profile.config ?? 1; }
+let bareLoadout = {ships:{}};
+function activeLoadout() { if (cfgNo() === 0) { bareLoadout = {ships:{}}; return bareLoadout; } return loadouts()[clamp(cfgNo() - 1, 0, configCount - 1)]; }
+function configName(n) { return n === 0 ? 'Minden levéve' : loadouts()[n - 1].name || n + '. konfiguráció'; }
+function sideUse(key) { return drones().reduce((sum, d) => sum + d.items.filter(k => k === key).length, 0) + [...(profile.pet?.lasers || []), ...(profile.pet?.gens || [])].filter(k => k === key).length; }
+// ha valami közben drónba vagy a Szárnysegédbe került, a mentett összeállításból kimarad, ami már nincs meg
+function fitGear(gear) {
+  const seen = {};
+  for (const list of [gear.lasers, gear.gens]) for (let i = 0; i < list.length; i++) {
+    const k = list[i]; seen[k] = (seen[k] || 0) + 1;
+    if (!equipByKey[k] || seen[k] > (profile.items[k] || 0) - sideUse(k)) { list.splice(i, 1); i--; seen[k]--; }
+  }
+}
 function gearOf(type) {
   gearStart();
-  const [lasers, gens] = shipSlots(type), set = profile.config === 2 ? (profile.equip2 ||= {}) : profile.equip;
-  // a 2. konfiguráció elsőre az 1. másolata
-  const gear = set[type] ||= profile.config === 2 && profile.equip[type] ? {lasers:[...profile.equip[type].lasers], gens:[...profile.equip[type].gens]} : {lasers:[], gens:[]};
+  const [lasers, gens] = shipSlots(type), set = activeLoadout().ships;
+  const gear = set[type] ||= {lasers:[], gens:[]};
   if (gear.lasers.length > lasers) gear.lasers.length = lasers; if (gear.gens.length > gens) gear.gens.length = gens; // helyben vágjuk, hogy a lista ugyanaz maradjon
+  if (type === hull) fitGear(gear);
   return gear;
 }
+function gearSummary(n, type = hull) { if (n === 0) return 'a mentettek megmaradnak'; const g = loadouts()[n - 1].ships[type]; return g && (g.lasers.length || g.gens.length) ? g.lasers.length + ' lézer · ' + g.gens.length + ' generátor' : 'üres'; }
 // ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
 // Szint 1–10 a harcban gyűjtött tapasztalattal (0/100/200/…/25 600, szintenként duplázódik), szintenként +2% a beletett tárgyra, és nagyobb lesz.
 const droneTypes = {
@@ -1741,21 +1767,39 @@ function droneFill(d, kind) {
   const ranked = equipItems.filter(item => (kind === 'laser' ? item.kind === 'laser' : kind === 'shield' ? item.shield : item.speed)).sort((a, b) => (b.power || b.shield || b.speed) - (a.power || a.shield || a.speed));
   for (const item of ranked) while (d.items.length < droneTypes[d.type].slots && freeItems(item.key) > 0) d.items.push(item.key);
 }
-// Két felszerelés-konfiguráció (pl. 1: támadás, 2: menekülés); ugyanaz a tárgy mindkettőben lehet, ezért a nagyobbik számít
-function configUse(set, key) { return Object.values(set || {}).reduce((sum, g) => sum + [...g.lasers, ...g.gens].filter(k => k === key).length, 0); }
 let configReady = 0;
 function switchConfig(n) {
-  if ((profile.config || 1) === n) return;
+  if (cfgNo() === n) return;
   const now = performance.now() / 1000;
   if (configReady > now) { notify('Konfigváltás ' + Math.ceil(configReady - now) + ' mp múlva'); return; }
   profile.config = n; configReady = now + 5; gearOf(hull);
   if (player) { player.hp = Math.min(player.hp, maxHp()); player.shield = Math.min(player.shield, shieldCapacity()); }
-  saveProfile(); configButtons(); hud(); notify(n + '. konfiguráció · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' · sebesség ' + Math.round(shipSpeed()));
+  saveProfile(); configButtons(); hud(); notify(configName(n) + ' (' + gearSummary(n) + ') · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' · sebesség ' + Math.round(shipSpeed()));
   if (document.getElementById('systems')?.open && document.querySelector('.system-tabs [aria-current]')?.textContent === 'Felszerelés') document.querySelector('.system-tabs [aria-current]').click();
 }
-function configButtons() { document.querySelectorAll('[data-config]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.config === (profile.config || 1)))); }
-document.querySelectorAll('[data-config]').forEach(b => b.addEventListener('click', () => switchConfig(+b.dataset.config)));
-function usedItems(key) { gearStart(); return Math.max(configUse(profile.equip, key), configUse(profile.equip2, key)) + drones().reduce((sum, d) => sum + d.items.filter(k => k === key).length, 0) + [...(profile.pet?.lasers || []), ...(profile.pet?.gens || [])].filter(k => k === key).length; }
+// a radar melletti kis keret: az aktív szám és egy nyíl; lenyitva a 10 konfiguráció
+function configButtons() { const b = document.getElementById('config-current'); if (b) b.textContent = (cfgNo() || '–') + ' ▾'; }
+function closeConfigMenu() { document.getElementById('config-menu')?.remove(); document.getElementById('config-current')?.setAttribute('aria-expanded', 'false'); }
+function openConfigMenu() {
+  if (document.getElementById('config-menu')) { closeConfigMenu(); return; }
+  const at = document.getElementById('config-current'), r = at.getBoundingClientRect();
+  const menu = document.createElement('div'); menu.id = 'config-menu'; menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-label', 'Konfigurációk');
+  for (let n = 1; n <= configCount + 1; n++) {
+    if (n > configCount) n = 0; // utolsó sor: minden le
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); if (!n) b.className = 'config-bare'; b.setAttribute('aria-selected', String(n === cfgNo()));
+    const name = document.createElement('b'); name.textContent = configName(n); const sum = document.createElement('small'); sum.textContent = gearSummary(n);
+    const pick = n; b.append(name, sum); b.addEventListener('click', () => { closeConfigMenu(); switchConfig(pick); }); menu.append(b);
+    if (!n) break;
+  }
+  document.body.append(menu);
+  menu.style.top = Math.round(r.bottom + 4) + 'px'; menu.style.left = Math.round(Math.max(4, Math.min(innerWidth - menu.offsetWidth - 4, r.left))) + 'px';
+  at.setAttribute('aria-expanded', 'true');
+}
+document.getElementById('config-current')?.addEventListener('click', e => { e.stopPropagation(); openConfigMenu(); });
+document.addEventListener('pointerdown', e => { if (!e.target.closest?.('#config-menu, #config-current')) closeConfigMenu(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeConfigMenu(); });
+setTimeout(() => { if (profile.gearResetNote) { delete profile.gearResetNote; saveProfile(); notify('Minden hajóról levettük a felszerelést, szabadon a Raktárban van · 10 konfigurációt rakhatsz össze (Felszerelés lap, radar melletti ▾)'); } }, 2500);
+function usedItems(key) { gearStart(); return gearOf(hull)[equipByKey[key]?.kind === 'laser' ? 'lasers' : 'gens'].filter(k => k === key).length + sideUse(key); }
 function freeItems(key) { return (profile.items[key] || 0) - usedItems(key); }
 function laserFactor(target) {
   const gear = gearOf(hull), slots = shipSlots(hull)[0];
@@ -1862,11 +1906,18 @@ function buildDroneBay(content, text, refit, redraw) {
   });
 }
 function buildEquip(content, text, redraw) {
-  const gear = gearOf(hull), [laserSlots, genSlots] = shipSlots(hull), refit = canRefit();
+  const gear = gearOf(hull), [laserSlots, genSlots] = shipSlots(hull), bare = cfgNo() === 0, refit = canRefit() && !bare;
   const head = document.createElement('section'); head.className = 'skill-head';
   const cfg = document.createElement('div'); cfg.className = 'skill-actions config-row'; head.append(cfg);
-  for (const n of [1, 2]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n + '. konfiguráció'; b.setAttribute('aria-pressed', String((profile.config || 1) === n)); b.addEventListener('click', () => { configReady = 0; switchConfig(n); redraw(); }); cfg.append(b); }
-  text(head, 'p', 'Két összeállítás: pl. az 1. támadás (sok lézer), a 2. menekülés (pajzs, hajtómű). Harc közben a radar melletti 1 · 2 gombbal azonnal válthatsz (5 mp-enként).').className = 'skill-tip';
+  for (let n = 1; n <= configCount; n++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.title = configName(n) + ' · ' + gearSummary(n); b.setAttribute('aria-pressed', String(cfgNo() === n)); b.addEventListener('click', () => { configReady = 0; switchConfig(n); redraw(); }); cfg.append(b); }
+  { const label = document.createElement('label'); label.className = 'config-name'; const span = document.createElement('span'); span.textContent = 'Neve:';
+    const input = document.createElement('input'); input.type = 'text'; input.maxLength = 24; input.placeholder = cfgNo() + '. konfiguráció'; input.value = activeLoadout().name || '';
+    input.addEventListener('change', () => { activeLoadout().name = input.value.trim() || undefined; saveProfile(); configButtons(); redraw(); });
+    label.append(span, input); if (!bare) head.append(label); }
+  { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Minden hajóról le (a mentett konfigurációk maradnak)'; b.setAttribute('aria-pressed', String(bare));
+    b.addEventListener('click', () => { configReady = 0; switchConfig(0); redraw(); }); cfg.append(b); }
+  if (bare) text(head, 'p', 'Most egyik hajódon sincs felszerelés, minden a Raktárban van. Válassz egy konfigurációt (1–10), és az kerül fel újra.').className = 'skill-tip';
+  text(head, 'p', '10 összeállítás, mindegyik hajónként külön mentve (pl. 1: támadás, 2: menekülés, 3: farmolás). Egyszerre csak azon a hajón van felszerelés, amivel repülsz: ha hajót váltasz, a mentett összeállítás kerül rá abból, ami a Raktárban van. Harc közben a radar melletti ▾ keretből választhatsz (5 mp-enként).').className = 'skill-tip';
   text(head, 'p', models[hull].name + ' · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' (' + Math.round(shieldAbsorb() * 100) + '% elnyelés) · sebesség ' + Math.round(shipSpeed()));
   if (!refit) text(head, 'p', 'Felszerelni csak a saját anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
   const row = document.createElement('div'); row.className = 'skill-actions'; head.append(row);
@@ -1874,7 +1925,7 @@ function buildEquip(content, text, redraw) {
   action('Minden lézer fel', () => fillSlots('laser', () => true));
   action('Pajzsgenerátorok fel', () => fillSlots('gen', item => item.shield));
   action('Hajtóművek fel', () => fillSlots('gen', item => item.speed));
-  action('Mindent le', () => { gear.lasers.length = 0; gear.gens.length = 0; });
+  action('Konfiguráció ürítése', () => { gear.lasers.length = 0; gear.gens.length = 0; });
   content.append(head);
   const slotRow = (title, list, max, tone) => {
     text(content, 'h3', title + ' · ' + list.length + ' / ' + max);
