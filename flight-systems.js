@@ -360,7 +360,7 @@ const crystalMarket = [
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
 // A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
-const killRewards = {leviathanSpawn:[3000,3], gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
+const killRewards = {ollos:[500,1], villa:[900,2], porolyfej:[20000,12], erod:[80000,24], gyurus:[400000,48], korona:[800000,80], ikermotor:[700,1.5], jegpenge:[1200,2], teherhordo:[4000,2], hamupok:[3200,4], leviathanSpawn:[3000,3], gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
   slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
   crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
   marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
@@ -1216,7 +1216,7 @@ const pirateTypes = ['marauder','raider','plunderer','annihilator','warlord'];
 function matOf(type) {
   const m = models[type] || {};
   if (pirateTypes.includes(type)) return 'gold';
-  return {blob:'gel', crystal:'prism', beast:'plasma', cube:'cube'}[m.creature] || 'scrapIron';
+  return {blob:'gel', crystal:'prism', beast:'plasma', cube:'cube', spider:'plasma'}[m.creature] || 'scrapIron';
 }
 function dropMonsterMats(target) {
   const m = models[target.type] || {}, key = matOf(target.type);
@@ -2170,7 +2170,9 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (enemyPilot) drops.push({x:target.x+16, y:target.y-10, hunter:true});
   if (target.aiId!==undefined) aiPilotKilled(target);
     if (Math.random() < .45) drops.push({x:target.x+(Math.random()-.5)*40, y:target.y+(Math.random()-.5)*40, wisp:wispAmount(), phase:Math.random()*6});
-  if (credit && ['marauder','raider','plunderer','annihilator','warlord'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
+  // Teherhordó: semleges kereskedő; lelőve árut ejt, de a frakciód rossz néven veszi
+  if (credit && models[target.type]?.trader) { drops.push({x:target.x-18, y:target.y+12, box:true, mineral:maps[sector].mineral, amount:4+danger()*2}); gainMerit(0, -50); notify('Lelőttél egy semleges kereskedőt · −50 tisztelet'); }
+  if (credit && ['marauder','raider','plunderer','annihilator','warlord','ollos','villa','porolyfej','erod','gyurus','korona'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
   if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
   if (credit) {
     const boss=Boolean(models[target.type]?.boss) || (target.rank||1)>=8;
@@ -2344,7 +2346,7 @@ function collectLoot(drop) {
 // Lelőtt ellenfél helyett 15–35 mp múlva új jelenik meg, messze a játékostól. Főellenség ritkán, egyszerre egy.
 function sectorLevel() { return danger() * 3; }
 function populationCap() { return maps[sector].name === 'Kalózfészek' ? 46 : 32 + danger() * 5; }
-function sectorPool() { return enemyRoster[rosterIndex()].filter(([type, , from]) => !models[type].boss && from <= 4 + sectorLevel()); }
+function sectorPool() { return enemyRoster[rosterIndex()].filter(([type, , from]) => !models[type].boss && from <= 4 + sectorLevel() && hotOk(type)); }
 function sectorBosses() { return enemyRoster[rosterIndex()].filter(([type]) => models[type].boss).map(([type]) => type); }
 function farSpot(min = 650) {
   const base = maps[sector].base;
@@ -2642,11 +2644,25 @@ function huntStep(unit, dt) {
   }
   return true;
 }
+// Teherhordó: nem támad; lassan halad a kereskedelmi útvonalán, ha rálőnek, elmenekül
+function traderStep(unit, dt) {
+  const model = models[unit.type], flee = (unit.provoked || 0) > elapsed && player.hp > 0;
+  unit.combatTarget = null;
+  if (!unit.route || distance(unit, unit.route) < 40) unit.route = {x:clamp(unit.home.x + (Math.random() - .5) * 1400, 80, width - 80), y:clamp(unit.home.y + (Math.random() - .5) * 1000, 80, height - 80)};
+  const dest = flee ? {x:unit.x * 2 - player.x, y:unit.y * 2 - player.y} : unit.route;
+  const aim = bearing(unit, dest); unit.angle = aim;
+  if (unit.slowed > 0) unit.slowed -= dt;
+  if (unit.blind > 0) unit.blind -= dt;
+  const speed = (flee ? 130 : 45) * (model.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  unit.x = clamp(unit.x + Math.cos(aim) * speed * dt, 18, width - 18);
+  unit.y = clamp(unit.y + Math.sin(aim) * speed * dt, 18, height - 18);
+}
 function pilotStep(unit, dt) {
   if (unit.titan) { titanStep(unit, dt); return; }
   if (unit.worldBoss) { worldBossStep(unit, dt); return; }
   if (worldBoss?.hp > 0 && unit.faction !== undefined && worldBossAi(unit, dt)) return; // világboss idején mindenki oda tart
   if (unit.aiId !== undefined && huntStep(unit, dt)) return;
+  if (models[unit.type]?.trader) { traderStep(unit, dt); return; }
   const ai = unit.faction!==undefined;
   const radius = detectionRadius(unit);
   const leash = radius+100;
