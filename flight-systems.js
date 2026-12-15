@@ -353,11 +353,11 @@ function upgradeCost(level, key) {
 }
 const crystalMarket = [
   ['pulse',100,25,'Kettős cella'],['x3',100,50,'Hármas cella'],['x6',100,250,'Viharcella'],['ion',100,50,'Pajzsszívó cella'],['xa',100,25,'Szörnyölő cella'],['pvp',100,500,'Vadászcella (pilóták ellen 5×)'],['rocket3',10,25,'Rakéta III'],['rocket4',10,35,'Rakéta IV'],['hstrm',10,125,'Jégeső'],['ubr',10,150,'Szörnyirtó'],['sar2',10,100,'Pajzsszívó sorozat II'],['mpierce',4,300,'Páncéltörő akna'],['mshield',4,300,'Pajzsbontó akna'],['mslow',4,100,'Lassító akna'],['mreveal',4,300,'Felfedő akna'],['emp',1,250,'Zavaró impulzus'],['fws',1,10,'Kis tűzijáték'],['fwm',1,10,'Közepes tűzijáték'],['fwl',1,10,'Nagy tűzijáték'],['rslow',1,250,'Lassító rakéta'],['rblind',1,50,'Vakító rakéta'],['rfreeze',1,150,'Fagyasztó rakéta'],['rpierce',1,125,'Páncéltörő rakéta'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
-  ['pirateKey',1,750,'Kalózkulcs'],['starKey',1,2500,'Csillagkulcs']
+  ['pirateKey',1,750,'Kalózkulcs'],['starKey',1,2500,'Csillagkulcs'],['bossKey',1,2500,'Bosskulcs']
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
 // A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
-const killRewards = {gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
+const killRewards = {leviathanSpawn:[3000,3], gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
   slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
   crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
   marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
@@ -373,7 +373,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0, bossKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:['laser','pulse','x3','x4','x6','ion','rocket','mine','repair','boost','xa','bomb',...Array(8).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -1128,7 +1128,7 @@ function itemStats(key) {
     cpucloak:[['Fajta', 'álcázás'], ['Hatás', 'láthatatlan vagy, amíg nem lősz'], ['Csomag', '10 álcázás']],
     fws:[['Fajta', 'tűzijáték'], ['Méret', 'kicsi']], fwm:[['Fajta', 'tűzijáték'], ['Méret', 'közepes']], fwl:[['Fajta', 'tűzijáték'], ['Méret', 'nagy']],
     xenit:[['Fajta', 'ritka érc'], ['Mire jó', 'fejlesztésekhez és gyártáshoz']],
-    pirateKey:[['Fajta', 'kulcs'], ['Mire jó', 'kalózládák kinyitása']], starKey:[['Fajta', 'kulcs'], ['Mire jó', 'csillagládák kinyitása']]
+    pirateKey:[['Fajta', 'kulcs'], ['Mire jó', 'kalózládák kinyitása']], starKey:[['Fajta', 'kulcs'], ['Mire jó', 'csillagládák kinyitása']], bossKey:[['Fajta', 'kulcs'], ['Mire jó', 'belépés a Leviatán-mélységbe (egy belépés)'], ['Hol', 'Törmeléköv, Őrláng, Zöld Perem, Vörös Határ kapuja']]
   };
   return fixed[key] || [['Leírás', 'nincs adat']];
 }
@@ -2245,8 +2245,8 @@ function spawnRoamer(boss) {
 }
 function populationStep(dt) {
   const state = sectorStates[sector] || (sectorStates[sector] = {});
+  if (maps[sector].bossMap) { pilotRespawnStep(dt, state); bossMapStep(dt, state); return; }
   titanSpawnStep(dt, state);
-  worldBossSpawnStep(dt, state);
   const alive = targets.filter(unit => unit.hp > 0 && unit.faction === undefined);
   pilotRespawnStep(dt, state);
   state.respawn = (state.respawn ?? 0) - dt;
@@ -2298,14 +2298,14 @@ if (!aiRoster) {
     const level = tier === 'champion' ? 14 + Math.floor(Math.random() * 3) : tier === 'strong' ? 8 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 5);
     // a fejlődés tempója pilótánként más: van, aki gyorsan, van, aki lassan erősödik
     const growth = tier === 'champion' ? 2.2 : tier === 'strong' ? 1.5 : +(.4 + Math.random() * 1.1).toFixed(2);
-    const home = factionHome(faction), roam = maps.map((m, k) => k).filter(k => !maps[k].bonus);
+    const home = factionHome(faction), roam = maps.map((m, k) => k).filter(k => !maps[k].bonus && !maps[k].bossMap);
     aiRoster.push({id:faction * 20 + i, faction, name:pilotNames[faction][i], tier, growth, xp:aiXpFor(level), kills:0,
       sector:tier === 'normal' && Math.random() < .6 ? roam[Math.floor(Math.random() * roam.length)] : home, dead:0, move:30 + Math.random() * 90, goal:null});
   }
   }
   // régi mentésben 60 pilóta van: hozzájön frakciónként 30 új, a mostani játékos szintje körül szétszórva
   if (aiRoster.length < 150) {
-    const roam = maps.map((m, k) => k).filter(k => !maps[k].bonus), top = Math.max(4, pilotLevel?.() || 1);
+    const roam = maps.map((m, k) => k).filter(k => !maps[k].bonus && !maps[k].bossMap), top = Math.max(4, pilotLevel?.() || 1);
     for (let faction = 0; faction < 3; faction++) for (let i = 0; i < 30; i++) {
       const id = 60 + faction * 30 + i; if (aiRoster[id]) continue;
       const tier = i < 3 ? 'champion' : i < 9 ? 'strong' : 'normal';
@@ -2342,6 +2342,7 @@ function aiNextHop(from, to) {
   const gates = maps[from].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : from;
 }
 function aiPickGoal(p) {
+  { const bm = maps.findIndex(m => m.bossMap); if (bm >= 0 && aiLevelOf(p.xp) >= 6 && Math.random() < .2) return bm; } // néha a boss-térképre mennek
   if (p.tier === 'champion') {
     // a bajnokok egymást keresik, vagy rátörnek egy másik frakció otthonára
     const rivals = aiRoster.filter(o => o.tier === 'champion' && o.faction !== p.faction && !o.dead);
@@ -2473,6 +2474,7 @@ function pilotRespawnStep(dt, state) {
   aiWorldStep(dt);
 }
 function seedSector() {
+  if (maps[sector].bossMap) { aiReconcile(true); return; } // a boss-térképen csak a boss és a hívei vannak
   if (!maps[sector].bonus) { for (let i = 0; i < populationCap(); i++) spawnRoamer(false); if (Math.random() < .4) spawnRoamer(true); }
   aiReconcile(true);
   for (let i=0;i<14;i++) drops.push({x:width*.12+i*width*.055,y:height/2+Math.sin(i*2.7+sector)*height*.3,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:maps[sector].mineral});
@@ -2691,7 +2693,7 @@ function worldBossSpawnStep(dt, state) {
 }
 function aiBossDps(u) { return (u.hit ?? 12) * .45 / 1.5; }
 function worldBossSpawn() {
-  const spot = farSpot(900), unit = makeMonster('leviathan', spot.x, spot.y, Math.max(6, sectorLevel()));
+  const spot = maps[sector].bossMap ? {x:width / 2, y:height / 2} : farSpot(900), unit = makeMonster('leviathan', spot.x, spot.y, Math.max(6, sectorLevel()));
   // az élet a jelenlévők sebzéséhez igazodik: kb. 15 perc, ha mindenki lövi
   const pdps = laserDamage(unit) / Math.max(.08, models[hull].cadence) * 2.5;
   const ai = targets.filter(u => u.faction !== undefined && u.hp > 0).slice(0, 30).reduce((s, u) => s + aiBossDps(u), 0);
@@ -2703,6 +2705,48 @@ function worldBossSpawn() {
   targets.push(unit); worldBoss = unit;
   notify('⚠ VILÁGBOSS: megjelent az ' + models.leviathan.name + '! Mindenki ráindul · a jutalom a sebzés arányában jár');
   return unit;
+}
+// ===== Boss-térkép: Leviatán-mélység (Sanyi kérése) =====
+// Körök: előbb 30 hívő (kis élet, erős lövés, aki a közelükbe ér, azt megtámadják). Ha mind a 30 elesett,
+// jön az Ősi Leviatán. Ha ő is elesett, rövid szünet után új kör indul 30 új hívővel.
+const bossMinionCount = 30;
+function bossMinionSpawn(state) {
+  const pdps = laserDamage({type:'leviathanSpawn'}) / Math.max(.08, models[hull].cadence) * 2.5, tank = maxHp() + shieldCapacity();
+  for (let i = 0; i < bossMinionCount; i++) {
+    // csapatokban a térkép közepe körül
+    const group = Math.floor(i / 5), a = group / 6 * Math.PI * 2 + state.round, r = 900 + (group % 2) * 600;
+    const x = width / 2 + Math.cos(a) * r + (Math.random() - .5) * 260, y = height / 2 + Math.sin(a) * r * .7 + (Math.random() - .5) * 220;
+    const u = makeMonster('leviathanSpawn', clamp(x, 120, width - 120), clamp(y, 120, height - 120), Math.max(6, sectorLevel()));
+    u.maxHp = u.hp = Math.round(Math.max(60, pdps * 3)); u.maxShield = u.shield = Math.round(u.maxHp * .3);
+    u.hit = Math.max(11, tank * .07); u.unitHit = u.hit * .5; u.rank = 1; u.heavy = false; u.bossMinion = true;
+    u.title = 'Leviatán-hívő';
+    targets.push(u);
+  }
+}
+function bossMapStep(dt, state) {
+  if (!state.phase) { state.phase = 'wait'; state.round = 0; state.timer = 3; }
+  if (state.phase === 'wait') {
+    state.timer -= dt;
+    if (state.timer <= 0) { state.round++; state.phase = 'minions'; bossMinionSpawn(state); notify('⚠ ' + state.round + '. kör · ' + bossMinionCount + ' Leviatán-hívő. Ha mind elesett, jön a boss!'); }
+  } else if (state.phase === 'minions') {
+    const left = targets.filter(u => u.bossMinion && u.hp > 0).length;
+    if (!left) { state.phase = 'boss'; worldBossSpawn(); }
+    else bossMinionBar(state, left);
+  } else if (state.phase === 'boss') {
+    if (!(worldBoss?.hp > 0) && !targets.some(u => u.worldBoss && u.hp > 0)) { state.phase = 'wait'; state.timer = 12; notify('A Leviatán elesett · 12 mp múlva új kör: 30 új hívő érkezik'); }
+  }
+}
+function bossMinionBar(state, left) {
+  if (!wbBarNode) worldBossBar({hp:0}, true);
+  if (mode !== 'play') { wbBarNode.hidden = true; return; }
+  wbBarNode.hidden = false;
+  const foot = document.querySelector('footer')?.getBoundingClientRect(); if (foot) wbBarNode.style.bottom = Math.round(innerHeight - foot.top + 10) + 'px';
+  wbBarNode.querySelector('b').textContent = '⚠ ' + state.round + '. kör · a Leviatán hívei';
+  wbBarNode.querySelector('.h').style.width = (left / bossMinionCount * 100) + '%';
+  wbBarNode.querySelector('.s').style.width = '0%';
+  wbBarNode.querySelector('em').textContent = left + ' / ' + bossMinionCount + ' hívő';
+  wbBarNode.querySelector('small').textContent = 'A boss csak akkor jelenik meg, ha mind a ' + bossMinionCount + ' hívő elesett';
+  wbBarNode.querySelector('ol').replaceChildren();
 }
 function worldBossTally(target, damage, byPlayer) {
   const src = byPlayer ? null : damageSource, key = byPlayer ? 'me' : src?.aiId !== undefined ? 'ai' + src.aiId : null;
@@ -2794,7 +2838,7 @@ function worldBossBar(unit, done = false) {
     document.body.append(wbBarNode);
   }
   if (!done && (!unit || unit.hp <= 0) && elapsed > wbResultUntil) { wbBarNode.hidden = true; return; }
-  if (!unit || mode !== 'play') { if (elapsed > wbResultUntil || mode !== 'play') wbBarNode.hidden = true; return; }
+  if (!unit || !unit.tally || mode !== 'play') { if (elapsed > wbResultUntil || mode !== 'play') wbBarNode.hidden = true; return; }
   wbBarNode.hidden = false;
   const foot = document.querySelector('footer')?.getBoundingClientRect(); if (foot) wbBarNode.style.bottom = Math.round(innerHeight - foot.top + 10) + 'px';
   const k = unit.scale || 1, total = Object.values(unit.tally).reduce((s, e) => s + e.dmg, 0) || 1, me = unit.tally.me?.dmg || 0;
@@ -2889,14 +2933,17 @@ const atlas = [
   {name:'Smaragdkorona', faction:1, role:'felső terület', x:58, y:20, color:'#1f6a3a'},
   {name:'Lángtrón', faction:2, role:'felső terület', x:60, y:84, color:'#8a2a1f'},
   {name:'Kalózfészek', role:'kalózok', x:38, y:10, color:'#4a3a2a'},
-  {name:'Ősköd', role:'legfelső terület', x:38, y:92, color:'#3a1f5a'}
+  {name:'Ősköd', role:'legfelső terület', x:38, y:92, color:'#3a1f5a'},
+  {name:'Leviatán-mélység', role:'boss-térkép', x:47, y:75, color:'#0f4a6a'}
 ];
 const atlasLinks = [
   ['Hajnal','Azúr-öböl'],['Azúr-öböl','Fellegvár'],['Fellegvár','Őrláng'],['Őrláng','Törmeléköv'],
   ['Harmatkapu','Érctelep'],['Érctelep','Gyökérmély'],['Gyökérmély','Zöld Perem'],['Zöld Perem','Törmeléköv'],
   ['Parázsöv','Hamuföld'],['Hamuföld','Vérhold'],['Vérhold','Vörös Határ'],['Vörös Határ','Törmeléköv'],
   ['Törmeléköv','Csillagcitadella'],['Törmeléköv','Smaragdkorona'],['Törmeléköv','Lángtrón'],
-  ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv']
+  ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv'],
+  // a boss-térképre több kapu is visz, Bosskulccsal
+  ['Törmeléköv','Leviatán-mélység'],['Őrláng','Leviatán-mélység'],['Zöld Perem','Leviatán-mélység'],['Vörös Határ','Leviatán-mélység']
 ];
 
 // Finomítási útmutató: a teljes lánc ábraként, a saját készlettel

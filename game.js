@@ -13,12 +13,12 @@ const portraitPhone = matchMedia('(orientation: portrait) and (any-pointer: coar
 const jumpRadius = 108;
 // Az összes szektor a csillagatlaszból épül: minden kapcsolat egy ugrókapu mindkét oldalon,
 // a kapu a térkép szélén abban az irányban áll, amerre a szomszéd szektor van az atlaszon.
-const dangerByRole = {'kezdőterület':0, 'könnyű':1, 'középhaladó':2, 'veszélyes':3, 'központi harc':4, 'felső terület':5, 'kalózok':5, 'legfelső terület':6};
+const dangerByRole = {'kezdőterület':0, 'könnyű':1, 'középhaladó':2, 'veszélyes':3, 'központi harc':4, 'felső terület':5, 'kalózok':5, 'legfelső terület':6, 'boss-térkép':5};
 const maps = atlas.map(entry => {
   const danger = dangerByRole[entry.role] ?? 2;
-  const look = entry.name === 'Törmeléköv' ? 1 : entry.name === 'Kalózfészek' ? 4 : entry.name === 'Ősköd' ? 5 : [0, 3, 2][entry.faction];
+  const look = entry.name === 'Törmeléköv' ? 1 : entry.name === 'Kalózfészek' ? 4 : entry.name === 'Ősköd' || entry.role === 'boss-térkép' ? 5 : [0, 3, 2][entry.faction];
   const home = entry.role === 'kezdőterület';
-  return {name:entry.name, tint:entry.color + '40', danger, mineral: danger <= 1 ? 0 : danger <= 3 ? 1 : 2, look, faction:entry.faction, gates:[],
+  return {name:entry.name, bossMap:entry.role === 'boss-térkép', tint:entry.color + '40', danger, mineral: danger <= 1 ? 0 : danger <= 3 ? 1 : 2, look, faction:entry.faction, gates:[],
     base: home ? {x:width / 2, y:height / 2, faction:entry.faction, aims:[], cool:0} : null};
 });
 for (const [a, b] of atlasLinks) for (const [from, to] of [[a, b], [b, a]]) {
@@ -198,6 +198,8 @@ const models = {
   ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, boss:true, pace:.7, tough:14, reward:4, size:1.75,
     shape:[[28,0],[20,12],[6,14],[0,24],[-14,22],[-18,10],[-28,8],[-22,0],[-28,-8],[-18,-10],[-14,-22],[0,-24],[6,-14],[20,-12]]},
   // Titánok: ritka, nagyon nehéz főellenségek, 4-5 perces csata (flight-systems.js: titanStep)
+  leviathanSpawn: {name:'Leviatán-hívő', role:'A Leviatán híve · kis élet, erős lövés', color:'#5ad1ff', creature:true, pace:1.05, tough:2, reward:1, size:.9,
+    shape:[[20,0],[10,6],[2,12],[-6,7],[-16,10],[-12,0],[-16,-10],[-6,-7],[2,-12],[10,-6]]},
   leviathan: {name:'Ősi Leviatán', role:'Világboss · hatalmas élet, gyenge sebzés, óriási jutalom', color:'#5ad1ff', heavy:true, boss:true, pace:.3, tough:30, reward:0, size:3.4,
     shape:[[48,0],[38,9],[24,13],[12,28],[0,21],[-12,17],[-22,33],[-32,16],[-46,10],[-58,0],[-46,-10],[-32,-16],[-22,-33],[-12,-17],[0,-21],[12,-28],[24,-13],[38,-9]]},
   ironcolossus: {name:'Vasóriás', role:'Titán · mozgó erőd, lövedékgyűrűk', color:'#ffb347', heavy:true, boss:true, titan:true, pace:.55, tough:30, reward:6, size:2.8,
@@ -491,6 +493,7 @@ function finishJump() {
   const previous = sector;
   sectorStates[previous] = {targets, drops, wave, nextWave, mines};
   sector = transit.gate.to;
+  if (maps[sector].bossMap) { profile.keys.bossKey = Math.max(0, (profile.keys.bossKey || 0) - 1); saveProfile(); notify('Leviatán-mélység · elhasználtál 1 Bosskulcsot. Előbb a 30 hívőt kell legyőzni, csak utánuk jön a boss'); }
   const arrival = maps[sector].gates.find(gate => gate.to === previous);
   ({targets, drops, wave, nextWave, mines} = sectorStates[sector] ?? {targets:[],drops:[],wave:0,nextWave:1.15,mines:[]});
   if (!sectorStates[sector]) seedSector();
@@ -505,6 +508,7 @@ function finishJump() {
 function startJump() {
   const gate = nearbyGate();
   if (mode !== 'play' || portraitPhone.matches || !gate || transit) return;
+  if (maps[gate.to].bossMap && !((profile.keys.bossKey || 0) > 0)) { notify('A ' + maps[gate.to].name + ' kapujához Bosskulcs kell (Kristálybolt, 2500 ' + crystalName + ')'); return; }
   player.destination = null;
   guardCooldown = 0;
   for (const enemy of targets) enemy.attacker = false;
@@ -635,8 +639,8 @@ function update(dt) {
   }
   targets = targets.filter(enemy => enemy.hp > 0);
   shots = shots.filter(shot => shot.life > 0);
-  if (drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2) scatterBonusBoxes(1);
-  if (!gateRun && drops.filter(drop => drop.wisp).length < 18 && Math.random() < dt / 3) scatterWisps(1);
+  if (!maps[sector].bossMap && drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2) scatterBonusBoxes(1);
+  if (!gateRun && !maps[sector].bossMap && drops.filter(drop => drop.wisp).length < 18 && Math.random() < dt / 3) scatterWisps(1);
   drops = drops.filter(drop => {
     if (distance(drop, p) > 32) { drop.warned = false; return true; }
     if (drop.chest && !canOpenChest(drop)) {
@@ -783,7 +787,7 @@ function drawGate(gate) {
   ctx.fillStyle = '#dcfff5';
   ctx.textAlign = 'center';
   ctx.font = 'bold 14px system-ui';
-  ctx.fillText(maps[gate.to].name, gate.x, gate.y - 56);
+  ctx.fillText(maps[gate.to].name + (maps[gate.to].bossMap ? ' · Bosskulcs' : ''), gate.x, gate.y - 56);
 }
 
 function buildGallery() {
