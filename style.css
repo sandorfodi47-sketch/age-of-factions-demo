@@ -522,7 +522,7 @@ h2{font-size:var(--fs3)}
 .ship-card .ship-buy[hidden]{display:none}
 #loot-log canvas.loot-pic{width:20px;height:20px;display:block;margin:-3px 0}
 /* láda: fejléc, alatta egymás alatt a tételek (mint az érc-sorok) */
-#loot-log div.pickup{flex-direction:column;align-items:center;gap:3px;padding:0;background:none;border:none}
+#loot-log div.pickup{animation-duration:2.2s;flex-direction:column;align-items:center;gap:3px;padding:0;background:none;border:none}
 #loot-log .pick-head{display:flex;align-items:center;gap:6px;padding:3px 12px;background:#050910d8;border-bottom:2px solid #ffc93c;color:#ffe9a0;font-weight:800}
 #loot-log .pick-item{display:flex;align-items:center;gap:6px;padding:3px 12px;background:#050910c8;border-bottom:2px solid #ffc93c;color:#fff2c8;animation:none}
 #loot-log .pick-item svg{width:15px;height:15px}#loot-log .pick-item canvas.loot-pic,#loot-log .pick-head canvas.loot-pic{width:20px;height:20px}

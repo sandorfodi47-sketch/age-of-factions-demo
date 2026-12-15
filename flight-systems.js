@@ -1670,6 +1670,7 @@ function pickupLine(title, gains, lootId) {
   const box = document.getElementById('loot-log'); if (!box || !hudSettings.log) return;
   lootLog(' ', lootId); const line = box.lastElementChild; if (!line) return;
   line.className = 'gain pickup'; line.querySelector('span')?.remove();
+  setTimeout(() => line.remove(), 2300); // gyorsan eltűnik, hogy ne takarja a játékot
   const head = document.createElement('div'); head.className = 'pick-head'; const pic = line.querySelector('canvas'); if (pic) head.append(pic);
   const t = document.createElement('b'); t.textContent = title; head.append(t); line.append(head);
   for (const g of gains) {
