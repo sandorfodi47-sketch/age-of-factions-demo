@@ -388,6 +388,7 @@ h2{font-size:var(--fs3)}
 /* Bevezető (Széthullás krónikája) */
 #story{position:fixed;inset:0;z-index:300;background:#03060d;color:#eef6ff;overflow:hidden;cursor:pointer;transition:opacity .5s}
 #story.out{opacity:0}
+#story.forced{transition:opacity 1.5s ease}#story.enter{opacity:0}#story.forced .story-skip{display:none}
 #story canvas,#story img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #story.fade canvas,#story.fade img{animation:storyIn 1.2s ease}
 @keyframes storyIn{from{opacity:0}to{opacity:1}}

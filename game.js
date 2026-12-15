@@ -1207,7 +1207,7 @@ portraitPhone.addEventListener('change', () => {
 });
 $('start').addEventListener('click', () => {
   if (portraitPhone.matches) return;
-  if (mode !== 'pause' && !profile.factionChosen) { if (!profile.storySeen) { playStory(openFactionPicker); return; } openFactionPicker(); return; } // első indításkor előbb a bevezető
+  if (mode !== 'pause' && !profile.factionChosen) { if (!profile.storySeen) { playStory(openFactionPicker, true); return; } openFactionPicker(); return; } // első indításkor előbb a bevezető
   if (mode !== 'pause') reset();
   setMode('play');
 });
@@ -1421,7 +1421,7 @@ function drawMothership(base) {
     ctx.save(); ctx.translate(turret.x, turret.y);
     ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * tau + tau / 12; ctx.lineTo(Math.cos(a) * 24, Math.sin(a) * 24); } ctx.closePath();
     ctx.fillStyle = '#1b2538'; ctx.fill(); ctx.strokeStyle = color + '99'; ctx.lineWidth = 2; ctx.stroke();
-    const since = elapsed - (base.fired?.[k] ?? -9), kick = since < .12 ? (1 - since / .12) * 6 : 0;
+    const since = elapsed - (base.fired?.[k] ?? -9), kick = since >= 0 && since < .12 ? (1 - since / .12) * 6 : 0; // új játéknál (elapsed újraindul) a régi lövésidő ne tolja ki a csöveket
     ctx.rotate(base.aims[k] ?? 0);
     for (const d of [-5, 5]) { ctx.fillStyle = '#5b6f8e'; ctx.fillRect(6 - kick, d - 2.5, 30, 5); ctx.fillStyle = color; ctx.fillRect(32 - kick, d - 2.5, 5, 5); }
     const head = ctx.createLinearGradient(-14, -14, 14, 14); head.addColorStop(0, '#4d6287'); head.addColorStop(1, '#223048');

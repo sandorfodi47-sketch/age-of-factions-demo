@@ -3679,26 +3679,30 @@ function storySpeak(text, done) {
   let fired = false; const go = () => { if (!fired) { fired = true; setTimeout(done, 450); } };
   u.onend = go; u.onerror = go; setTimeout(go, 2500 + text.length * 95); synth.speak(u);
 }
-function playStory(done) {
+// forced: új játék első indításakor: a kép elsötétül, a történet nem ugorható át, a végén frakcióválasztás
+function playStory(done, forced = false) {
   if (document.getElementById('story')) return;
   const root = document.createElement('div'); root.id = 'story';
   root.innerHTML = '<img alt="" hidden><canvas></canvas><div class="story-shade"></div><div class="story-text"><p class="story-kicker">A Széthullás krónikája</p><h2></h2><div class="story-lines"></div></div><div class="story-bar"><div class="story-dots"></div><button type="button" class="story-voice"></button><button type="button" class="story-skip">Kihagyás</button><button type="button" class="story-next">Tovább ▸</button></div>';
+  if (forced) root.classList.add('forced', 'enter');
   document.body.append(root);
   const cv = root.querySelector('canvas'), g = cv.getContext('2d'), img = root.querySelector('img'), lines = root.querySelector('.story-lines'), dots = root.querySelector('.story-dots');
   storyScenes.forEach(() => dots.append(document.createElement('i')));
-  let scene = -1, shown = 0, timer = 0, raf = 0, t0 = performance.now(), hasImg = false;
+  let closed = false, scene = -1, shown = 0, timer = 0, raf = 0, t0 = performance.now(), hasImg = false;
   const stars = Array.from({length:260}, () => [Math.random(), Math.random(), Math.random()]);
   const shards = Array.from({length:90}, () => [Math.random() * Math.PI * 2, .2 + Math.random() * .9, Math.random()]);
   let audio = null, recorded = false;
   const voiceBtn = root.querySelector('.story-voice'), voiceLabel = () => { voiceBtn.textContent = storyVoice() ? '🔊 Narrátor' : '🔇 Narrátor'; };
   voiceLabel(); voiceBtn.addEventListener('click', e => { e.stopPropagation(); profile.storyVoice = !storyVoice(); saveProfile(); voiceLabel(); if (!storyVoice()) { speechSynthesis?.cancel(); audio?.pause(); } });
-  function finish() { speechSynthesis?.cancel(); audio?.pause(); cancelAnimationFrame(raf); clearTimeout(timer); removeEventListener('keydown', key, true); root.classList.add('out'); setTimeout(() => root.remove(), 500); if (!profile.storySeen) { profile.storySeen = true; saveProfile(); } done?.(); }
+  function finish() { if (closed) return; closed = true; speechSynthesis?.cancel(); audio?.pause(); cancelAnimationFrame(raf); clearTimeout(timer); removeEventListener('keydown', key, true); root.classList.add('out'); setTimeout(() => root.remove(), 500); if (!profile.storySeen) { profile.storySeen = true; saveProfile(); } done?.(); }
   function showLine() {
+    if (closed) return;
     const sc = storyScenes[scene]; if (shown >= sc.lines.length) { timer = setTimeout(next, 5500); return; }
     const p = document.createElement('p'); p.textContent = sc.lines[shown++]; lines.append(p); requestAnimationFrame(() => p.classList.add('in'));
     const at = scene; if (recorded) timer = setTimeout(showLine, 900 + p.textContent.length * 55); else storySpeak(p.textContent, () => { if (at === scene) showLine(); });
   }
   function next() {
+    if (closed) return;
     clearTimeout(timer); speechSynthesis?.cancel();
     const sc = storyScenes[scene];
     if (sc && shown < sc.lines.length) { while (shown < sc.lines.length) { const p = document.createElement('p'); p.textContent = sc.lines[shown++]; p.className = 'in'; lines.append(p); } timer = setTimeout(next, 6000); return; }
@@ -3709,10 +3713,10 @@ function playStory(done) {
     hasImg = false; img.hidden = true; img.onload = () => { hasImg = true; img.hidden = false; img.style.animation = 'none'; void img.offsetWidth; img.style.animation = ''; img.className = 'kb' + (scene % 3); }; img.onerror = () => { if (img.src.endsWith('.webp')) img.src = 'story/' + (scene + 1) + '.jpg'; }; img.src = 'story/' + (scene + 1) + '.webp'; // előbb webp, aztán jpg
     root.classList.remove('fade'); void root.offsetWidth; root.classList.add('fade');
     audio?.pause(); recorded = false;
-    if (storyVoice()) { audio = new Audio('story/' + (scene + 1) + '.mp3'); const at = scene; audio.addEventListener('canplay', () => { if (at === scene && storyVoice()) { recorded = true; speechSynthesis?.cancel(); audio.play().catch(() => {}); } }, {once:true}); audio.addEventListener('error', () => {}); }
+    if (storyVoice()) { audio = new Audio('story/' + (scene + 1) + '.mp3'); const at = scene; audio.addEventListener('canplay', () => { if (!closed && at === scene && storyVoice()) { recorded = true; speechSynthesis?.cancel(); audio.play().catch(() => {}); } }, {once:true}); audio.addEventListener('error', () => {}); }
     timer = setTimeout(showLine, 700);
   }
-  function key(e) { if (['Escape'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); finish(); } else if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); } }
+  function key(e) { if (e.key === 'Escape' && forced) { e.preventDefault(); e.stopPropagation(); } else if (['Escape'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); finish(); } else if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); } }
   addEventListener('keydown', key, true);
   root.querySelector('.story-skip').addEventListener('click', e => { e.stopPropagation(); finish(); });
   root.querySelector('.story-next').addEventListener('click', e => { e.stopPropagation(); next(); });
@@ -3758,7 +3762,7 @@ function playStory(done) {
       ship(W * .28 + t * 6, H * .62, -.25, 3, '#8bffe5'); }
   }
   raf = requestAnimationFrame(draw);
-  next();
+  if (forced) { void root.offsetWidth; setTimeout(() => root.classList.remove('enter'), 30); timer = setTimeout(next, 1600); } else next(); // előbb elsötétül a kép
 }
 // ── Élő vezetőképek: lassú légzés (CSS), izzó, pulzáló szem és frakciónkénti részecskék a kép fölött ──
 // A szemek helye a képen (0–1 arányban, 4:3 kép), Orionnál a vizor egy vízszintes csík.
