@@ -349,7 +349,7 @@ const crystalMarket = [
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
 // A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
-const killRewards = {gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[3200,4], hive:[12800,16], ravager:[51200,16],
+const killRewards = {gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
   slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
   crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
   marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
@@ -1367,8 +1367,10 @@ function seedSector() {
   const names=[['Kova','Vektor'],['Harmat','Írisz'],['Szikra','Penge']];
   for (let faction=0;faction<3;faction++) for (let i=0;i<2;i++) {
     const x=width*(.22+faction*.28)+i*140, y=height*(.3+i*.4);
-    const d=danger();
-    targets.push({x,y,home:{x,y},hp:8+d,maxHp:8+d,shield:6+d,maxShield:6+d,faction,name:names[faction][i],rank:i,
+    // a pilóták a hajójuk adataival jönnek, a szektor veszélyével erősödnek: kezdő szektorban gyengébbek a játékosnál, fent erősebbek
+    const d=danger(), ship=models[i ? 'forge' : 'swift'], k=.6+d*.15;
+    const hp=Math.round(ship.hp*k), sh=Math.round(ship.shield*k);
+    targets.push({x,y,home:{x,y},hp,maxHp:hp,shield:sh,maxShield:sh,hit:Math.round((i ? 14 : 8)*(.7+d*.15)),unitHit:2+d*.6,faction,name:names[faction][i],rank:i,
       type:i ? 'forge':'swift',heavy:Boolean(i),angle:0,cooldown:1+i*.7,combatTarget:null,
       temperament:i ? .68 : .34, nextDecision:0, phase:faction*2+i});
   }
@@ -1411,7 +1413,7 @@ function pilotStep(unit, dt) {
   unit.cooldown-=dt;
   if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
     if (transit && target===player) unit.attacker=true;
-    if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,target===player ? 12 : 1.4);
+    if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,target===player ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4));
     unit.cooldown=random(1.05,2.4);
   }
 }
