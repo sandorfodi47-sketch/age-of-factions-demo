@@ -1695,7 +1695,7 @@ function collectPickup(drop) {
     if (drop.xenit) gains.sort((a, b) => (b.includes(rareOre) ? 1 : 0) - (a.includes(rareOre) ? 1 : 0));
     const name = drop.event ? (seasonalEvents.find(e => e.key === drop.event)?.box || 'Eseményláda') : drop.chest ? chestKinds[drop.chest].name : drop.bonus ? 'Fényláda' : drop.box ? 'Roncsláda' : drop.hunter ? 'Vadászláda' : '';
     const title = !name ? '' : drop.chest ? 'Kinyitottál egy lezárt ' + name.replace(/a$/, 'át') + ' · −1 ' + chestKinds[drop.chest].keyName : 'Kinyitottál egy ' + name.replace(/a$/, 'át');
-    if (gains.length) { if (title) pickupLine(title, gains, pickupLootId(drop)); else lootLog(gains.join(' · '), pickupLootId(drop)); }
+    if (gains.length) { pickupLine(title || 'Begyűjtve', gains, pickupLootId(drop)); }
     for (const w of warnings) notify(w);
   }
   return kept;
