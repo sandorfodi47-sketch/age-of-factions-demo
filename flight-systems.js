@@ -1210,7 +1210,7 @@ function openBonusBox() {
   } else if (roll<.95) {
     const stars = Math.round([10,25,50][tier]*upper*(1+skillBonus('luck1')+skillBonus('luck2'))); profile.crystals+=stars; reward = '+'+stars+' '+crystalName;
   } else {
-    const energy = danger()>=3 ? 2 : 1; profile.gateEnergy=(profile.gateEnergy||0)+energy; reward = '+'+energy+' kapuenergia';
+    const n = danger()>=3 ? 2 : 1; profile.gateParts=(profile.gateParts||0)+n; reward = '+'+n+' kapudarab';
   }
   profile.boxes++;
   dropLogbook(.02);
@@ -1266,7 +1266,7 @@ function openChest(drop) {
     () => { const n=between(2,4); profile.dust+=n; return '+'+n+' '+dustName; },
     () => { const n=between(50,200); profile.crystals+=n; return '+'+n+' '+crystalName; },
     () => { const n=between(2000,8000); profile.credits+=n; return '+'+fmt(n)+' G'; },
-    () => { const n=between(1,3); profile.gateEnergy=(profile.gateEnergy||0)+n; return '+'+n+' kapuenergia'; },
+    () => { const n=between(1,3); profile.gateParts=(profile.gateParts||0)+n; return '+'+n+' kapudarab'; },
     () => dropPart(1) + (drop.chest==='star' ? ' · ' + dropPart(1) : ''),
     () => { const key=Object.keys(monsterMats)[Math.floor(Math.random()*6)], n=between(20,60); profile.mats={...profile.mats,[key]:(profile.mats?.[key]||0)+n}; return '+'+n+' '+monsterMats[key]; }
   ];

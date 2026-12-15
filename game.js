@@ -171,6 +171,7 @@ function hud() {
   $('honor').textContent = fmt(profile.honor);
   $('hud-credits').textContent = fmt(profile.credits);
   $('hud-crystals').textContent = fmt(profile.crystals || 0);
+  $('hud-wisp').textContent = fmt(profile.wisp || 0);
   $('hp').max = maxHp();
   $('shield').max = shieldCapacity();
   for (const name of ['hp', 'shield']) {
@@ -772,18 +773,21 @@ function render() {
     if (drop.chest) {
       const kind = chestKinds[drop.chest], bob = Math.sin(elapsed * 3 + drop.x) * 2;
       box3d(drop.x, drop.y + bob, 26, 16, 18, spin * .7, '#232c3d', kind.color, null, true);
+      // lakat: kulcs kell hozzá
+      { const lx = drop.x, ly = drop.y + bob - 24; ctx.save(); ctx.strokeStyle = kind.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, ly - 3, 4, Math.PI, 0); ctx.stroke();
+        ctx.fillStyle = '#121a26'; ctx.fillRect(lx - 6, ly - 3, 12, 9); ctx.strokeRect(lx - 6, ly - 3, 12, 9); ctx.fillStyle = kind.color; ctx.beginPath(); ctx.arc(lx, ly + 1, 1.6, 0, tau); ctx.fill(); ctx.fillRect(lx - .7, ly + 1, 1.4, 3); ctx.restore(); }
       continue;
     }
     if (drop.bonus) {
-      // izzó narancs mag, körülötte szürke füstfelhő, lassan forgó csillanással
+      // izzó kék mag, körülötte szürke füstfelhő, lassan forgó csillanással
       const pulse = 1 + Math.sin(elapsed * 4 + drop.phase) * .12;
       const haze = ctx.createRadialGradient(drop.x, drop.y, 2, drop.x, drop.y, 22 * pulse);
-      haze.addColorStop(0, '#fff2c0'); haze.addColorStop(.25, '#ffb347'); haze.addColorStop(.55, '#9aa4b866'); haze.addColorStop(1, '#9aa4b800');
+      haze.addColorStop(0, '#e6f4ff'); haze.addColorStop(.25, '#4aa8ff'); haze.addColorStop(.55, '#9aa4b866'); haze.addColorStop(1, '#9aa4b800');
       ctx.fillStyle = haze; ctx.beginPath(); ctx.arc(drop.x, drop.y, 22 * pulse, 0, tau); ctx.fill();
-      ctx.save(); ctx.translate(drop.x, drop.y); ctx.rotate(elapsed * .9 + drop.phase); ctx.fillStyle = '#fff4d090';
+      ctx.save(); ctx.translate(drop.x, drop.y); ctx.rotate(elapsed * .9 + drop.phase); ctx.fillStyle = '#d8ecff90';
       for (let k = 0; k < 4; k++) { ctx.rotate(tau / 4); ctx.beginPath(); ctx.moveTo(0, -1.6); ctx.lineTo(13 * pulse, 0); ctx.lineTo(0, 1.6); ctx.fill(); }
       ctx.restore();
-      ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(drop.x, drop.y, 4.5, 0, tau); ctx.fill();
+      ctx.fillStyle = '#dff0ff'; ctx.beginPath(); ctx.arc(drop.x, drop.y, 4.5, 0, tau); ctx.fill();
       continue;
     }
     if (drop.wisp) {
@@ -798,7 +802,7 @@ function render() {
       ctx.restore();
       continue;
     }
-    if (drop.box) { box3d(drop.x, drop.y, 12, 12, 12, spin * 1.3, '#5a4120', '#ffcb79'); continue; }
+    if (drop.box) { const fx = Math.sin(elapsed * .9 + drop.y * .05) * 3, fy = Math.sin(elapsed * 1.7 + drop.x * .05) * 4; box3d(drop.x + fx, drop.y + fy, 12, 12, 12, spin * 1.3, '#5a4120', '#ffcb79'); continue; }
     { const tone = drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4'; ctx.save(); ctx.shadowColor = tone; ctx.shadowBlur = 10 + Math.sin(elapsed * 5) * 4; }
     polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
     ctx.restore();
