@@ -539,28 +539,104 @@ function setCloak(on) {
   if (on) { for (const enemy of targets) if (enemy.combatTarget === player) enemy.combatTarget = null; notify('Álcázva · amíg nem lősz, nem látnak'); }
   else notify('Az álcád lehullott');
 }
+// ===== Kártyák ikonnal, árral és info gombbal (bolt és a többi lap) =====
+icons.eqlaser = '<path d="M3 14h11l2-2h5v4h-5l-2-2" fill="#2a3446" stroke="#9aaac0" stroke-width="1"/><rect x="3" y="11" width="11" height="6" rx="1.5" fill="#3a4a62" stroke="#c8d6ea" stroke-width=".9"/><path d="M21 14h2" stroke="#ff5a5a" stroke-width="2.4" stroke-linecap="round"/><circle cx="7" cy="14" r="1.4" fill="#ff7a6a"/>';
+icons.eqshield = '<path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="#123a5a" stroke="#7fd0ff" stroke-width="1.4"/><path d="M12 6l4 1.5v3.5q0 4-4 6.5-4-2.5-4-6.5V7.5z" fill="#4aa8ff" opacity=".7"/>';
+icons.eqengine = '<rect x="3" y="8" width="11" height="8" rx="2" fill="#2a3446" stroke="#c8d6ea" stroke-width=".9"/><path d="M14 9l4-2v10l-4-2z" fill="#5a6a80" stroke="#c8d6ea" stroke-width=".8"/><path d="M18 10q4 2 0 4" fill="#ffb566"/><path d="M5 12h7" stroke="#7fd0ff" stroke-width="1.2"/>';
+icons.cpu = '<rect x="6" y="6" width="12" height="12" rx="1.5" fill="#1c2a3e" stroke="#5ff6f0" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" fill="#5ff6f0" opacity=".6"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3" stroke="#9aaac0" stroke-width="1"/>';
+icons.launcher = '<rect x="3" y="9" width="16" height="8" rx="1.5" fill="#2a3446" stroke="#c8d6ea" stroke-width=".9"/><circle cx="7" cy="13" r="1.8" fill="#ffb566"/><circle cx="11" cy="13" r="1.8" fill="#ffb566"/><circle cx="15" cy="13" r="1.8" fill="#ffb566"/><path d="M19 11h3v4h-3" fill="#5a6a80"/>';
+icons.xenit = '<path d="M12 2l6 6-2 12h-8l-2-12z" fill="#7a3cff" stroke="#e0ccff" stroke-width="1"/><path d="M12 2v18M6 8h12" stroke="#e0ccff" stroke-width=".6" opacity=".7"/>';
+function cardGrid(content) { const grid = document.createElement('div'); grid.className = 'card-grid'; content.append(grid); return grid; }
+function priceTag(price, crystals) {
+  const tag = document.createElement('span'); tag.className = 'card-price';
+  if (price) tag.insertAdjacentHTML('beforeend', svgIcon('credits') + '<i>' + fmt(price) + '</i>');
+  if (crystals) tag.insertAdjacentHTML('beforeend', svgIcon('crystals') + '<i>' + fmt(crystals) + '</i>');
+  if (!price && !crystals) tag.textContent = 'ingyen';
+  return tag;
+}
+function itemCard(grid, o) {
+  const card = document.createElement('div'); card.className = 'item-card' + (o.disabled ? ' off' : '');
+  const pic = document.createElement('div'); pic.className = 'card-pic'; pic.innerHTML = svgIcon(o.icon);
+  const name = document.createElement('b'); name.textContent = o.name + (o.qty ? ' ' + o.qty : '');
+  card.append(pic, name);
+  if (o.have !== undefined && o.have !== '') { const have = document.createElement('small'); have.textContent = typeof o.have === 'number' ? 'Van: ' + fmt(o.have) : o.have; card.append(have); }
+  if (o.price !== undefined || o.crystals !== undefined) card.append(priceTag(o.price, o.crystals));
+  const info = document.createElement('button'); info.type = 'button'; info.className = 'info-btn'; info.textContent = 'i'; info.title = 'Infó';
+  info.addEventListener('click', event => { event.stopPropagation(); itemInfo(o.icon, o.name, o.info || []); });
+  card.append(info);
+  if (o.buy) { const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'buy-btn'; buy.textContent = o.action || 'Vétel'; buy.disabled = !!o.disabled; buy.addEventListener('click', o.buy); card.append(buy); }
+  grid.append(card); return card;
+}
+function itemInfo(icon, name, rows) {
+  document.querySelector('.item-info')?.remove();
+  const box = document.createElement('div'); box.className = 'item-info';
+  box.innerHTML = '<div class="card-pic">' + svgIcon(icon) + '</div>';
+  const title = document.createElement('h3'); title.textContent = name; box.append(title);
+  const table = document.createElement('dl');
+  for (const [label, value] of rows) { const dt = document.createElement('dt'); dt.textContent = label; const dd = document.createElement('dd'); dd.textContent = value; table.append(dt, dd); }
+  box.append(table);
+  const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Bezárás'; close.addEventListener('click', () => box.remove()); box.append(close);
+  (document.querySelector('dialog[open]') || document.body).append(box);
+}
+// a tárgyak adatai az info ablakhoz
+function itemStats(key) {
+  const sec = n => String(Math.round(n * 100) / 100).replace('.', ',') + ' mp', cad = models[hull]?.cadence || .15;
+  if (ammoMult[key]) {
+    const rows = [['Fajta', 'lézerlőszer'], ['Sebzésszorzó', '×' + String(ammoMult[key]).replace('.', ',')], ['Lövésidő', sec(cad) + ' (a hajód üteme)']];
+    if (key === 'x6') rows.push(['Töltés', sec(cad * 2) + ' lövésenként, közben alapcellával lősz']);
+    if (key === 'ion') rows.push(['Hatás', 'a célpont pajzsát szívja, a te pajzsodat tölti']);
+    if (key === 'xa') rows.push(['Kinek', 'szörnyek ellen erős']);
+    if (key === 'pvp') rows.push(['Kinek', 'pilóták ellen 5× sebzés']);
+    return rows;
+  }
+  const r = rocketTypes[key];
+  if (r) return [['Fajta', 'rakéta'], ['Sebzés', String(r.dmg)], ['Újratöltés', sec((r.cool || .65) * rocketCoolMult())], ...(r.text ? [['Hatás', r.text]] : []), ...(r.pierce ? [['Pajzs', 'átüti']] : []), ...(r.range ? [['Hatótáv', '+' + Math.round((r.range - 1) * 100) + '%']] : [])];
+  const v = salvoTypes[key];
+  if (v) return [['Fajta', 'sorozatrakéta (rakétavető kell)'], v.drain ? ['Pajzsszívás', v.drain + ' rakétánként'] : ['Sebzés', v.dmg + ' rakétánként'], ...(v.alien ? [['Szörnyek ellen', String(v.alien).replace('.', ',')]] : []), ['Egyszerre', (launchers[profile.launcher]?.size || 0) + ' rakéta'], ['Újratöltés', sec(salvoCool * (profile.launcher === 2 ? .8 : 1) * rocketCoolMult())]];
+  const m = mineTypes[key];
+  if (m) return [['Fajta', 'akna'], ['Hatás', m.text], ['Élettartam', '18 mp'], ['Lerakás után', sec(.65 * mineCoolMult()) + ' várakozás']];
+  const e = equipByKey[key];
+  if (e) return e.kind === 'laser'
+    ? [['Fajta', 'lézerágyú'], ['Sebzés', String(e.power)], ...(e.pvp ? [['Pilóták ellen', String(e.pvp)]] : []), ...(e.alien ? [['Szörnyek ellen', '+' + Math.round((e.alien - 1) * 100) + '%']] : []), ['Lövésidő', sec(cad) + ' (a hajód üteme)'], ['Van', String(profile.items[key] || 0)]]
+    : e.shield ? [['Fajta', 'pajzsgenerátor'], ['Pajzs', fmt(e.shield)], ['Elnyelés', Math.round(e.absorb * 100) + '% (ennyit fog fel a találatból)'], ['Visszatöltés', 'ha 3,3 mp-ig nem ér találat'], ['Van', String(profile.items[key] || 0)]]
+    : [['Fajta', 'hajtómű'], ['Sebesség', '+' + e.speed], ['Van', String(profile.items[key] || 0)]];
+  const fixed = {
+    bomb:[['Fajta', 'bomba'], ['Sebzés', '4 minden közeli ellenfélnek'], ['Sugár', '135']],
+    repair:[['Fajta', 'javító'], ['Javítás', '30 páncél azonnal']],
+    boost:[['Fajta', 'hajtómű-löket'], ['Hatás', '5 mp-ig gyorsabb']],
+    emp:[['Fajta', 'zavaró impulzus'], ['Hatás', 'a 600-on belüli ellenfelek elveszítik a célpontjukat, a feléd tartó lövések eltűnnek']],
+    homejump:[['Fajta', 'ugrás'], ['Hatás', 'hazaugrasz a frakciód anyahajójához'], ['Csomag', '10 ugrás']],
+    cpucloak:[['Fajta', 'álcázás'], ['Hatás', 'láthatatlan vagy, amíg nem lősz'], ['Csomag', '10 álcázás']],
+    fws:[['Fajta', 'tűzijáték'], ['Méret', 'kicsi']], fwm:[['Fajta', 'tűzijáték'], ['Méret', 'közepes']], fwl:[['Fajta', 'tűzijáték'], ['Méret', 'nagy']],
+    xenit:[['Fajta', 'ritka érc'], ['Mire jó', 'fejlesztésekhez és gyártáshoz']],
+    pirateKey:[['Fajta', 'kulcs'], ['Mire jó', 'kalózládák kinyitása']], starKey:[['Fajta', 'kulcs'], ['Mire jó', 'csillagládák kinyitása']]
+  };
+  return fixed[key] || [['Leírás', 'nincs adat']];
+}
 function buildCpuShop(content, text, button, redraw) {
   text(content, 'h3', 'Hajóprocesszorok');
+  const grid = cardGrid(content);
   const level = profile.cpu?.repair || 0, next = repairBots[level + 1];
-  text(content, 'p', 'Javítórobot: ' + (repairBots[level]?.name || 'nincs') + '. Ha 3 mp-ig nem ér találat, magától javítja a páncélt.');
-  if (next) button(next.name + ' · teljes javítás ' + next.time + ' mp alatt · ' + equipPrice(next), () => {
+  if (next) itemCard(grid, {icon:'cpu', name:next.name, price:next.price || 0, crystals:next.crystals || 0, have:repairBots[level]?.name || '', info:[['Hatás', 'ha 3 mp-ig nem ér találat, magától javítja a páncélt'], ['Teljes javítás', next.time + ' mp alatt'], ['Most', repairBots[level]?.name || 'nincs']],
+    disabled:profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0), buy:() => {
     if (profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0)) return;
-    profile.credits -= next.price || 0; profile.crystals -= next.crystals || 0; profile.cpu = {...profile.cpu, repair: level + 1}; saveProfile(); hud(); redraw();
-  }, profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0));
+    profile.credits -= next.price || 0; profile.crystals -= next.crystals || 0; profile.cpu = {...profile.cpu, repair: level + 1}; saveProfile(); redraw();
+  }});
   for (const c of cpuList) {
-    if (profile.cpu?.[c.key]) { text(content, 'p', c.name + ' · megvan · ' + c.text); continue; }
-    button(c.name + ' · ' + c.text + ' · ' + equipPrice(c), () => {
-      if (profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0)) return;
-      profile.credits -= c.price || 0; profile.crystals -= c.crystals || 0; profile.cpu = {...profile.cpu, [c.key]: true}; saveProfile(); notify(c.name + ' beszerelve'); hud(); redraw();
-    }, profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0));
+    const owned = !!profile.cpu?.[c.key];
+    itemCard(grid, {icon:'cpu', name:c.name, price:c.price || 0, crystals:c.crystals || 0, have:owned ? 'megvan' : '', info:[['Hatás', c.text], ['Ki- és bekapcsolás', 'a Felszerelés lapon']],
+      disabled:owned || profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0), buy:() => {
+      if (owned || profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0)) return;
+      profile.credits -= c.price || 0; profile.crystals -= c.crystals || 0; profile.cpu = {...profile.cpu, [c.key]: true}; saveProfile(); notify(c.name + ' beszerelve'); redraw();
+    }});
   }
-  for (const [key, label, count, cost, unit] of [['homejump','Hazaugró: 10 ugrás a frakciód anyahajójához',10,75000,'G'],['cpucloak','Álcázó egység: 10 álcázás, láthatatlan vagy, amíg nem lősz',10,2500,'cs']]) {
+  for (const [key, label, count, cost, unit] of [['homejump','Hazaugró',10,75000,'G'],['cpucloak','Álcázó egység',10,2500,'cs']]) {
     const money = unit === 'G' ? profile.credits : profile.crystals;
-    button(label + ' (van: ' + (profile.stock[key] || 0) + ') · ' + fmt(cost) + ' ' + (unit === 'G' ? 'G' : crystalName), () => {
-      if (money < cost) return;
+    itemCard(grid, {icon:key, name:label, qty:'×' + count, price:unit === 'G' ? cost : 0, crystals:unit === 'G' ? 0 : cost, have:profile.stock[key] || 0, info:itemStats(key), disabled:money < cost, buy:() => {
+      if ((unit === 'G' ? profile.credits : profile.crystals) < cost) return;
       if (unit === 'G') profile.credits -= cost; else profile.crystals -= cost;
-      profile.stock[key] = (profile.stock[key] || 0) + count; ensureSlot(key); saveProfile(); hud(); redraw();
-    }, money < cost);
+      profile.stock[key] = (profile.stock[key] || 0) + count; ensureSlot(key); saveProfile(); redraw();
+    }});
   }
 }
 function buildCpuToggles(content, text) {
@@ -2072,30 +2148,38 @@ function buildSystems() {
         for (const [key,entry] of Object.entries(adminLooks)) button((((profile.adminLook||'patko')===key) ? '● ' : '')+entry.name, ()=>{ profile.adminLook=key; saveProfile(); portraitHull=null; show(tab); });
       }
     }
-    if (tab==='shop') for (const [action,quantity,price] of market) {
-      const item=gear.find(entry=>entry.action===action);
-      button(item.name+' ×'+quantity+' · '+fmt(price)+' G',()=>{
-        if (profile.credits<price) return;
-        profile.credits-=price;profile.stock[action]+=quantity;ensureSlot(action);saveProfile();show(tab);
-      },profile.credits<price);
-    }
     if (tab==='shop') {
-      buildCpuShop(content, text, button, () => show(tab));
+      const redraw=()=>{hud();show(tab);};
+      text(content,'h3','Lőszer és rakéták');
+      let grid=cardGrid(content);
+      for (const [action,quantity,price] of market) {
+        const item=gear.find(entry=>entry.action===action);
+        itemCard(grid,{icon:action,name:item.name,qty:'×'+quantity,price,have:profile.stock[action]||0,info:itemStats(action),disabled:profile.credits<price,buy:()=>{
+          if (profile.credits<price) return;
+          profile.credits-=price;profile.stock[action]+=quantity;ensureSlot(action);saveProfile();redraw();
+        }});
+      }
+      buildCpuShop(content, text, button, redraw);
       text(content,'h3','Rakétavető');
-      text(content,'p','Most: '+(launchers[profile.launcher]?.name || 'nincs')+'. Sorozatban lövi a sorozatrakétákat (I: 3, II: 5 egyszerre, 5 mp töltés; a II. 20%-kal gyorsabban tölt).');
-      for (const level of [1,2]) { const l=launchers[level]; if (profile.launcher>=level) continue; button(l.name+' · '+(l.crystals ? fmt(l.crystals)+' '+crystalName : fmt(l.price)+' G'),()=>{ if (profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)) return; profile.credits-=l.price||0; profile.crystals-=l.crystals||0; profile.launcher=level; saveProfile(); notify(l.name+' felszerelve'); hud(); show(tab); },profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)); }
+      grid=cardGrid(content);
+      for (const level of [1,2]) { const l=launchers[level];
+        itemCard(grid,{icon:'launcher',name:l.name,price:l.price||0,crystals:l.crystals||0,have:profile.launcher>=level?'megvan':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés',(level===2?'4':'5')+' mp'],['Mit lő','sorozatrakétákat (Sorozatrakéta, Jégeső, Szörnyirtó, Pajzsszívó sorozat)'],['Most',launchers[profile.launcher]?.name||'nincs']],
+          disabled:profile.launcher>=level||profile.credits<(l.price||0)||profile.crystals<(l.crystals||0),buy:()=>{ if (profile.launcher>=level||profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)) return; profile.credits-=l.price||0; profile.crystals-=l.crystals||0; profile.launcher=level; saveProfile(); notify(l.name+' felszerelve'); redraw(); }});
+      }
       text(content,'h3','Lézerek és generátorok');
-      for (const item of equipItems) button(item.name+' · '+item.text+' · '+equipPrice(item)+' (van: '+(profile.items[item.key]||0)+')',()=>{notify(buyEquip(item));hud();show(tab);},profile.credits<(item.price||0)||profile.crystals<(item.crystals||0));
+      grid=cardGrid(content);
+      for (const item of equipItems) itemCard(grid,{icon:item.kind==='laser'?'eqlaser':item.shield?'eqshield':'eqengine',name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:itemStats(item.key),disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();}});
       text(content,'h3','Kristálybolt');
-      text(content,'p','Kulcsaid: '+(profile.keys.pirateKey||0)+' Kalózkulcs · '+(profile.keys.starKey||0)+' Csillagkulcs');
-      text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár, később a Védőr-rendtől csomagban is.');
+      text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár.');
+      grid=cardGrid(content);
       for (const [item,quantity,price,label] of crystalMarket) {
-        button(label+' ×'+quantity+' · '+fmt(price)+' '+crystalName,()=>{
+        const have=item==='xenit'?profile.xenit:item.endsWith('Key')?(profile.keys[item]||0):(profile.stock[item]||0);
+        itemCard(grid,{icon:item.endsWith('Key')?'key':item,name:label,qty:'×'+quantity,crystals:price,have,info:itemStats(item),disabled:profile.crystals<price,buy:()=>{
           if (profile.crystals<price) return;
           profile.crystals-=price;
           if (item==='xenit') profile.xenit+=quantity; else if (item.endsWith('Key')) profile.keys[item]=(profile.keys[item]||0)+quantity; else { profile.stock[item]+=quantity; ensureSlot(item); }
-          saveProfile();show(tab);
-        },profile.crystals<price);
+          saveProfile();redraw();
+        }});
       }
     }
     if (tab==='cargo') {
