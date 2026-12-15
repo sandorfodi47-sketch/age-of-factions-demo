@@ -2936,6 +2936,14 @@ const atlas = [
   {name:'Ősköd', role:'legfelső terület', x:38, y:92, color:'#3a1f5a'},
   {name:'Leviatán-mélység', role:'boss-térkép', x:47, y:75, color:'#0f4a6a'}
 ];
+// A csillagtérkép rajzának helyei (rács, hogy áttekinthető legyen; a játékbeli kapuk iránya az atlaszból jön)
+const atlasView = {
+  'Fellegvár':[10,12], 'Kalózfészek':[30,12], 'Gyökérmély':[50,12], 'Érctelep':[70,12], 'Harmatkapu':[90,12],
+  'Őrláng':[30,31], 'Zöld Perem':[50,31], 'Smaragdkorona':[70,31],
+  'Azúr-öböl':[10,50], 'Csillagcitadella':[30,50], 'Törmeléköv':[50,50], 'Vörös Határ':[70,50], 'Vérhold':[90,50],
+  'Ősköd':[30,69], 'Lángtrón':[50,69], 'Hamuföld':[90,69],
+  'Hajnal':[10,88], 'Leviatán-mélység':[70,88], 'Parázsöv':[90,88]
+};
 const atlasLinks = [
   ['Hajnal','Azúr-öböl'],['Azúr-öböl','Fellegvár'],['Fellegvár','Őrláng'],['Őrláng','Törmeléköv'],
   ['Harmatkapu','Érctelep'],['Érctelep','Gyökérmély'],['Gyökérmély','Zöld Perem'],['Zöld Perem','Törmeléköv'],
@@ -3118,7 +3126,7 @@ function buildSectorMap(container, text) {
   links.setAttribute('viewBox', '0 0 100 100'); links.setAttribute('preserveAspectRatio', 'none');
   links.setAttribute('aria-hidden', 'true');
   route.append(links);
-  const byName = name => atlas.find(entry => entry.name === name);
+  const byName = name => { const e = atlas.find(entry => entry.name === name); return e && {...e, x:atlasView[name]?.[0] ?? e.x, y:atlasView[name]?.[1] ?? e.y}; };
   const built = new Set();
   maps.forEach((map, from) => map.gates.forEach(gate => built.add([map.name, maps[gate.to].name].sort().join('|'))));
   const drawn = new Set();
@@ -3129,7 +3137,7 @@ function buildSectorMap(container, text) {
     if (!p || !q) continue;
     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     line.setAttribute('x1', p.x); line.setAttribute('y1', p.y); line.setAttribute('x2', q.x); line.setAttribute('y2', q.y);
-    line.setAttribute('class', built.has(key) ? 'link-built' : 'link-planned');
+    line.setAttribute('class', (built.has(key) ? 'link-built' : 'link-planned') + (p.role === 'boss-térkép' || q.role === 'boss-térkép' ? ' link-boss' : ''));
     line.setAttribute('vector-effect', 'non-scaling-stroke');
     links.append(line);
   }
@@ -3166,7 +3174,7 @@ function buildSectorMap(container, text) {
     const index = maps.findIndex(map => map.name === entry.name);
     const tile = document.createElement(index >= 0 ? 'button' : 'div');
     tile.className = 'starmap-tile' + (index >= 0 ? '' : ' planned') + (entry.big ? ' big' : '') + (index === sector ? ' current-sector' : '');
-    tile.style.left = entry.x + '%'; tile.style.top = entry.y + '%';
+    tile.style.left = (atlasView[entry.name]?.[0] ?? entry.x) + '%'; tile.style.top = (atlasView[entry.name]?.[1] ?? entry.y) + '%';
     tile.style.setProperty('--tile', entry.color);
     tile.style.setProperty('--edge', entry.faction === undefined ? '#9fb3c8' : factions[entry.faction].color);
     text(tile, 'b', entry.name);

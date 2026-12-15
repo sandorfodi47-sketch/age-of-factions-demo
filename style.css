@@ -447,3 +447,6 @@ h2{font-size:var(--fs3)}
 #wb-bar ol{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:3px 0 0;padding:0;list-style:none;font-size:var(--fs1)}
 #wb-bar ol li{counter-increment:wb}
 #wb-bar ol li::before{content:counter(wb) '. ';opacity:.7}
+
+/* csillagtérkép: a Leviatán-mélység kapui aranyszínű szaggatott vonallal */
+.starmap-atlas svg line.link-boss{stroke:#ffd23c;stroke-dasharray:4 4;opacity:.85}
