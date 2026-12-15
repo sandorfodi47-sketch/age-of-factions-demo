@@ -146,7 +146,7 @@ let heldBoost = false;
 function reset() {
   sector = homeSector(); sectorStates = []; transit = null; guardCooldown = 0;
   skill = {time:0, cool:0, kind:null, charge:false};
-  player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: models[hull].hp, shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
+  player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: maxHp(), shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
@@ -171,7 +171,7 @@ function hud() {
   $('honor').textContent = fmt(profile.honor);
   $('hud-credits').textContent = fmt(profile.credits);
   $('hud-crystals').textContent = fmt(profile.crystals || 0);
-  $('hp').max = models[hull].hp;
+  $('hp').max = maxHp();
   $('shield').max = shieldCapacity();
   $('wave').textContent = String(Math.max(1, wave)).padStart(2, '0');
   $('score').textContent = String(score).padStart(5, '0');
@@ -394,9 +394,9 @@ function update(dt) {
     mine.life-=dt;
     if(mine.life<=0)return false;
     if(mine.life>17.35)return true;
-    const contact=targets.find(unit=>unit.hp>0 && !isAlly(unit) && distance(unit,mine)<43);
+    const contact=targets.find(unit=>unit.hp>0 && !isAlly(unit) && distance(unit,mine)<43*(1+skillBonus('explosive')));
     if(!contact)return true;
-    damageUnit(contact,5,true);burst(mine.x,mine.y,'#ffca83',14);return false;
+    damageUnit(contact,5*(1+skillBonus('blast1')+skillBonus('blast2')),true);burst(mine.x,mine.y,'#ffca83',skillMaxed('blast2') ? 34 : 14);return false;
   });
 
   if (transit) {
@@ -423,8 +423,10 @@ function update(dt) {
     shot.y += shot.vy * dt;
     shot.life -= dt;
     if (shot.hostile && distance(shot, p) < 17 && !skillActive('cloak')) {
-      if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(models[hull].hp, p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
+      if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(maxHp(), p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
+      if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
       shot.damage *= skillShield();
+      if (p.shield > 0) shot.damage *= 1 - skillBonus('shieldMech');
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       const absorbed = Math.min(p.shield, shot.damage);
@@ -792,8 +794,9 @@ function render() {
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
     ship(player, false);
+    if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
-    unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, models[hull].hp, player.shield, shieldCapacity(), 50);
+    unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50);
 
   }
   for (const spark of sparks) {
@@ -966,7 +969,7 @@ function baseStep(dt) {
   const own = base.faction === profile.faction, near = distance(player, base);
   if (own && player.hp > 0 && near < baseZone) {
     player.shield = Math.min(shieldCapacity(), player.shield + 45 * dt);
-    player.hp = Math.min(models[hull].hp, player.hp + 12 * dt);
+    player.hp = Math.min(maxHp(), player.hp + 12 * dt);
     if (!base.welcomed) { notify(factions[base.faction].name + ' anyahajója · védett zóna: javítás és pajzstöltés'); base.welcomed = true; }
   } else if (near > baseZone + 200) base.welcomed = false;
   if (!own && player.hp > 0 && near < baseRange && !base.warned) { notify('Idegen anyahajó! A lövegtornyai rád lőnek'); base.warned = true; }

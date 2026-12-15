@@ -186,3 +186,25 @@ header{padding:7px 12px;gap:14px}
 #settings-panel small{color:#8fb0c8}
 @media(max-width:1180px){.xp-line{display:none}.stats>div:not(.money){display:none}.ship-meta{display:none}#weapon-slots{grid-template-columns:repeat(10,40px)}#weapon-slots button{width:40px;height:40px}#weapon-slots i{width:23px;height:23px}.system-buttons{grid-template-columns:repeat(4,40px)}.system-buttons span{display:none}.system-buttons button{height:32px}}
 @media(max-width:980px),(max-height:560px){header{padding:5px 8px}.faction-badge{width:26px;height:26px;font-size:.75rem}.xp-bar{width:110px}.stats .money b{font-size:.8rem}.stats .money svg{width:16px;height:16px}#settings-btn,#pause{width:32px;height:32px}.ship-panel canvas{display:none}.ship-info{width:120px}#ship-name{display:none}#weapon-slots{grid-template-columns:repeat(10,32px);gap:3px}#weapon-slots button{width:32px;height:32px}#weapon-slots i{width:19px;height:19px}#weapon-slots kbd{display:none}#skill{width:40px;height:32px}#skill span{display:none}#slot-page{width:22px}.system-buttons{grid-template-columns:repeat(4,30px)}.system-buttons button{height:26px}#target-panel{top:64px;padding:4px 8px}#target-panel canvas{display:none}.tbar{width:120px}#loot-log{bottom:70px;left:10px}#loot-log div{font-size:.62rem}}
+
+/* ===== Pilótaképzés ===== */
+.skill-head{display:grid;gap:6px;margin-bottom:10px}
+.skill-head p{margin:0;font-weight:700;color:#dff6ff}
+.skill-actions{display:flex;flex-wrap:wrap;gap:6px}
+.skill-actions button{padding:6px 10px;font-size:.75rem}
+.skill-tree{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.skill-col{display:grid;gap:6px;align-content:start;padding:8px;background:#0a1220;border:1px solid #78e7ef25}
+.skill-col h4{margin:0;font-size:.7rem;letter-spacing:.12em;color:#97b1cb;text-transform:uppercase}
+.skill-row{display:flex;flex-wrap:wrap;gap:5px;min-height:76px}
+.skill-card{position:relative;display:grid;justify-items:center;align-content:start;gap:1px;width:74px;min-height:76px;padding:4px 3px;background:#0e1828;border:2px solid var(--tone);border-radius:6px;color:#e9f6ff;box-shadow:0 0 8px color-mix(in srgb,var(--tone) 35%,transparent) inset}
+.skill-card i svg{width:26px;height:26px;display:block}
+.skill-card b{font-size:.56rem;line-height:1.1;text-align:center}
+.skill-card em{font-style:normal;font:700 .62rem ui-monospace,monospace;color:var(--tone)}
+.skill-card small{font-size:.5rem;color:#a9bdd3}
+.skill-card.locked{opacity:.38;filter:grayscale(.7)}
+.skill-card.full{background:color-mix(in srgb,var(--tone) 22%,#0e1828)}
+.skill-tip{font-size:.7rem;color:#8fb0c8}
+@media(max-width:760px){.skill-tree{grid-template-columns:1fr}.skill-row{min-height:0}}
+
+.skill-head,.skill-tree,.skill-tip{grid-column:1/-1}
+.system-tabs{grid-column:1/-1}

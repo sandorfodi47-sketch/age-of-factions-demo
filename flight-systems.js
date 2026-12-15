@@ -119,6 +119,122 @@ function lootLog(message) {
   setTimeout(() => line.remove(), 4200);
 }
 let slotPage = 0;
+
+// ===== Pilótaképzés (készségfa) – TERV 5/f =====
+// 25 saját készség, 3 szín × 3 oszlop. Ár: a DarkOrbit-ár fele (Kredit → G, Seprom → Nexalit, Uridium → Csillagszív).
+const skillTone = {blue:'#5aa8ff', purple:'#c77dff', red:'#ff6a5a'};
+const steps = (a, n) => Array.from({length:n}, (_, i) => a * (i + 1));
+const pilotSkills = [
+  {key:'hull1', name:'Páncélzat I', tone:'blue', col:1, values:[3,6], text:'% páncél', cost:[5000,10000], icon:'hull'},
+  {key:'repair', name:'Javítómérnök', tone:'blue', col:1, values:[5,10,15,20,30], text:'%-kal többet javít a Javító', cost:steps(5000,5), icon:'repair', max:'kék javítófény'},
+  {key:'shieldTech', name:'Pajzstechnika', tone:'blue', col:1, values:[4,8,12,18,25], text:'% pajzs', cost:steps(5000,5), icon:'shield', max:'fehér pajzsfény'},
+  {key:'hull2', name:'Páncélzat II', tone:'blue', col:2, values:[8,12,18], text:'% páncél', cost:steps(50000,3), nexalit:steps(50,3), req:{keys:['hull1'], need:2}, icon:'hull'},
+  {key:'evade1', name:'Cselezés I', tone:'blue', col:2, values:[2,4], text:'% esély, hogy egy lövés elkerül', cost:steps(50000,2), nexalit:steps(50,2), req:{keys:['repair','shieldTech'], need:2}, icon:'evade'},
+  {key:'shieldMech', name:'Pajzsfeszítés', tone:'blue', col:3, values:[2,4,6,8,12], text:'%-kal kevesebb sebzés, amíg van pajzs', cost:steps(500000,5), nexalit:steps(500,5), req:{keys:['hull2'], need:3}, icon:'shield'},
+  {key:'evade2', name:'Cselezés II', tone:'blue', col:3, values:[6,8,12], text:'% esély, hogy egy lövés elkerül (kéken villan)', cost:steps(500000,3), nexalit:steps(500,3), req:{keys:['evade1'], need:2}, icon:'evade'},
+  {key:'tactics', name:'Harcászat', tone:'purple', col:1, values:[2,4,6,8,12], text:'% tapasztalat szörnyekért', cost:steps(5000,5), icon:'xp'},
+  {key:'cargo', name:'Raktérbővítés', tone:'purple', col:1, values:[4,8,12,18,25], text:'% több érc felvételkor', cost:steps(5000,5), icon:'cargo'},
+  {key:'luck1', name:'Szerencse I', tone:'purple', col:2, values:[2,4], text:'% több Csillagszív a Fénylládákból', cost:steps(50000,2), nexalit:steps(50,2), req:{keys:['cargo','tactics'], need:2}, icon:'crystals'},
+  {key:'honor1', name:'Dicsőség I', tone:'purple', col:2, values:[4,8], text:'% több becsület', cost:steps(50000,2), nexalit:steps(50,2), req:{keys:['tactics','hull1'], need:2}, icon:'honor'},
+  {key:'tractor1', name:'Vonónyaláb I', tone:'purple', col:2, values:[1,2,3,4,6], text:'% több G a roncsládákból', cost:steps(50000,5), nexalit:steps(50,5), req:{keys:['cargo'], need:2}, icon:'tractor'},
+  {key:'luck2', name:'Szerencse II', tone:'purple', col:3, values:[6,8,12], text:'% több Csillagszív a Fénylládákból', cost:steps(500000,3), nexalit:steps(500,3), req:{keys:['luck1'], need:2}, icon:'crystals'},
+  {key:'honor2', name:'Dicsőség II', tone:'purple', col:3, values:[12,18,25], text:'% több becsület', cost:steps(500000,3), nexalit:steps(500,3), req:{keys:['honor1'], need:2}, icon:'honor'},
+  {key:'greed', name:'Zsákmányvadász', tone:'purple', col:3, values:[4,8,12,18,25], text:'% több G szörnyekért', cost:steps(500000,5), nexalit:steps(500,5), req:{keys:['tractor1'], need:3}, icon:'credits'},
+  {key:'tractor2', name:'Vonónyaláb II', tone:'purple', col:3, values:[2,6,10,15,20], text:'% több minden a Fénylládákból', cost:steps(500000,5), nexalit:steps(500,5), req:{keys:['tractor1'], need:5}, icon:'tractor'},
+  {key:'blast1', name:'Robbantás I', tone:'red', col:1, values:[7,14], text:'% aknasebzés', cost:[5000,10000], icon:'mine'},
+  {key:'explosive', name:'Robbanóanyag', tone:'red', col:1, values:[4,8,12,18,25], text:'% aknasugár', cost:steps(5000,5), icon:'burst'},
+  {key:'seeker', name:'Hőkövetés', tone:'red', col:1, values:[2,4,6,10,15], text:'% rakéta-hatótáv', cost:steps(5000,5), icon:'rocket'},
+  {key:'fusion', name:'Rakétafúzió', tone:'red', col:2, values:[2,4,6,8,15], text:'% rakétasebzés', cost:steps(50000,5), nexalit:steps(50,5), req:{keys:['seeker'], need:2}, icon:'rocket', max:'lángoló rakéta'},
+  {key:'hunter1', name:'Fejvadász I', tone:'red', col:2, values:[2,4], text:'% lézersebzés pilóták ellen', cost:steps(50000,2), nexalit:steps(50,2), req:{keys:['seeker','blast1'], need:2}, icon:'target'},
+  {key:'alien', name:'Szörnyvadász', tone:'red', col:2, values:[2,4,6,8,12], text:'% lézersebzés szörnyek ellen', cost:steps(50000,5), nexalit:steps(50,5), req:{keys:['explosive','blast1'], need:2}, icon:'alien'},
+  {key:'blast2', name:'Robbantás II', tone:'red', col:3, values:[21,28,50], text:'% aknasebzés', cost:steps(500000,3), nexalit:steps(500,3), req:{keys:['blast1'], need:2}, icon:'mine', max:'nagyobb robbanás'},
+  {key:'hunter2', name:'Fejvadász II', tone:'red', col:3, values:[6,8,12], text:'% lézersebzés pilóták ellen', cost:steps(500000,3), nexalit:steps(500,3), req:{keys:['hunter1'], need:2}, icon:'target'},
+  {key:'optics', name:'Célzóoptika', tone:'red', col:3, values:[2,4,6,8,10], text:'% esély kritikus (dupla) találatra', cost:steps(500000,5), nexalit:steps(500,5), req:{keys:['alien','fusion'], need:3}, icon:'optics'}
+];
+Object.assign(icons, {
+  hull: '<path d="M5 3h14v9q0 7-7 10-7-3-7-10z" fill="#5aa8ff55" stroke="#bfe0ff" stroke-width="1.6"/><path d="M8 8h8M8 12h8" stroke="#bfe0ff" stroke-width="1.6"/>',
+  shield: '<path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="#ffffff22" stroke="#dff2ff" stroke-width="1.6"/><path d="M8.5 11.5l2.5 2.5 4.5-5" stroke="#dff2ff" stroke-width="2" fill="none"/>',
+  evade: '<path d="M3 18l5-6 4 4 7-10" stroke="#9fd8ff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 5h5v5" stroke="#9fd8ff" stroke-width="2.4" fill="none"/>',
+  cargo: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z" fill="#c77dff33" stroke="#e6c8ff" stroke-width="1.5"/><path d="M3 7l9 4 9-4M12 11v10" stroke="#e6c8ff" stroke-width="1.5" fill="none"/>',
+  honor: '<circle cx="12" cy="14" r="6" fill="#ffd23c" stroke="#8a6200" stroke-width="1"/><path d="M8 2l4 6 4-6" stroke="#c77dff" stroke-width="3" fill="none"/><path d="M12 10.5l1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z" fill="#8a6200"/>',
+  tractor: '<path d="M6 3v9a6 6 0 0 0 12 0V3h-4v9a2 2 0 0 1-4 0V3z" fill="#c77dff" stroke="#f0e0ff" stroke-width="1"/><path d="M6 6h4M14 6h4" stroke="#fff" stroke-width="1.6"/>',
+  burst: '<path d="M12 2l2 6 6-3-3 6 6 2-6 2 3 6-6-3-2 6-2-6-6 3 3-6-6-2 6-2-3-6 6 3z" fill="#ffb347" stroke="#ff6a3a" stroke-width="1"/>',
+  target: '<circle cx="12" cy="12" r="8" fill="none" stroke="#ff8a7a" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#ff5a4a"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5" stroke="#ff8a7a" stroke-width="2"/>',
+  alien: '<path d="M4 14c0-6 3.5-10 8-10s8 4 8 10c0 4-3 6-8 6s-8-2-8-6z" fill="#6fd36f" stroke="#c8ffc8" stroke-width="1.2"/><circle cx="9" cy="12" r="2" fill="#102010"/><circle cx="15" cy="12" r="2" fill="#102010"/>',
+  optics: '<circle cx="12" cy="12" r="9" fill="none" stroke="#6fb8ff" stroke-width="1.8"/><path d="M3 12q9-8 18 0-9 8-18 0z" fill="#6fb8ff44" stroke="#bfe0ff" stroke-width="1.2"/><circle cx="12" cy="12" r="2.6" fill="#ff5a4a"/>'
+});
+const logbookSteps = [30,33,36,40,44,48,53,58,64,71,78,86,94,104,114,125,138,152,167,183,202,222,244,269,295,325,358,393,433,476,523,576,633,697,766,843,927,1020,1122,1234,1358,1494,1643,1807,1988,2187,2405,2646,2911,3202];
+const logbookName = 'Fedélzeti napló', maxPilotPoints = 50, logbookPrice = 150; // 1 napló = 150 Csillagszív (a DarkOrbit-ár fele)
+function skillLevel(key) { return profile.skills?.[key] || 0; }
+function skillBonus(key) { const s = pilotSkills.find(entry => entry.key === key), level = skillLevel(key); return level ? s.values[level - 1] / 100 : 0; }
+function skillMaxed(key) { const s = pilotSkills.find(entry => entry.key === key); return skillLevel(key) >= s.values.length; }
+function spentPilotPoints() { return pilotSkills.reduce((sum, s) => sum + skillLevel(s.key), 0); }
+function freePilotPoints() { return (profile.pilotPoints || 0) - spentPilotPoints(); }
+function nextPointLogs() { return logbookSteps[profile.pilotPoints || 0]; }
+function skillUnlocked(s) { return !s.req || s.req.keys.some(key => skillLevel(key) >= s.req.need); }
+function maxHp() { return Math.round(models[hull]['hp'] * (1 + skillBonus('hull1') + skillBonus('hull2'))); }
+function luckyRound(x) { return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
+function dropLogbook(chance) {
+  if ((profile.pilotPoints || 0) >= maxPilotPoints || Math.random() >= chance) return;
+  profile.logbooks = (profile.logbooks || 0) + 1;
+  notify('+1 ' + logbookName);
+}
+function upgradeSkill(s) {
+  const level = skillLevel(s.key);
+  if (level >= s.values.length) return 'Ez a készség már a legmagasabb fokon van';
+  if (!skillUnlocked(s)) return 'Előbb ' + s.req.need + ' pont kell ebben: ' + s.req.keys.map(key => pilotSkills.find(e => e.key === key).name).join(' vagy ');
+  if (freePilotPoints() < 1) return 'Nincs szabad pilótapontod';
+  const cost = s.cost[level], nex = s.nexalit?.[level] || 0;
+  if (profile.credits < cost) return 'Kevés a G: ' + fmt(cost) + ' G kell';
+  if ((profile.hardAlloy || 0) < nex) return 'Kevés a Nexalit: ' + nex + ' kell';
+  profile.credits -= cost; profile.hardAlloy -= nex;
+  profile.skills = {...profile.skills, [s.key]: level + 1};
+  saveProfile();
+  return s.name + ' · ' + (level + 1) + '. fok';
+}
+function buildSkillTree(content, text, redraw) {
+  const points = profile.pilotPoints || 0, need = nextPointLogs(), logs = profile.logbooks || 0;
+  const head = document.createElement('section'); head.className = 'skill-head';
+  text(head, 'p', logbookName + ': ' + fmt(logs) + (need ? ' / ' + fmt(need) : '') + ' · Pilótapont: ' + freePilotPoints() + ' szabad · ' + points + ' / ' + maxPilotPoints + ' megszerezve');
+  const row = document.createElement('div'); row.className = 'skill-actions'; head.append(row);
+  const action = (label, enabled, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !enabled; b.addEventListener('click', () => { notify(run()); redraw(); }); row.append(b); };
+  if (need) {
+    action('Napló beváltása pilótapontra', logs >= need, () => { profile.logbooks -= need; profile.pilotPoints = points + 1; saveProfile(); return 'Új pilótapont · ' + (points + 1) + '. pont'; });
+    const missing = Math.max(0, need - logs), price = missing * logbookPrice;
+    action('Pont vásárlása: ' + fmt(price) + ' ' + crystalName, missing > 0 && profile.crystals >= price, () => { profile.crystals -= price; profile.logbooks = logs - (need - missing); profile.pilotPoints = points + 1; saveProfile(); return 'Új pilótapont · ' + (points + 1) + '. pont (' + fmt(price) + ' ' + crystalName + ')'; });
+  }
+  const respec = 500 * 2 ** (profile.respecs || 0);
+  action('Újraosztás: ' + fmt(respec) + ' ' + crystalName, spentPilotPoints() > 0 && profile.crystals >= respec, () => { profile.crystals -= respec; profile.respecs = (profile.respecs || 0) + 1; profile.skills = {}; saveProfile(); return 'A pontok visszakerültek, oszd el őket újra'; });
+  content.append(head);
+  const tree = document.createElement('div'); tree.className = 'skill-tree';
+  for (const col of [1, 2, 3]) {
+    const column = document.createElement('div'); column.className = 'skill-col';
+    text(column, 'h4', col + '. kör');
+    for (const tone of ['blue', 'purple', 'red']) {
+      const line = document.createElement('div'); line.className = 'skill-row';
+      for (const s of pilotSkills.filter(entry => entry.col === col && entry.tone === tone)) {
+        const level = skillLevel(s.key), open = skillUnlocked(s), full = level >= s.values.length;
+        const card = document.createElement('button'); card.type = 'button';
+        card.className = 'skill-card' + (open ? '' : ' locked') + (full ? ' full' : '');
+        card.style.setProperty('--tone', skillTone[tone]);
+        card.innerHTML = '<i>' + svgIcon(s.icon) + '</i>';
+        text(card, 'b', s.name); text(card, 'em', level + '/' + s.values.length);
+        const now = level ? '+' + s.values[level - 1] + s.text : 'még nincs';
+        const next = full ? 'legmagasabb fok' + (s.max ? ' · ' + s.max : '') : 'következő: +' + s.values[level] + s.text + ' · ' + fmt(s.cost[level]) + ' G' + (s.nexalit ? ' + ' + s.nexalit[level] + ' Nexalit' : '') + ' + 1 pont';
+        const lock = open ? '' : ' · Feltétel: ' + s.req.need + ' pont ebben: ' + s.req.keys.map(key => pilotSkills.find(e => e.key === key).name).join(' vagy ');
+        card.title = s.name + ' · most: ' + now + ' · ' + next + lock;
+        text(card, 'small', full ? 'MAX' : fmt(s.cost[level]) + ' G' + (s.nexalit ? ' · ' + s.nexalit[level] + ' Nx' : ''));
+        card.addEventListener('click', () => { notify(upgradeSkill(s)); redraw(); });
+        line.append(card);
+      }
+      column.append(line);
+    }
+    tree.append(column);
+  }
+  content.append(tree);
+  text(content, 'p', 'Vidd az egeret egy készség fölé a részletekért. A 2. kör egy 1. körös, a 3. kör egy 2. körös készség pontjaitól nyílik. ' + logbookName + ' szörnyből (3%), ellenséges pilótából (10%) és Fénylládából (2%) esik.').className = 'skill-tip';
+  text(content, 'p', 'Ajánlott sorrend: Páncélzat I → Javítómérnök → Pajzstechnika → Cselezés I → Páncélzat II → Pajzsfeszítés → Cselezés II → Hőkövetés → Rakétafúzió → Fejvadász I–II → Szörnyvadász → Célzóoptika → Harcászat → Dicsőség I–II.').className = 'skill-tip';
+}
 function slotAction(index) { return profile.slots[slotPage * 10 + index]; }
 // Ércek, finomítás, ritka fizetőeszköz
 const oreNames = ['Ferron','Nebulit','Pyrion'];
@@ -192,7 +308,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),...Array(12).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -231,7 +347,7 @@ function pilotLevel() {
 function gainMerit(experience, honor) {
   const before = rankInfo(), level = pilotLevel();
   profile.experience += experience;
-  profile.honor += honor;
+  profile.honor += honor>0 ? Math.round(honor*(1+skillBonus('honor1')+skillBonus('honor2'))) : honor;
   const after = rankInfo();
   if (after.traitor && !before.traitor) notify('Árulónak nyilvánítottak · a saját flottád is rád lő');
   else if (before.traitor && !after.traitor) notify('Visszafogadtak · rang: '+after.name);
@@ -253,7 +369,7 @@ function notify(message) {
   busTimeout = 2.8;
 }
 // 1–3. szint erősebb lépés, utána kisebb, hogy a III. fokozat se borítsa fel a játékot
-function shieldCapacity() { return models[hull].shield + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10; }
+function shieldCapacity() { return Math.round((models[hull].shield + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech'))); }
 function laserDamage() { return models[hull].damage + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25; }
 function refreshSlots() {
   slotNodes.forEach((button,index)=>{
@@ -290,18 +406,18 @@ function weaponAction(action) {
   if (action==='boost') { if (!player.boost) player.boost=5; return; }
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
   if (weaponDelay>0) return;
-  if (action==='rocket' && (!(selected?.hp>0) || distance(player,selected)>660)) {
+  if (action==='rocket' && (!(selected?.hp>0) || distance(player,selected)>660*(1+skillBonus('seeker')))) {
     notify('Jelölj ki egy célpontot hatótávon belül'); return;
   }
   profile.stock[action]--;
   weaponDelay=.65;
-  if (action==='rocket') fire(player,bearing(player,selected),false,selected,5,'#ffb566');
+  if (action==='rocket') fire(player,bearing(player,selected),false,selected,5*(1+skillBonus('fusion')),skillMaxed('fusion') ? '#ff5a2a' : '#ffb566');
   if (action==='bomb') {
     burst(player.x,player.y,'#ffbb77',38);
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
   if (action==='mine') mines.push({x:player.x,y:player.y,life:18});
-  if (action==='repair') player.hp=Math.min(models[hull].hp,player.hp+30);
+  if (action==='repair') { player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
   saveProfile();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés
@@ -336,7 +452,7 @@ function useSkill() {
   if (['burn','freeze','mark'].includes(ability.kind) && !foe) { notify(ability.name+' · előbb jelölj ki egy ellenfelet'); return; }
   skill={time:ability.time, cool:ability.cool, kind:ability.kind, target:foe, charge:ability.kind==='charge'};
   const near=targets.filter(unit=>unit.hp>0 && !isAlly(unit)).sort((a,b)=>distance(a,player)-distance(b,player));
-  if (ability.kind==='repair') { player.hp=Math.min(models[hull].hp, player.hp+models[hull].hp*ability.value); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
+  if (ability.kind==='repair') { player.hp=Math.min(maxHp(), player.hp+maxHp()*ability.value); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
   if (ability.kind==='barrier') { player.shield=shieldCapacity(); burst(player.x,player.y,'#f2e8ff',24); }
   if (ability.kind==='freeze') foe.frozen=ability.time;
   if (ability.kind==='nova') { for (const unit of near.filter(unit=>distance(unit,player)<240)) damageUnit(unit,ability.value,true,true); burst(player.x,player.y,'#ffd23c',40); }
@@ -354,7 +470,10 @@ function laserShot(target) {
   if (skillActive('rage')) damage *= 1+models[hull].ability.value;
   if (skillActive('mark') && skill.target===target) damage *= models[hull].ability.value;
   if (skill.charge) { damage *= models[hull].ability.value; skill.charge=false; skill.time=0; burst(player.x,player.y,'#ffe08a',14); }
-  fire(player,bearing(player,target),false,target,damage,laserMode==='ion' ? '#b798ff' : laserMode==='pulse' ? '#ff817d' : '#97fff2');
+  damage *= 1 + (target.faction!==undefined ? skillBonus('hunter1')+skillBonus('hunter2') : skillBonus('alien'));
+  const critical = Math.random() < skillBonus('optics');
+  if (critical) damage *= 2;
+  fire(player,bearing(player,target),false,target,damage,critical ? '#6fb8ff' : laserMode==='ion' ? '#b798ff' : laserMode==='pulse' ? '#ff817d' : skillMaxed('hunter2') && target.faction!==undefined ? '#ff4a4a' : '#97fff2');
 }
 function isAlly(unit) {
   return !isTraitor() && unit?.faction === profile.faction;
@@ -387,11 +506,13 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (credit) {
     const points = target.heavy ? 250 : 100;
     score += points;
-    if (target.faction===undefined) gainMerit(points, target.heavy ? 3 : 1);
+    if (target.faction===undefined) gainMerit(Math.round(points*(1+skillBonus('tactics'))), target.heavy ? 3 : 1);
     else if (target.faction===profile.faction) {
       if (!isTraitor()) { profile.allyKills++; gainMerit(0,-200); }
     } else { profile.pilotKills++; gainMerit(target.heavy ? 300 : 150, target.heavy ? 100 : 50); }
-    const [coins, star] = killReward(target, enemyPilot);
+    let [coins, star] = killReward(target, enemyPilot);
+    if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
+    dropLogbook(enemyPilot ? .10 : target.faction===undefined ? .03 : 0);
     const stars = star>=1 ? star : Math.random()<star ? 1 : 0;
     profile.credits += coins; profile.crystals += stars;
     if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+' · '+(enemyPilot ? 'ellenséges pilóta' : target.title || models[target.type]?.name || 'drón'));
@@ -401,7 +522,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
 // Fényláda (bónuszláda): szabadon lebeg a szektorban, a DarkOrbit-ládák tartalmának fele.
 // Felső szektorban (Vörös Határ) másfélszeres mennyiség.
 function openBonusBox() {
-  const tier = Math.random()<.6 ? 0 : Math.random()<.75 ? 1 : 2, upper = danger()>=3 ? 1.5 : 1;
+  const tier = Math.random()<.6 ? 0 : Math.random()<.75 ? 1 : 2, upper = (danger()>=3 ? 1.5 : 1)*(1+skillBonus('tractor2'));
   const roll = Math.random();
   let reward;
   if (roll<.4) {
@@ -410,11 +531,12 @@ function openBonusBox() {
   } else if (roll<.7) {
     const coins = Math.round([100,250,500][tier]*upper); profile.credits+=coins; reward = '+'+fmt(coins)+' G';
   } else if (roll<.95) {
-    const stars = Math.round([10,25,50][tier]*upper); profile.crystals+=stars; reward = '+'+stars+' '+crystalName;
+    const stars = Math.round([10,25,50][tier]*upper*(1+skillBonus('luck1')+skillBonus('luck2'))); profile.crystals+=stars; reward = '+'+stars+' '+crystalName;
   } else {
     const energy = danger()>=3 ? 2 : 1; profile.gateEnergy=(profile.gateEnergy||0)+energy; reward = '+'+energy+' kapuenergia';
   }
   profile.boxes++;
+  dropLogbook(.02);
   profile.rewards=['Fényláda: '+reward,...profile.rewards].slice(0,12);
   notify('Fényláda · '+reward);
   saveProfile();
@@ -500,7 +622,7 @@ function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
   if (drop.event) { openEventBox(); return; }
   if (drop.chest) { openChest(drop); return; }
-  const amount = drop.amount || 0;
+  const amount = luckyRound((drop.amount || 0)*(1+skillBonus('cargo')));
   ore+=amount; score+=amount*25;
   profile.minerals[drop.mineral ?? maps[sector].mineral]+=amount;
   if (drop.xenit) { profile.xenit+=drop.xenit; notify('+'+drop.xenit+' '+rareOre+' · ritka érc'); }
@@ -510,7 +632,7 @@ function collectLoot(drop) {
   if (drop.box) {
     const action = ['pulse','ion','rocket','bomb','mine','repair'][Math.floor(Math.random()*6)];
     const count = ['ion','pulse'].includes(action) ? 12 : 2;
-    const credits = 200+danger()*100;
+    const credits = Math.round((200+danger()*100)*(1+skillBonus('tractor1')));
     profile.stock[action]+=count; profile.credits+=credits; profile.boxes++;
     const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+fmt(credits)+' G';
     profile.rewards=[reward,...profile.rewards].slice(0,12);
@@ -965,10 +1087,10 @@ function buildSystems() {
   }
   function show(tab) {
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
     const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
-    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['cargo','Raktár'],['rank','Rang'],['map','Térkép'],['gear','Gyorssáv']]) {
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['map','Térkép'],['gear','Gyorssáv']]) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
       t.addEventListener('click',()=>show(key)); tabs.append(t);
@@ -976,6 +1098,7 @@ function buildSystems() {
     content.append(tabs);
     document.querySelectorAll('[data-system]').forEach(node=>node.classList.toggle('active-tab', node.dataset.system===tab));
     if (tab === 'map') { buildSectorMap(content, text); return; }
+    if (tab === 'skills') { buildSkillTree(content, text, () => show('skills')); return; }
     text(content,'p',fmt(profile.credits)+' G ('+coinName+') · '+fmt(profile.crystals)+' '+crystalName+' · '+factions[profile.faction].name);
     if (tab==='gear') {
       profile.slots.forEach((action,index)=>{
