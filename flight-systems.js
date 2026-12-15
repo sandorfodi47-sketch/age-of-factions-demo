@@ -1806,7 +1806,7 @@ function aiStats(p) {
   // a látott hajó a szinthez illő: 16. szinttől a nagy osztályok (csatahajó, hordozó...) közül, pilótánként más
   const fits = Object.keys(models).filter(key => models[key].shipClass && models[key].level <= level + (champion ? 6 : 0)).sort((a, b) => models[b].level - models[a].level).slice(0, 3);
   const look = level >= 16 && fits.length ? fits[p.id % fits.length] : type;
-  return {level, type:look, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
+  return {level, type:look, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1) * (level >= 16 ? 1 + (level - 15) / 25 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
 }
 // út a szektorok között: a következő ugrás a cél felé (szélességi keresés az ugrókapukon át)
 function aiNextHop(from, to) {
@@ -1987,8 +1987,10 @@ function huntStep(unit, dt) {
   unit.cooldown -= dt;
   if (!unit.fleeing && d <= detectionRadius(unit) + 25 && unit.cooldown <= 0) {
     if (transit) unit.attacker = true;
-    if (!(unit.blind > 0 && Math.random() < .4)) fire(unit, aim, true, player, unit.hit ?? 12);
-    unit.cooldown = random(.9, 1.8);
+    // erős pilóta: két csőből egyszerre lő, a 30. szinttől hármas sorozattal
+    const guns = (unit.level || 0) >= 30 ? 3 : (unit.level || 0) >= 16 || unit.rank ? 2 : 1;
+    if (!(unit.blind > 0 && Math.random() < .4)) for (let g = 0; g < guns; g++) fire(unit, aim + (g - (guns - 1) / 2) * .05, true, player, unit.hit ?? 12);
+    unit.cooldown = random(.7, 1.3);
   }
   return true;
 }
