@@ -112,7 +112,8 @@ const icons = {
   repair: '<path d="M14.5 3a5 5 0 0 0-4.6 6.9L3 16.8 7.2 21l6.9-6.9A5 5 0 0 0 21 9.5l-3 3-3.5-1-1-3.5 3-3a5 5 0 0 0-2-.5z" fill="#7dffb0"/>',
   boost: '<path d="M3 6l6 6-6 6M10 6l6 6-6 6" stroke="#6fe8ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8l4 4-4 4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>',
   skill: '<path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#ffd23c" stroke="#7a5a00" stroke-width=".8"/>',
-  credits: '<circle cx="12" cy="12" r="9.5" fill="#ffc93c" stroke="#a87412" stroke-width="1.5"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#fff4"/><text x="12" y="16.2" text-anchor="middle" font-size="11" font-weight="900" fill="#7a4e00" font-family="system-ui,sans-serif">G</text>',
+  credits: '<image href="icons/erme.png" x="0" y="0" width="24" height="24"/>', // festett Galaktikus érme (a régi rajzolt: creditsOld)
+  creditsOld: '<circle cx="12" cy="12" r="9.5" fill="#ffc93c" stroke="#a87412" stroke-width="1.5"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#fff4"/><text x="12" y="16.2" text-anchor="middle" font-size="11" font-weight="900" fill="#7a4e00" font-family="system-ui,sans-serif">G</text>',
   crystals: '<image href="icons/csillagsziv.png" x="0" y="0" width="24" height="24"/>', // festett Csillagszív (a régi rajzolt: crystalsOld)
   crystalsOld: '<path d="M12 2l7 7-7 13-7-13z" fill="#ff6fc8"/><path d="M5 9h14M12 2l-3 7 3 13 3-13z" fill="none" stroke="#ffd0ee" stroke-width=".8"/>',
   ore: '<path d="M4 15l5-10 6 2 5 8-7 6-7-1z" fill="#4dff88" opacity=".9"/><path d="M9 5l2 9 9 1M11 14l-7 1" stroke="#0b5" fill="none" stroke-width="1.1"/>',
