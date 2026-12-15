@@ -371,3 +371,16 @@ h2{font-size:var(--fs3)}
 .pet-strip canvas{background:#0a1c24;border:1px solid #ffffff18;border-radius:6px}
 .pet-strip canvas.now{border-color:#7dffd0;box-shadow:0 0 8px #7dffd066}
 .pet-strip canvas.later{opacity:.55}
+.pet-slot-title{margin:6px 0 2px;font-size:13px;color:#9fffd9}
+.pet-slots{display:grid;grid-template-columns:repeat(auto-fill,38px);gap:4px}
+.pet-slots button{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:15px;line-height:1;border-radius:6px}
+.pet-slots button svg{width:28px;height:28px}
+.pet-slots button small{display:block;font-size:9px;opacity:.85}
+.pet-slots .empty{border:1px dashed #7dffd088;color:#7dffd0;background:#0a1c24}
+.pet-slots .full{border:1px solid #7dffd0;background:#10303a}
+.pet-slots .buy{border:1px solid #ffd23c;background:#2a2510;color:#ffd23c}
+.pet-slots .locked{opacity:.4}
+.pet-panel.two{max-width:none;grid-template-columns:minmax(300px,1fr) minmax(320px,1.15fr);align-items:start;gap:10px 22px}
+.pet-col{display:grid;gap:8px;align-content:start}
+@media (max-width:820px){.pet-panel.two{grid-template-columns:1fr}}
+.pet-panel.two .pet-bar{grid-template-columns:minmax(120px,auto) 1fr}
