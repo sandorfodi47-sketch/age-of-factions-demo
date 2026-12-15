@@ -308,3 +308,6 @@ h2{font-size:var(--fs3)}
 .slot-pick-grid button i{grid-row:span 2;width:34px;height:34px}.slot-pick-grid button i svg{width:100%;height:100%}
 .slot-pick-grid button small{grid-column:2/4;opacity:.75;font-size:11px}
 .slot-pick-grid button em{color:#9fe0ff;font-style:normal}
+.drone-spread{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:nowrap}
+.drone-spread input{flex:1;min-width:80px;max-width:280px;accent-color:#5ad1ff}
+.drone-spread b{min-width:44px;color:#9fe0ff}

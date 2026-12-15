@@ -629,7 +629,8 @@ function drawDrones(unit, surface) {
   const squeeze = 1 - .6 * Math.min(1, Math.abs(diff) / 1.1);
   droneTurn.s += (squeeze - droneTurn.s) * Math.min(1, dt * (squeeze < droneTurn.s ? 9 : 3)); // gyorsan összemegy, lassan nyílik szét
   const turn = droneTurn.a, ss = droneTurn.s;
-  const spots = formationSpots(profile.formation || 'alap', n, 30 * size + 16, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
+  const spread = Math.max(.6, Math.min(2, profile.droneSpread || 1)); // csúszkával állítható távolság
+  const spots = formationSpots(profile.formation || 'alap', n, (30 * size + 16) * spread, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
     const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .55 + level * .09;
@@ -1411,6 +1412,16 @@ function buildDroneBay(content, text, refit, redraw) {
   all('Minden drón: pajzs', () => list.forEach(d => droneFill(d, 'shield')));
   all('Minden drón: hajtómű', () => list.forEach(d => droneFill(d, 'speed')));
   all('Drónok kiürítése', () => list.forEach(d => { d.items = []; }));
+  { // a drónok távolsága a hajótól: csúszka, rögtön látszik a játékban
+    const row = document.createElement('label'); row.className = 'drone-spread';
+    const cap = document.createElement('span'), slider = document.createElement('input'), val = document.createElement('b');
+    cap.textContent = 'Drónok távolsága a hajótól:';
+    slider.type = 'range'; slider.min = '60'; slider.max = '200'; slider.step = '5'; slider.value = String(Math.round((profile.droneSpread || 1) * 100));
+    const show = () => { val.textContent = slider.value + '%'; };
+    slider.addEventListener('input', () => { profile.droneSpread = +slider.value / 100; show(); });
+    slider.addEventListener('change', () => saveProfile());
+    show(); row.append(cap, slider, val); content.append(row);
+  }
   text(content, 'p', 'Alakzat (egyszerre egy, bárhol váltható, 3 mp-enként; az aktívra kattintva kikapcsolod):');
   const forms = cardGrid(content);
   for (const [key, f] of Object.entries(droneFormations)) {
