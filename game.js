@@ -791,6 +791,7 @@ function buildGallery() {
         }
         hull = type; profile.hull = type; saveProfile();
         if (mode === 'intro' || mode === 'over') reset();
+        else if (player) { player.type = type; player.hp = maxHp(); player.shield = shieldCapacity(); refreshSlots?.(); hud(); notify('Most ezzel repülsz: ' + model.name); }
         cards.forEach(updateCard => updateCard());
         dialog.close();
       });
@@ -799,7 +800,13 @@ function buildGallery() {
   }
   cards.forEach(mark => mark());
   $('open-hangar').addEventListener('click', () => {
-    for (const card of $('gallery').querySelectorAll('button')) card.disabled = mode !== 'intro' && mode !== 'over';
+    // repülés közben a saját anyahajó zöld körében is lehet hajót váltani
+    const free = mode === 'intro' || mode === 'over' || canRefit();
+    for (const card of $('gallery').querySelectorAll('button')) card.disabled = !free;
+    let tip = $('hangar-tip');
+    if (!tip) { tip = document.createElement('p'); tip.id = 'hangar-tip'; tip.className = 'skill-tip'; $('gallery').before(tip); }
+    tip.textContent = free ? '' : 'Hajót váltani a saját anyahajód zöld körén belül vagy a kezdőképernyőn lehet.';
+    tip.hidden = free;
     cards.forEach(mark => mark());
     dialog.showModal();
   });
