@@ -756,6 +756,56 @@ function refillAmmo(ammo) {
   profile.crystals -= offer[2] * 10; profile.stock[ammo] += offer[1] * 10;
   notify('+' + offer[1] * 10 + ' ' + offer[3] + ' (Lőszerpótló, ' + fmt(offer[2] * 10) + ' ' + crystalName + ')');
 }
+// ===== Vereség-panel (Sanyi vázlata, jóváhagyva): a játékon belül, négy javítással ritkasági színekben =====
+const repairOptions = [
+  {rar:'common', name:'Alap javítás', label:'Közönséges', text:'Újraéledés az anyahajónál <b>10% életerővel</b>', hp:.1, shield:0, home:true},
+  {rar:'rare', name:'Javítókészlet', label:'Ritka', text:'Újraéledés az anyahajónál <b>50% életerővel</b>, teli pajzzsal', hp:.5, shield:1, home:true, credits:2500},
+  {rar:'epic', name:'Helyszíni javítás', label:'Epikus', text:'Újraéledés <b>ott, ahol elestél</b>, 70% életerővel', hp:.7, shield:.5, crystals:20},
+  {rar:'legend', name:'Teljes helyreállítás', label:'Legendás', text:'Helyben, <b>100% életerő</b> + 5 mp sebezhetetlenség', hp:1, shield:1, crystals:60, invuln:5}];
+const wrenchSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6a7 7 0 0 1-8.6 1.2L6 22.2a2.1 2.1 0 0 1-3-3l7.4-7.4A7 7 0 0 1 11.6 3.2l2.3 2.3z" fill="currentColor" stroke="#0b0f18" stroke-width="1"/><circle cx="4.6" cy="20.6" r="1" fill="#0b0f18"/></svg>';
+function openDefeat() {
+  if (mode === 'defeat') return;
+  mode = 'defeat'; keys.clear(); heldBoost = false; transit = null; updateGatePanel(); autoFire = false; selected = null;
+  const by = player.lastHitBy, unit = by && typeof by === 'object' ? by : null;
+  const who = by === 'radiation' ? 'A térkép szélén a <b class="foe">sugárzás</b> felőrölte a ' + models[hull].name + ' páncélját.'
+    : unit?.faction !== undefined && unit ? 'A <b class="foe">' + unit.name + '</b> (' + factions[unit.faction].name + ') szétlőtte a ' + models[hull].name + ' hajódat.'
+    : unit ? 'Egy <b class="foe">' + (models[unit.type]?.name || 'ellenség') + '</b> szétlőtte a ' + models[hull].name + ' hajódat.'
+    : 'A ' + models[hull].name + ' megsemmisült.';
+  // a raktér egy része elvész: minden ércből 10%
+  const lost = [];
+  ['Ferron', 'Nebulit', 'Pyrion'].forEach((n, i) => { const k = Math.floor((profile.minerals[i] || 0) * .1); if (k) { profile.minerals[i] -= k; lost.push(k + ' ' + n); } });
+  const kx = Math.floor((profile.xenit || 0) * .1); if (kx) { profile.xenit -= kx; lost.push(kx + ' ' + rareOre); }
+  saveProfile(); hud();
+  document.getElementById('defeat')?.remove();
+  const box = document.createElement('div'); box.id = 'defeat';
+  box.innerHTML = '<div class="defeat-card" role="dialog" aria-label="Vereség"><div class="defeat-head"><span class="defeat-boom">💥</span><div><p class="defeat-kicker">Vereség</p><h2>Megtámadtak, a hajód megsemmisült</h2></div></div>'
+    + '<p class="defeat-text">' + who + ' A hajód súlyos károkat szenvedett: a páncél átszakadt, a pajzsgenerátor leállt.</p>'
+    + '<p class="defeat-lost">' + (lost.length ? 'Elveszett a raktérből: ' + lost.join(' · ') : 'A raktér épen maradt.') + '</p>'
+    + '<p class="defeat-sub">Hajó megjavítása</p><div class="defeat-list"></div></div>';
+  const list = box.querySelector('.defeat-list');
+  for (const o of repairOptions) {
+    const price = o.credits ? fmt(o.credits) + ' G' : o.crystals ? o.crystals + ' ' + crystalName : 'Ingyenes';
+    const can = (profile.credits || 0) >= (o.credits || 0) && (profile.crystals || 0) >= (o.crystals || 0);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'repair-opt rar-' + o.rar + (can ? '' : ' poor'); b.disabled = !can;
+    b.innerHTML = '<span class="repair-ico">' + wrenchSvg + '<i class="rar-seal">★</i></span><span class="repair-body"><b>' + o.name + '</b><small>' + o.label + '</small><br><span>' + o.text + '</span></span><span class="repair-price">' + (can ? price : 'Kevés: ' + price) + '</span>';
+    b.addEventListener('click', () => repairShip(o)); list.append(b);
+  }
+  document.body.append(box);
+  list.querySelector('button:not([disabled])')?.focus();
+}
+function repairShip(o) {
+  if ((profile.credits || 0) < (o.credits || 0) || (profile.crystals || 0) < (o.crystals || 0)) return;
+  profile.credits -= o.credits || 0; profile.crystals -= o.crystals || 0; saveProfile();
+  document.getElementById('defeat')?.remove();
+  for (const enemy of targets) if (enemy.combatTarget === player) enemy.combatTarget = null;
+  shots = shots.filter(s => !s.hostile); player.lastHitBy = null;
+  if (o.home) { mode = 'play'; if (!homeJump()) { player.x = width / 2; player.y = height / 2; centerCamera(); } }
+  player.hp = Math.max(1, Math.round(maxHp() * o.hp)); player.shield = Math.round(shieldCapacity() * o.shield);
+  player.delay = 0; player.destination = null; player.invuln = o.invuln ? elapsed + o.invuln : 0;
+  repairNote?.(player.hp);
+  setMode('play'); hud();
+  notify(o.name + ' · a hajó ' + Math.round(o.hp * 100) + '% életerővel újra harcképes' + (o.invuln ? ' · 5 mp sebezhetetlen' : ''));
+}
 function homeJump() {
   if (gateRun) { notify('A kapuból csak a végén vagy feladással lehet kijutni (Kapuk fül)'); return false; }
   if (transit) { notify('Ugrás közben nem lehet'); return false; }
@@ -1616,7 +1666,7 @@ function radiationStep(dt) {
   // másodpercenként a teljes (pajzs + HP) 4%-a a határon, legkijjebb 40%-a
   let dmg = (maxHp() + shieldCapacity()) * (.04 + level * .36) * dt;
   const fromShield = Math.min(p.shield, dmg); p.shield -= fromShield; dmg -= fromShield;
-  if (dmg > 0) p.hp = Math.max(0, p.hp - dmg);
+  if (dmg > 0) { p.hp = Math.max(0, p.hp - dmg); p.lastHitBy = 'radiation'; }
   p.hitAt = elapsed;
   node.hidden = false; node.textContent = '☢ SUGÁRZÁS · ' + Math.round(level * 100) + '% · fordulj vissza!';
   node.style.setProperty('--rad', (.25 + level * .6).toFixed(2));

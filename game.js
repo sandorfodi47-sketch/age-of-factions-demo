@@ -631,6 +631,7 @@ function update(dt) {
     shot.life -= dt;
     if (shot.hostile && petHitTest(shot)) continue; // a Szárnysegédet is eltalálhatják
     if (shot.hostile && distance(shot, p) < (p.shield > 0 ? shieldRadius(p) : 17) && !skillActive('cloak') && !playerCloak) {
+      if (p.invuln > elapsed) { shot.life = 0; burst(shot.x, shot.y, '#ffd23c', 5); continue; } // Teljes helyreállítás után 5 mp sebezhetetlen
       if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(maxHp(), p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
       if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
       shot.damage *= skillShield();
@@ -641,7 +642,7 @@ function update(dt) {
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
       if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
-      p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed;
+      p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed; p.lastHitBy = shot.attacker || p.lastHitBy;
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }
@@ -683,7 +684,7 @@ function update(dt) {
   }
   updateGatePanel();
   hud();
-  if (!p.hp) setMode('over');
+  if (!p.hp) { if (gateRun) setMode('over'); else openDefeat(); } // vereség: kis panel a játékon belül, javítással
 }
 
 function polygon(points, color, outline, surface = ctx) {
