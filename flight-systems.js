@@ -3107,7 +3107,10 @@ function openFactionPicker() {
   factions.forEach((f,index)=>{
     const card = document.createElement('button');
     card.type = 'button'; card.className = 'fp-card'; card.style.setProperty('--fc', f.color);
-    card.innerHTML = leaderPortrait(index);
+    card.innerHTML = '<span class="fp-pic">' + leaderPortrait(index) + '</span>';
+    { // festett vezetőkép (dist/leaders/orion|mirra|vorax .webp/.jpg/.png), ha megvan; különben a rajzolt helyőrző marad
+      const pic = card.firstChild, img = new Image(), base = 'leaders/' + ['orion', 'mirra', 'vorax'][index], exts = ['.webp', '.jpg', '.png']; let i = 0;
+      img.alt = ''; img.className = 'fp-photo'; img.onload = () => pic.append(img); img.onerror = () => { if (++i < exts.length) img.src = base + exts[i]; }; img.src = base + exts[0]; }
     const name = document.createElement('b'); name.textContent = f.leader;
     const sub = document.createElement('small'); sub.textContent = f.name;
     card.append(name, sub);
