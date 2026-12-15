@@ -1174,6 +1174,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, xenit, box:credit && !enemyPilot && (target.heavy || Math.random()<.30)});
   if (enemyPilot) drops.push({x:target.x+16, y:target.y-10, hunter:true});
+  if (target.aiId!==undefined) aiPilotKilled(target);
     if (Math.random() < .45) drops.push({x:target.x+(Math.random()-.5)*40, y:target.y+(Math.random()-.5)*40, wisp:wispAmount(), phase:Math.random()*6});
   if (credit && ['marauder','raider','plunderer','annihilator','warlord'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
   if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
@@ -1373,30 +1374,6 @@ function populationStep(dt) {
     if (state.bossTimer <= 0) { const boss = spawnRoamer(true); if (boss) notify('Főellenség jelent meg a szektorban: ' + boss.title); state.bossTimer = 240 + Math.random() * 180; }
   }
 }
-// ===== Pilóták (saját csapattársak és ellenséges frakciók): sok van, újraélednek az anyahajójuknál =====
-const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Holló'],['Harmat','Írisz','Moha','Fűz','Liget','Szirom','Berek','Nádas'],['Szikra','Penge','Hamu','Parázs','Tövis','Vér','Karom','Üszök']];
-// a frakció saját kezdőszektorában sok saját pilóta és 1-2 betévedő ellenfél; máshol mindhárom frakcióból vegyesen
-function pilotQuota(faction) {
-  const map = maps[sector]; if (map.bonus) return 0;
-  if (map.base) return map.faction === faction ? 7 : 1 + (sector + faction) % 2;
-  return 3;
-}
-function pilotSpawnPoint(faction) {
-  const map = maps[sector];
-  if (map.base && map.faction === faction) { const a = Math.random() * Math.PI * 2; return {x:map.base.x + Math.cos(a) * 260, y:map.base.y + Math.sin(a) * 200}; }
-  const gate = map.gates[Math.floor(Math.random() * map.gates.length)];
-  return gate ? {x:gate.x + (Math.random() - .5) * 120, y:gate.y + (Math.random() - .5) * 120} : farSpot(400);
-}
-function spawnPilot(faction, i, scattered) {
-  const heavy = Math.random() < .45, d = danger(), ship = models[heavy ? 'forge' : 'swift'], k = .6 + d * .15;
-  const hp = Math.round(ship.hp * k), sh = Math.round(ship.shield * k);
-  const at = scattered && !(maps[sector].base && maps[sector].base.faction !== faction) ? (maps[sector].base?.faction === faction ? pilotSpawnPoint(faction) : farSpot(300)) : pilotSpawnPoint(faction);
-  // a saját otthonukon túl járőröznek: a járőrközpont a térkép egy véletlen pontja
-  const home = scattered || Math.random() < .5 ? farSpot(0) : at;
-  const list = pilotNames[faction], name = list[Math.floor(Math.random() * list.length)];
-  targets.push({x:at.x, y:at.y, home, hp, maxHp:hp, shield:sh, maxShield:sh, hit:Math.round((heavy ? 14 : 8) * (.7 + d * .15)), unitHit:2 + d * .6, faction, name, rank:heavy ? 1 : 0,
-    type:heavy ? 'forge' : 'swift', heavy, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:heavy ? .68 : .34, nextDecision:0, phase:Math.random() * 6});
-}
 // Ritka, nagyon erős betévedő: néha egy másik frakció elit hajója kóborol a saját anyahajód közelében
 function eliteStep(dt, state) {
   const base = maps[sector].base;
@@ -1414,19 +1391,116 @@ function eliteStep(dt, state) {
     angle:0, cooldown:1, combatTarget:null, temperament:.5, nextDecision:0, phase:Math.random() * 6, leaveAt:180});
   notify('Vigyázz! Nagyon erős ellenséges hajó tévedt az anyahajó közelébe: ' + name);
 }
+// ===== Állandó AI-pilóták: frakciónként 20, saját tempóban fejlődnek, bejárják a galaxist =====
+// Frakciónként 1 bajnok (nagyon erős), 2 erősebb és 17 átlagos. Ha meghalnak, a saját anyahajójuknál élednek újra.
+const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Holló','Orkán','Bástya','Csillag','Penge-7','Tárnok','Vasfog','Kormos','Sólyomszem','Dörej','Ezüst','Hajnal','Rém'],
+  ['Harmat','Írisz','Moha','Fűz','Liget','Szirom','Berek','Nádas','Tölgy','Gyopár','Vadrózsa','Zsálya','Kankalin','Bükk','Szellő','Patak','Mohar','Tüske','Rügy','Boróka'],
+  ['Szikra','Penge','Hamu','Parázs','Tövis','Vér','Karom','Üszök','Korom','Láng','Salak','Bíbor','Kaszás','Rozsda','Vihar','Agyar','Fekete','Tűzfog','Hamvas','Skarlát']];
+const aiShips = ['swift','sail','hawk','rover','wasp','maul','raven','colossus','titan'];
+const aiKey = () => profileKey + '-ai';
+function factionHome(faction) { const i = maps.findIndex(map => map.base && map.faction === faction); return i >= 0 ? i : 0; }
+function aiLevelOf(xp) { return Math.min(30, 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 400))); }
+function aiXpFor(level) { return 400 * (level - 1) ** 2; }
+let aiRoster = null;
+function aiInit() {
+  if (aiRoster) return;
+  aiRoster = (() => { try { const saved = JSON.parse(localStorage.getItem(aiKey()) || 'null'); if (Array.isArray(saved) && saved.length === 60) return saved; } catch {} return null; })();
+if (!aiRoster) {
+  aiRoster = [];
+  for (let faction = 0; faction < 3; faction++) for (let i = 0; i < 20; i++) {
+    const tier = i === 0 ? 'champion' : i <= 2 ? 'strong' : 'normal';
+    const level = tier === 'champion' ? 14 + Math.floor(Math.random() * 3) : tier === 'strong' ? 8 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 5);
+    // a fejlődés tempója pilótánként más: van, aki gyorsan, van, aki lassan erősödik
+    const growth = tier === 'champion' ? 2.2 : tier === 'strong' ? 1.5 : +(.4 + Math.random() * 1.1).toFixed(2);
+    const home = factionHome(faction), roam = maps.map((m, k) => k).filter(k => !maps[k].bonus);
+    aiRoster.push({id:faction * 20 + i, faction, name:pilotNames[faction][i], tier, growth, xp:aiXpFor(level), kills:0,
+      sector:tier === 'normal' && Math.random() < .6 ? roam[Math.floor(Math.random() * roam.length)] : home, dead:0, move:30 + Math.random() * 90, goal:null});
+  }
+  }
+}
+let aiSaveTimer = 0;
+function aiSave() { try { localStorage.setItem(aiKey(), JSON.stringify(aiRoster)); } catch {} }
+// a pilóta ereje a szintjéből és a rangjából jön; a hajója is a szinttel cserélődik
+function aiStats(p) {
+  const level = aiLevelOf(p.xp), champion = p.tier === 'champion', strong = p.tier === 'strong';
+  const type = champion ? (level >= 18 ? 'titan' : 'colossus') : aiShips[Math.min(aiShips.length - 2, Math.floor(level / 3.5))];
+  const ship = models[type], k = (.55 + level * .07) * (champion ? 1.8 : strong ? 1.25 : 1);
+  return {level, type, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
+}
+// út a szektorok között: a következő ugrás a cél felé (szélességi keresés az ugrókapukon át)
+function aiNextHop(from, to) {
+  if (from === to) return to;
+  const prev = {[from]: from}, queue = [from];
+  while (queue.length) { const s = queue.shift(); for (const g of maps[s].gates) if (!(g.to in prev)) { prev[g.to] = s; if (g.to === to) { let c = to; while (prev[c] !== from) c = prev[c]; return c; } queue.push(g.to); } }
+  const gates = maps[from].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : from;
+}
+function aiPickGoal(p) {
+  if (p.tier === 'champion') {
+    // a bajnokok egymást keresik, vagy rátörnek egy másik frakció otthonára
+    const rivals = aiRoster.filter(o => o.tier === 'champion' && o.faction !== p.faction && !o.dead);
+    if (rivals.length && Math.random() < .55) return rivals[Math.floor(Math.random() * rivals.length)].sector;
+    const foes = [0, 1, 2].filter(f => f !== p.faction); return factionHome(foes[Math.floor(Math.random() * 2)]);
+  }
+  if (p.tier === 'strong' && Math.random() < .4) { const foes = [0, 1, 2].filter(f => f !== p.faction); return factionHome(foes[Math.floor(Math.random() * 2)]); }
+  const gates = maps[p.sector].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : p.sector;
+}
+function aiUnit(p, at) {
+  const s = aiStats(p);
+  return {x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
+    name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
+    aiId:p.id, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:p.tier === 'champion' ? .85 : p.tier === 'strong' ? .6 : .3 + Math.random() * .3, nextDecision:0, phase:Math.random() * 6};
+}
+function aiArrivalPoint(p, from) {
+  const map = maps[sector];
+  if (p.respawned && map.base && map.faction === p.faction) { const a = Math.random() * Math.PI * 2; return {x:map.base.x + Math.cos(a) * 260, y:map.base.y + Math.sin(a) * 200, home:farSpot(0)}; }
+  const gate = map.gates.find(g => g.to === from) || map.gates[Math.floor(Math.random() * map.gates.length)];
+  return gate ? {x:gate.x + (Math.random() - .5) * 100, y:gate.y + (Math.random() - .5) * 100, home:farSpot(0)} : farSpot(400);
+}
+// a jelen szektorban levő pilóták megjelennek, a máshol levők eltűnnek a térképről
+function aiReconcile(scattered) {
+  aiInit();
+  if (maps[sector].bonus) { targets = targets.filter(unit => unit.aiId === undefined); return; }
+  targets = targets.filter(unit => unit.aiId === undefined || (aiRoster[unit.aiId].sector === sector && !aiRoster[unit.aiId].dead && unit.hp > 0));
+  for (const p of aiRoster) {
+    if (p.dead || p.sector !== sector || targets.some(unit => unit.aiId === p.id)) continue;
+    const at = scattered ? {...farSpot(300), home:farSpot(0)} : aiArrivalPoint(p, p.from);
+    targets.push(aiUnit(p, at)); p.respawned = false;
+  }
+}
+function aiWorldStep(dt) {
+  aiInit();
+  for (const p of aiRoster) {
+    p.xp += p.growth * dt * 3;
+    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.sector = factionHome(p.faction); p.from = null; p.respawned = true; p.goal = null; } continue; }
+    p.move -= dt;
+    const unit = p.sector === sector ? targets.find(u => u.aiId === p.id) : null;
+    if (unit) {
+      // a térképen levő pilóta egy idő után egy ugrókapuhoz repül, és átugrik
+      if (p.move <= 0 && !unit.exitGate && unit.combatTarget !== player) {
+        p.goal = p.goal ?? aiPickGoal(p); const hop = aiNextHop(p.sector, p.goal);
+        unit.exitGate = maps[sector].gates.find(g => g.to === hop) || maps[sector].gates[0];
+        if (unit.exitGate) unit.home = {x:unit.exitGate.x, y:unit.exitGate.y};
+      }
+      if (unit.exitGate && distance(unit, unit.exitGate) < 70) { p.from = p.sector; p.sector = unit.exitGate.to; if (p.sector === p.goal) p.goal = null; p.move = 40 + Math.random() * 80; unit.hp = 0; unit.left = true; }
+    } else if (p.move <= 0 && p.sector !== sector) {
+      p.goal = p.goal ?? aiPickGoal(p); const hop = aiNextHop(p.sector, p.goal);
+      p.from = p.sector; p.sector = hop; if (p.sector === p.goal) p.goal = null; p.move = 40 + Math.random() * 80;
+    }
+  }
+  aiReconcile(false);
+  aiSaveTimer -= dt; if (aiSaveTimer <= 0) { aiSaveTimer = 10; aiSave(); }
+}
+function aiPilotKilled(unit) {
+  const p = aiRoster[unit.aiId]; if (!p || unit.left) return;
+  p.dead = 25 + Math.random() * 15; p.goal = null;
+}
 function pilotRespawnStep(dt, state) {
   eliteStep(dt, state);
-  state.pilotTimer = state.pilotTimer || [0, 0, 0];
-  for (let faction = 0; faction < 3; faction++) {
-    const alive = targets.filter(unit => unit.hp > 0 && unit.faction === faction).length;
-    if (alive >= pilotQuota(faction)) { state.pilotTimer[faction] = 20; continue; }
-    state.pilotTimer[faction] -= dt;
-    if (state.pilotTimer[faction] <= 0) { spawnPilot(faction, 0, false); state.pilotTimer[faction] = 20 + Math.random() * 15; }
-  }
+  aiWorldStep(dt);
 }
 function seedSector() {
   if (!maps[sector].bonus) { for (let i = 0; i < populationCap(); i++) spawnRoamer(false); if (Math.random() < .4) spawnRoamer(true); }
-  if (!maps[sector].bonus) for (let faction=0;faction<3;faction++) for (let i=0;i<pilotQuota(faction);i++) spawnPilot(faction, i, true);
+  aiReconcile(true);
   for (let i=0;i<14;i++) drops.push({x:width*.12+i*width*.055,y:height/2+Math.sin(i*2.7+sector)*height*.3,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:maps[sector].mineral});
   if (maps[sector].base) drops = drops.filter(drop => distance(drop, maps[sector].base) > 560);
   scatterBonusBoxes(40);
