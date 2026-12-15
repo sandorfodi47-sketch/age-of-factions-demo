@@ -55,11 +55,11 @@
       ]
     },
     // ===== Saját naprendszer minden szektornak (Sanyi kérése: mind más, ne ismétlődjön) =====
-    { // 6 Azúr-öböl – jeges óceánvilág, kék öböl, kis hold
-      seed: 1.7, neb: ['#123d6e', '#1f5f9e', '#3a8fc0'], tint: '#a8e0ff', rock: '#7a8aa0',
+    { // 6 Azúr-öböl – jégvilág: fehér-kék jégpáncélos bolygó félig a kép szélén, cián köd
+      seed: 1.7, neb: ['#1a6aa8', '#3aa8d8', '#8ae8ff'], tint: '#c8f4ff', rock: '#8aa0b8',
       planets: [
-        {type: 0, x: .32, y: -.22, r: .24, p: .10, tilt: -.2, speed: .022, a: '#0a4a8a', b: '#cfe6f2', c: '#ffffff', atmo: '#a8e8ff', seed: 4.2},
-        {type: 2, x: -.33, y: .30, r: .07, p: .14, tilt: .1, speed: .05, a: '#4a5a6e', b: '#9ab0c8', c: '#000000', atmo: '#b8d0e8', seed: 2.6}
+        {type: 0, x: -.40, y: -.30, r: .36, p: .09, tilt: -.2, speed: .015, a: '#7ab8d8', b: '#eef8ff', c: '#ffffff', atmo: '#c8f4ff', seed: 4.2},
+        {type: 2, x: .34, y: .30, r: .06, p: .14, tilt: .1, speed: .05, a: '#4a5a6e', b: '#9ab0c8', c: '#000000', atmo: '#b8d0e8', seed: 2.6}
       ]
     },
     { // 7 Fellegvár – halványkék, gyűrűs gázóriás, felhőváros-hangulat
@@ -70,19 +70,19 @@
         {type: 2, x: .36, y: -.30, r: .05, p: .14, tilt: .1, speed: .05, a: '#5a6070', b: '#a8b0c0', c: '#000000', atmo: '#c0c8d8', seed: 3.9}
       ]
     },
-    { // 8 Őrláng – kék és lángnarancs köd, izzó, vulkanikus bolygó
-      seed: 5.3, neb: ['#2b3c6e', '#4a3a8a', '#c86a3a'], tint: '#ffd0b0', rock: '#86808e',
+    { // 8 Őrláng – lángoló köd, izzó lávabolygó és közeli holdja
+      seed: 5.3, neb: ['#3a4aa8', '#e8702a', '#ffb050'], tint: '#ffe0c0', rock: '#8a8090',
       planets: [
-        {type: 2, x: .34, y: .28, r: .18, p: .11, tilt: .25, speed: .02, a: '#24222e', b: '#5a4a6a', c: '#ff9a3a', atmo: '#ffb070', seed: 7.7},
-        {type: 0, x: -.36, y: -.26, r: .06, p: .14, tilt: .1, speed: .04, a: '#1a3a7a', b: '#4a6a8a', c: '#a8b8c8', atmo: '#8ab8ff', seed: 1.1}
+        {type: 2, x: .30, y: -.24, r: .16, p: .11, tilt: .25, speed: .02, a: '#2a1a1a', b: '#6a2a1a', c: '#ffb43a', atmo: '#ffb070', seed: 7.7},
+        {type: 2, x: .44, y: -.08, r: .045, p: .13, tilt: .1, speed: .05, a: '#3a3a4a', b: '#8a8aa0', c: '#ff8a3a', atmo: '#c0a8a0', seed: 1.1}
       ]
     },
-    { // 9 Csillagcitadella – fényes, aranygyűrűs óriás és egy kék lakott bolygó
-      seed: 7.9, neb: ['#1f3f8a', '#2a5ab8', '#b8c8ff'], tint: '#ffffff', rock: '#8a90a8',
+    { // 9 Csillagcitadella – fényes kék köd, aranygyűrűs óriás balra fent, kék lakott bolygó
+      seed: 7.9, neb: ['#2a5ad8', '#4a8aff', '#d8e0ff'], tint: '#ffffff', rock: '#8a90a8',
       planets: [
-        {type: 1, x: .30, y: .25, r: .19, p: .10, tilt: -.3, speed: .03, a: '#d8b878', b: '#8a6a3a', c: '#f8e8c8', atmo: '#ffe0a0', seed: 6.1,
-          ring: {inner: 1.35, outer: 2.4, n: normalize([.22, .9, .38]), col: '#e8d0a0'}},
-        {type: 0, x: -.34, y: -.25, r: .09, p: .13, tilt: .2, speed: .03, a: '#0e3a7a', b: '#3a7a5a', c: '#d8c8a0', atmo: '#88c8ff', seed: 8.8}
+        {type: 1, x: -.30, y: -.22, r: .18, p: .10, tilt: -.3, speed: .03, a: '#e8c878', b: '#9a7a3a', c: '#fff0c8', atmo: '#ffe0a0', seed: 6.1,
+          ring: {inner: 1.35, outer: 2.4, n: normalize([-.22, .9, .38]), col: '#f0d8a8'}},
+        {type: 0, x: .36, y: .28, r: .09, p: .13, tilt: .2, speed: .03, a: '#0e3a7a', b: '#3a7a5a', c: '#d8c8a0', atmo: '#88c8ff', seed: 8.8}
       ]
     },
     { // 10 Érctelep – olajzöld köd, kopár, érces bányászbolygó két holddal
@@ -93,31 +93,31 @@
         {type: 2, x: .40, y: -.12, r: .03, p: .16, tilt: .1, speed: .06, a: '#5a5040', b: '#a89a80', c: '#000000', atmo: '#c8b8a0', seed: 4.4}
       ]
     },
-    { // 11 Gyökérmély – mélyzöld, sűrű dzsungelvilág
-      seed: 4.6, neb: ['#1f4a2a', '#2f5e34', '#1f6a5a'], tint: '#b0ffd8', rock: '#708a78',
+    { // 11 Gyökérmély – óriási, közeli mocsárbolygó tölti ki a kép jobb oldalát
+      seed: 4.6, neb: ['#1f5a3a', '#2a8a6a', '#5ad8a8'], tint: '#b0ffd8', rock: '#708a78',
       planets: [
-        {type: 0, x: .30, y: -.22, r: .27, p: .10, tilt: -.25, speed: .02, a: '#0e3a3a', b: '#2a6a2a', c: '#6a9a3a', atmo: '#7affc8', seed: 2.8}
+        {type: 0, x: .50, y: .08, r: .46, p: .08, tilt: -.25, speed: .01, a: '#0a3a30', b: '#3a5a1a', c: '#8aa83a', atmo: '#7affc8', seed: 2.8}
       ]
     },
-    { // 12 Zöld Perem – mérgeszöld gázóriás és egy savas hold
-      seed: 6.8, neb: ['#3a5a2a', '#2a6a4a', '#6a8a2a'], tint: '#d8ffb0', rock: '#7a8a70',
+    { // 12 Zöld Perem – sárgászöld mérges köd, citromzöld sávos óriás és savas hold
+      seed: 6.8, neb: ['#6a8a1a', '#a8c82a', '#3a6a2a'], tint: '#f0ffb0', rock: '#8a9a70',
       planets: [
-        {type: 1, x: -.32, y: .24, r: .21, p: .10, tilt: .2, speed: .035, a: '#6a9a5a', b: '#2a5a3a', c: '#c8e8a8', atmo: '#a8ff9a', seed: 1.9},
-        {type: 2, x: .34, y: -.28, r: .06, p: .14, tilt: .1, speed: .05, a: '#3a4a1a', b: '#8aa83a', c: '#d8ff3a', atmo: '#c8ff6a', seed: 5.8}
+        {type: 1, x: -.10, y: -.26, r: .17, p: .10, tilt: .2, speed: .035, a: '#d8e84a', b: '#5a7a1a', c: '#f8ffc8', atmo: '#e8ff7a', seed: 1.9},
+        {type: 2, x: .36, y: .30, r: .07, p: .14, tilt: .1, speed: .05, a: '#3a4a1a', b: '#8aa83a', c: '#d8ff3a', atmo: '#c8ff6a', seed: 5.8}
       ]
     },
-    { // 13 Smaragdkorona – smaragd, széles gyűrűs óriás és egy kis kék-zöld bolygó
-      seed: 8.4, neb: ['#1f6a3a', '#2a8a5a', '#7ae8b8'], tint: '#c8fff0', rock: '#7a9a8a',
+    { // 13 Smaragdkorona – smaragd köd, széles gyűrűs óriás középen balra
+      seed: 8.4, neb: ['#1f8a4a', '#3ac88a', '#a8ffe0'], tint: '#c8fff0', rock: '#7a9a8a',
       planets: [
-        {type: 1, x: .28, y: .24, r: .20, p: .10, tilt: .35, speed: .03, a: '#2a8a5a', b: '#0e4a3a', c: '#a8f8d8', atmo: '#8affd8', seed: 7.2,
+        {type: 1, x: -.24, y: .06, r: .17, p: .10, tilt: .35, speed: .03, a: '#2a8a5a', b: '#0e4a3a', c: '#a8f8d8', atmo: '#8affd8', seed: 7.2,
           ring: {inner: 1.3, outer: 2.6, n: normalize([.1, .92, .4]), col: '#b8f0d8'}},
-        {type: 0, x: -.35, y: -.26, r: .08, p: .13, tilt: .1, speed: .03, a: '#0a4a5a', b: '#2a7a4a', c: '#b8d898', atmo: '#9affe0', seed: 3.6}
+        {type: 0, x: .36, y: -.28, r: .07, p: .13, tilt: .1, speed: .03, a: '#0a4a5a', b: '#2a7a4a', c: '#b8d898', atmo: '#9affe0', seed: 3.6}
       ]
     },
-    { // 14 Hamuföld – szürke hamuköd, kiégett, parázsló bolygó
-      seed: 1.2, neb: ['#6a2a26', '#4a2a2a', '#8a5a3a'], tint: '#ffd8c0', rock: '#8a7a74',
+    { // 14 Hamuföld – poros sivatagi aranybolygó jobbra fent, hamuszürke-narancs köd
+      seed: 1.2, neb: ['#8a5a3a', '#6a4a3a', '#c8783a'], tint: '#ffe8c8', rock: '#8a7a74',
       planets: [
-        {type: 2, x: .32, y: .28, r: .23, p: .10, tilt: .15, speed: .018, a: '#2e2828', b: '#6a5a50', c: '#ff6a3a', atmo: '#c89880', seed: 8.1}
+        {type: 2, x: .32, y: -.26, r: .24, p: .10, tilt: .15, speed: .016, a: '#7a5a2a', b: '#d8b878', c: '#ff8a3a', atmo: '#e8c890', seed: 8.1}
       ]
     },
     { // 15 Vérhold – bíbor köd, nagy vörös hold egy sötét gázóriás előtt
@@ -127,11 +127,11 @@
         {type: 2, x: -.30, y: -.24, r: .15, p: .12, tilt: .1, speed: .03, a: '#5a1a1a', b: '#a83a3a', c: '#ff5a4a', atmo: '#ff7a7a', seed: 6.4}
       ]
     },
-    { // 16 Parázsöv – izzó tűzköd, félig olvadt lávavilág
-      seed: 5.9, neb: ['#7a2a1f', '#c84a1f', '#ff8a3a'], tint: '#ffe0b0', rock: '#8e7a6a',
+    { // 16 Parázsöv – izzó tűzköd, nagy, repedezett lávavilág középen fent
+      seed: 5.9, neb: ['#c83a1a', '#ff7a2a', '#ffc04a'], tint: '#fff0c0', rock: '#8e7a6a',
       planets: [
-        {type: 2, x: -.32, y: .26, r: .25, p: .10, tilt: .2, speed: .02, a: '#3a1a10', b: '#8a3a1a', c: '#ffaa3a', atmo: '#ffa060', seed: 4.9},
-        {type: 2, x: .37, y: -.28, r: .045, p: .15, tilt: .1, speed: .05, a: '#4a3a30', b: '#9a8070', c: '#ff8a3a', atmo: '#d8a080', seed: 1.4}
+        {type: 2, x: .05, y: -.30, r: .22, p: .10, tilt: .2, speed: .02, a: '#2a0a06', b: '#6a1a0a', c: '#ffd040', atmo: '#ffa060', seed: 4.9},
+        {type: 2, x: -.38, y: .30, r: .045, p: .15, tilt: .1, speed: .05, a: '#4a3a30', b: '#9a8070', c: '#ff8a3a', atmo: '#d8a080', seed: 1.4}
       ]
     },
     { // 17 Lángtrón – narancs gyűrűs óriás és egy kis fekete lyuk
