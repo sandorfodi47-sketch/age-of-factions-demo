@@ -251,6 +251,7 @@ function reset() {
   player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: maxHp(), shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
+  rocketGhosts = []; fireballs = []; repairFx.until = 0; repairFx.floats = []; // új játéknál a régi füstcsík/robbanás ne ragadjon a képen (az idő nulláról indul)
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
   autoFire=false;laserMode='laser';weaponDelay=0;laserMag=laserMagSize;laserReload=0;rocketMag=rocketMagSize;mines=[];rocketReady={};playerCloak=false;gateRun=null;gateHud();
   seedSector();hud();updateGatePanel();refreshSlots();

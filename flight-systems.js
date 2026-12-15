@@ -556,12 +556,12 @@ function drawRocketTrail(c, shot) {
 }
 function drawFireballs(c) {
   // a becsapódott rakéták füstcsíkja még fél másodpercig halványul
-  rocketGhosts = rocketGhosts.filter(g => elapsed - g.born < .6);
+  rocketGhosts = rocketGhosts.filter(g => elapsed >= g.born && elapsed - g.born < .6);
   c.save(); c.lineCap = 'round';
   for (const g of rocketGhosts) { const fade = 1 - (elapsed - g.born) / .6, t = g.trail;
     for (let i = 1; i < t.length; i++) { const k = i / t.length; c.strokeStyle = 'rgba(150,150,160,' + (k * .5 * fade).toFixed(3) + ')'; c.lineWidth = .8 + k * 1.2; c.beginPath(); c.moveTo(t[i - 1][0], t[i - 1][1]); c.lineTo(t[i][0], t[i][1]); c.stroke(); } }
   c.restore();
-  fireballs = fireballs.filter(f => elapsed - f.born < f.life);
+  fireballs = fireballs.filter(f => elapsed >= f.born && elapsed - f.born < f.life);
   for (const f of fireballs) for (const p of f.puffs) {
     const age = elapsed - f.born - p.delay; if (age < 0) continue;
     if (f.unit && f.unit.hp > 0) { f.x = f.unit.x + f.ox; f.y = f.unit.y + f.oy; } // a láng a hajón marad
