@@ -308,7 +308,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:[...gear.map(item=>item.action),...Array(12).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -369,8 +369,128 @@ function notify(message) {
   busTimeout = 2.8;
 }
 // 1–3. szint erősebb lépés, utána kisebb, hogy a III. fokozat se borítsa fel a játékot
-function shieldCapacity() { return Math.round((models[hull].shield + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech'))); }
-function laserDamage() { return models[hull].damage + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25; }
+
+// ===== Felszerelés: lézerek és generátorok a hajó helyein (TERV 5/g) =====
+const equipItems = [
+  {key:'laser1', kind:'laser', name:'Szikra I', power:65, price:5000, text:'65 sebzés'},
+  {key:'needle', kind:'laser', name:'Tüske', power:60, pvp:70, price:20000, text:'60 szörny ellen · 70 pilóta ellen'},
+  {key:'hunt1', kind:'laser', name:'Vadászsugár I', power:130, pvp:85, price:25000, text:'130 szörny ellen · 85 pilóta ellen'},
+  {key:'laser2', kind:'laser', name:'Szikra II', power:140, price:125000, text:'140 sebzés'},
+  {key:'hunt2', kind:'laser', name:'Vadászsugár II', power:145, pvp:90, price:150000, text:'145 szörny ellen · 90 pilóta ellen'},
+  {key:'laser3', kind:'laser', name:'Szikra III', power:175, alien:1.15, crystals:5000, text:'175 sebzés · szörnyek ellen +15%'},
+  {key:'engine1', kind:'gen', name:'Hajtómű I', speed:2, price:1000, text:'+2 sebesség'},
+  {key:'engine2', kind:'gen', name:'Hajtómű II', speed:3, price:2000, text:'+3 sebesség'},
+  {key:'engine3', kind:'gen', name:'Hajtómű III', speed:4, price:4000, text:'+4 sebesség'},
+  {key:'engine4', kind:'gen', name:'Hajtómű IV', speed:5, price:8000, text:'+5 sebesség'},
+  {key:'engine5', kind:'gen', name:'Hajtómű V', speed:7, crystals:500, text:'+7 sebesség'},
+  {key:'engine6', kind:'gen', name:'Hajtómű VI', speed:10, crystals:1000, text:'+10 sebesség'},
+  {key:'shield1', kind:'gen', name:'Pajzsgenerátor I', shield:1000, absorb:.6, price:4000, text:'1000 pajzs · 60% elnyelés'},
+  {key:'shield2', kind:'gen', name:'Pajzsgenerátor II', shield:2000, absorb:.7, price:8000, text:'2000 pajzs · 70% elnyelés'},
+  {key:'shield3', kind:'gen', name:'Pajzsgenerátor III', shield:5000, absorb:.75, price:128000, text:'5000 pajzs · 75% elnyelés'},
+  {key:'shield4', kind:'gen', name:'Pajzsgenerátor IV', shield:10000, absorb:.85, crystals:5000, text:'10 000 pajzs · 85% elnyelés'}
+];
+const equipByKey = Object.fromEntries(equipItems.map(item => [item.key, item]));
+const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10]};
+function shipSlots(type) { return slotTable[type] || [15,15]; }
+function gearStart() {
+  if (profile.gearStart) return;
+  profile.items = profile.items || {}; profile.equip = profile.equip || {};
+  for (const type of profile.ships) {
+    const [lasers, gens] = shipSlots(type);
+    profile.equip[type] = {lasers:Array(lasers).fill('laser1'), gens:Array(gens).fill('shield1')};
+    profile.items.laser1 = (profile.items.laser1 || 0) + lasers;
+    profile.items.shield1 = (profile.items.shield1 || 0) + gens;
+  }
+  profile.gearStart = true;
+}
+function gearOf(type) {
+  gearStart();
+  const [lasers, gens] = shipSlots(type), gear = profile.equip[type] ||= {lasers:[], gens:[]};
+  gear.lasers = gear.lasers.slice(0, lasers); gear.gens = gear.gens.slice(0, gens);
+  return gear;
+}
+function usedItems(key) { gearStart(); return Object.values(profile.equip).reduce((sum, g) => sum + [...g.lasers, ...g.gens].filter(k => k === key).length, 0); }
+function freeItems(key) { return (profile.items[key] || 0) - usedItems(key); }
+function laserFactor(target) {
+  const gear = gearOf(hull), slots = shipSlots(hull)[0];
+  const pilot = target && target.faction !== undefined;
+  const sum = gear.lasers.reduce((total, key) => { const l = equipByKey[key]; return total + (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power); }, 0);
+  return .3 + .7 * sum / (65 * slots);
+}
+function shieldGens() { return gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield); }
+function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield, 0); return .3 + .7 * Math.sqrt(sum / (1000 * shipSlots(hull)[1])); }
+function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5; }
+function shipSpeed() { return models[hull].speed * (1 + gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) / 300); }
+function canRefit() {
+  if (mode !== 'play' && mode !== 'pause') return true;
+  const base = maps[sector]?.base;
+  return !!base && base.faction === profile.faction && Math.hypot(player.x - base.x, player.y - base.y) < baseZone;
+}
+function equipItem(key) {
+  const item = equipByKey[key], gear = gearOf(hull), list = item.kind === 'laser' ? gear.lasers : gear.gens, max = shipSlots(hull)[item.kind === 'laser' ? 0 : 1];
+  if (freeItems(key) < 1 || list.length >= max) return false;
+  list.push(key); return true;
+}
+function fillSlots(kind, pick) {
+  const ranked = equipItems.filter(item => item.kind === kind && pick(item)).sort((a, b) => (b.power || b.shield || b.speed) - (a.power || a.shield || a.speed));
+  let placed = 0;
+  for (const item of ranked) while (equipItem(item.key)) placed++;
+  return placed;
+}
+function buyEquip(item) {
+  if (profile.credits < (item.price || 0) || profile.crystals < (item.crystals || 0)) return 'Nincs elég ' + (item.crystals ? crystalName : 'G');
+  profile.credits -= item.price || 0; profile.crystals -= item.crystals || 0;
+  profile.items[item.key] = (profile.items[item.key] || 0) + 1;
+  const placed = canRefit() && equipItem(item.key);
+  saveProfile();
+  return item.name + ' megvéve' + (placed ? ' és felszerelve' : ' · a Felszerelés lapon teheted fel');
+}
+function equipPrice(item) { return item.crystals ? fmt(item.crystals) + ' ' + crystalName : fmt(item.price) + ' G'; }
+function buildEquip(content, text, redraw) {
+  const gear = gearOf(hull), [laserSlots, genSlots] = shipSlots(hull), refit = canRefit();
+  const head = document.createElement('section'); head.className = 'skill-head';
+  text(head, 'p', models[hull].name + ' · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' (' + Math.round(shieldAbsorb() * 100) + '% elnyelés) · sebesség ' + Math.round(shipSpeed()));
+  if (!refit) text(head, 'p', 'Felszerelni csak a saját anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
+  const row = document.createElement('div'); row.className = 'skill-actions'; head.append(row);
+  const action = (label, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !refit; b.addEventListener('click', () => { run(); saveProfile(); hud(); redraw(); }); row.append(b); };
+  action('Minden lézer fel', () => fillSlots('laser', () => true));
+  action('Pajzsgenerátorok fel', () => fillSlots('gen', item => item.shield));
+  action('Hajtóművek fel', () => fillSlots('gen', item => item.speed));
+  action('Mindent le', () => { gear.lasers.length = 0; gear.gens.length = 0; });
+  content.append(head);
+  const slotRow = (title, list, max, tone) => {
+    text(content, 'h3', title + ' · ' + list.length + ' / ' + max);
+    const line = document.createElement('div'); line.className = 'skill-row equip-row';
+    for (let i = 0; i < max; i++) {
+      const item = equipByKey[list[i]], card = document.createElement('button'); card.type = 'button';
+      card.className = 'skill-card' + (item ? ' full' : ' locked'); card.style.setProperty('--tone', tone);
+      card.innerHTML = '<i>' + svgIcon(item ? (item.kind === 'laser' ? 'laser' : item.shield ? 'shield' : 'boost') : 'settings') + '</i>';
+      text(card, 'b', item ? item.name : 'üres hely');
+      if (item) { text(card, 'small', item.text); card.title = item.name + ' · kattints a levételhez'; card.disabled = !refit; card.addEventListener('click', () => { list.splice(i, 1); saveProfile(); hud(); redraw(); }); }
+      else card.disabled = true;
+      line.append(card);
+    }
+    content.append(line);
+  };
+  slotRow('Lézerhelyek', gear.lasers, laserSlots, '#ff6a5a');
+  slotRow('Generátorhelyek', gear.gens, genSlots, '#5aa8ff');
+  text(content, 'h3', 'Raktárban (szabad)');
+  const store = document.createElement('div'); store.className = 'skill-row equip-row';
+  for (const item of equipItems.filter(entry => freeItems(entry.key) > 0)) {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'skill-card';
+    card.style.setProperty('--tone', item.kind === 'laser' ? '#ff6a5a' : item.shield ? '#5aa8ff' : '#7dffcf');
+    card.innerHTML = '<i>' + svgIcon(item.kind === 'laser' ? 'laser' : item.shield ? 'shield' : 'boost') + '</i>';
+    text(card, 'b', item.name); text(card, 'em', '×' + freeItems(item.key)); text(card, 'small', item.text);
+    card.title = 'Kattints a felszereléshez'; card.disabled = !refit;
+    card.addEventListener('click', () => { if (!equipItem(item.key)) notify('Nincs szabad ' + (item.kind === 'laser' ? 'lézerhely' : 'generátorhely')); saveProfile(); hud(); redraw(); });
+    store.append(card);
+  }
+  if (!store.children.length) text(store, 'p', 'Nincs szabad tárgy. Újat a Boltban vehetsz.').className = 'skill-tip';
+  content.append(store);
+  text(content, 'p', 'A lézerek adják a sebzést, a pajzsgenerátorok a pajzsot és az elnyelést (ekkora része megy a pajzsra, a többi a páncélra), a hajtóművek a sebességet. Egy tárgy egyszerre egy hajón lehet.').className = 'skill-tip';
+}
+function shieldCapacity() { return Math.round((models[hull].shield * shieldFactor() + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech'))); }
+function laserDamage(target) { return models[hull].damage * laserFactor(target) + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25; }
 function refreshSlots() {
   slotNodes.forEach((button,index)=>{
     const action = slotAction(index) || '';
@@ -466,7 +586,7 @@ function laserShot(target) {
   }
   if (laserMode!=='laser') { profile.stock[laserMode]--; saveProfile(); }
   const shielded = target.heavy || target.faction!==undefined;
-  let damage = laserDamage() * (laserMode==='pulse' ? 1.8 : laserMode==='ion' && shielded ? 2.2 : 1);
+  let damage = laserDamage(target) * (laserMode==='pulse' ? 1.8 : laserMode==='ion' && shielded ? 2.2 : 1);
   if (skillActive('rage')) damage *= 1+models[hull].ability.value;
   if (skillActive('mark') && skill.target===target) damage *= models[hull].ability.value;
   if (skill.charge) { damage *= models[hull].ability.value; skill.charge=false; skill.time=0; burst(player.x,player.y,'#ffe08a',14); }
@@ -1087,10 +1207,10 @@ function buildSystems() {
   }
   function show(tab) {
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
     const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
-    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['map','Térkép'],['gear','Gyorssáv']]) {
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['map','Térkép'],['gear','Gyorssáv']]) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
       t.addEventListener('click',()=>show(key)); tabs.append(t);
@@ -1098,6 +1218,7 @@ function buildSystems() {
     content.append(tabs);
     document.querySelectorAll('[data-system]').forEach(node=>node.classList.toggle('active-tab', node.dataset.system===tab));
     if (tab === 'map') { buildSectorMap(content, text); return; }
+    if (tab === 'equip') { buildEquip(content, text, () => show('equip')); return; }
     if (tab === 'skills') { buildSkillTree(content, text, () => show('skills')); return; }
     text(content,'p',fmt(profile.credits)+' G ('+coinName+') · '+fmt(profile.crystals)+' '+crystalName+' · '+factions[profile.faction].name);
     if (tab==='gear') {
@@ -1122,6 +1243,8 @@ function buildSystems() {
       },profile.credits<price);
     }
     if (tab==='shop') {
+      text(content,'h3','Lézerek és generátorok');
+      for (const item of equipItems) button(item.name+' · '+item.text+' · '+equipPrice(item)+' (van: '+(profile.items[item.key]||0)+')',()=>{notify(buyEquip(item));hud();show(tab);},profile.credits<(item.price||0)||profile.crystals<(item.crystals||0));
       text(content,'h3','Kristálybolt');
       text(content,'p','Kulcsaid: '+(profile.keys.pirateKey||0)+' Kalózkulcs · '+(profile.keys.starKey||0)+' Csillagkulcs');
       text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár, később a Védőr-rendtől csomagban is.');

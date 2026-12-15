@@ -196,7 +196,7 @@ function drawPortrait(surface, unit, hostile) {
 function hudFrame() {
   if (!player) return;
   if (portraitHull !== hull) { portraitHull = hull; drawPortrait(shipPortrait, {type:hull}, false); $('ship-name').textContent = models[hull].name; }
-  const speed = Math.round(models[hull].speed * skillSpeed() * (player.boost > 4.35 ? 2.14 : 1));
+  const speed = Math.round(shipSpeed() * skillSpeed() * (player.boost > 4.35 ? 2.14 : 1));
   $('speed-value').textContent = speed + ' seb.';
   const b = player.boost;
   $('boost-state').textContent = b > 4.35 ? 'Hajtómű: AKTÍV' : b > 0 ? 'Hajtómű: ' + Math.ceil(b) + ' mp' : 'Hajtómű: kész';
@@ -367,7 +367,7 @@ function update(dt) {
   p.boost = Math.max(0, p.boost - dt);
   if (!p.boost && (heldBoost || keys.has('shift'))) p.boost = 5;
   if (transit) { dx = dy = 0; p.destination = null; }
-  const speed = models[hull].speed * (p.boost > 4.35 ? 2.14 : 1) * skillSpeed();
+  const speed = shipSpeed() * (p.boost > 4.35 ? 2.14 : 1) * skillSpeed();
   if (dx || dy) {
     const length = Math.hypot(dx, dy);
     const step = p.destination ? Math.min(speed * dt, length) : speed * dt;
@@ -429,7 +429,7 @@ function update(dt) {
       if (p.shield > 0) shot.damage *= 1 - skillBonus('shieldMech');
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
-      const absorbed = Math.min(p.shield, shot.damage);
+      const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
       p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed));
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }
