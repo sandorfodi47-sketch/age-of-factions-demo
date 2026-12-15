@@ -130,6 +130,8 @@ const icons = {
   'm-rank': strokeIcon('<path d="M4 5l8 5 8-5M4 11l8 5 8-5M4 17l8 5 8-5"/>'),
   'm-map': strokeIcon('<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/>')
 };
+icons.fire = '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#ff6a5a" stroke-width="1.8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#ff6a5a" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#ffd0c8"/>';
+icons.stop = '<rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="none" stroke="#dcfffd" stroke-width="1.8"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#dcfffd" opacity=".55"/>';
 function svgIcon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (icons[name] || '') + '</svg>'; }
 function paintIcons(root=document) { root.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = svgIcon(node.dataset.icon); }); }
 
@@ -375,13 +377,21 @@ function gainCrystals(amount, reason) {
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
   const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0, bossKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
-    rewards:[], stock:{...startingStock}, slots:['laser','pulse','x3','x4','x6','ion','rocket','mine','repair','boost','xa','bomb',...Array(8).fill('')]};
+    rewards:[], stock:{...startingStock}, slots:['fire','stop','ammoPick','rocketPick','mine','repair','boost','bomb','','',...Array(10).fill('')], bar2:true};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
     if (saved && factions[saved.faction]) {
       const merged = {...base,...saved,stock:{...base.stock,...saved.stock},keys:{...base.keys,...saved.keys}};
       merged.slots = [...(saved.slots || base.slots), ...Array(20).fill('')].slice(0, 20); // két gyorssáv-lap
-      for (const ammo of ['x3','x4','x6','xa','pvp']) if (!merged.slots.includes(ammo)) { const free = merged.slots.indexOf(''); if (free >= 0) merged.slots[free] = ammo; }
+      // Új gyorssáv (Sanyi vázlata): 1 Tűz, 2 Állj, 3 lőszerválasztó, 4 rakétaválasztó, a többi szabad.
+      // Régi mentésnél a lőszerek és rakéták a választókba kerülnek, a többi eszköz a szabad helyekre.
+      if (!saved.bar2) {
+        const fixed = ['fire','stop','ammoPick','rocketPick'], ammoLike = ['laser','pulse','x3','x4','x6','ion','xa','pvp','heal'];
+        const rocketLike = a => /^rocket/.test(a) || ['rslow','rblind','rfreeze','rpierce','eco','hstrm','ubr','sar1','sar2'].includes(a);
+        const rest = [...new Set(merged.slots.filter(a => a && !ammoLike.includes(a) && !rocketLike(a) && !fixed.includes(a)))];
+        merged.slots = [...fixed, ...rest, ...Array(20).fill('')].slice(0, 20); merged.bar2 = true;
+      }
+      merged.slots.splice(0, 4, 'fire', 'stop', 'ammoPick', 'rocketPick');
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
       return merged;
@@ -1906,18 +1916,44 @@ function buildEquip(content, text, redraw) {
 }
 function shieldCapacity() { return Math.round(formation().shield * (models[hull].shield * shieldFactor() + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech'))); }
 function laserDamage(target) { return models[hull].damage * laserFactor(target) + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25; }
+// a rögzített harci kockák (csak az 1. lapon, 1–4)
+const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
+const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP', heal:'+'};
+function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
+function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
 function refreshSlots() {
   slotNodes.forEach((button,index)=>{
     const action = slotAction(index) || '';
+    if (fixedSlots[action]) {
+      const shown = action === 'ammoPick' ? laserMode : action === 'rocketPick' ? selectedRocket() : action;
+      const item = gear.find(entry => entry.action === shown);
+      const amount = action === 'ammoPick' ? (laserMode === 'laser' ? '∞' : profile.stock[laserMode] ?? 0) : action === 'rocketPick' ? (profile.stock[shown] ?? 0) : '';
+      const key = action + ':' + shown;
+      if (button.dataset.shown !== key) { button.dataset.shown = key; button.querySelector('i').innerHTML = svgIcon(shown); }
+      button.dataset.action = action;
+      button.querySelector('strong').textContent = action === 'ammoPick' ? (item?.name ?? 'Lőszer') + ' ▴' : action === 'rocketPick' ? (item?.name ?? 'Rakéta') + ' ▴' : fixedSlots[action];
+      button.querySelector('small').textContent = amount;
+      button.classList.remove('empty'); button.classList.toggle('out', amount === 0);
+      button.dataset.tag = action === 'ammoPick' ? ammoTags[laserMode] || '' : '';
+      button.classList.toggle('armed', action === 'fire' && autoFire);
+      button.classList.toggle('loaded', action === 'ammoPick');
+      button.classList.toggle('rocket-sel', action === 'rocketPick');
+      button.classList.toggle('fixed-slot', true);
+      const help = {fire:'Tűz: támadja a kijelölt célt (Space)', stop:'Állj: leállítja a tüzelést', ammoPick:'Lőszer választása (betölti, nem indít tüzelést)', rocketPick:'Rakéta: kattintás = egy rakéta a célra; a ▴ fül vagy jobb gomb = rakéta választása'}[action];
+      button.title = help; button.setAttribute('aria-label', (index+1)%10 + ' · ' + help + (amount !== '' ? ' · ' + amount : ''));
+      return;
+    }
+    button.classList.remove('loaded','rocket-sel','fixed-slot'); delete button.dataset.shown;
     const item = gear.find(entry=>entry.action===action);
     const amount = item && profile.stock[item.action];
-    if (button.dataset.action !== action) { button.dataset.action = action; button.querySelector('i').innerHTML = item ? svgIcon(item.action) : ''; }
+    if (button.dataset.action !== action || button.querySelector('i').innerHTML === '') { button.dataset.action = action; button.querySelector('i').innerHTML = item ? svgIcon(item.action) : ''; }
     button.querySelector('strong').textContent = item?.name ?? 'Üres';
     button.querySelector('small').textContent = amount ?? (item?.action==='laser' ? '∞' : '');
     button.classList.toggle('empty', !item);
     button.classList.toggle('out', amount === 0);
     button.dataset.tag = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP'}[action] || '';
     button.classList.toggle('armed',Boolean(item && autoFire && item.action===laserMode));
+    button.classList.toggle('loaded',Boolean(item && item.action===laserMode && laserAmmo.includes(item.action)));
     button.title = item ? item.name : 'Üres hely';
     button.setAttribute('aria-label',(index+1)%10 + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
   });
@@ -1926,20 +1962,71 @@ function refreshSlots() {
 // töltődés: a fogyóeszközöknél a közös újratöltés, a hajtóműnél a saját ideje
 function slotCooldowns() {
   slotNodes.forEach(button => {
-    const action = button.dataset.action;
+    let action = button.dataset.action;
+    if (action === 'fire' || action === 'stop') { button.style.setProperty('--cd', '0'); return; }
+    if (action === 'ammoPick') action = laserMode;
+    if (action === 'rocketPick') action = selectedRocket();
     const own = actionCooldown(action);
     const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : weaponDelay / weaponDelayMax;
     button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
+let slotPicker = null;
+function closeSlotPicker() { slotPicker?.remove(); slotPicker = null; }
+function openSlotPicker(kind) {
+  if (slotPicker?.dataset.kind === kind) { closeSlotPicker(); return; }
+  closeSlotPicker();
+  const anchor = slotNodes.find(node => node.dataset.action === (kind === 'ammo' ? 'ammoPick' : 'rocketPick'));
+  if (!anchor) return;
+  const list = kind === 'ammo' ? laserAmmo.filter(a => a !== 'heal' || gearOf(hull).heal || profile.stock.heal) : rocketChoices();
+  const current = kind === 'ammo' ? laserMode : selectedRocket();
+  const box = document.createElement('div'); box.id = 'slot-picker'; box.dataset.kind = kind; box.className = kind;
+  box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', kind === 'ammo' ? 'Lőszer választása' : 'Rakéta választása');
+  list.forEach((action, i) => {
+    const item = gear.find(g => g.action === action); if (!item) return;
+    const amount = action === 'laser' ? '∞' : profile.stock[action] ?? 0;
+    const row = document.createElement('button'); row.type = 'button'; row.setAttribute('role', 'option');
+    row.className = (action === current ? 'on' : '') + (amount === 0 ? ' out' : '');
+    row.innerHTML = '<kbd>' + (i < 9 ? i + 1 : '') + '</kbd><i>' + svgIcon(action) + '</i><span>' + (kind === 'ammo' && ammoTags[action] ? ammoTags[action] + ' · ' : '') + item.name + '</span><small>' + (typeof amount === 'number' ? fmt(amount) : amount) + '</small>';
+    row.addEventListener('click', event => { event.stopPropagation(); pickFromSlot(kind, action); });
+    box.append(row);
+  });
+  document.body.append(box);
+  const r = anchor.getBoundingClientRect();
+  box.style.left = Math.max(6, Math.min(innerWidth - box.offsetWidth - 6, r.left + r.width / 2 - box.offsetWidth / 2)) + 'px';
+  box.style.top = Math.max(6, r.top - box.offsetHeight - 6) + 'px';
+  slotPicker = box;
+}
+function pickFromSlot(kind, action) {
+  if (kind === 'ammo') {
+    if (action !== 'laser' && !profile.stock[action]) { notify('Ebből nincs · előbb vegyél a Boltban'); return; }
+    laserMode = action; notify((gear.find(g => g.action === action)?.name || action) + ' betöltve' + (autoFire ? '' : ' · tüzelés: 1 vagy Space'));
+  } else {
+    profile.lastRocket = action; saveProfile();
+    notify((gear.find(g => g.action === action)?.name || action) + ' kiválasztva' + (cpuOn('autoRocket') ? ' · az Automata rakéta ezt lövi' : ' · kilövés: 4'));
+  }
+  closeSlotPicker(); refreshSlots();
+}
+document.addEventListener('pointerdown', event => { if (slotPicker && !slotPicker.contains(event.target) && !event.target.closest?.('#weapon-slots')) closeSlotPicker(); }, true);
+document.addEventListener('keydown', event => {
+  if (!slotPicker) return;
+  if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeSlotPicker(); return; }
+  if (/^[1-9]$/.test(event.key)) { const row = slotPicker.querySelectorAll('button')[Number(event.key) - 1]; if (row) { event.preventDefault(); event.stopImmediatePropagation(); row.click(); } }
+}, true);
+function startFire() {
+  if (!(selected?.hp > 0)) { notify('Előbb jelölj ki egy célt (kattints rá)'); return; }
+  if (isAlly(selected) && laserMode !== 'heal') { notify('Ez szövetséges · válassz ellenfelet'); return; }
+  autoFire = true; refreshSlots();
+}
+function stopFire() { autoFire = false; refreshSlots(); }
 function weaponAction(action) {
   if (mode!=='play' || portraitPhone.matches || transit || !action || $('systems').open) return;
-  if (laserAmmo.includes(action)) {
-    autoFire = !autoFire || laserMode!==action;
-    laserMode = action;
-    refreshSlots();
-    return;
-  }
+  if (action === 'fire') { if (autoFire) stopFire(); else startFire(); return; }
+  if (action === 'stop') { stopFire(); return; }
+  if (action === 'ammoPick') { openSlotPicker('ammo'); return; }
+  if (action === 'rocketPick') { closeSlotPicker(); action = selectedRocket(); if (!profile.stock[action]) { notify('Elfogyott a kiválasztott rakéta · válassz másikat (jobb gomb a 4-esen)'); return; } }
+  // szabad helyre tett lőszer: csak betölti (ha épp tüzelsz, arra vált), nem indít tüzelést
+  if (laserAmmo.includes(action)) { pickFromSlot('ammo', action); return; }
   if (action==='boost') { if (!player.boost) player.boost=5; return; }
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
   if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refreshSlots(); saveProfile(); } return; }
@@ -3513,6 +3600,7 @@ function buildSystems() {
       profile.slots.forEach((action,index)=>{
         const row=document.createElement('label');
         row.textContent=(index<10 ? '1. lap · ' : '2. lap · ')+(index+1)%10+' · ';
+        if (fixedSlots[action]) { row.append(fixedSlots[action] + ' (rögzített)'); content.append(row); return; }
         const select=document.createElement('select');
         select.setAttribute('aria-label','Gyorshely '+((index+1)%10));
         for (const item of [{name:'Üres',action:''},...gear]) {
@@ -3679,7 +3767,13 @@ function buildSystems() {
   slotNodes=Array.from({length:10},(_,index)=>{
     const node=text(bar,'button','');
     text(node,'kbd',String((index+1)%10));text(node,'i','');text(node,'strong','');text(node,'small','');text(node,'span','').className='cd';
-    node.addEventListener('click',()=>weaponAction(slotAction(index)));
+    node.addEventListener('click',event=>{
+      const action = slotAction(index);
+      // a rakétakocka felső sávja (▴ fül) a választót nyitja, a többi része kilő egyet
+      if (action === 'rocketPick' && event.clientY - node.getBoundingClientRect().top < node.offsetHeight * .3) { openSlotPicker('rocket'); return; }
+      weaponAction(action);
+    });
+    node.addEventListener('contextmenu',event=>{ const action = slotAction(index); if (action === 'rocketPick' || action === 'ammoPick') { event.preventDefault(); openSlotPicker(action === 'rocketPick' ? 'rocket' : 'ammo'); } });
     return node;
   });
   document.querySelectorAll('[data-system]').forEach(node=>node.addEventListener('click',()=>{

@@ -1126,7 +1126,10 @@ field.addEventListener('pointerdown', event => {
     .sort((a, b) => distance(a, world) - distance(b, world))[0];
   if (clicked) {
     if (clicked!==selected && isAlly(clicked)) { autoFire=false;refreshSlots(); }
-    selected = clicked;
+    // dupla kattintás ugyanarra a célra: kijelöli és rögtön támad (mint az 1-es Tűz)
+    const dbl = clicked === selected && performance.now() - (field.lastTargetClick || 0) < 400;
+    selected = clicked; field.lastTargetClick = performance.now();
+    if (dbl && !isAlly(clicked)) startFire();
     return;
   }
   player.destination = {x:clamp(world.x,-outerLimit,width+outerLimit), y:clamp(world.y,-outerLimit,height+outerLimit)};
@@ -1138,7 +1141,7 @@ window.addEventListener('keydown', event => {
   if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
   if (mode==='play' && !event.repeat && key==='e') { event.preventDefault(); petToggle(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
-    event.preventDefault();weaponAction(key===' ' ? laserMode : slotAction((Number(key)+9)%10));return;
+    event.preventDefault();weaponAction(key===' ' ? 'fire' : slotAction((Number(key)+9)%10));return;
   }
   if (key === 'escape' && !event.repeat) {
     if (mode === 'play') setMode('pause');
