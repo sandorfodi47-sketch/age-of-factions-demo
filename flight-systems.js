@@ -468,10 +468,13 @@ function rocketSteer(shot, dt) {
   const want = bearing(shot, shot.target), cur = Math.atan2(shot.vy, shot.vx);
   let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
   const near = distance(shot, shot.target) < 160; // a végső szakaszon élesen ráfordul, nem kering
-  const turn = (near ? 9 + shot.age * 6 : (1.8 + Math.max(0, shot.age) * 5) * (shot.agile || 1)) * dt;
-  const wob = !near && shot.weave ? Math.sin(shot.age * (shot.wFreq || 10) + (shot.wPhase || 0)) * shot.weave * dt * 4 : 0;
+  // ha már régóta repül, egyre élesebben fordul: nem kering a cél körül
+  const late = Math.max(0, shot.age - .6) * 30, dist = distance(shot, shot.target);
+  const turn = (near ? 9 + shot.age * 6 : (1.8 + Math.max(0, shot.age) * 5) * (shot.agile || 1) + late) * dt;
+  const wob = !near && shot.weave && shot.age < 1 ? Math.sin(shot.age * (shot.wFreq || 10) + (shot.wPhase || 0)) * shot.weave * dt * 4 : 0;
   const a = cur + Math.max(-turn, Math.min(turn, d)) + wob;
-  const speed = Math.min(near ? 760 : 980, Math.hypot(shot.vx, shot.vy) + (shot.accel || 620) * dt);
+  // a sebesség a távolsághoz igazodik, hogy ne húzzon el a cél mellett
+  const speed = Math.min(near ? 760 : 980, 560 + dist * 1.6, Math.hypot(shot.vx, shot.vy) + (shot.accel || 620) * dt);
   shot.vx = Math.cos(a) * speed; shot.vy = Math.sin(a) * speed;
   shot.trail.push([shot.x, shot.y, elapsed]); if (shot.trail.length > 46) shot.trail.shift();
 }
