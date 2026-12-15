@@ -151,6 +151,36 @@
     }
   ];
 
+  // Szektoronként más fő látványelem (és ahol így szebb, kevesebb bolygó)
+  const FX = {
+    0: [{type: 5, x: .1, y: -.1, size: .9, rot: -.5, c1: '#3a6ab8', c2: '#c8d8ff', p: .02, seed: 1.3, power: .9}],
+    1: [{type: 2, x: -.22, y: -.12, size: .5, c1: '#b03fa8', c2: '#ff7ab8', p: .03, seed: 2.2, power: .75}],
+    2: [{type: 2, x: -.05, y: .1, size: .6, c1: '#c82a2a', c2: '#ff8a4a', p: .03, seed: 4.7, power: .9}],
+    3: [{type: 1, x: -.22, y: -.18, size: .42, rot: .5, tilt: .5, c1: '#5ad8a8', c2: '#fff0c8', p: .02, seed: 3.3}],
+    4: [{type: 2, x: .2, y: -.1, size: .6, c1: '#8a4a1a', c2: '#ffb060', p: .03, seed: 6.1, power: .7}, {type: 4, x: -.3, y: -.25, size: .16, c1: '#ffd8a0', c2: '#ffe8c0', p: .03, seed: 2.9}],
+    5: [{type: 1, x: .05, y: -.05, size: .6, rot: .2, tilt: .85, c1: '#9a6aff', c2: '#ffd8ff', p: .02, seed: 8.8}],
+    6: [{type: 3, x: .25, y: .12, size: .26, rot: .3, c1: '#5ad8ff', c2: '#2a6aff', p: .03, seed: 5.5}],
+    7: [{type: 4, x: .22, y: -.12, size: .3, c1: '#6a9aff', c2: '#c8dcff', p: .03, seed: 1.9}],
+    8: [{type: 2, x: .05, y: -.08, size: .5, c1: '#e8702a', c2: '#3ac8d8', p: .03, seed: 7.4, power: .6}],
+    9: [{type: 1, x: .12, y: .0, size: .6, rot: -.55, tilt: .28, c1: '#8ab8ff', c2: '#fff0d8', p: .02, seed: 4.4}],
+    10: [{type: 5, x: .0, y: .05, size: .8, rot: .45, c1: '#a89a3a', c2: '#f0e0a0', p: .02, seed: 9.2, power: .55}],
+    11: [{type: 2, x: -.25, y: -.1, size: .55, c1: '#1aa88a', c2: '#8affd8', p: .03, seed: 2.6}],
+    12: [{type: 3, x: -.05, y: -.05, size: .32, rot: -.4, c1: '#b8ff3a', c2: '#3affd8', p: .03, seed: 3.8}],
+    13: [{type: 1, x: .2, y: -.1, size: .5, rot: .8, tilt: .4, c1: '#3ae8a8', c2: '#e8fff0', p: .02, seed: 6.6}],
+    14: [{type: 5, x: -.1, y: .1, size: .85, rot: -.25, c1: '#8a6a4a', c2: '#e8c8a0', p: .02, seed: 5.1, power: .85}],
+    15: [{type: 3, x: .08, y: -.12, size: .3, rot: .6, c1: '#ff4a6a', c2: '#5a8aff', p: .03, seed: 7.7}],
+    16: [{type: 2, x: .12, y: .05, size: .5, c1: '#ff5a1a', c2: '#ffd040', p: .03, seed: 1.1, power: .6}],
+    17: [{type: 4, x: -.05, y: .15, size: .3, c1: '#ffb84a', c2: '#fff0c0', p: .03, seed: 8.3}],
+    18: [{type: 6, x: .12, y: -.02, size: .55, rot: -.45, tilt: .42, c1: '#ff8a2a', c2: '#3a9ac8', p: .02, seed: 4.2}]
+  };
+  SECTORS.forEach((s, i) => { s.fx = FX[i] || []; });
+  // ahol a mélyűri látvány a főszereplő, ott kevesebb vagy kisebb bolygó van
+  SECTORS[8].planets = SECTORS[8].planets.slice(1);
+  SECTORS[12].planets = SECTORS[12].planets.slice(1);
+  SECTORS[16].planets = SECTORS[16].planets.slice(1);
+  SECTORS[18].planets = []; delete SECTORS[18].blackHole;
+  SECTORS[5].planets = []; SECTORS[7].planets = SECTORS[7].planets.slice(0, 1);
+
   function normalize(v) { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
   function rgb(hex) { const n = parseInt(hex.slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
 
@@ -172,7 +202,73 @@ float fbm3(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*noise3(p);p=p*2.03+
   const SKY_FS = `precision highp float;
 uniform vec2 uRes;uniform vec2 uCam;uniform float uTime;uniform sampler2D uNeb;uniform float uNebReady;uniform float uNebAspect;
 uniform vec3 uC1,uC2,uC3;uniform float uSkySeed;
+uniform vec4 uFa[3];uniform vec4 uFb[3];uniform vec3 uFc1[3];uniform vec3 uFc2[3];
 ${NOISE}
+// Mélyűri látványelemek (Sanyi kérése: ne csak bolygógömbök legyenek)
+// A: típus, x, y (képpont), méret (képpont) · B: forgatás, mag, dőlés, erősség
+// 1 spirálgalaxis · 2 gomolygó csillagköd · 3 „szem”-köd (gyűrűs köd) · 4 csillaghalmaz · 5 Tejút-sáv · 6 örvénylő fekete lyuk sugarakkal
+vec4 feat(vec2 px,vec4 A,vec4 B,vec3 C1,vec3 C2){
+  float T=A.x;if(T<.5)return vec4(0.);
+  vec2 d=px-A.yz;float cs=cos(B.x),sn=sin(B.x);vec2 q=vec2(cs*d.x+sn*d.y,-sn*d.x+cs*d.y)/A.w;vec2 p=q;
+  float sd=B.y;vec3 col=vec3(0.);float occ=0.;
+  if(T<1.5){
+    p.y/=max(.15,B.z);float r=length(p);if(r>1.8)return vec4(0.);
+    float a=atan(p.y,p.x);float arm=.5+.5*sin(2.*a-log(r+.03)*5.5+sd);
+    float n=fbm2(p*5.+sd);float disk=exp(-r*2.4);
+    float arms=pow(arm,2.5)*disk*(.45+n);
+    col=C1*arms*1.8+mix(C2,vec3(1.,.95,.85),.45)*(exp(-r*r*70.)*2.2+exp(-r*6.)*.55);
+    vec2 f=fract(p*70.)-.5;col+=vec3(1.)*step(.975,hash1(floor(p*70.)+sd))*exp(-dot(f,f)*40.)*arms*3.;
+    occ=smoothstep(.55,.8,fbm2(p*9.+sd*2.))*disk*.8*smoothstep(.06,.3,r);
+  }else if(T<2.5){
+    float r=length(p);if(r>2.2)return vec4(0.);
+    float n=fbm2(p*1.7+sd),n2=fbm2(p*3.4-sd*1.3),n3=fbm2(p*7.+sd*.7);
+    float m=exp(-r*r*.9);
+    col=(C1*smoothstep(.3,.8,n)*1.5+C2*smoothstep(.45,.85,n2)*1.8+mix(C1,C2,.5)*pow(n3,3.)*2.)*m;
+    col+=mix(C2,vec3(1.),.6)*exp(-r*r*14.)*.7;
+    vec2 f=fract(p*60.)-.5;col+=vec3(1.)*step(.985,hash1(floor(p*60.)+sd))*exp(-dot(f,f)*30.)*m*2.5;
+    occ=smoothstep(.55,.78,fbm2(p*4.5+sd*3.))*m*.8;
+  }else if(T<3.5){
+    p.y*=1.12;float r=length(p);if(r>1.6)return vec4(0.);
+    float n=fbm2(p*6.+sd),ang=atan(p.y,p.x);
+    float ring=exp(-pow((r-.55)/.2,2.))*(.45+n*1.3);
+    float rays=.5+.5*sin(ang*46.+n*7.);
+    float outer=exp(-pow((r-.88)/.13,2.))*(.35+n);
+    col=C1*ring*1.7*(.65+.6*rays)+C2*exp(-r*r*6.)*1.+mix(C1,vec3(1.,.3,.22),.65)*outer*.9;
+    col+=vec3(1.)*exp(-r*r*1400.)*3.;
+  }else if(T<4.5){
+    float r=length(p);if(r>1.8)return vec4(0.);
+    float g=exp(-r*r*2.2);col=C1*g*.55+C1*exp(-r*r*14.)*.5;
+    for(int k=0;k<3;k++){float sc=k==0?14.:k==1?30.:60.;vec2 cell=floor(p*sc);float h=hash1(cell+sd+float(k)*7.);
+      vec2 jit=vec2(hash1(cell+sd+3.1),hash1(cell+sd+8.7))-.5;vec2 f=(fract(p*sc)-.5-jit*.7)*A.w/sc;
+      float sz=k==0?2.2:k==1?1.4:.9;
+      col+=mix(C2,vec3(1.),h*.6)*step(1.-(k==0?.35:.22)*g,h)*exp(-dot(f,f)/(sz*sz))*(k==0?2.:1.1);}
+  }else if(T<5.5){
+    float dd=p.y;float band=exp(-dd*dd*4.);if(band<.003)return vec4(0.);
+    float n=fbm2(p*vec2(1.6,5.)+sd);
+    col=mix(C1,C2,n)*band*(.3+n*1.1);
+    vec2 f=fract(p*130.)-.5;col+=vec3(1.)*step(.955,hash1(floor(p*130.)+sd))*exp(-dot(f,f)*20.)*band*1.4;
+    occ=smoothstep(.45,.72,fbm2(p*vec2(4.,14.)+sd*2.))*exp(-dd*dd*30.)*.85;
+  }else{
+    // örvénylő korong: belül forró narancs, kifelé kék; középen az eseményhorizont; két sugár
+    vec2 t=p;t.y/=max(.2,B.z);float r=length(t);float a=atan(t.y,t.x);
+    float jet=exp(-pow(q.x/(.025+abs(q.y)*.06),2.))*exp(-abs(q.y)*.9)*smoothstep(.15,.3,abs(q.y));
+    col+=mix(C1,vec3(1.,.97,.9),.6)*jet*1.6;
+    if(r<1.9){
+      float sw=fbm2(vec2(a*2.5+r*7.-uTime*.12,r*5.)+sd),sw2=fbm2(vec2(a*6.-r*12.+uTime*.2,r*9.)+sd*1.7);
+      float disk=smoothstep(.17,.26,r)*exp(-pow(max(0.,r-.28)*1.5,2.));
+      vec3 c=mix(vec3(1.,.96,.82),C1,smoothstep(.22,.6,r));c=mix(c,C2,smoothstep(.55,1.25,r));
+      col+=c*disk*(.45+sw*1.1+sw2*.5)*1.7;
+      float rr=length(q);float hole=smoothstep(.17,.15,rr);
+      float front=step(0.,t.y)*smoothstep(.17,.3,r);
+      col=mix(col,col*front,hole);occ=max(occ,hole*(1.-front*.9));
+      col+=vec3(1.,.9,.75)*exp(-pow((rr-.165)/.012,2.))*.8;
+      // görbült fény: a korong túloldala ívben átível a lyuk fölött (fénygyűrű)
+      float lens=exp(-pow((rr-.215)/.04,2.))*(.55+fbm2(vec2(atan(q.y,q.x)*8.,rr*30.)+sd)*.9);
+      col+=mix(vec3(1.,.93,.8),C1,.35)*lens*1.3*(1.-hole);
+    }
+  }
+  return vec4(col*B.w,occ);
+}
 void main(){
   vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
   vec2 uv=px/uRes;
@@ -188,6 +284,7 @@ void main(){
   float n2=fbm2(q*1.7-vec2(0.,uTime*.004)+5.2);
   col+=uC1*smoothstep(.35,.85,n1)*.5+uC3*smoothstep(.45,.9,n2)*.4;
   col*=.7+.4*smoothstep(.2,.7,fbm2(q*2.3+11.));
+  for(int i=0;i<3;i++){vec4 f=feat(px,uFa[i],uFb[i],uFc1[i],uFc2[i]);col=col*(1.-f.a)+f.rgb;}
   gl_FragColor=vec4(col,1.);
 }`;
 
@@ -452,6 +549,9 @@ void main(){
         gl.uniform2f(pr.u.uRes, W, H); gl.uniform2f(pr.u.uCam, cam[0], cam[1]); gl.uniform1f(pr.u.uTime, time);
         gl.uniform1f(pr.u.uNebReady, nebulaReady ? 1 : 0); gl.uniform1f(pr.u.uNebAspect, nebulaAspect);
         gl.uniform1f(pr.u.uSkySeed, s.seed || 0);
+        { const fa = new Float32Array(12), fb = new Float32Array(12), f1 = new Float32Array(9), f2 = new Float32Array(9);
+          (s.fx || []).slice(0, 3).forEach((f, i) => { const [x, y] = place(f); fa.set([f.type, x, y, f.size * minSide], i * 4); fb.set([f.rot || 0, f.seed || i * 3.1, f.tilt ?? 1, f.power ?? 1], i * 4); f1.set(rgb(f.c1), i * 3); f2.set(rgb(f.c2), i * 3); });
+          gl.uniform4fv(pr.u.uFa, fa); gl.uniform4fv(pr.u.uFb, fb); gl.uniform3fv(pr.u.uFc1, f1); gl.uniform3fv(pr.u.uFc2, f2); }
         gl.uniform3fv(pr.u.uC1, rgb(s.neb[0])); gl.uniform3fv(pr.u.uC2, rgb(s.neb[1])); gl.uniform3fv(pr.u.uC3, rgb(s.neb[2]));
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, nebula); gl.uniform1i(pr.u.uNeb, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
