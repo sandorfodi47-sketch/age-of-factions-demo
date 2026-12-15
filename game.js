@@ -1012,7 +1012,8 @@ function box3d(cx, cy, w, h, d, yaw, base, edge, glyph, band) {
 // ===== Frakciók anyahajói: egy-egy óriási bázis a három kezdőterület közepén =====
 // Saját anyahajó: védett zóna (gyors pajzs- és páncéltöltés), a lövegtornyok lelövik a szörnyeket és az ellenséges pilótákat.
 // Idegen anyahajó: a tornyai rád is lőnek, ha a közelébe repülsz.
-// baseZone: belső, piros kör, a lövegek tűztávja; baseRange: külső, zöld kör, a védett zóna (javítás, pajzstöltés, átszerelés)
+// baseZone: belső, piros kör: ezen belül a lövegek az NPC-ket és a szörnyeket lövik
+// baseRange: külső, zöld kör: ezen belül minden ellenséges játékost lőnek; a saját játékosnak ez a védett zóna (javítás, pajzstöltés, átszerelés)
 const baseZone = 700, baseRange = 950;
 function baseTurrets(base) {
   return [[-280,-150],[-60,-175],[170,-130],[-280,150],[-60,175],[170,130],[400,0]].map(([dx, dy]) => ({x:base.x + dx, y:base.y + dy}));
@@ -1026,7 +1027,7 @@ function baseStep(dt) {
     player.hp = Math.min(maxHp(), player.hp + 12 * dt);
     if (!base.welcomed) { notify(factions[base.faction].name + ' anyahajója · védett zóna: javítás és pajzstöltés'); base.welcomed = true; }
   } else if (near > baseRange + 200) base.welcomed = false;
-  if (!own && player.hp > 0 && near < baseRange && !base.warned) { notify('Idegen anyahajó! A piros körön belül a lövegei rád lőnek'); base.warned = true; }
+  if (!own && player.hp > 0 && near < baseRange && !base.warned) { notify('Idegen anyahajó! A zöld körön belül a lövegei rád lőnek'); base.warned = true; }
   if (near > baseRange + 200) base.warned = false;
   base.cool -= dt;
   if (base.cool > 0) return;
@@ -1038,7 +1039,7 @@ function baseStep(dt) {
     if (foe) {
       const angle = bearing(turret, foe); base.aims[k] = angle;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:Math.max(8, Math.round((foe.maxHp + (foe.maxShield || 0)) * .08)), color});
-    } else if (!own && player.hp > 0 && near < baseZone && !skillActive('cloak') && !playerCloak) {
+    } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak') && !playerCloak) {
       const angle = bearing(turret, player); base.aims[k] = angle;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
     }
