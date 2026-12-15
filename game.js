@@ -150,7 +150,7 @@ function reset() {
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
-  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];rocketReady={};
+  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];rocketReady={};playerCloak=false;
   seedSector();hud();updateGatePanel();refreshSlots();
 }
 
@@ -390,6 +390,7 @@ function update(dt) {
 
   for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
   baseStep(dt);
+  cpuStep(dt);
   mines=mines.filter(mine=>{
     mine.life-=dt;
     if(mine.life<=0)return false;
@@ -422,7 +423,7 @@ function update(dt) {
     shot.x += shot.vx * dt;
     shot.y += shot.vy * dt;
     shot.life -= dt;
-    if (shot.hostile && distance(shot, p) < 17 && !skillActive('cloak')) {
+    if (shot.hostile && distance(shot, p) < 17 && !skillActive('cloak') && !playerCloak) {
       if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(maxHp(), p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
       if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
       shot.damage *= skillShield();
@@ -430,7 +431,7 @@ function update(dt) {
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
-      p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed));
+      p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed;
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }
     if (!shot.hostile && shot.target?.hp > 0) {
@@ -803,7 +804,9 @@ function render() {
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
+    if (playerCloak) ctx.globalAlpha = .35;
     ship(player, false);
+    ctx.globalAlpha = 1;
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
     unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50);
@@ -994,7 +997,7 @@ function baseStep(dt) {
     if (foe) {
       const angle = bearing(turret, foe); base.aims[k] = angle;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:3, color});
-    } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak')) {
+    } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak') && !playerCloak) {
       const angle = bearing(turret, player); base.aims[k] = angle;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
     }
