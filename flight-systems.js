@@ -1189,7 +1189,7 @@ function gearOf(type) {
   const [lasers, gens] = shipSlots(type), set = profile.config === 2 ? (profile.equip2 ||= {}) : profile.equip;
   // a 2. konfiguráció elsőre az 1. másolata
   const gear = set[type] ||= profile.config === 2 && profile.equip[type] ? {lasers:[...profile.equip[type].lasers], gens:[...profile.equip[type].gens]} : {lasers:[], gens:[]};
-  gear.lasers = gear.lasers.slice(0, lasers); gear.gens = gear.gens.slice(0, gens);
+  if (gear.lasers.length > lasers) gear.lasers.length = lasers; if (gear.gens.length > gens) gear.gens.length = gens; // helyben vágjuk, hogy a lista ugyanaz maradjon
   return gear;
 }
 // ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
@@ -1324,6 +1324,25 @@ function canRefit() {
   const base = maps[sector]?.base;
   return !!base && base.faction === profile.faction && Math.hypot(player.x - base.x, player.y - base.y) < baseRange;
 }
+// üres helyre kattintva: kis ablak a szabad (raktárban levő) tárgyakkal, abból választasz
+function pickForSlot(title, items, onPick) {
+  document.querySelector('.slot-pick')?.remove();
+  const box = document.createElement('div'); box.className = 'item-info slot-pick';
+  const h = document.createElement('h3'); h.textContent = title; box.append(h);
+  const grid = document.createElement('div'); grid.className = 'slot-pick-grid';
+  for (const item of items) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.innerHTML = '<i>' + svgIcon('eq_' + item.key) + '</i>';
+    const n = document.createElement('b'); n.textContent = item.name; const c = document.createElement('em'); c.textContent = '×' + freeItems(item.key);
+    const t = document.createElement('small'); t.textContent = item.text; b.append(n, c, t);
+    b.addEventListener('click', () => { box.remove(); onPick(item.key); });
+    grid.append(b);
+  }
+  if (!items.length) { const p = document.createElement('p'); p.className = 'skill-tip'; p.textContent = 'Nincs ide illő szabad tárgy a raktárban. Újat a Boltban vehetsz.'; grid.append(p); }
+  box.append(grid);
+  const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Mégse'; close.addEventListener('click', () => box.remove()); box.append(close);
+  (document.querySelector('dialog[open]') || document.body).append(box);
+}
 function equipItem(key) {
   const item = equipByKey[key], gear = gearOf(hull), list = item.kind === 'laser' ? gear.lasers : gear.gens, max = shipSlots(hull)[item.kind === 'laser' ? 0 : 1];
   if (freeItems(key) < 1 || list.length >= max) return false;
@@ -1370,7 +1389,8 @@ function buildDroneBay(content, text, refit, redraw) {
     for (let i = 0; i < t.slots; i++) {
       const key = d.items[i], b = document.createElement('button'); b.type = 'button'; b.className = 'drone-slot' + (key ? ' full' : '');
       b.innerHTML = key ? svgIcon('eq_' + key) : '+'; b.title = key ? equipByKey[key].name + ' · kattints a kivételhez' : 'üres hely';
-      b.disabled = !refit || !key; if (key) b.addEventListener('click', () => { d.items.splice(i, 1); saveProfile(); hud(); redraw(); });
+      b.disabled = !refit; if (key) b.addEventListener('click', () => { d.items.splice(i, 1); saveProfile(); hud(); redraw(); });
+      else { b.title = 'Kattints, és válaszd ki, mi kerüljön ide'; b.addEventListener('click', () => pickForSlot(t.name + ' drón: mit teszel bele?', equipItems.filter(e => freeItems(e.key) > 0), key => { d.items.push(key); saveProfile(); hud(); redraw(); })); }
       slots.append(b);
     }
     card.append(slots);
@@ -1404,7 +1424,10 @@ function buildEquip(content, text, redraw) {
       text(card, 'b', item ? item.name : 'üres hely');
       if (item) infoDot(card, 'eq_' + item.key, item.name, itemStats(item.key));
       if (item) { text(card, 'small', item.text); card.title = item.name + ' · kattints a levételhez'; card.disabled = !refit; card.addEventListener('click', () => { list.splice(i, 1); saveProfile(); hud(); redraw(); }); }
-      else card.disabled = true;
+      else { card.title = 'Kattints, és válaszd ki, mi kerüljön ide'; card.disabled = !refit; text(card, 'small', '+ választás');
+        card.addEventListener('click', () => pickForSlot(title.replace(/helyek$/, 'hely') + ': mit teszel ide?',
+          equipItems.filter(e => (tone === '#ff6a5a' ? e.kind === 'laser' : e.kind !== 'laser') && freeItems(e.key) > 0),
+          key => { list.push(key); saveProfile(); hud(); redraw(); })); }
       line.append(card);
     }
     content.append(line);
