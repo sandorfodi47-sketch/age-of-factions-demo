@@ -285,3 +285,9 @@ h2{font-size:var(--fs3)}
 .card-need span{display:inline-flex;align-items:center;gap:2px}.card-need svg{width:18px;height:18px}.card-need i{font-style:normal}
 .card-need .ok{color:#9dffb0}.card-need .miss{color:#ff9a8a}
 .system-buttons button{font-size:11px;overflow:hidden;white-space:nowrap;min-width:0}.system-buttons span{max-width:100%;overflow:hidden;text-overflow:clip}
+.skill-card{position:relative}
+.skill-card .info-btn{display:grid;place-items:center}
+.module-pic{float:left;margin:0 8px 4px 0}.module-pic svg{width:36px;height:36px}
+.cauldron-line .card-pic svg{width:28px;height:28px;vertical-align:middle}
+.skill-card{width:98px}.skill-card b{overflow-wrap:anywhere;hyphens:auto;max-width:100%}
+.skill-tree{grid-template-columns:1fr}.skill-card{width:112px}.skill-card b{overflow-wrap:normal}

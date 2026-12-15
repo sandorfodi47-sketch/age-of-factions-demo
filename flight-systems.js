@@ -277,6 +277,7 @@ function buildSkillTree(content, text, redraw) {
         const lock = open ? '' : ' · Feltétel: ' + s.req.need + ' pont ebben: ' + s.req.keys.map(key => pilotSkills.find(e => e.key === key).name).join(' vagy ');
         card.title = s.name + ' · most: ' + now + ' · ' + next + lock;
         text(card, 'small', full ? 'MAX' : fmt(s.cost[level]) + ' G' + (s.nexalit ? ' · ' + s.nexalit[level] + ' Nx' : ''));
+        infoDot(card, s.icon, s.name, [['Szint', level + ' / ' + s.values.length], ['Most', now], ['Következő', full ? 'legmagasabb fok' : '+' + s.values[level] + s.text], ['Ár', full ? '–' : fmt(s.cost[level]) + ' G' + (s.nexalit ? ' + ' + s.nexalit[level] + ' Nexalit' : '') + ' + 1 pilótapont'], ...(s.max ? [['Maximumon', s.max]] : []), ...(open ? [] : [['Feltétel', s.req.need + ' pont ebben: ' + s.req.keys.map(key => pilotSkills.find(e => e.key === key).name).join(' vagy ')]])]);
         card.addEventListener('click', () => { notify(upgradeSkill(s)); redraw(); });
         line.append(card);
       }
@@ -285,7 +286,7 @@ function buildSkillTree(content, text, redraw) {
     tree.append(column);
   }
   content.append(tree);
-  text(content, 'p', 'Vidd az egeret egy készség fölé a részletekért. A 2. kör egy 1. körös, a 3. kör egy 2. körös készség pontjaitól nyílik. ' + logbookName + ' szörnyből (3%), ellenséges pilótából (10%) és Fénylládából (2%) esik.').className = 'skill-tip';
+  text(content, 'p', 'Az i gombbal látod egy készség részleteit. A 2. kör egy 1. körös, a 3. kör egy 2. körös készség pontjaitól nyílik. ' + logbookName + ' szörnyből (3%), ellenséges pilótából (10%) és Fénylládából (2%) esik.').className = 'skill-tip';
   text(content, 'p', 'Ajánlott sorrend: Páncélzat I → Javítómérnök → Pajzstechnika → Cselezés I → Páncélzat II → Pajzsfeszítés → Cselezés II → Hőkövetés → Rakétafúzió → Fejvadász I–II → Szörnyvadász → Célzóoptika → Harcászat → Dicsőség I–II.').className = 'skill-tip';
 }
 function slotAction(index) { return profile.slots[slotPage * 10 + index]; }
@@ -565,6 +566,15 @@ function recipeCard(grid, r, icon, give, after) {
   itemCard(grid, {icon, name:r.name + (r.yieldAmount > 1 ? ' ×' + r.yieldAmount : ''), have:'Van: ' + fmt((r.stockKey ? profile.stock[r.stockKey] : have(r.key)) || 0), need:parts.map(([k, n]) => [k, n, have(k) || 0]),
     info:[['Fajta', r.tier], ['Kell', r.need], ['Kapsz', (r.yieldAmount || 1) + ' db'], ...(r.stockKey ? itemStats(r.stockKey) : [])], action:'Gyártás', disabled:!r.can(), buy:() => { if (!r.can()) return; r.pay(); give(); saveProfile(); after(); }});
 }
+function infoDot(card, icon, name, rows) {
+  const dot = document.createElement('span'); dot.className = 'info-btn'; dot.textContent = 'i'; dot.title = 'Infó'; dot.setAttribute('role', 'button');
+  dot.addEventListener('click', event => { event.stopPropagation(); event.preventDefault(); itemInfo(icon, name, rows); });
+  card.append(dot); return dot;
+}
+icons.sun = '<circle cx="12" cy="12" r="5" fill="#ffd23c"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="#ffd23c" stroke-width="1.6" stroke-linecap="round"/>';
+icons.core = '<circle cx="12" cy="12" r="9" fill="#1c2a3e" stroke="#5ff6f0" stroke-width="1.2"/><circle cx="12" cy="12" r="4" fill="#5ff6f0"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5" stroke="#5ff6f0" stroke-width="1"/>';
+icons.storage = '<ellipse cx="12" cy="12" rx="10" ry="5" fill="none" stroke="#8fd8ff" stroke-width="2"/><rect x="8" y="8" width="8" height="8" rx="1" fill="#2a3446" stroke="#c8d6ea"/>';
+icons.gateIcon = '<path d="M4 21V10a8 8 0 0116 0v11" fill="none" stroke="#5ff6f0" stroke-width="2.4"/><ellipse cx="12" cy="14" rx="5" ry="6" fill="#5ff6f0" opacity=".35"/>';
 function cardGrid(content) { const grid = document.createElement('div'); grid.className = 'card-grid'; content.append(grid); return grid; }
 function priceTag(price, crystals) {
   const tag = document.createElement('span'); tag.className = 'card-price';
@@ -815,6 +825,7 @@ function buildCauldron(content, text, button, redraw) {
   for (const key of choices) {
     const left = potHave(key) - (pot[key] || 0), step = 10;
     const line = document.createElement('div'); line.className = 'cauldron-line';
+    line.insertAdjacentHTML('beforeend', '<span class="card-pic">' + svgIcon(key) + '</span>');
     text(line, 'span', potName(key) + ' · van: ' + fmt(left) + ' · ' + potUnit(key) + ' / db');
     for (const [label, n] of [['+' + step, Math.min(step, left)], ['Mind', left]]) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
@@ -917,17 +928,20 @@ function buildGates(content, text, button, redraw) {
     text(content, 'p', 'Most a(z) ' + gateRun.name + ' kapuban vagy: ' + Math.max(1, wave) + ' / ' + gateRun.total + '. hullám.');
     button('Kapu feladása (jutalom nélkül vissza)', () => { leaveGate('Feladtad a kaput'); redraw(); });
   }
+  const grid = cardGrid(content);
   for (const g of bonusGates) {
     const built = profile.gatesBuilt?.[g.key] || 0, done = profile.gatesDone?.[g.key] || 0;
-    text(content, 'h3', g.name + ' · ' + g.text);
-    text(content, 'p', 'Összerakva: ' + built + ' · teljesítve: ' + done + ' · végjutalom: ' + fmt(g.reward.crystals) + ' ' + crystalName + ', ' + fmt(g.reward.credits) + ' G, ritka lőszer, alkatrészek, naplók, ' + g.reward.gateParts + ' kapudarab, ' + g.reward.mapParts + ' térképdarab' + (g.reward.ship ? ', eséllyel különleges hajó' : '')).className = 'skill-tip';
     const canBuild = (profile.gateParts || 0) >= g.parts && (profile.mapParts || 0) >= g.mapParts;
-    button('Összerakás · ' + g.parts + ' kapudarab' + (g.mapParts ? ' + ' + g.mapParts + ' térképdarab' : ''), () => {
+    const card = itemCard(grid, {icon:'gateIcon', name:g.name, have:'Összerakva: ' + built + ' · teljesítve: ' + done, need:[['gatePart', g.parts, profile.gateParts || 0], ...(g.mapParts ? [['mapPart', g.mapParts, profile.mapParts || 0]] : [])],
+      info:[['Milyen', g.text], ['Hullámok', g.waves + ', minden 5. főellenséggel'], ['Kell', g.parts + ' kapudarab' + (g.mapParts ? ' + ' + g.mapParts + ' térképdarab' : '')], ['Végjutalom', fmt(g.reward.crystals) + ' ' + crystalName + ', ' + fmt(g.reward.credits) + ' G, ritka lőszer, alkatrészek, naplók, kapu- és térképdarabok']],
+      action:'Összerakás', disabled:!canBuild, buy:() => {
       if (!canBuild) return;
       profile.gateParts -= g.parts; profile.mapParts -= g.mapParts;
       profile.gatesBuilt = {...profile.gatesBuilt, [g.key]: built + 1}; saveProfile(); notify(g.name + ' összerakva'); redraw();
-    }, !canBuild);
-    button('Belépés', () => { const msg = enterGate(g); notify(msg); if (gateRun) $('systems').close(); else redraw(); }, !built || !!gateRun);
+    }});
+    const enter = document.createElement('button'); enter.type = 'button'; enter.className = 'buy-btn'; enter.textContent = 'Belépés'; enter.disabled = !built || !!gateRun;
+    enter.addEventListener('click', () => { const msg = enterGate(g); notify(msg); if (gateRun) $('systems').close(); else redraw(); });
+    card.append(enter);
   }
 }
 // ===== Kamera-távolság: álló csúszka a bal szélen; fent a mostani (legközelebbi), lent ötször távolabb =====
@@ -1108,8 +1122,9 @@ function buildEquip(content, text, redraw) {
     for (let i = 0; i < max; i++) {
       const item = equipByKey[list[i]], card = document.createElement('button'); card.type = 'button';
       card.className = 'skill-card' + (item ? ' full' : ' locked'); card.style.setProperty('--tone', tone);
-      card.innerHTML = '<i>' + svgIcon(item ? (item.kind === 'laser' ? 'laser' : item.shield ? 'shield' : 'boost') : 'settings') + '</i>';
+      card.innerHTML = '<i>' + svgIcon(item ? (item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine') : 'settings') + '</i>';
       text(card, 'b', item ? item.name : 'üres hely');
+      if (item) infoDot(card, item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine', item.name, itemStats(item.key));
       if (item) { text(card, 'small', item.text); card.title = item.name + ' · kattints a levételhez'; card.disabled = !refit; card.addEventListener('click', () => { list.splice(i, 1); saveProfile(); hud(); redraw(); }); }
       else card.disabled = true;
       line.append(card);
@@ -1124,8 +1139,9 @@ function buildEquip(content, text, redraw) {
   for (const item of equipItems.filter(entry => freeItems(entry.key) > 0)) {
     const card = document.createElement('button'); card.type = 'button'; card.className = 'skill-card';
     card.style.setProperty('--tone', item.kind === 'laser' ? '#ff6a5a' : item.shield ? '#5aa8ff' : '#7dffcf');
-    card.innerHTML = '<i>' + svgIcon(item.kind === 'laser' ? 'laser' : item.shield ? 'shield' : 'boost') + '</i>';
+    card.innerHTML = '<i>' + svgIcon(item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine') + '</i>';
     text(card, 'b', item.name); text(card, 'em', '×' + freeItems(item.key)); text(card, 'small', item.text);
+    infoDot(card, item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine', item.name, itemStats(item.key));
     card.title = 'Kattints a felszereléshez'; card.disabled = !refit;
     card.addEventListener('click', () => { if (!equipItem(item.key)) notify('Nincs szabad ' + (item.kind === 'laser' ? 'lézerhely' : 'generátorhely')); saveProfile(); hud(); redraw(); });
     store.append(card);
@@ -1879,13 +1895,8 @@ function buildStation(content, text, button, rerender) {
   bar.textContent = 'Energia: '+energy.use+' / '+energy.out+(energy.ratio<1 ? ' · energiahiány: a modulok '+Math.round(energy.ratio*100)+'%-on mennek' : ' · elég');
   content.append(bar);
   text(content,'h3','Telepraktár · anyagonként legfeljebb '+cap);
-  const grid = document.createElement('div'); grid.className='station-store'; content.append(grid);
-  for (const k of stationStoreKeys) {
-    const cell = document.createElement('span'); cell.className='station-chip';
-    cell.style.borderColor = materialColors[k]; cell.style.color = materialColors[k];
-    cell.textContent = ingredientNames[k]+' · '+Math.floor(st.store[k]);
-    grid.append(cell);
-  }
+  const grid = cardGrid(content);
+  for (const k of stationStoreKeys) itemCard(grid,{icon:k,name:ingredientNames[k],have:Math.floor(st.store[k])+' / '+cap,info:[['A telepen',String(Math.floor(st.store[k]))],['Legfeljebb',String(cap)],['Szállítás',transportBatch(st.levels.transport)+' / alkalom']]});
   const batch = transportBatch(st.levels.transport);
   button('Szállítás a hajóra · anyagonként legfeljebb '+batch,()=>{
     stationTick();
@@ -1897,16 +1908,18 @@ function buildStation(content, text, button, rerender) {
     saveProfile(); notify('Szállítókapu: anyag a rakományban'); rerender();
   }, !st.levels.transport || stationStoreKeys.every(k=>st.store[k]<1));
   text(content,'p','Beadás a telepre (a Nexalit-finomítónak Xyrium, a Solarium-kohónak Lumenpor és Csillagszív kell):');
+  const give = cardGrid(content);
   for (const [k,n] of [['xenit',1],['dust',3],['crystals',50],['alloy',2],['glowstone',2]]) {
-    button(ingredientNames[k]+' ×'+n+' beadása (van: '+have(k)+')',()=>{
+    itemCard(give,{icon:k,name:ingredientNames[k]+' ×'+n,have:have(k),info:[['Beadás',n+' db a telepre'],['Mire kell',k==='xenit'||k==='alloy'||k==='glowstone'?'Nexalit-finomító':'Solarium-kohó']],action:'Beadás',disabled:have(k)<n,buy:()=>{
       if (have(k)<n) return; take(k,n); st.store[k]+=n; saveProfile(); rerender();
-    }, have(k)<n);
+    }});
   }
   text(content,'h3','Modulok');
   const maxLevel = Math.min(10, st.levels.core*2);
   for (const m of stationModules) {
     const level = st.levels[m.key];
     const card = document.createElement('div'); card.className='station-module'+(level?'':' unbuilt')+(st.off[m.key]?' off':'');
+    const pic = document.createElement('span'); pic.className='card-pic module-pic'; pic.innerHTML = svgIcon(m.out || {core:'core',energy:'sun',storage:'storage',transport:'gatePart'}[m.kind] || 'cpu'); card.append(pic);
     const head = document.createElement('b'); head.textContent = m.name+(level ? ' · '+level+'. szint' : ' · nincs megépítve'); card.append(head);
     let line = m.info || '';
     if (m.kind==='energy') line += ' Most: '+solarOutput(level)+' energia.';
