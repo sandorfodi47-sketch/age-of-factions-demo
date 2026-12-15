@@ -878,10 +878,11 @@ function rankInfo() {
   ranks.forEach(([,need],i)=>{ if (points>=need) index=i; });
   return {name:ranks[index][0], insignia:ranks[index][2], index, next:ranks[index+1]};
 }
-function levelExperience(level) { return level<=1 ? 0 : 1000*2**(level-2); }
+// 10. szintig duplázódik, utána egyenletesebben nő, így a 60. szint is elérhető
+function levelExperience(level) { return level<=1 ? 0 : level<=10 ? 1000*2**(level-2) : Math.round(256000 + 150000*(level-10)**1.5); }
 function pilotLevel() {
   let level = 1;
-  while (level<30 && profile.experience>=levelExperience(level+1)) level++;
+  while (level<60 && profile.experience>=levelExperience(level+1)) level++;
   return level;
 }
 function gainMerit(experience, honor) {
@@ -1401,7 +1402,7 @@ const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Ho
 const aiShips = ['swift','sail','hawk','rover','wasp','maul','raven','colossus','titan'];
 const aiKey = () => profileKey + '-ai';
 function factionHome(faction) { const i = maps.findIndex(map => map.base && map.faction === faction); return i >= 0 ? i : 0; }
-function aiLevelOf(xp) { return Math.min(30, 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 400))); }
+function aiLevelOf(xp) { return Math.min(60, 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 400))); }
 function aiXpFor(level) { return 400 * (level - 1) ** 2; }
 let aiRoster = null;
 function aiInit() {
@@ -1433,7 +1434,10 @@ function aiStats(p) {
   const level = aiLevelOf(p.xp), champion = p.tier === 'champion', strong = p.tier === 'strong';
   const type = champion ? (level >= 18 ? 'titan' : 'colossus') : aiShips[Math.min(aiShips.length - 2, Math.floor(level / 3.5))];
   const ship = models[type], k = (.55 + level * .07) * (champion ? 1.8 : strong ? 1.25 : 1);
-  return {level, type, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
+  // a látott hajó a szinthez illő: 16. szinttől a nagy osztályok (csatahajó, hordozó...) közül, pilótánként más
+  const fits = Object.keys(models).filter(key => models[key].shipClass && models[key].level <= level + (champion ? 6 : 0)).sort((a, b) => models[b].level - models[a].level).slice(0, 3);
+  const look = level >= 16 && fits.length ? fits[p.id % fits.length] : type;
+  return {level, type:look, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
 }
 // út a szektorok között: a következő ugrás a cél felé (szélességi keresés az ugrókapukon át)
 function aiNextHop(from, to) {
