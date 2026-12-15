@@ -367,6 +367,16 @@ function spawnWave() {
 }
 
 // Egy szörny vagy kalóz. A level a hullám (bónuszkapu) vagy a szektor szintje (nyílt térkép).
+// zsákmány színe a radaron: ugyanaz, mint a térképen (a Lidércfény lila)
+function dropColor(drop) {
+  if (drop.wisp) return '#c79bff';
+  if (drop.event) return seasonalEvents.find(e => e.key === drop.event)?.color || '#ff7ad9';
+  if (drop.chest) return chestKinds[drop.chest].color;
+  if (drop.bonus) return '#7cc4ff';
+  if (drop.box) return '#ffcb79';
+  if (drop.hunter) return '#ff5a6a';
+  return drop.xenit ? materialColors.xenit : materialColors['ore' + (drop.mineral ?? 0)] || '#85ffc4';
+}
 function makeMonster(type, x, y, level, phase = random(0, tau)) {
   const model = models[type];
   const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
@@ -1056,9 +1066,9 @@ function render() {
   radar.clearRect(0, 0, 160, 100);
   radar.strokeStyle = '#9dcfff24';
   radar.strokeRect(2, 2, 156, 96); radar.strokeRect(camera.x / width * 154 + 3, camera.y / height * 94 + 3, sceneWidth / width * 154, sceneHeight / height * 94);
-  for (const [units, color, size] of [[rocks, '#72748c', 1], [drops, '#8bffa8', 2], [maps[sector].gates, '#95ffbd', 5]]) {
-    radar.fillStyle = color;
-    for (const unit of units) radar.fillRect(3 + unit.x / width * 154 - size / 2, 3 + unit.y / height * 94 - size / 2, size, size);
+  for (const [units, color, size] of [[rocks, '#72748c', 1], [drops, null, 2], [maps[sector].gates, '#95ffbd', 5]]) {
+    radar.fillStyle = color || '#8bffa8';
+    for (const unit of units) { if (!color) radar.fillStyle = dropColor(unit); radar.fillRect(3 + unit.x / width * 154 - size / 2, 3 + unit.y / height * 94 - size / 2, size, size); }
   }
   const base = maps[sector].base;
   if (base) { radar.fillStyle = factions[base.faction].color; radar.fillRect(3 + base.x / width * 154 - 6, 3 + base.y / height * 94 - 3, 12, 6); }

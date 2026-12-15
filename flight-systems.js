@@ -171,7 +171,7 @@ function lootLog(message) {
     const alertBottom = al ? (parseFloat(getComputedStyle(al).top) || 0) + Math.max(22, al.offsetHeight) : 0;
     if (head) box.style.top = Math.round(Math.max(head.bottom + 8, alertBottom + 6)) + 'px'; }
   const line = document.createElement('div');
-  const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
+  const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : message.includes(wispName) ? 'wisp' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
   line.innerHTML = icon ? svgIcon(icon) : '';
   const span = document.createElement('span'); span.textContent = message; line.append(span);
   if (message.startsWith('+')) line.className = 'gain';
