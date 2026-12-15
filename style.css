@@ -491,7 +491,6 @@ h2{font-size:var(--fs3)}
 #weapon-slots .loaded{border-color:#5aff8a;box-shadow:0 0 6px #4cff7a66 inset}
 #weapon-slots .rocket-sel{border-color:#ffa23a;box-shadow:0 0 6px #ff9a3a66 inset}
 #weapon-slots .fixed-slot strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-#weapon-slots .rocket-sel::before{content:'▴';position:absolute;top:0;left:0;right:0;height:30%;display:grid;place-items:center;color:#ffc27a;font-size:10px;opacity:.7;pointer-events:none}
 #slot-picker{position:fixed;z-index:60;display:grid;gap:3px;min-width:190px;max-height:60dvh;overflow:auto;padding:6px;border-radius:8px;background:#0b1622f2;border:1px solid #3a5a6a;box-shadow:0 6px 18px #000a}
 #slot-picker.ammo{border-color:#4cff7a99}
 #slot-picker.rocket{border-color:#ff9a3a99}

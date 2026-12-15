@@ -1939,7 +1939,7 @@ function refreshSlots() {
       button.classList.toggle('loaded', action === 'ammoPick');
       button.classList.toggle('rocket-sel', action === 'rocketPick');
       button.classList.toggle('fixed-slot', true);
-      const help = {fire:'Tűz: támadja a kijelölt célt (Space)', stop:'Állj: leállítja a tüzelést', ammoPick:'Lőszer választása (betölti, nem indít tüzelést)', rocketPick:'Rakéta: kattintás = egy rakéta a célra; a ▴ fül vagy jobb gomb = rakéta választása'}[action];
+      const help = {fire:'Tűz: támadja a kijelölt célt (Space)', stop:'Állj: leállítja a tüzelést', ammoPick:'Lőszer választása (betölti, nem indít tüzelést)', rocketPick:'Rakéta választása (lenyíló lista) · kilövés: R, Automata rakéta chippel magától'}[action];
       button.title = help; button.setAttribute('aria-label', (index+1)%10 + ' · ' + help + (amount !== '' ? ' · ' + amount : ''));
       return;
     }
@@ -2003,7 +2003,7 @@ function pickFromSlot(kind, action) {
     laserMode = action; notify((gear.find(g => g.action === action)?.name || action) + ' betöltve' + (autoFire ? '' : ' · tüzelés: 1 vagy Space'));
   } else {
     profile.lastRocket = action; saveProfile();
-    notify((gear.find(g => g.action === action)?.name || action) + ' kiválasztva' + (cpuOn('autoRocket') ? ' · az Automata rakéta ezt lövi' : ' · kilövés: 4'));
+    notify((gear.find(g => g.action === action)?.name || action) + ' kiválasztva' + (cpuOn('autoRocket') ? ' · az Automata rakéta ezt lövi' : ' · kilövés: R'));
   }
   closeSlotPicker(); refreshSlots();
 }
@@ -2024,7 +2024,9 @@ function weaponAction(action) {
   if (action === 'fire') { if (autoFire) stopFire(); else startFire(); return; }
   if (action === 'stop') { stopFire(); return; }
   if (action === 'ammoPick') { openSlotPicker('ammo'); return; }
-  if (action === 'rocketPick') { closeSlotPicker(); action = selectedRocket(); if (!profile.stock[action]) { notify('Elfogyott a kiválasztott rakéta · válassz másikat (jobb gomb a 4-esen)'); return; } }
+  if (action === 'rocketPick') { openSlotPicker('rocket'); return; }
+  // R billentyű: a kiválasztott rakéta kilövése
+  if (action === 'rocketFire') { action = selectedRocket(); if (!profile.stock[action]) { notify('Elfogyott a kiválasztott rakéta · válassz másikat (4-es kocka)'); return; } }
   // szabad helyre tett lőszer: csak betölti (ha épp tüzelsz, arra vált), nem indít tüzelést
   if (laserAmmo.includes(action)) { pickFromSlot('ammo', action); return; }
   if (action==='boost') { if (!player.boost) player.boost=5; return; }
@@ -3769,8 +3771,6 @@ function buildSystems() {
     text(node,'kbd',String((index+1)%10));text(node,'i','');text(node,'strong','');text(node,'small','');text(node,'span','').className='cd';
     node.addEventListener('click',event=>{
       const action = slotAction(index);
-      // a rakétakocka felső sávja (▴ fül) a választót nyitja, a többi része kilő egyet
-      if (action === 'rocketPick' && event.clientY - node.getBoundingClientRect().top < node.offsetHeight * .3) { openSlotPicker('rocket'); return; }
       weaponAction(action);
     });
     node.addEventListener('contextmenu',event=>{ const action = slotAction(index); if (action === 'rocketPick' || action === 'ammoPick') { event.preventDefault(); openSlotPicker(action === 'rocketPick' ? 'rocket' : 'ammo'); } });

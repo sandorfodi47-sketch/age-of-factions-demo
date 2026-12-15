@@ -1139,6 +1139,7 @@ window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if ($('systems').open || $('hangar').open) return;
   if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
+  if (mode==='play' && !event.repeat && key==='r') { event.preventDefault(); weaponAction('rocketFire'); return; }
   if (mode==='play' && !event.repeat && key==='e') { event.preventDefault(); petToggle(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
     event.preventDefault();weaponAction(key===' ' ? 'fire' : slotAction((Number(key)+9)%10));return;
