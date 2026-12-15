@@ -452,27 +452,38 @@ function fireRocket(action, quiet=false) {
 // ===== Rakéták: oldalra indulnak, nagy ívben kanyarodnak rá a célra, hosszú vékony füstcsíkot
 // húznak, kis izzó fejjel; becsapódáskor tüzes, gomolygó robbanásfelhő marad utánuk =====
 let rocketSide = 1, fireballs = [], rocketGhosts = [];
+// minden rakéta más: van, ami nagy ívben kerül, van, ami szinte egyenesen megy, van, ami kígyózik
 function rocketLaunch(shot, side, i) {
-  const a = Math.atan2(shot.vy, shot.vx) + side * (1.05 + Math.random() * .45), v = 330 + Math.random() * 60;
+  const style = Math.random(), wide = style < .2 ? .15 + Math.random() * .35 : style < .75 ? .8 + Math.random() * .6 : 1.4 + Math.random() * .5;
+  const a = Math.atan2(shot.vy, shot.vx) + side * wide, v = 260 + Math.random() * 170;
   shot.vx = Math.cos(a) * v; shot.vy = Math.sin(a) * v; shot.life = 4; shot.age = -i * .04; shot.trail = [];
+  shot.agile = .65 + Math.random() * .8;                       // milyen élesen fordul
+  shot.accel = 450 + Math.random() * 400;                      // milyen gyorsan gyorsul
+  shot.weave = Math.random() < .35 ? .6 + Math.random() * 1.4 : 0; // kígyózó röppálya
+  shot.wPhase = Math.random() * 6.3; shot.wFreq = 7 + Math.random() * 8;
 }
 function rocketSteer(shot, dt) {
   shot.age = (shot.age || 0) + dt;
   const want = bearing(shot, shot.target), cur = Math.atan2(shot.vy, shot.vx);
   let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
   const near = distance(shot, shot.target) < 160; // a végső szakaszon élesen ráfordul, nem kering
-  const turn = (near ? 9 + shot.age * 6 : 1.8 + Math.max(0, shot.age) * 5) * dt, a = cur + Math.max(-turn, Math.min(turn, d));
-  const speed = Math.min(near ? 760 : 980, Math.hypot(shot.vx, shot.vy) + 620 * dt);
+  const turn = (near ? 9 + shot.age * 6 : (1.8 + Math.max(0, shot.age) * 5) * (shot.agile || 1)) * dt;
+  const wob = !near && shot.weave ? Math.sin(shot.age * (shot.wFreq || 10) + (shot.wPhase || 0)) * shot.weave * dt * 4 : 0;
+  const a = cur + Math.max(-turn, Math.min(turn, d)) + wob;
+  const speed = Math.min(near ? 760 : 980, Math.hypot(shot.vx, shot.vy) + (shot.accel || 620) * dt);
   shot.vx = Math.cos(a) * speed; shot.vy = Math.sin(a) * speed;
   shot.trail.push([shot.x, shot.y, elapsed]); if (shot.trail.length > 46) shot.trail.shift();
 }
 // becsapódás: a célhajó testének egy pontján kis tűzpamacs-csomó, ami a hajóval együtt mozog
 // és egy ideig ég rajta; körülötte apró szikrák
 function rocketBlast(x, y, size = 1, unit = null) {
-  const puffs = [];
-  for (let i = 0; i < 5; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * 7 * size; puffs.push({dx:Math.cos(a) * d, dy:Math.sin(a) * d, r:(5 + Math.random() * 6) * size, delay:Math.random() * .18, drift:[Math.cos(a) * 6, Math.sin(a) * 6]}); }
-  fireballs.push({x, y, unit, ox:unit ? x - unit.x : 0, oy:unit ? y - unit.y : 0, born:elapsed, life:1.1 + Math.random() * .6, puffs});
-  for (let i = 0; i < 6; i++) { const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 120; glowSpark(x, y, Math.cos(a) * s, Math.sin(a) * s, i % 2 ? '#ffd23c' : '#ff7a2a', .35, 2, .6); }
+  // változatos robbanás: néha kicsi pukkanás, néha nagy gomolygás, néha kettős (utórobbanással)
+  const kind = Math.random(), big = kind > .8 ? 1.5 : kind < .25 ? .7 : 1, count = 3 + Math.floor(Math.random() * 5) + (big > 1 ? 3 : 0);
+  const puffs = [], spread = (5 + Math.random() * 6) * size * big, late = kind > .9 ? .25 : .18;
+  for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, d = Math.random() * spread; puffs.push({dx:Math.cos(a) * d, dy:Math.sin(a) * d, r:(4 + Math.random() * 7) * size * big, delay:Math.random() * late + (kind > .9 && i > count / 2 ? .22 : 0), drift:[Math.cos(a) * (3 + Math.random() * 8), Math.sin(a) * (3 + Math.random() * 8)]}); }
+  size *= big;
+  fireballs.push({x, y, unit, ox:unit ? x - unit.x : 0, oy:unit ? y - unit.y : 0, born:elapsed, life:.8 + Math.random() * 1.1, puffs});
+  for (let i = 0, sparks = 3 + Math.floor(Math.random() * 7 * size); i < sparks; i++) { const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 150; glowSpark(x, y, Math.cos(a) * s, Math.sin(a) * s, i % 2 ? '#ffd23c' : '#ff7a2a', .35, 2, .6); }
 }
 function drawRocketTrail(c, shot) {
   const t = shot.trail; if (!t || t.length < 2) return;
