@@ -2061,6 +2061,16 @@ function buildSystems() {
         if ((profile.testPacks||0)>=100 || profile.credits<1) return;
         profile.credits+=10000000-1; profile.crystals+=10000000; profile.testPacks=(profile.testPacks||0)+1; saveProfile(); hud(); notify('Tesztcsomag · +10 000 000 G és +10 000 000 '+crystalName); show(tab);
       },left<=0 || profile.credits<1);
+      // admin hajó: megkapod, és a dizájnja váltható
+      const hasAdmin = profile.ships.includes('admin');
+      button(hasAdmin ? (hull==='admin' ? 'Admin hajó · ezzel repülsz' : 'Admin hajó · beszállás') : 'Admin hajó felvétele', ()=>{
+        if (!profile.ships.includes('admin')) profile.ships.push('admin');
+        hull='admin'; profile.hull='admin'; saveProfile(); notify('Admin hajó · sebezhetetlen'); location.reload();
+      }, hasAdmin && hull==='admin');
+      if (hasAdmin) {
+        text(content,'p','Admin dizájn:');
+        for (const [key,entry] of Object.entries(adminLooks)) button((((profile.adminLook||'patko')===key) ? '● ' : '')+entry.name, ()=>{ profile.adminLook=key; saveProfile(); portraitHull=null; show(tab); });
+      }
     }
     if (tab==='shop') for (const [action,quantity,price] of market) {
       const item=gear.find(entry=>entry.action===action);

@@ -79,6 +79,7 @@ const models = {
     shape:[[28,0],[12,4],[-4,6],[-14,10],[-22,8],[-18,0],[-22,-8],[-14,-10],[-4,-6],[12,-4]]},
   harpoon: {name:'Szigony', role:'Mesterlövész', hp:434, shield:252, speed:254, cadence:0.15, damage:3.5, color:'#ffe08a', price:0, crystals:55000, level:14, size:1.35, ability:{name:'Töltött lövés', desc:'A következő lövés ötszörös sebzés', kind:'charge', value:5, time:10, cool:20}, canopy:'slim',
     shape:[[24,0],[12,4],[14,12],[4,24],[-4,22],[-2,10],[-14,6],[-18,0],[-14,-6],[-2,-10],[-4,-22],[4,-24],[14,-12],[12,-4]]},
+  admin: {name:'Admin hajó', role:'Csak a fejlesztőé · sebezhetetlen', admin:true, hp:99999, shield:99999, speed:420, cadence:0.1, damage:60, color:'#ffe14d', price:0, crystals:0, level:1, size:2.4, ability:{name:'Napkitörés', desc:'Lángkör: minden közeli ellenfél 500 sebzést kap', kind:'nova', value:500, time:0, cool:3}, shape:[[34,0],[10,28],[-34,20],[-6,0],[-34,-20],[10,-28]]},
   breaker: {name:'Pajzstörő', role:'Pajzsromboló', hp:400, shield:270, speed:246, cadence:0.15, damage:3.5, color:'#8fd8ff', price:0, crystals:60000, level:15, size:1.4, ability:{name:'Gyengítés', desc:'A kijelölt célpont 8 mp-ig dupla sebzést kap', kind:'mark', value:2, time:8, cool:30}, canopy:'slim',
     shape:[[26,0],[14,3],[20,16],[14,20],[2,6],[-10,6],[-22,20],[-26,16],[-16,3],[-22,0],[-16,-3],[-26,-16],[-22,-20],[-10,-6],[2,-6],[14,-20],[20,-16],[14,-3]]},
   // 16–60. szint: csatahajók, hordozók, szuperhordozók, csillaghordozók (saját tervek)
@@ -576,6 +577,7 @@ function update(dt) {
       impact(shot, p);
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
+      if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
       p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed;
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
@@ -747,6 +749,7 @@ function buildGallery() {
   const dialog = $('hangar');
   const cards = [];
   for (const [type, model] of Object.entries(models)) {
+    if (model.admin && !profile.ships.includes(type)) continue; // csak akkor látszik, ha megkaptad
     const card = document.createElement(model.hp ? 'button' : 'article');
     card.className = 'ship-card';
     const portrait = document.createElement('canvas');
