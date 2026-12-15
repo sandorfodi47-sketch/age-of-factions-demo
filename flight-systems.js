@@ -761,9 +761,10 @@ function petStep(dt) {
   if (d.fuel <= 0) { pet.on = false; d.hp = pet.hp; notify('Elfogyott a Szárnysegéd üzemanyaga, leállt'); saveProfile(); return; }
   // a hajó bal-felső oldalán repül, hogy a névfelirat ne takarja
   const goal = pet.grab || {x:player.x - 82, y:player.y - 34}, gap = distance(pet, goal);
-  if (gap > 900) { pet.x = goal.x; pet.y = goal.y; }
-  else if (pet.grab) { const a = bearing(pet, goal), sp = Math.min(gap / dt, 430); pet.x += Math.cos(a) * sp * dt; pet.y += Math.sin(a) * sp * dt; }
-  else { const k = Math.min(1, dt * (2.2 + gap / 120)); pet.x += (goal.x - pet.x) * k; pet.y += (goal.y - pet.y) * k; }
+  // egyenletes tempó: gyűjtéskor 150, követéskor legfeljebb 10%-kal gyorsabb a hajónál, közel érve lassít
+  if (distance(pet, player) > 1600) { pet.x = goal.x; pet.y = goal.y; }
+  else { const cap = pet.grab ? 150 : shipSpeed() * 1.1, sp = Math.min(cap, gap * 2.5), a = bearing(pet, goal);
+    if (gap > .5) { const step = Math.min(gap, sp * dt); pet.x += Math.cos(a) * step; pet.y += Math.sin(a) * step; } }
   if (pet.grab && distance(pet, pet.grab) < 22) { // felszedi, ugyanúgy, mintha a hajó venné fel
     const dr = pet.grab; pet.grab = null;
     if (!collectLoot(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); }
