@@ -1481,14 +1481,41 @@ function aiWorldStep(dt) {
         unit.exitGate = maps[sector].gates.find(g => g.to === hop) || maps[sector].gates[0];
         if (unit.exitGate) unit.home = {x:unit.exitGate.x, y:unit.exitGate.y};
       }
-      if (unit.exitGate && distance(unit, unit.exitGate) < 70) { p.from = p.sector; p.sector = unit.exitGate.to; if (p.sector === p.goal) p.goal = null; p.move = 40 + Math.random() * 80; unit.hp = 0; unit.left = true; }
+      if (unit.exitGate && distance(unit, unit.exitGate) < 70) { p.from = p.sector; p.sector = unit.exitGate.to; if (p.sector === p.goal) p.goal = null; p.move = p.warRush ? 6 + Math.random() * 6 : 40 + Math.random() * 80; if (p.sector === p.warGoal) { p.warRush = false; p.warGoal = null; p.move = 150; } unit.hp = 0; unit.left = true; }
     } else if (p.move <= 0 && p.sector !== sector) {
       p.goal = p.goal ?? aiPickGoal(p); const hop = aiNextHop(p.sector, p.goal);
-      p.from = p.sector; p.sector = hop; if (p.sector === p.goal) p.goal = null; p.move = 40 + Math.random() * 80;
+      p.from = p.sector; p.sector = hop; if (p.sector === p.goal) p.goal = null; p.move = p.warRush ? 6 + Math.random() * 6 : 40 + Math.random() * 80; if (p.sector === p.warGoal) { p.warRush = false; p.warGoal = null; p.move = 150; }
     }
   }
   aiReconcile(false);
   aiSaveTimer -= dt; if (aiSaveTimer <= 0) { aiSaveTimer = 10; aiSave(); }
+}
+// ===== Háború: a bajnok és a két erősebb pilóta kihívása, vagy a saját csapatunk indítása =====
+let warCooldown = 0;
+function warSquad(faction) { aiInit(); return aiRoster.filter(p => p.faction === faction && p.tier !== 'normal'); }
+function declareWar(foe, comeHere) {
+  if (warCooldown > (typeof elapsed === 'number' ? elapsed : 0)) return 'A következő háborúig várni kell még ' + Math.ceil(warCooldown - elapsed) + ' mp-et';
+  const target = comeHere ? factionHome(profile.faction) : factionHome(foe);
+  for (const p of comeHere ? warSquad(foe) : warSquad(profile.faction)) { p.goal = target; p.warGoal = target; p.warRush = true; p.move = Math.min(p.move, 3); }
+  // ha hozzájuk megyünk, az ő bajnokuk és erősebbjeik hazasietnek védekezni
+  if (!comeHere) for (const p of warSquad(foe)) { p.goal = target; p.warGoal = target; p.warRush = true; p.move = Math.min(p.move, 3); }
+  warCooldown = (typeof elapsed === 'number' ? elapsed : 0) + 240;
+  return comeHere ? factions[foe].name + ' elfogadta a kihívást: a bajnokuk és két erős pilótájuk úton van ide, ' + maps[target].name + ' szektorba!'
+    : 'Háború! A ' + factions[profile.faction].name + ' bajnoka és két erős pilótája indul ' + maps[target].name + ' felé, a ' + factions[foe].name + ' védőivel csapnak össze. Gyere velük!';
+}
+function buildWar(content, text, button, redraw) {
+  aiInit();
+  const head = document.createElement('section'); head.className = 'skill-head';
+  text(head, 'p', 'Hívd ki egy ellenséges frakció bajnokát és két legerősebb pilótáját: vagy ők jönnek hozzánk, vagy a mi bajnokunk indul el hozzájuk, és a védőik hazasietnek. 4 percenként egyszer.').className = 'skill-tip';
+  content.append(head);
+  for (let f = 0; f < 3; f++) {
+    text(content, 'h3', factions[f].name + (f === profile.faction ? ' (mi)' : ''));
+    for (const p of warSquad(f)) text(content, 'p', (p.tier === 'champion' ? '★ ' : '◆ ') + p.name + ' · ' + aiLevelOf(p.xp) + '. szint · ' + (p.dead ? 'újraéledés ' + Math.ceil(p.dead) + ' mp' : maps[p.sector].name) + (p.warRush ? ' · úton: ' + maps[p.warGoal].name : ''));
+    if (f !== profile.faction) {
+      button('Kihívás: jöjjenek hozzánk', () => { notify(declareWar(f, true)); redraw(); });
+      button('Támadás: menjünk hozzájuk', () => { notify(declareWar(f, false)); redraw(); });
+    }
+  }
 }
 function aiPilotKilled(unit) {
   const p = aiRoster[unit.aiId]; if (!p || unit.left) return;
@@ -1942,10 +1969,10 @@ function buildSystems() {
   }
   function show(tab) {
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
     const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
-    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['map','Térkép'],['gear','Gyorssáv'],['test','Teszt']]) {
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['war','Háború'],['map','Térkép'],['gear','Gyorssáv'],['test','Teszt']]) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
       t.addEventListener('click',()=>show(key)); tabs.append(t);
@@ -1954,6 +1981,7 @@ function buildSystems() {
     document.querySelectorAll('[data-system]').forEach(node=>node.classList.toggle('active-tab', node.dataset.system===tab));
     if (tab === 'map') { buildSectorMap(content, text); return; }
     if (tab === 'gates') { buildGates(content, text, button, () => show('gates')); return; }
+    if (tab === 'war') { buildWar(content, text, button, () => show('war')); return; }
     if (tab === 'cauldron') { buildCauldron(content, text, button, () => show('cauldron')); return; }
     if (tab === 'equip') { buildEquip(content, text, () => show('equip')); return; }
     if (tab === 'skills') { buildSkillTree(content, text, () => show('skills')); return; }
