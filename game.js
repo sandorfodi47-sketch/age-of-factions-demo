@@ -1053,6 +1053,7 @@ function render() {
   novaDraw(ctx);
   drawFireballs(ctx);
   drawTitanFx(ctx);
+  drawRangeChip(ctx);
   ctx.globalCompositeOperation = 'lighter';
   for (const spark of sparks) {
     if (!spark.glow) continue;

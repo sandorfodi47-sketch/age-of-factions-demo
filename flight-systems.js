@@ -54,6 +54,7 @@ const gear = [
   {name:'Zavaró impulzus', icon:'Z', action:'emp'},
   {name:'Hazaugró', icon:'H', action:'homejump'},
   {name:'Álcázás', icon:'Á', action:'cpucloak'},
+  {name:'Hatótáv-chip', icon:'C', action:'rangechip'},
   {name:'Kis tűzijáték', icon:'T', action:'fws'},
   {name:'Közepes tűzijáték', icon:'T', action:'fwm'},
   {name:'Nagy tűzijáték', icon:'T', action:'fwl'},
@@ -65,7 +66,7 @@ const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa','pvp','heal'];
 const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5, pvp:1, heal:1};
 let stormReady = 0;
 function randomAmmo() { const r = Math.random(); return r<.4 ? 'pulse' : r<.65 ? 'x3' : r<.8 ? 'ion' : r<.93 ? 'x4' : 'x6'; }
-const startingStock = {heal:0, pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, mpierce:0, mshield:0, mslow:0, mreveal:0, emp:0, homejump:0, cpucloak:0, fws:0, fwm:0, fwl:0, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
+const startingStock = {heal:0, pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, mpierce:0, mshield:0, mslow:0, mreveal:0, emp:0, homejump:0, cpucloak:0, rangechip:0, fws:0, fwm:0, fwl:0, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
 // Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
 const fmt = n => Math.round(n).toLocaleString('hu-HU');
 const market = [
@@ -599,7 +600,28 @@ const cpuList = [
 function cargoCap() { const model = models[hull] || models.sail; return Math.max(100, Math.round(model.hp * 2 / 50) * 50) * (cpuOn('cargo2') ? 2 : 1); }
 function cargoLoad() { return profile.minerals.reduce((a, b) => a + b, 0) + (profile.xenit || 0); }
 let playerCloak = false;
+// Hatótáv-chip: egyszer használható, 90 mp-ig mutatja a fegyverek hatótávját a hajó körül
+let rangeChipUntil = 0;
+const rangeChipTime = 90;
+function laserRange() { return 660; }
+function rocketRange() { const r = rocketTypes[profile.lastRocket] || rocketTypes.rocket; return 660 * (1 + skillBonus('seeker')) * (r?.range || 1); }
+function drawRangeChip(g) {
+  const left = rangeChipUntil - elapsed;
+  if (left <= 0 || !player || player.hp <= 0) return;
+  const fade = Math.min(1, left / 3), lw = 2.6 / camera.scale, font = 13 / camera.scale;
+  const rings = [[laserRange(), '#4ad8ff', 'Lézer'], [rocketRange(), '#ff9a3a', 'Rakéta']];
+  g.save(); g.font = '600 ' + font + 'px system-ui'; g.textAlign = 'center';
+  for (const [r, color, label] of rings) {
+    g.shadowColor = color; g.shadowBlur = 8; g.globalAlpha = .9 * fade; g.strokeStyle = color; g.lineWidth = lw; g.setLineDash([10 / camera.scale, 7 / camera.scale]);
+    g.lineDashOffset = -elapsed * 20 / camera.scale; g.beginPath(); g.arc(player.x, player.y, r, 0, Math.PI * 2); g.stroke();
+    g.shadowBlur = 0; g.globalAlpha = .05 * fade; g.fillStyle = color; g.beginPath(); g.arc(player.x, player.y, r, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = .9 * fade; g.fillStyle = color; g.fillText(label + ' · ' + Math.round(r), player.x, player.y - r - 6 / camera.scale);
+  }
+  g.globalAlpha = .85 * fade; g.fillStyle = '#dff6ff'; g.fillText('Hatótáv-chip · ' + Math.ceil(left) + ' mp', player.x, player.y + 74 / camera.scale);
+  g.restore();
+}
 icons.homejump = '<path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z" fill="#5aa8ff" stroke="#dff2ff" stroke-width="1"/><path d="M2 21l4-4M5 22l3-3" stroke="#ffd23c" stroke-width="1.6"/>';
+icons.rangechip = '<rect x="6" y="6" width="12" height="12" rx="2" fill="#123a4a" stroke="#4ad8ff" stroke-width="1.5"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3" stroke="#4ad8ff" stroke-width="1.2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#ff9a3a" stroke-width="1.3"/><circle cx="12" cy="12" r="1" fill="#dff6ff"/>';
 icons.cpucloak = '<path d="M3 12q9-9 18 0-9 9-18 0z" fill="none" stroke="#b9a3ff" stroke-width="1.8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3" fill="#b9a3ff" opacity=".6"/><path d="M4 20L20 4" stroke="#fff" stroke-width="1.4"/>';
 function cpuOn(key) { return !!profile.cpu?.[key] && !profile.cpuOff?.[key]; }
 function cpuStep(dt) {
@@ -1125,6 +1147,7 @@ function itemStats(key) {
     boost:[['Fajta', 'hajtómű-löket'], ['Hatás', '5 mp-ig gyorsabb']],
     emp:[['Fajta', 'zavaró impulzus'], ['Hatás', 'a 600-on belüli ellenfelek elveszítik a célpontjukat, a feléd tartó lövések eltűnnek']],
     homejump:[['Fajta', 'ugrás'], ['Hatás', 'hazaugrasz a frakciód anyahajójához'], ['Csomag', '10 ugrás']],
+    rangechip:[['Fajta', 'egyszer használható chip'], ['Hatás', rangeChipTime + ' mp-ig körök mutatják a hajód körül, meddig ér el a lézered (kék) és a rakétád (narancs)'], ['Csomag', '5 chip']],
     cpucloak:[['Fajta', 'álcázás'], ['Hatás', 'láthatatlan vagy, amíg nem lősz'], ['Csomag', '10 álcázás']],
     fws:[['Fajta', 'tűzijáték'], ['Méret', 'kicsi']], fwm:[['Fajta', 'tűzijáték'], ['Méret', 'közepes']], fwl:[['Fajta', 'tűzijáték'], ['Méret', 'nagy']],
     xenit:[['Fajta', 'ritka érc'], ['Mire jó', 'fejlesztésekhez és gyártáshoz']],
@@ -1149,7 +1172,7 @@ function buildCpuShop(content, text, button, redraw) {
       profile.credits -= c.price || 0; profile.crystals -= c.crystals || 0; profile.cpu = {...profile.cpu, [c.key]: true}; saveProfile(); notify(c.name + ' beszerelve'); redraw();
     }});
   }
-  for (const [key, label, count, cost, unit] of [['homejump','Hazaugró',10,75000,'G'],['cpucloak','Álcázó egység',10,2500,'cs']]) {
+  for (const [key, label, count, cost, unit] of [['homejump','Hazaugró',10,75000,'G'],['cpucloak','Álcázó egység',10,2500,'cs'],['rangechip','Hatótáv-chip',5,10000,'G']]) {
     const money = unit === 'G' ? profile.credits : profile.crystals;
     itemCard(grid, {icon:key, name:label, qty:'×' + count, price:unit === 'G' ? cost : 0, crystals:unit === 'G' ? 0 : cost, have:profile.stock[key] || 0, info:itemStats(key), disabled:money < cost, buy:() => {
       if ((unit === 'G' ? profile.credits : profile.crystals) < cost) return;
@@ -1914,6 +1937,7 @@ function weaponAction(action) {
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
   if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refreshSlots(); saveProfile(); } return; }
   if (action==='homejump') { if (homeJump()) { profile.stock.homejump--; saveProfile(); refreshSlots(); } return; }
+  if (action==='rangechip') { profile.stock.rangechip--; rangeChipUntil = Math.max(rangeChipUntil, elapsed) + rangeChipTime; notify('Hatótáv-chip bekapcsolva · ' + Math.ceil(rangeChipUntil - elapsed) + ' mp'); saveProfile(); refreshSlots(); return; }
   if (action==='cpucloak') { if (playerCloak) { notify('Már álcázva vagy'); return; } profile.stock.cpucloak--; setCloak(true); saveProfile(); refreshSlots(); return; }
   if (weaponDelay>0) return;
   profile.stock[action]--;
