@@ -1238,7 +1238,27 @@ let formationReady = 0; // alakzatváltás bárhol, 3 mp-enként
 function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, ...(f?.mult || {})}; }
 function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key]; }
 // helyek a hajóhoz képest (előre = +x), r: a hajó méretéhez igazított sugár
+// a rajzolt (10 pontos) alakzatoknál kevesebb drónnal is az egész forma látszik:
+// a 10 pontból tükrös párokban, egyenletesen szétszórva választunk
+const fixedFormations = ['palya', 'pillango', 'sarkany', 'harang'];
+function balancedSpots(all, n) {
+  const groups = [], used = new Set();
+  all.forEach(([x, y], i) => { if (used.has(i)) return; used.add(i);
+    const j = all.findIndex(([x2, y2], k) => !used.has(k) && Math.abs(x2 - x) < .01 && Math.abs(y2 + y) < .01);
+    if (j >= 0 && Math.abs(y) > .01) { used.add(j); groups.push([all[i], all[j]]); } else groups.push([all[i]]); });
+  const pick = [];
+  while (pick.length < n) {
+    const left = n - pick.length, fits = groups.filter(g => g.length <= left && !g.taken);
+    if (!fits.length) break;
+    // olyan csoport, ami a legmesszebb van a már kiválasztottaktól (az elsőnél: az orr)
+    let best = fits[0], bestD = -1;
+    for (const g of fits) { const d = pick.length ? Math.min(...g.flatMap(([x, y]) => pick.map(([a, b]) => Math.hypot(x - a, y - b)))) : g[0][0] + (g.length === 1 ? 1e6 : 0); if (d > bestD) { bestD = d; best = g; } }
+    best.taken = true; pick.push(...best);
+  }
+  return pick;
+}
 function formationSpots(key, n, r, time = 0) {
+  if (fixedFormations.includes(key) && n < 10) return balancedSpots(formationSpots(key, 10, r, time), n);
   const out = [];
   for (let i = 0; i < n; i++) {
     const t = n > 1 ? i / (n - 1) : .5, side = i % 2 ? 1 : -1, step = Math.floor(i / 2) + 1, a = i / n * Math.PI * 2;
@@ -1271,13 +1291,20 @@ function formationSpots(key, n, r, time = 0) {
   // hagyjon helyet a hajó és a drónok között
   return out.map(([x, y]) => { const d = Math.hypot(x, y), min = r * .95; return d < min ? (d ? [x / d * min, y / d * min] : [min, 0]) : [x, y]; });
 }
+// az ikon pontosan azt mutatja, ami a játékban lesz: annyi pöttyel, ahány drónod van (ha nincs, 10)
+let formationIconCount = 0;
+function refreshFormationIcons() {
+  let count = 10; try { count = profile?.drones?.length || 10; } catch {}
+  if (count === formationIconCount) return; formationIconCount = count;
 for (const key of Object.keys(droneFormations)) {
-  // 10 drón, a képhez igazítva, hogy egyik pötty se lógjon ki; a hajó (sárga) középen, orral felfelé
-  const spots = formationSpots(key, 10, 10), reach = Math.max(10, ...spots.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))), k = 9.6 / reach;
+  // a képhez igazítva, hogy egyik pötty se lógjon ki; a hajó (sárga) középen, orral felfelé
+  const spots = formationSpots(key, count, 10), reach = Math.max(10, ...spots.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))), k = 9.6 / reach;
   const dots = spots.map(([x, y]) => '<circle cx="' + (12 + y * k).toFixed(1) + '" cy="' + (12 - x * k).toFixed(1) + '" r="1.25" fill="#7fd0ff"/>').join('');
   const ship = Math.max(1.6, 10 * k * .55);
   icons['form_' + key] = '<path d="M12 ' + (12 - ship).toFixed(1) + 'l' + (ship * .6).toFixed(1) + ' ' + (ship * 2).toFixed(1) + 'h-' + (ship * 1.2).toFixed(1) + 'z" fill="#ffe08a"/>' + dots;
 }
+}
+refreshFormationIcons();
 function droneLevel(d) { let level = 1; while (level < 6 && (d.xp || 0) >= droneLevelXp[level]) level++; return level; }
 function droneBonus(d) { return 1 + (droneLevel(d) - 1) * .02; }
 function droneSet(skin) { const list = drones(); return list.length > 0 && list.every(d => d.skin === skin); }
@@ -1364,6 +1391,7 @@ function buyEquip(item) {
 }
 function equipPrice(item) { return item.crystals ? fmt(item.crystals) + ' ' + crystalName : fmt(item.price) + ' G'; }
 function buildDroneBay(content, text, refit, redraw) {
+  refreshFormationIcons();
   const list = drones();
   text(content, 'h3', 'Drónok · ' + list.length + ' / ' + maxDrones);
   if (!list.length) { text(content, 'p', 'Még nincs drónod. A Boltban veheted (Pille, Lámpás), a Műhelyben rakhatod össze (Dongó, Mennykő).').className = 'skill-tip'; return; }
@@ -2491,6 +2519,7 @@ function buildSystems() {
     node.disabled=disabled;node.addEventListener('click',fn);return node;
   }
   function show(tab) {
+    refreshFormationIcons();
     if (buyBatch) { batchShow = () => show(tab); return; }
     content.replaceChildren();
     $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor'}[tab];
