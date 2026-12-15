@@ -1177,6 +1177,7 @@ const droneFormations = {
   kupola:{name:'Kupola', text:'+30% pajzs, pajzs töltődik (0,5%/mp), −25% rakéta-újratöltési idő, −50% lézer, −50% sebesség', crystals:75000, mult:{shield:1.3, regen:.005, rocketCool:.75, laser:.5, speed:.5}},
   forgokerek:{name:'Forgókerék', text:'+5% sebesség, −20% lézer, a pajzs lassan fogy (−1%/mp); a drónok körbeforognak', crystals:75000, mult:{speed:1.05, laser:.8, regen:-.01}},
   beke:{name:'Békekereszt', text:'pilótákat nem sebzel és nem kapsz becsületet; +5% lézer szörnyek ellen, +5% tapasztalat, +8% páncél', crystals:75000, mult:{pvp:0, honor:0, npc:1.05, xp:1.05, hp:1.08}},
+  palya:{name:'Pályagyűrű', text:'Sanyi vázlata: +5% lézer, +5% pajzs, −5% sebesség', crystals:75000, mult:{laser:1.05, shield:1.05, speed:.95}},
   hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}}
 };
 function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, ...(f?.mult || {})}; }
@@ -1199,6 +1200,7 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'kupola') { const b = -Math.PI / 2 + t * Math.PI; out.push([Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.1]); continue; }
     if (key === 'forgokerek') { const b = a + time * 1.5; out.push([Math.cos(b) * r, Math.sin(b) * r]); continue; }
     if (key === 'beke') { const diag = i % 4, k = Math.floor(i / 4) + 1, dx = diag < 2 ? 1 : -1, dy = diag % 2 ? 1 : -1; const dd = (r + (k - 1) * 14) / Math.SQRT2; out.push([dx * dd, dy * dd]); continue; }
+    if (key === 'palya') { const P = [[1.33, 1.33], [.21, 2.33], [-.58, 3.67], [-1.21, 1.83], [-2.2, .75]][Math.floor(i / 2) % 5]; out.push([P[0] * r, side * P[1] * r]); continue; } // Sanyi vázlata, tükrösítve
     if (key === 'hullam') { const k = Math.floor(i / 2); out.push([r * .7 - k * 13, side * (r * .95 + 4 + Math.sin(time * 3 - k * .9) * 8)]); continue; } // tükrös: a hullám mindkét oldalon elölről hátra fut
     if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
