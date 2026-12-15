@@ -665,6 +665,17 @@ function priceTag(price, crystals) {
   if (!price && !crystals) tag.textContent = 'ingyen';
   return tag;
 }
+// Darabszám minden vásárló kártyán: − / + gomb és beírható szám. A vétel n-szer fut le,
+// és megáll, ha elfogy a pénz vagy nem vehető több; a lap csak a végén frissül.
+let buyBatch = 0, batchNote = '', batchShow = null;
+function buyState() { return JSON.stringify([profile.credits, profile.crystals, profile.items, profile.stock, profile.drones?.length, profile.formations, profile.cpu, profile.launcher, profile.ores, profile.mats]); }
+function buyMany(run, n) {
+  buyBatch = 1; batchNote = ''; batchShow = null; let done = 0;
+  try { for (; done < n; done++) { const before = buyState(); run(); if (buyState() === before) break; } }
+  finally { buyBatch = 0; }
+  if (batchNote) notify(done > 1 ? batchNote + ' · ×' + done : batchNote);
+  if (batchShow) batchShow();
+}
 function itemCard(grid, o) {
   const card = document.createElement('div'); card.className = 'item-card' + (o.disabled ? ' off' : '');
   const pic = document.createElement('div'); pic.className = 'card-pic'; pic.innerHTML = svgIcon(o.icon);
@@ -678,6 +689,20 @@ function itemCard(grid, o) {
   const info = document.createElement('button'); info.type = 'button'; info.className = 'info-btn'; info.textContent = 'i'; info.title = 'Infó';
   info.addEventListener('click', event => { event.stopPropagation(); itemInfo(o.icon, o.name, o.info || []); });
   card.append(info);
+  if (o.buy) {
+    const label = o.action || 'Vétel', step = document.createElement('div'); step.className = 'qty-step';
+    const minus = document.createElement('button'), plus = document.createElement('button'), count = document.createElement('input');
+    minus.type = plus.type = 'button'; minus.textContent = '−'; plus.textContent = '+'; minus.title = 'Kevesebb'; plus.title = 'Több';
+    count.type = 'number'; count.min = '1'; count.max = '999'; count.value = '1'; count.inputMode = 'numeric'; count.setAttribute('aria-label', 'Darabszám');
+    const n = () => Math.max(1, Math.min(999, Math.floor(+count.value) || 1));
+    minus.addEventListener('click', () => { count.value = Math.max(1, n() - 1); sync(); });
+    plus.addEventListener('click', () => { count.value = Math.min(999, n() + 1); sync(); });
+    count.addEventListener('change', () => { count.value = n(); sync(); });
+    step.append(minus, count, plus); step.hidden = !!o.disabled;
+    card.append(step);
+    o.buy = (run => () => buyMany(run, n()))(o.buy);
+    var sync = () => { const b = card.querySelector('.buy-btn'); if (b) b.textContent = n() > 1 ? label + ' ×' + n() : label; };
+  }
   if (o.buy) { const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'buy-btn'; buy.textContent = o.action || 'Vétel'; buy.disabled = !!o.disabled; buy.addEventListener('click', o.buy); card.append(buy); }
   grid.append(card); return card;
 }
@@ -1113,6 +1138,7 @@ function saveProfile() {
   refreshSlots();
 }
 function notify(message) {
+  if (buyBatch) { batchNote = message; return; } // darabos vételnél csak a végén szólunk egyszer
   // zsákmány (+…) a naplóba megy, minden más a középső üzenetsávba
   if (message.startsWith('+')) { message.split(' · ').forEach(lootLog); return; }
   lastBusMessage = message;
@@ -2422,6 +2448,7 @@ function buildSystems() {
     node.disabled=disabled;node.addEventListener('click',fn);return node;
   }
   function show(tab) {
+    if (buyBatch) { batchShow = () => show(tab); return; }
     content.replaceChildren();
     $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
