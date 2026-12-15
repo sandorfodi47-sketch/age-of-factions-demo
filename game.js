@@ -1202,10 +1202,10 @@ function baseStep(dt) {
   baseTurrets(base).forEach((turret, k) => {
     const foe = foes[k % Math.max(1, foes.length)];
     if (foe) {
-      const angle = bearing(turret, foe); base.aims[k] = angle;
+      const angle = bearing(turret, foe); base.aims[k] = angle; (base.fired ||= [])[k] = elapsed;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:Math.max(8, Math.round((foe.maxHp + (foe.maxShield || 0)) * .08)), color});
     } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak') && !playerCloak) {
-      const angle = bearing(turret, player); base.aims[k] = angle;
+      const angle = bearing(turret, player); base.aims[k] = angle; (base.fired ||= [])[k] = elapsed;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
     }
   });
@@ -1223,48 +1223,93 @@ function drawMothership(base) {
   // áll a hajó, ezért csak apró, pislákoló készenléti láng
   for (const y of [-80, 0, 80]) {
     const len = 34 + Math.sin(elapsed * 7 + y) * 7 + Math.sin(elapsed * 17 + y * 2) * 4 + Math.random() * 3;
-    const flame = ctx.createLinearGradient(-462 - len, 0, -462, 0);
+    const flame = ctx.createLinearGradient(-474 - len * 1.4, 0, -472, 0);
     flame.addColorStop(0, 'transparent'); flame.addColorStop(1, color);
     ctx.globalAlpha = .55 + Math.sin(elapsed * 11 + y) * .2 + Math.random() * .1;
     ctx.fillStyle = flame; ctx.beginPath();
-    ctx.moveTo(-461, y - 10); ctx.lineTo(-462 - len, y); ctx.lineTo(-461, y + 10); ctx.fill();
+    ctx.moveTo(-472, y - 14); ctx.lineTo(-474 - len * 1.4, y); ctx.lineTo(-472, y + 14); ctx.fill();
     ctx.globalAlpha = 1;
   }
-  ctx.lineWidth = 4;
-  // két oldalsó hangárszárny
+  // ===== Modern anyahajó: rétegzett páncél, izzó élek, energiamag; frakciónként más szárnyforma =====
+  const kind = base.faction % 3;
+  const plate = (pts, top, bottom, edge, width = 3) => {
+    const ys = pts.map(p => p[1]), g = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
+    g.addColorStop(0, top); g.addColorStop(1, bottom);
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    if (edge) { ctx.save(); ctx.strokeStyle = edge; ctx.lineWidth = width; ctx.shadowColor = edge; ctx.shadowBlur = 14; ctx.stroke(); ctx.restore(); }
+  };
+  const seam = (x1, y1, x2, y2, c = '#0a0f18', w = 2) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+  // hajtóműblokkok hátul
+  for (const y of [-80, 0, 80]) {
+    plate([[-470, y - 30], [-420, y - 34], [-420, y + 34], [-470, y + 30]], '#2b3850', '#141c2a', color, 2);
+    ctx.fillStyle = color; ctx.globalAlpha = .6 + Math.sin(elapsed * 9 + y) * .25;
+    for (const d of [-18, -6, 6, 18]) ctx.fillRect(-474, y + d - 3, 6, 6);
+    ctx.globalAlpha = 1;
+  }
+  // két oldalsó szárny, frakciónként más alakkal
   for (const side of [-1, 1]) {
-    polygon([[-400, side * 115], [240, side * 115], [330, side * 205], [-190, side * 250], [-440, side * 185]], '#18202e', color);
-    polygon([[-360, side * 150], [200, side * 150], [250, side * 185], [-330, side * 205]], '#222e42');
+    const wing = kind === 0 ? [[-410, side * 110], [260, side * 110], [360, side * 190], [120, side * 215], [-200, side * 258], [-450, side * 200]]
+      : kind === 1 ? [[-400, side * 110], [200, side * 110], [320, side * 160], [300, side * 215], [80, side * 248], [-260, side * 250], [-440, side * 190]]
+      : [[-420, side * 110], [300, side * 110], [420, side * 170], [180, side * 175], [120, side * 230], [-160, side * 262], [-450, side * 205]];
+    plate(wing, side < 0 ? '#1d283b' : '#141b28', side < 0 ? '#141b28' : '#1d283b', color, 3);
+    // belső páncéllemezek
+    plate([[-370, side * 138], [190, side * 138], [240, side * 170], [-120, side * 205], [-350, side * 190]], '#2a3a55', '#1b2638', null);
+    for (let x = -300; x < 200; x += 90) seam(x, side * 140, x - 30, side * 200);
+    // hangárkapuk izzó sávval
+    for (let i = 0; i < 6; i++) {
+      const x = -300 + i * 85; ctx.fillStyle = '#0c121d'; ctx.fillRect(x, side * 228 - 9, 56, 18);
+      ctx.fillStyle = color; ctx.globalAlpha = .3 + (Math.sin(elapsed * 3 - i * .7) + 1) / 2 * .7; ctx.fillRect(x + 4, side * 228 - 2, 48, 4); ctx.globalAlpha = 1;
+    }
   }
   // fő törzs
-  polygon([[500, 0], [400, -64], [130, -100], [-310, -112], [-460, -96], [-460, 96], [-310, 112], [130, 100], [400, 64]], '#243248', color);
-  // gerinc és orr-páncél
-  polygon([[430, 0], [320, -24], [-400, -28], [-400, 28], [320, 24]], '#38496a');
-  polygon([[500, 0], [400, -64], [440, 0], [400, 64]], color);
-  // parancsnoki torony
-  polygon([[30, -34], [130, -46], [170, 0], [130, 46], [30, 34], [-12, 0]], '#56708f', color);
-  polygon([[110, -16], [150, 0], [110, 16]], '#dff6ff');
-  // hangárfények, ablaksorok
-  ctx.fillStyle = color;
-  for (let i = 0; i < 10; i++) {
-    ctx.globalAlpha = .35 + (Math.sin(elapsed * 3 - i * .6) + 1) / 2 * .65;
-    ctx.fillRect(-340 + i * 58, -178, 28, 9); ctx.fillRect(-340 + i * 58, 169, 28, 9);
-  }
-  ctx.globalAlpha = 1; ctx.fillStyle = '#dff6ff';
-  for (let i = 0; i < 15; i++) { ctx.fillRect(-380 + i * 50, -76, 12, 5); ctx.fillRect(-380 + i * 50, 71, 12, 5); }
-  // jelzőfény az orron
-  ctx.fillStyle = Math.sin(elapsed * 4) > 0 ? color : '#ffffff';
-  ctx.beginPath(); ctx.arc(500, 0, 7, 0, tau); ctx.fill();
-  // frakció jele a törzsön
-  ctx.fillStyle = color; ctx.font = 'bold 64px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(factions[base.faction].letter, -170, 0);
+  plate([[510, 0], [410, -66], [140, -104], [-320, -116], [-462, -98], [-462, 98], [-320, 116], [140, 104], [410, 66]], '#2c3c58', '#1a2436', color, 4);
+  // felső páncélrétegek
+  plate([[440, 0], [360, -44], [80, -70], [-380, -78], [-380, 78], [80, 70], [360, 44]], '#3a4d6e', '#25334b', null);
+  plate([[400, 0], [330, -22], [-360, -30], [-360, 30], [330, 22]], '#4b6189', '#2f3f5d', null);
+  for (let x = -320; x < 340; x += 72) { seam(x, -74, x + 14, -30); seam(x, 74, x + 14, 30); }
+  // élkiemelő csíkok a gerincen
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 10; seam(-360, -30, 330, -22, color, 2); seam(-360, 30, 330, 22, color, 2); ctx.restore();
+  // orr
+  plate([[510, 0], [410, -66], [450, 0], [410, 66]], color, '#ffffff55', null);
+  // energiamag a közepén, lüktetve
+  const pulse = .75 + Math.sin(elapsed * 2.4) * .25, core = ctx.createRadialGradient(-60, 0, 0, -60, 0, 60);
+  core.addColorStop(0, '#ffffff'); core.addColorStop(.35, color); core.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = pulse; ctx.fillStyle = core; ctx.beginPath(); ctx.arc(-60, 0, 60, 0, tau); ctx.fill(); ctx.globalAlpha = 1;
+  ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-60, 0, 34, 0, tau); ctx.stroke();
+  ctx.save(); ctx.rotate(0); ctx.translate(-60, 0); ctx.rotate(elapsed * .6);
+  for (let i = 0; i < 6; i++) { ctx.rotate(tau / 6); ctx.fillStyle = color; ctx.fillRect(38, -3, 12, 6); }
   ctx.restore();
-  // lövegtornyok, a célpont felé fordulva
+  // parancsnoki híd üvegezéssel
+  plate([[60, -36], [170, -46], [214, 0], [170, 46], [60, 36], [24, 0]], '#5d7aa0', '#3a5070', color, 2);
+  const glass = ctx.createLinearGradient(140, -18, 196, 18); glass.addColorStop(0, '#dff6ff'); glass.addColorStop(1, color);
+  ctx.fillStyle = glass; ctx.beginPath(); ctx.moveTo(140, -18); ctx.lineTo(198, 0); ctx.lineTo(140, 18); ctx.closePath(); ctx.fill();
+  // ablaksorok
+  ctx.fillStyle = '#dff6ff';
+  for (let i = 0; i < 14; i++) { ctx.globalAlpha = .5 + ((i * 7) % 5) / 10; ctx.fillRect(-340 + i * 48, -92, 14, 4); ctx.fillRect(-340 + i * 48, 88, 14, 4); }
+  ctx.globalAlpha = 1;
+  // navigációs fények: orr villog, szárnyvégek két színnel
+  ctx.fillStyle = Math.sin(elapsed * 4) > 0 ? color : '#ffffff'; ctx.beginPath(); ctx.arc(510, 0, 7, 0, tau); ctx.fill();
+  ctx.fillStyle = Math.sin(elapsed * 3) > .3 ? '#ff4a4a' : '#40141a'; ctx.beginPath(); ctx.arc(kind === 2 ? 420 : 340, -175, 6, 0, tau); ctx.fill();
+  ctx.fillStyle = Math.sin(elapsed * 3) > .3 ? '#5dff7a' : '#143a1c'; ctx.beginPath(); ctx.arc(kind === 2 ? 420 : 340, 175, 6, 0, tau); ctx.fill();
+  // frakció jele a törzsön
+  ctx.save(); ctx.shadowColor = color; ctx.shadowBlur = 16;
+  ctx.fillStyle = color; ctx.font = 'bold 58px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(factions[base.faction].letter, -250, 0); ctx.restore();
+  ctx.restore();
+  // modern lövegtornyok: hatszögű páncélozott talp, kétcsövű forgó fej, lövéskor visszarúgás és torkolattűz
   baseTurrets(base).forEach((turret, k) => {
     ctx.save(); ctx.translate(turret.x, turret.y);
-    ctx.fillStyle = '#2e3d55'; ctx.strokeStyle = color; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, 17, 0, tau); ctx.fill(); ctx.stroke();
-    ctx.rotate(base.aims[k] ?? 0); ctx.fillStyle = color; ctx.fillRect(4, -3.5, 26, 7);
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * tau + tau / 12; ctx.lineTo(Math.cos(a) * 24, Math.sin(a) * 24); } ctx.closePath();
+    ctx.fillStyle = '#1b2538'; ctx.fill(); ctx.strokeStyle = color + '99'; ctx.lineWidth = 2; ctx.stroke();
+    const since = elapsed - (base.fired?.[k] ?? -9), kick = since < .12 ? (1 - since / .12) * 6 : 0;
+    ctx.rotate(base.aims[k] ?? 0);
+    for (const d of [-5, 5]) { ctx.fillStyle = '#5b6f8e'; ctx.fillRect(6 - kick, d - 2.5, 30, 5); ctx.fillStyle = color; ctx.fillRect(32 - kick, d - 2.5, 5, 5); }
+    const head = ctx.createLinearGradient(-14, -14, 14, 14); head.addColorStop(0, '#4d6287'); head.addColorStop(1, '#223048');
+    ctx.fillStyle = head; ctx.beginPath(); ctx.moveTo(16, -12); ctx.lineTo(-10, -15); ctx.lineTo(-16, 0); ctx.lineTo(-10, 15); ctx.lineTo(16, 12); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = color; ctx.globalAlpha = .7 + Math.sin(elapsed * 5 + k) * .3; ctx.beginPath(); ctx.arc(-2, 0, 4, 0, tau); ctx.fill(); ctx.globalAlpha = 1;
+    if (since < .08) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff3c0'; for (const d of [-5, 5]) { ctx.beginPath(); ctx.arc(40, d, 6, 0, tau); ctx.fill(); } ctx.globalCompositeOperation = 'source-over'; }
     ctx.restore();
   });
   ctx.save();
