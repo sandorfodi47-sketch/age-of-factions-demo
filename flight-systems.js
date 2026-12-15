@@ -442,7 +442,9 @@ function fireRocket(action, quiet=false) {
     profile.stock[action]--;
     fire(player, bearing(player, selected), false, selected, r.dmg * boost, flame && !r.effect ? '#ff5a2a' : r.color);
     const shot = shots[shots.length - 1]; shot.rocket = true; shot.effect = r.effect; shot.pierce = r.pierce; rocketLaunch(shot, (rocketSide = -rocketSide), 0);
-    if (r.cool) rocketReady[action] = now + r.cool * rocketCoolMult(); else weaponDelay = .65 * rocketCoolMult();
+    if (r.cool) rocketReady[action] = now + r.cool * rocketCoolMult();
+    else if (--rocketMag <= 0) { rocketMag = rocketMagSize; weaponDelay = weaponDelayMax = rocketReloadTime * rocketCoolMult(); } // 3 rakéta, aztán újratöltés
+    else weaponDelay = weaponDelayMax = .65 * rocketCoolMult();
   }
   setCloak(false);
   return true;
@@ -1587,7 +1589,7 @@ function slotCooldowns() {
   slotNodes.forEach(button => {
     const action = button.dataset.action;
     const own = actionCooldown(action);
-    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action || laserAmmo.includes(action) ? 0 : weaponDelay / .65;
+    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : weaponDelay / weaponDelayMax;
     button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
@@ -1606,12 +1608,12 @@ function weaponAction(action) {
   if (action==='cpucloak') { if (playerCloak) { notify('Már álcázva vagy'); return; } profile.stock.cpucloak--; setCloak(true); saveProfile(); refreshSlots(); return; }
   if (weaponDelay>0) return;
   profile.stock[action]--;
-  weaponDelay=.65;
+  weaponDelay=weaponDelayMax=.65;
   if (action==='bomb') {
     burst(player.x,player.y,'#ffbb77',38);
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
-  if (mineTypes[action]) { mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=.65*mineCoolMult(); }
+  if (mineTypes[action]) { mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
   if (action==='emp') { for (const unit of targets) if (unit.hp>0 && !isAlly(unit) && distance(unit,player)<600) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · az ellenfelek elveszítették a célzást'); }
   if (action==='repair') { player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
@@ -1656,6 +1658,13 @@ function useSkill() {
   if (ability.kind==='chain') for (const unit of near.filter(unit=>distance(unit,player)<480).slice(0,3)) { damageUnit(unit,ability.value,true,true); burst(unit.x,unit.y,'#7fb6ff',16); }
   notify(ability.name+' · '+ability.desc);
 }
+// ===== Tár és újratöltés (Sanyi videója alapján: minden ágyúnak és rakétavetőnek van újratöltése) =====
+const laserMagSize = 12, laserReloadTime = 1.5, laserBurstPace = .8, rocketMagSize = 3, rocketReloadTime = 3;
+let laserMag = laserMagSize, laserReload = 0, rocketMag = rocketMagSize, weaponDelayMax = .65;
+// a sorozat + újratöltés ideje alatt ugyanannyit sebezzen, mint régen folyamatos lövéssel
+function laserMagBoost() { const c = models[hull]?.cadence || .15; return (laserMagSize * c * laserBurstPace + laserReloadTime) / (laserMagSize * c); }
+// gépi pilóták és szörnyek: 6 lövés kicsit gyorsabban, aztán 2,5 mp újratöltés
+function enemyCooldown(unit, base) { unit.mag = (unit.mag ?? 6) - 1; if (unit.mag <= 0) { unit.mag = 6; return base + 2.5; } return base * .8; }
 function laserShot(target) {
   if (laserMode!=='laser' && !profile.stock[laserMode]) {
     notify('Elfogyott a lőszer · alaplézer betöltve');
@@ -1667,7 +1676,7 @@ function laserShot(target) {
   if (ammo!=='laser') { profile.stock[ammo]--; refillAmmo(ammo); saveProfile(); }
   setCloak(false);
   const pilot = target.faction!==undefined;
-  let damage = laserDamage(target) * (ammo==='xa' && pilot ? 2 : ammo==='pvp' && pilot ? 5 : ammoMult[ammo]);
+  let damage = laserDamage(target) * laserMagBoost() * (ammo==='xa' && pilot ? 2 : ammo==='pvp' && pilot ? 5 : ammoMult[ammo]);
   const drain = ammo==='ion' && target.shield > 0;
   if (ammo==='ion' && !drain) damage = laserDamage(target);
   if (skillActive('rage')) damage *= 1+models[hull].ability.value;
@@ -2170,7 +2179,7 @@ function huntStep(unit, dt) {
     // erős pilóta: két csőből egyszerre lő, a 30. szinttől hármas sorozattal
     const guns = (unit.level || 0) >= 30 ? 3 : (unit.level || 0) >= 16 || unit.rank ? 2 : 1;
     if (!(unit.blind > 0 && Math.random() < .4)) for (let g = 0; g < guns; g++) fire(unit, aim + (g - (guns - 1) / 2) * .05, true, player, unit.hit ?? 12);
-    unit.cooldown = random(.7, 1.3);
+    unit.cooldown = enemyCooldown(unit, random(.7, 1.3));
   }
   return true;
 }
@@ -2206,7 +2215,7 @@ function pilotStep(unit, dt) {
   if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
     if (transit && target===player) unit.attacker=true;
     if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,target===player ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4));
-    unit.cooldown=random(1.05,2.4);
+    unit.cooldown=enemyCooldown(unit, random(1.05,2.4));
   }
 }
 // Élet- (zöld) és pajzscsík (kék) egy egység alatt

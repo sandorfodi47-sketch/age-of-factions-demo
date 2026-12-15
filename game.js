@@ -228,7 +228,7 @@ function reset() {
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
-  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];rocketReady={};playerCloak=false;gateRun=null;gateHud();
+  autoFire=false;laserMode='laser';weaponDelay=0;laserMag=laserMagSize;laserReload=0;rocketMag=rocketMagSize;mines=[];rocketReady={};playerCloak=false;gateRun=null;gateHud();
   seedSector();hud();updateGatePanel();refreshSlots();
 }
 
@@ -524,9 +524,12 @@ function update(dt) {
   const lock = selected?.hp > 0 && distance(p, selected) <= 660 ? selected : null;
   if (lock) p.angle = bearing(p, lock);
   p.cooldown -= dt;
-  if (firing && lock && p.cooldown <= 0) {
+  // tár: 12 lövés gyorsabb ütemben, aztán 1,5 mp újratöltés (a lövésenkénti sebzés úgy nő, hogy az összsebzés ugyanannyi maradjon)
+  if (laserReload > 0) { laserReload -= dt; if (laserReload <= 0) { laserReload = 0; laserMag = laserMagSize; } }
+  if (firing && lock && p.cooldown <= 0 && laserReload <= 0) {
     laserShot(lock);
-    p.cooldown = models[hull].cadence * (skillActive('rapid') ? .5 : 1);
+    p.cooldown = models[hull].cadence * laserBurstPace * (skillActive('rapid') ? .5 : 1);
+    if (--laserMag <= 0) laserReload = laserReloadTime;
   }
   p.flash = Math.max(0, p.flash - dt);
   skillStep(dt);
