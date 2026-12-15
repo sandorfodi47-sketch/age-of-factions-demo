@@ -1329,7 +1329,41 @@ function collectLoot(drop) {
   }
   saveProfile();
 }
+// ===== Nyílt térkép (MMO): minden szektorban állandóan élnek szörnyek és kalózok =====
+// Lelőtt ellenfél helyett 15–35 mp múlva új jelenik meg, messze a játékostól. Főellenség ritkán, egyszerre egy.
+function sectorLevel() { return danger() * 3; }
+function populationCap() { return maps[sector].name === 'Kalózfészek' ? 32 : 16 + danger() * 3; }
+function sectorPool() { return enemyRoster[rosterIndex()].filter(([type, , from]) => !models[type].boss && from <= 4 + sectorLevel()); }
+function sectorBosses() { return enemyRoster[rosterIndex()].filter(([type]) => models[type].boss).map(([type]) => type); }
+function farSpot(min = 650) {
+  const base = maps[sector].base;
+  for (let i = 0; i < 40; i++) {
+    const spot = {x:80 + Math.random() * (width - 160), y:80 + Math.random() * (height - 160)};
+    if ((!base || distance(spot, base) > 900) && (!player || distance(spot, player) > min)) return spot;
+  }
+  return {x:80 + Math.random() * (width - 160), y:80 + Math.random() * (height - 160)};
+}
+function spawnRoamer(boss) {
+  let type;
+  if (boss) { const list = sectorBosses(); if (!list.length) return; type = list[Math.floor(Math.random() * list.length)]; }
+  else { const pool = sectorPool(); let roll = Math.random() * pool.reduce((sum, [, w]) => sum + w, 0); type = pool[0][0]; for (const [t, w] of pool) if ((roll -= w) <= 0) { type = t; break; } }
+  const spot = farSpot(boss ? 900 : 650), unit = makeMonster(type, spot.x, spot.y, sectorLevel());
+  if (boss) unit.roamBoss = true;
+  targets.push(unit);
+  return unit;
+}
+function populationStep(dt) {
+  const state = sectorStates[sector] || (sectorStates[sector] = {});
+  const alive = targets.filter(unit => unit.hp > 0 && unit.faction === undefined);
+  state.respawn = (state.respawn ?? 0) - dt;
+  if (alive.filter(unit => !unit.roamBoss).length < populationCap() && state.respawn <= 0) { spawnRoamer(false); state.respawn = 15 + Math.random() * 20; }
+  if (!alive.some(unit => unit.roamBoss)) {
+    state.bossTimer = (state.bossTimer ?? 120 + Math.random() * 120) - dt;
+    if (state.bossTimer <= 0) { const boss = spawnRoamer(true); if (boss) notify('Főellenség jelent meg a szektorban: ' + boss.title); state.bossTimer = 240 + Math.random() * 180; }
+  }
+}
 function seedSector() {
+  if (!maps[sector].bonus) { for (let i = 0; i < populationCap(); i++) spawnRoamer(false); if (Math.random() < .4) spawnRoamer(true); }
   const names=[['Kova','Vektor'],['Harmat','Írisz'],['Szikra','Penge']];
   for (let faction=0;faction<3;faction++) for (let i=0;i<2;i++) {
     const x=width*(.22+faction*.28)+i*140, y=height*(.3+i*.4);

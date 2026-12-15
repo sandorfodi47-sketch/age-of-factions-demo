@@ -269,19 +269,24 @@ function spawnWave() {
     const angle = random(0, tau);
     const radius = random(470, 650);
     const type = pickEnemy(i);
-    const model = models[type];
-    const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
     const x=clamp(centre.x+Math.cos(angle)*radius,45,width-45), y=clamp(centre.y+Math.sin(angle)*radius,45,height-45);
-    // Vezér (×4 élet és jutalom) és Óriás (×8) változat, mint a DarkOrbit Boss és Uber lényei
-    const roll = random(0, 1), rank = model.boss ? 1 : wave >= 8 && roll < .03 ? 8 : wave >= 3 && roll < .11 ? 4 : 1;
-    const baseHp = Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + danger() + Math.floor(wave / 4));
-    // pajzs: lényeknek kevesebb, kalózoknak és drónoknak több
-    const shieldShare = model.creature ? .4 : .6;
-    targets.push({
-      x,y,home:{x,y},phase:angle, rank, title: (rank === 8 ? 'Óriás ' : rank === 4 ? 'Vezér ' : '') + model.name,
-      hp: baseHp * rank, maxHp: baseHp * rank, shield: Math.round(baseHp * rank * shieldShare), maxShield: Math.round(baseHp * rank * shieldShare), type, heavy: heavy || rank > 1, sniper, angle, cooldown: random(.4, 2), attacker: false
-    });
+    targets.push(makeMonster(type, x, y, wave, angle));
   }
+}
+
+// Egy szörny vagy kalóz. A level a hullám (bónuszkapu) vagy a szektor szintje (nyílt térkép).
+function makeMonster(type, x, y, level, phase = random(0, tau)) {
+  const model = models[type];
+  const heavy = Boolean(model.heavy), sniper = Boolean(model.sniper);
+  // Vezér (×4 élet és jutalom) és Óriás (×8) változat
+  const roll = random(0, 1), rank = model.boss ? 1 : level >= 8 && roll < .03 ? 8 : level >= 3 && roll < .11 ? 4 : 1;
+  const baseHp = Math.max(1, (heavy ? 5 : 2) + (model.tough || 0) + danger() + Math.floor(level / 4));
+  // pajzs: lényeknek kevesebb, kalózoknak és drónoknak több
+  const shieldShare = model.creature ? .4 : .6;
+  return {
+    x,y,home:{x,y},phase, rank, title: (rank === 8 ? 'Óriás ' : rank === 4 ? 'Vezér ' : '') + model.name,
+    hp: baseHp * rank, maxHp: baseHp * rank, shield: Math.round(baseHp * rank * shieldShare), maxShield: Math.round(baseHp * rank * shieldShare), type, heavy: heavy || rank > 1, sniper, angle: phase, cooldown: random(.4, 2),
+  };
 }
 
 function fire(source, angle, hostile, target, damage, color) {
@@ -350,10 +355,13 @@ function update(dt) {
   elapsed += dt;
   panCamera(dt);
   weaponDelay=Math.max(0,weaponDelay-dt);busTimeout=Math.max(0,busTimeout-dt);
-  if (!targets.some(unit=>unit.hp>0 && unit.faction===undefined)) {
-    nextWave -= dt;
-    if (nextWave <= 0) { spawnWave(); nextWave = 3.2; }
-  }
+  // hullámok csak a bónuszkapukban; a nyílt térképen állandó, újraéledő népesség él (MMO)
+  if (gateRun) {
+    if (!targets.some(unit=>unit.hp>0 && unit.faction===undefined)) {
+      nextWave -= dt;
+      if (nextWave <= 0) { spawnWave(); nextWave = 3.2; }
+    }
+  } else populationStep(dt);
   const p = player;
   let dx = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
   let dy = Number(keys.has('arrowdown')) - Number(keys.has('arrowup'));
