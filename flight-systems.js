@@ -2023,6 +2023,7 @@ function detectionRadius(unit) {
 }
 function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.hp<=0) return;
+  if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
   // a pajzs fogja fel először a sebzést
   if (target.shield>0) { const absorbed=Math.min(target.shield,damage); target.shield-=absorbed; damage-=absorbed; }
   target.hp=Math.max(0,target.hp-damage);
@@ -2035,6 +2036,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     return;
   }
   burst(target.x,target.y,'#ffb378',19);
+  if (target.worldBoss) worldBossDefeated(target);
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   if (!credit && damageSource?.aiId !== undefined) aiCreditKill(aiRoster?.[damageSource.aiId], target);
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
@@ -2238,6 +2240,7 @@ function spawnRoamer(boss) {
 function populationStep(dt) {
   const state = sectorStates[sector] || (sectorStates[sector] = {});
   titanSpawnStep(dt, state);
+  worldBossSpawnStep(dt, state);
   const alive = targets.filter(unit => unit.hp > 0 && unit.faction === undefined);
   pilotRespawnStep(dt, state);
   state.respawn = (state.respawn ?? 0) - dt;
@@ -2513,6 +2516,8 @@ function huntStep(unit, dt) {
 }
 function pilotStep(unit, dt) {
   if (unit.titan) { titanStep(unit, dt); return; }
+  if (unit.worldBoss) { worldBossStep(unit, dt); return; }
+  if (worldBoss?.hp > 0 && unit.faction !== undefined && worldBossAi(unit, dt)) return; // világboss idején mindenki oda tart
   if (unit.aiId !== undefined && huntStep(unit, dt)) return;
   const ai = unit.faction!==undefined;
   const radius = detectionRadius(unit);
@@ -2632,7 +2637,7 @@ function titanStep(unit, dt) {
 }
 function drawTitanFx(g) {
   for (const unit of targets) {
-    if (!unit.titan || unit.hp <= 0) continue;
+    if (!(unit.titan || unit.worldBoss) || unit.hp <= 0) continue;
     const r = 24 * (models[unit.type].size || 1), color = models[unit.type].color;
     g.save(); g.globalCompositeOperation = 'lighter';
     // aura
@@ -2664,6 +2669,138 @@ function titanBar(unit) {
   titanBarNode.querySelector('b').textContent = unit.title + ' · ' + ['', 'I.', 'II.', 'III.'][unit.stage] + ' szakasz';
   titanBarNode.querySelector('.tb-h i').style.width = (unit.hp / unit.maxHp * 100).toFixed(1) + '%';
   titanBarNode.querySelector('.tb-s i').style.width = (unit.shield / unit.maxShield * 100).toFixed(1) + '%';
+}
+// ===== Világboss: Ősi Leviatán (Sanyi kérése) =====
+// Ritkán jelenik meg. Élete óriási (kijelezve 100–300 millió), a sebzése kicsi. Mindenki odarepül és lövi:
+// a játékos, a gépi pilóták mindhárom frakcióból, és közben egymást is támadják. A jutalmat a sebzés
+// arányában kapja mindenki. Aki meghal, a szokott módon a bázison éled újra, a gyűjtött sebzése megmarad.
+let worldBoss = null, wbBarNode = null, wbResultUntil = 0;
+const worldBossPot = () => ({credits:Math.round(3000000 * (1 + danger() * .5)), crystals:3000, dust:40, xp:40000, honor:4000});
+function worldBossSpawnStep(dt, state) {
+  if (worldBoss && !targets.includes(worldBoss)) { worldBoss = null; }
+  if (worldBoss?.hp > 0) return;
+  if (gateRun || maps[sector].bonus) return;
+  state.wbTimer = (state.wbTimer ?? 600 + Math.random() * 600) - dt;
+  if (state.wbTimer <= 0) { worldBossSpawn(); state.wbTimer = 1800 + Math.random() * 1200; }
+}
+function aiBossDps(u) { return (u.hit ?? 12) * .45 / 1.5; }
+function worldBossSpawn() {
+  const spot = farSpot(900), unit = makeMonster('leviathan', spot.x, spot.y, Math.max(6, sectorLevel()));
+  // az élet a jelenlévők sebzéséhez igazodik: kb. 15 perc, ha mindenki lövi
+  const pdps = laserDamage(unit) / Math.max(.08, models[hull].cadence) * 2.5;
+  const ai = targets.filter(u => u.faction !== undefined && u.hp > 0).slice(0, 30).reduce((s, u) => s + aiBossDps(u), 0);
+  const pool = Math.round(Math.max(20000, (pdps + Math.max(ai, pdps * 2)) * 600));
+  unit.maxHp = unit.hp = Math.round(pool * .85); unit.maxShield = unit.shield = Math.round(pool * .15);
+  unit.scale = Math.round(100e6 + Math.random() * 200e6) / pool; // kijelzett élet: 100–300 millió
+  unit.worldBoss = true; unit.title = 'Világboss: ' + models.leviathan.name; unit.rank = 1;
+  unit.tally = {}; unit.gun = 2; unit.ring = 10; unit.hurtAt = -99;
+  targets.push(unit); worldBoss = unit;
+  notify('⚠ VILÁGBOSS: megjelent az ' + models.leviathan.name + '! Mindenki ráindul · a jutalom a sebzés arányában jár');
+  return unit;
+}
+function worldBossTally(target, damage, byPlayer) {
+  const src = byPlayer ? null : damageSource, key = byPlayer ? 'me' : src?.aiId !== undefined ? 'ai' + src.aiId : null;
+  if (!key) return;
+  const e = target.tally[key] || (target.tally[key] = {dmg:0, me:byPlayer, name:byPlayer ? 'Te · ' + playerCallsign : (src.title || src.name || 'pilóta'), faction:byPlayer ? profile.faction : src.faction});
+  e.dmg += Math.min(damage, target.hp + (target.shield || 0));
+  target.hurtAt = elapsed;
+}
+function worldBossStep(unit, dt) {
+  const model = models[unit.type];
+  // lassan úszik a helye körül
+  const t = elapsed * .05 + unit.phase, goal = {x:unit.home.x + Math.cos(t) * 220, y:unit.home.y + Math.sin(t * 1.3) * 160}, a = bearing(unit, goal);
+  unit.angle = a; unit.x = clamp(unit.x + Math.cos(a) * 26 * dt, 80, width - 80); unit.y = clamp(unit.y + Math.sin(a) * 26 * dt, 80, height - 80);
+  const tank = maxHp() + shieldCapacity();
+  const near = targets.filter(u => u.faction !== undefined && u.hp > 0 && distance(u, unit) < 760);
+  const meIn = player.hp > 0 && !playerCloak && distance(player, unit) < 760;
+  // gyenge sebzés: 1,4 mp-enként legfeljebb 3 közeli támadóra lő
+  unit.gun -= dt;
+  if (unit.gun <= 0) {
+    unit.gun = 1.4;
+    const pool = near.slice(); if (meIn) pool.push(player);
+    for (let i = 0; i < 3 && pool.length; i++) {
+      const v = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      if (v === player) fire(unit, bearing(unit, player), true, player, tank * .02, model.color);
+      else fire(unit, bearing(unit, v), false, v, ((v.maxHp || v.hp) + (v.maxShield || 0)) * .025, model.color);
+      shots[shots.length - 1].life = 2.2;
+    }
+  }
+  // ritkán lassú lövedékgyűrű, ami elől ki lehet térni
+  unit.ring -= dt;
+  if (unit.ring <= 0) { unit.ring = 10; if (meIn) for (let i = 0; i < 14; i++) { fire(unit, i / 14 * Math.PI * 2 + Math.random() * .2, true, player, tank * .03, '#9be8ff'); const s = shots[shots.length - 1]; s.vx *= .55; s.vy *= .55; s.life = 3.5; } }
+  worldBossBar(distance(player, unit) < 1800 || unit.tally.me ? unit : null);
+}
+function worldBossAi(unit, dt) {
+  const boss = worldBoss;
+  if (unit.hp < unit.maxHp * .2) return false; // nagyon sérülten a szokott módon viselkedik (visszavonul)
+  unit.wbPick = (unit.wbPick ?? 0) - dt;
+  if (unit.wbPick <= 0) {
+    unit.wbPick = .8 + Math.random() * .7;
+    let foe = null;
+    if (distance(unit, boss) < 900) { // a boss körül a más frakciók pilótái is célpontok: harc a zsákmányért
+      const foes = targets.filter(o => o !== unit && o.faction !== undefined && !o.worldBoss && o.faction !== unit.faction && o.hp > 0 && distance(unit, o) < 300);
+      const base = maps[sector].base, safe = base && base.faction === profile.faction && distance(player, base) < baseRange;
+      if (player.hp > 0 && !playerCloak && !safe && !isAlly(unit) && distance(unit, player) < 300) foes.push(player);
+      if (foes.length && Math.random() < (unit.temperament ?? .4) * .6) foe = foes.sort((p, q) => distance(unit, p) - distance(unit, q))[0];
+    }
+    unit.wbTarget = foe || boss;
+  }
+  let tgt = unit.wbTarget;
+  if (!tgt || tgt.hp <= 0 || (tgt !== boss && distance(unit, tgt) > 450)) tgt = unit.wbTarget = boss;
+  const d = distance(unit, tgt), aim = bearing(unit, tgt), want = tgt === boss ? 250 + (unit.phase * 37 % 130) : 180;
+  let move = aim, speed = 125 * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  if (unit.slowed > 0) unit.slowed -= dt;
+  if (unit.blind > 0) unit.blind -= dt;
+  if (d < want) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .6; }
+  unit.angle = aim;
+  unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 18, width - 18);
+  unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 18, height - 18);
+  unit.combatTarget = tgt === boss ? null : tgt;
+  unit.cooldown -= dt;
+  if (d <= (tgt === boss ? want + 170 : detectionRadius(unit) + 25) && unit.cooldown <= 0) {
+    const dmg = tgt === player ? (unit.hit ?? 12) : tgt === boss ? (unit.hit ?? 12) * .45 : (unit.unitHit ?? 1.4);
+    if (!(unit.blind > 0 && Math.random() < .4)) fire(unit, aim, tgt === player, tgt, dmg);
+    unit.cooldown = enemyCooldown(unit, random(1.1, 1.9));
+  }
+  return true;
+}
+function worldBossDefeated(unit) {
+  const list = Object.values(unit.tally).sort((a, b) => b.dmg - a.dmg), total = list.reduce((s, e) => s + e.dmg, 0) || 1;
+  const me = unit.tally.me?.dmg || 0, share = me / total, pot = worldBossPot();
+  if (share > 0) {
+    const g = Math.round(pot.credits * share), c = Math.round(pot.crystals * share), dust = Math.round(pot.dust * share);
+    profile.credits += g; profile.crystals += c; profile.dust += dust;
+    gainMerit(Math.round(pot.xp * share), Math.round(pot.honor * share));
+    if (share >= .05) { placeChest('star', unit.x - 40, unit.y); placeChest('star', unit.x + 40, unit.y + 20); }
+    saveProfile();
+    notify('🏆 Legyőzték az ' + models.leviathan.name + 't! Részed ' + (share * 100).toFixed(1) + '%: +' + fmt(g) + ' G · +' + fmt(c) + ' ' + crystalName + ' · +' + dust + ' ' + dustName);
+  } else notify('Legyőzték az ' + models.leviathan.name + 't · nem sebezted, így nem jár belőle jutalom');
+  unit.result = list.slice(0, 5).map(e => ({...e, pct:e.dmg / total * 100})); unit.resultMe = share;
+  wbResultUntil = elapsed + 14; worldBossBar(unit, true);
+  worldBoss = null;
+}
+// a gyorsgombsáv fölött: élet (kijelzett, milliós számmal), a saját sebzésed és a legjobb sebzők
+function worldBossBar(unit, done = false) {
+  if (!wbBarNode) {
+    if (!unit) return;
+    wbBarNode = document.createElement('div'); wbBarNode.id = 'wb-bar';
+    wbBarNode.innerHTML = '<b></b><div class="wb-hp"><i class="s"></i><i class="h"></i><em></em></div><small></small><ol></ol>';
+    document.body.append(wbBarNode);
+  }
+  if (!done && (!unit || unit.hp <= 0) && elapsed > wbResultUntil) { wbBarNode.hidden = true; return; }
+  if (!unit || mode !== 'play') { if (elapsed > wbResultUntil || mode !== 'play') wbBarNode.hidden = true; return; }
+  wbBarNode.hidden = false;
+  const foot = document.querySelector('footer')?.getBoundingClientRect(); if (foot) wbBarNode.style.bottom = Math.round(innerHeight - foot.top + 10) + 'px';
+  const k = unit.scale || 1, total = Object.values(unit.tally).reduce((s, e) => s + e.dmg, 0) || 1, me = unit.tally.me?.dmg || 0;
+  const max = (unit.maxHp + unit.maxShield) * k, now = (Math.max(0, unit.hp) + Math.max(0, unit.shield)) * k;
+  wbBarNode.querySelector('b').textContent = unit.hp > 0 ? '⚠ ' + unit.title : '🏆 ' + models.leviathan.name + ' legyőzve';
+  wbBarNode.querySelector('.h').style.width = (unit.hp / unit.maxHp * 100).toFixed(2) + '%';
+  wbBarNode.querySelector('.s').style.width = (unit.shield / unit.maxShield * 100).toFixed(2) + '%';
+  wbBarNode.querySelector('em').textContent = fmt(Math.round(now)) + ' / ' + fmt(Math.round(max));
+  wbBarNode.querySelector('small').textContent = 'Sebzésed: ' + fmt(Math.round(me * k)) + ' · ' + (me / total * 100).toFixed(1) + '% · várható jutalom: ' + fmt(Math.round(worldBossPot().credits * me / total)) + ' G';
+  const rows = unit.result || Object.values(unit.tally).sort((a, b) => b.dmg - a.dmg).slice(0, 5).map(e => ({...e, pct:e.dmg / total * 100}));
+  const ol = wbBarNode.querySelector('ol'); ol.replaceChildren();
+  for (const r of rows) { const li = document.createElement('li'); li.style.color = r.me ? '#ffe08a' : factions[r.faction]?.color || '#dfefff'; li.textContent = r.name + ' · ' + r.pct.toFixed(1) + '%'; ol.append(li); }
 }
 // Élet- (zöld) és pajzscsík (kék) egy egység alatt
 // kis alakzatjel az életcsík előtt: a drónok formája pöttyökkel, a hajó sárgán, orral felfelé

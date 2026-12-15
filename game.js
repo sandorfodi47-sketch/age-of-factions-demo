@@ -198,6 +198,8 @@ const models = {
   ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, boss:true, pace:.7, tough:14, reward:4, size:1.75,
     shape:[[28,0],[20,12],[6,14],[0,24],[-14,22],[-18,10],[-28,8],[-22,0],[-28,-8],[-18,-10],[-14,-22],[0,-24],[6,-14],[20,-12]]},
   // Titánok: ritka, nagyon nehéz főellenségek, 4-5 perces csata (flight-systems.js: titanStep)
+  leviathan: {name:'Ősi Leviatán', role:'Világboss · hatalmas élet, gyenge sebzés, óriási jutalom', color:'#5ad1ff', heavy:true, boss:true, pace:.3, tough:30, reward:0, size:3.4,
+    shape:[[48,0],[38,9],[24,13],[12,28],[0,21],[-12,17],[-22,33],[-32,16],[-46,10],[-58,0],[-46,-10],[-32,-16],[-22,-33],[-12,-17],[0,-21],[12,-28],[24,-13],[38,-9]]},
   ironcolossus: {name:'Vasóriás', role:'Titán · mozgó erőd, lövedékgyűrűk', color:'#ffb347', heavy:true, boss:true, titan:true, pace:.55, tough:30, reward:6, size:2.8,
     shape:[[34,0],[26,14],[14,16],[10,30],[-12,32],[-18,20],[-34,18],[-30,0],[-34,-18],[-18,-20],[-12,-32],[10,-30],[14,-16],[26,-14]]},
   ashbringer: {name:'Hamuhozó', role:'Titán · követő rakétazápor', color:'#ff5a3c', heavy:true, boss:true, titan:true, pace:.7, tough:30, reward:6, size:2.6,
@@ -299,9 +301,10 @@ function hudFrame() {
     $('target-sub').textContent = (pilot ? factions[t.faction].name + (ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m';
     const maxHp = t.maxHp || t.hp, maxShield = t.maxShield || 0;
     $('target-hp').style.width = (t.hp / maxHp * 100) + '%';
-    $('target-hp-text').textContent = Math.ceil(t.hp) + ' / ' + Math.ceil(maxHp);
+    const k = t.scale || 1, num = v => k > 1 ? fmt(Math.round(v * k)) : Math.ceil(v); // világboss: milliós kijelzés
+    $('target-hp-text').textContent = num(t.hp) + ' / ' + num(maxHp);
     $('target-shield-bar').hidden = !maxShield;
-    if (maxShield) { $('target-shield').style.width = ((t.shield || 0) / maxShield * 100) + '%'; $('target-shield-text').textContent = Math.ceil(t.shield || 0) + ' / ' + Math.ceil(maxShield); }
+    if (maxShield) { $('target-shield').style.width = ((t.shield || 0) / maxShield * 100) + '%'; $('target-shield-text').textContent = num(t.shield || 0) + ' / ' + num(maxShield); }
   }
   slotCooldowns();
   $('radar-coords').textContent = 'X ' + Math.round(player.x / 10) + ' · Y ' + Math.round(player.y / 10);
@@ -1241,7 +1244,7 @@ function baseStep(dt) {
   base.cool -= dt;
   if (base.cool > 0) return;
   base.cool = .6;
-  const foes = targets.filter(unit => unit.hp > 0 && unit.faction !== base.faction && distance(unit, base) < baseZone);
+  const foes = targets.filter(unit => unit.hp > 0 && !unit.worldBoss && unit.faction !== base.faction && distance(unit, base) < baseZone); // a világbosst nem lövik
   const color = factions[base.faction].color;
   baseTurrets(base).forEach((turret, k) => {
     const foe = foes[k % Math.max(1, foes.length)];
