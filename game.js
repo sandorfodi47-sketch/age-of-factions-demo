@@ -173,8 +173,6 @@ function hud() {
   $('hud-crystals').textContent = fmt(profile.crystals || 0);
   $('hp').max = maxHp();
   $('shield').max = shieldCapacity();
-  $('wave').textContent = String(Math.max(1, wave)).padStart(2, '0');
-  $('score').textContent = String(score).padStart(5, '0');
   $('ore').textContent = String(ore).padStart(2, '0');
   for (const name of ['hp', 'shield']) {
     $(name).value = player[name];
@@ -531,11 +529,17 @@ function ship(unit, hostile, surface = ctx) {
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1;
   if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); }
   const accent = model.color;
-  const thrust = hostile ? 11 : unit.boost > 4.35 ? 63 : 27;
-  const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
-  glow.addColorStop(0, 'transparent'); glow.addColorStop(1, accent);
-  for (const side of [-1, 1]) {
-    polygon([[-13,side*8-3],[-thrust-10-Math.sin(elapsed*31)*5,side*8],[-13,side*8+3]], glow, undefined, surface);
+  // hajtóműláng csak mozgás közben, finoman ki-be halványodik
+  const moved = Math.hypot(unit.x - (unit.lastX ?? unit.x), unit.y - (unit.lastY ?? unit.y));
+  unit.lastX = unit.x; unit.lastY = unit.y;
+  unit.thrustLevel = (unit.thrustLevel ?? 0) * .85 + (moved > .15 ? .15 : 0);
+  if (unit.thrustLevel > .04) {
+    const thrust = (hostile ? 11 : unit.boost > 4.35 ? 63 : 27) * unit.thrustLevel;
+    const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
+    glow.addColorStop(0, 'transparent'); glow.addColorStop(1, accent);
+    for (const side of [-1, 1]) {
+      polygon([[-13,side*8-3],[-thrust-10-Math.sin(elapsed*31)*5*unit.thrustLevel,side*8],[-13,side*8+3]], glow, undefined, surface);
+    }
   }
   polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);
   for (const [points, tone] of model.parts || []) polygon(points, tone === 'a' ? accent : '#b6d6e5', undefined, surface);

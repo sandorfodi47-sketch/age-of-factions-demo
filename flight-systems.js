@@ -365,7 +365,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, launcher:0, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, launcher:0, mats:{}, parts:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:['laser','pulse','x3','x4','x6','ion','rocket','mine','repair','boost','xa','bomb',...Array(8).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -571,6 +571,59 @@ function buildCpuToggles(content, text) {
     row.append(b);
   }
   content.append(row);
+}
+
+// ===== Szörnyanyagok és alkatrészek (TERV 5/i) =====
+const monsterMats = {gel:'Nyálkagél', prism:'Prizmakő', plasma:'Plazmaszál', scrapIron:'Roncsvas', cube:'Kockakristály', gold:'Kalózarany'};
+const partNames = {cable:'Fénykábel', nanocase:'Nanoház', socket:'Prizmafoglalat', condenser:'Nanosűrítő', hybrid:'Hibrid processzor', transistor:'Mikrotranzisztor'};
+const pirateTypes = ['marauder','raider','plunderer','annihilator','warlord'];
+function matOf(type) {
+  const m = models[type] || {};
+  if (pirateTypes.includes(type)) return 'gold';
+  return {blob:'gel', crystal:'prism', beast:'plasma', cube:'cube'}[m.creature] || 'scrapIron';
+}
+function dropMonsterMats(target) {
+  const m = models[target.type] || {}, key = matOf(target.type);
+  const amount = Math.max(1, Math.round((m.tough || 1) * (m.boss ? 3 : 1) * (.6 + Math.random() * .8) * (1 + danger() * .25)));
+  profile.mats = {...profile.mats, [key]: (profile.mats?.[key] || 0) + amount};
+  return '+' + amount + ' ' + monsterMats[key];
+}
+function dropPart(chance) {
+  if (Math.random() >= chance) return '';
+  const keys = Object.keys(partNames), key = keys[Math.floor(Math.random() * keys.length)];
+  profile.parts = {...profile.parts, [key]: (profile.parts?.[key] || 0) + 1};
+  return '+1 ' + partNames[key];
+}
+const assemblyRecipes = [
+  {name:'Szikra III lézer', need:{cable:2, nanocase:1, prism:40}, credits:100000, give:() => { profile.items.laser3 = (profile.items.laser3 || 0) + 1; }},
+  {name:'Pajzsgenerátor IV', need:{condenser:1, gel:50}, credits:100000, give:() => { profile.items.shield4 = (profile.items.shield4 || 0) + 1; }},
+  {name:'Javítórobot IV', need:{scrapIron:375, gel:160}, credits:0, can:() => (profile.cpu?.repair || 0) < 4, give:() => { profile.cpu = {...profile.cpu, repair:4}; }},
+  {name:'Hármas cella ×1000', need:{prism:12, gel:8, plasma:2}, credits:0, give:() => { profile.stock.x3 += 1000; ensureSlot('x3'); }},
+  {name:'Pajzsszívó cella ×500', need:{gel:6, plasma:2, prism:1}, credits:0, give:() => { profile.stock.ion += 500; }},
+  {name:'Szörnyirtó sorozat ×100', need:{plasma:215, scrapIron:55, prism:2}, credits:0, give:() => { profile.stock.ubr += 100; ensureSlot('ubr'); }},
+  {name:'Viharcella ×500', need:{gold:40, hybrid:1, cube:150}, credits:0, give:() => { profile.stock.x6 += 500; ensureSlot('x6'); }},
+  {name:'Rakétavető II', need:{transistor:2, socket:1, scrapIron:200, gold:60}, credits:500000, can:() => profile.launcher < 2, give:() => { profile.launcher = 2; }}
+];
+function haveMat(key) { return monsterMats[key] ? (profile.mats?.[key] || 0) : (profile.parts?.[key] || 0); }
+function matName(key) { return monsterMats[key] || partNames[key]; }
+function buildAssembly(content, text, button, redraw) {
+  text(content, 'h3', 'Összeszerelés');
+  text(content, 'p', 'Szörnyanyagokból és ládákból szerzett alkatrészekből.').className = 'skill-tip';
+  for (const r of assemblyRecipes) {
+    const ok = Object.entries(r.need).every(([k, n]) => haveMat(k) >= n) && profile.credits >= r.credits && (!r.can || r.can());
+    const need = Object.entries(r.need).map(([k, n]) => matName(k) + ' ' + haveMat(k) + '/' + n).join(' · ') + (r.credits ? ' · ' + fmt(r.credits) + ' G' : '');
+    button(r.name + ' · ' + need, () => {
+      if (!ok) return;
+      for (const [k, n] of Object.entries(r.need)) { if (monsterMats[k]) profile.mats[k] -= n; else profile.parts[k] -= n; }
+      profile.credits -= r.credits; r.give(); saveProfile(); notify(r.name + ' elkészült'); hud(); redraw();
+    }, !ok);
+  }
+}
+function buildMatsCargo(content, text) {
+  text(content, 'h3', 'Szörnyanyagok');
+  text(content, 'p', Object.entries(monsterMats).map(([k, n]) => n + ' · ' + (profile.mats?.[k] || 0)).join(' · '));
+  text(content, 'h3', 'Alkatrészek');
+  text(content, 'p', Object.entries(partNames).map(([k, n]) => n + ' · ' + (profile.parts?.[k] || 0)).join(' · '));
 }
 let laserMode = 'laser', autoFire = false, weaponDelay = 0, mines = [];
 let lastBusMessage = '', busTimeout = 0;
@@ -896,9 +949,10 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     let [coins, star] = killReward(target, enemyPilot);
     if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
     dropLogbook(enemyPilot ? .10 : target.faction===undefined ? .03 : 0);
+    const matText = target.faction===undefined ? ' · '+dropMonsterMats(target) : '';
     const stars = star>=1 ? star : Math.random()<star ? 1 : 0;
     profile.credits += coins; profile.crystals += stars;
-    if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+' · '+(enemyPilot ? 'ellenséges pilóta' : target.title || models[target.type]?.name || 'drón'));
+    if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+matText+' · '+(enemyPilot ? 'ellenséges pilóta' : target.title || models[target.type]?.name || 'drón'));
     saveProfile();
   }
 }
@@ -920,6 +974,7 @@ function openBonusBox() {
   }
   profile.boxes++;
   dropLogbook(.02);
+  const part = dropPart(.06); if (part) reward += ' · '+part;
   profile.rewards=['Fényláda: '+reward,...profile.rewards].slice(0,12);
   notify('Fényláda · '+reward);
   saveProfile();
@@ -971,7 +1026,9 @@ function openChest(drop) {
     () => { const n=between(2,4); profile.dust+=n; return '+'+n+' '+dustName; },
     () => { const n=between(50,200); profile.crystals+=n; return '+'+n+' '+crystalName; },
     () => { const n=between(2000,8000); profile.credits+=n; return '+'+fmt(n)+' G'; },
-    () => { const n=between(1,3); profile.gateEnergy=(profile.gateEnergy||0)+n; return '+'+n+' kapuenergia'; }
+    () => { const n=between(1,3); profile.gateEnergy=(profile.gateEnergy||0)+n; return '+'+n+' kapuenergia'; },
+    () => dropPart(1) + (drop.chest==='star' ? ' · ' + dropPart(1) : ''),
+    () => { const key=Object.keys(monsterMats)[Math.floor(Math.random()*6)], n=between(20,60); profile.mats={...profile.mats,[key]:(profile.mats?.[key]||0)+n}; return '+'+n+' '+monsterMats[key]; }
   ];
   const got = [];
   for (let i=0;i<kind.picks;i++) got.push(table[Math.floor(Math.random()*table.length)]());
@@ -1535,6 +1592,7 @@ function buildSystems() {
         },!amount);
       });
       text(content,'p',rareOre+' · '+profile.xenit+' (ritka: ellenséges nehézhajókból és ládákból, főleg a Vörös Határban)');
+      buildMatsCargo(content, text);
       text(content,'h3','Finomított anyagok');
       text(content,'p',dustName+' · '+profile.dust+' (főellenségekből, nehéz drónokból és a Törmelékövi ládákból)');
       text(content,'p',Object.entries(materialNames).map(([k,n])=>n+' · '+profile[k]).join(' · '));
@@ -1559,6 +1617,7 @@ function buildSystems() {
           r.pay();profile.stock[r.stockKey]+=r.yieldAmount;saveProfile();refreshSlots?.();show(tab);
         },!r.can());
       }
+      buildAssembly(content, text, button, () => show(tab));
       text(content,'h3','Fejlesztés');
       text(content,'p','1–3. szint: Pyronit (lézer) vagy Ferrolit (pajzs) · 4–6. szint: Nexalit · 7–9. szint: Solarium.');
       for (const [key,label,effect] of [['laser','Lézererősítés','sebzés '+laserDamage().toFixed(2)],['shield','Pajzsbővítés','pajzs '+shieldCapacity()]]) {
