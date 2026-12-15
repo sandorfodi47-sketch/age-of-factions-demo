@@ -289,7 +289,7 @@ function makeMonster(type, x, y, level, phase = random(0, tau)) {
   const hit = Math.max(2, Math.round((model.boss ? 30 : heavy ? 16 : 4 + tough * 1.2) * (1 + danger() * .15) * Math.sqrt(rank) * (sniper ? 1.5 : 1)));
   return {
     x,y,home:{x,y},phase, rank, title: (rank === 8 ? 'Óriás ' : rank === 4 ? 'Vezér ' : '') + model.name,
-    hp: baseHp * rank, maxHp: baseHp * rank, shield: Math.round(baseHp * rank * shieldShare), maxShield: Math.round(baseHp * rank * shieldShare), type, heavy: heavy || rank > 1, sniper, hit, angle: phase, cooldown: random(.4, 2),
+    hp: baseHp * rank, maxHp: baseHp * rank, shield: Math.round(baseHp * rank * shieldShare), maxShield: Math.round(baseHp * rank * shieldShare), type, heavy: heavy || rank > 1, sniper, hit, unitHit: hit * .5, angle: phase, cooldown: random(.4, 2),
   };
 }
 
@@ -1030,13 +1030,13 @@ function baseStep(dt) {
   base.cool -= dt;
   if (base.cool > 0) return;
   base.cool = .6;
-  const foes = targets.filter(unit => unit.hp > 0 && unit.faction !== base.faction && distance(unit, base) < baseRange);
+  const foes = targets.filter(unit => unit.hp > 0 && unit.faction !== base.faction && distance(unit, base) < baseZone);
   const color = factions[base.faction].color;
   baseTurrets(base).forEach((turret, k) => {
     const foe = foes[k % Math.max(1, foes.length)];
     if (foe) {
       const angle = bearing(turret, foe); base.aims[k] = angle;
-      shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:3, color});
+      shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:Math.max(8, Math.round((foe.maxHp + (foe.maxShield || 0)) * .08)), color});
     } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak') && !playerCloak) {
       const angle = bearing(turret, player); base.aims[k] = angle;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
