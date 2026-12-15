@@ -173,7 +173,6 @@ function hud() {
   $('hud-crystals').textContent = fmt(profile.crystals || 0);
   $('hp').max = maxHp();
   $('shield').max = shieldCapacity();
-  $('ore').textContent = String(ore).padStart(2, '0');
   for (const name of ['hp', 'shield']) {
     $(name).value = player[name];
     $(name + 'Value').textContent = Math.ceil(player[name]) + ' / ' + Math.round($(name).max);
