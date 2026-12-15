@@ -463,9 +463,15 @@ let rocketSide = 1, fireballs = [], rocketGhosts = [];
 // ha a célpont meghalt: a legközelebbi ellenfélre fordul, ha nincs ilyen, szétesik, a füstje elhalványul
 function rocketOrphan(shot) {
   const next = targets.filter(u => u.hp > 0 && !isAlly(u) && distance(u, shot) < 450).sort((a, b) => distance(a, shot) - distance(b, shot))[0];
-  if (next) { shot.target = next; return; }
-  shot.life = 0; if (shot.trail?.length > 1) rocketGhosts.push({trail:shot.trail, born:elapsed});
-  burst(shot.x, shot.y, '#ffb378', 6);
+  if (next) { shot.target = next; shot.dest = null; return; }
+  // Sanyi kérése: ha a cél előbb megsemmisült és nincs más a közelben, a rakéta akkor is
+  // elrepül a cél utolsó helyéig, és ott robban fel (csak már nincs mit sebeznie)
+  if (!shot.dest) { const t = shot.target; shot.dest = t ? {x:t.x, y:t.y} : {x:shot.x + shot.vx * .3, y:shot.y + shot.vy * .3}; shot.life = Math.max(shot.life, 2.5); }
+  if (distance(shot, shot.dest) < 18 || shot.life < .05) {
+    shot.life = 0; if (shot.trail?.length > 1) rocketGhosts.push({trail:shot.trail, born:elapsed});
+    rocketBlast(shot.dest.x, shot.dest.y, shot.pierce ? 1.4 : 1); return;
+  }
+  const keep = shot.target; shot.target = shot.dest; rocketSteer(shot, 1 / 60); shot.target = keep;
 }
 function rocketLaunch(shot, side, i) {
   const style = Math.random(), wide = style < .25 ? .1 + Math.random() * .3 : style < .8 ? .45 + Math.random() * .4 : .85 + Math.random() * .3; // legfeljebb ~65°, sosem hátrafelé
