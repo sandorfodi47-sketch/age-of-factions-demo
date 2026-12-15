@@ -1137,12 +1137,13 @@ portraitPhone.addEventListener('change', () => {
 });
 $('start').addEventListener('click', () => {
   if (portraitPhone.matches) return;
-  if (mode !== 'pause' && !profile.factionChosen) { openFactionPicker(); return; }
+  if (mode !== 'pause' && !profile.factionChosen) { if (!profile.storySeen) { playStory(openFactionPicker); return; } openFactionPicker(); return; } // első indításkor előbb a bevezető
   if (mode !== 'pause') reset();
   setMode('play');
 });
 reset();resize();buildGallery();buildSystems();
 $('choose-faction').addEventListener('click', openFactionPicker);
+{ const b = document.createElement('button'); b.type = 'button'; b.id = 'story-btn'; b.textContent = 'Történet'; b.addEventListener('click', () => playStory()); $('choose-faction').after(b); }
 $('fp-cancel').addEventListener('click', () => $('faction-picker').close());
 refreshLobby();
 $('pilot-name').textContent=playerCallsign;

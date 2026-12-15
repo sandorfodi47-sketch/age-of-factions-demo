@@ -2985,6 +2985,107 @@ function buildSectorMap(container, text) {
   showSector(sector);
 }
 
+// ── Bevezető: a Széthullás krónikája 6 jelenetben (első indításkor, és a kezdőképernyő „Történet” gombjával) ──
+// Kép: dist/story/1.jpg … 6.jpg (Codexszel készül, docs/CODEX_BEVEZETO_PROMPT.md); amíg nincs, rajzolt, mozgó háttér.
+const storyScenes = [
+  {title:'Az Egység Kora', lines:['Réges-régen, amikor a csillagok még egy nyelven beszéltek, a galaxis nem ismert határokat.', 'A közepén égett az Egység Csillaga, az élő nap, amely gondolkodott és álmodott.', 'Fénye összekötött minden világot. Körülötte ült a Csillagtanács, és őrizte a békét.', 'Így telt el tízezer év.']},
+  {title:'Az Árulás Éjszakája', lines:['Ám a béke kényelmessé tette a hatalmasokat, a kényelem pedig éhessé.', 'Egy éjszakán a Tanács legerősebbjei flottákat gyűjtöttek, és a csillag szíve ellen indultak.', 'Ott volt Orion Vasakarat, ott volt Mirra, a Gyökéranya, és ott volt Vorax, a Hamukirály.', 'Hogy ki vezette az árulókat, máig senki sem tudja. Mindhárom a másik kettőt vádolja.']},
+  {title:'A Széthullás', lines:['De a csillag nem engedte magát birtokolni.', 'Egyetlen vakító pillanatban a szíve ezer meg ezer szilánkra tört, és szétszóródott a galaxisban.', 'A fénnyel együtt az egység is elveszett, és a népek három zászló alá álltak:', 'Astra Flotta, Verdán Szövetség, Karmazsin Kollektíva.']},
+  {title:'A Pecsét Kora', lines:['Csak egyvalaki állt a csillag szívénél, és élte túl: Aion, az Utolsó Tanácsos. Teste helyén azóta csak fény van.', 'Ő és a hűségesek esküt tettek: „Nem a tiétek. Nem a miénk. Mindenkié.” Így született a Védőr-rend.', 'A Védőrök összegyűjtötték a szilánkokat, törhetetlen kristályba zárták, és az Örök Pecsét lezárta őket. Ez a Csillagszív.', 'A Pecsétet a Pecsétflotta őrzi a galaxis szélén, az Örökmécses gyomrában. A Pecsétflotta nem támad. A Pecsétflotta nem hátrál.']},
+  {title:'A Védőrök esküje', lines:['A Védőrök a régi Napverdét is megőrizték. Ma is csak ők verhetnek Galaktikus érmét.', 'Ebben az egyben a háborúzó frakciók még megbíznak.', 'Kapuőreik ott állnak minden ugrókapunál, és minden pilótát átengednek, akármelyik zászló alatt repül.', 'Mert az esküjük így szól: az átkelő mindenkié.']},
+  {title:'Most', lines:['A háború nem az elvekről szól. A birtoklásról szól, mindenek felett.', 'Csillagszívekért, Ferronért, Nebulitért és Pyrionért, és minden egyes szektorért harcolnak.', 'A kikötőkben pedig pletyka terjed: az Örökmécses gyomrában ott a csillag szívének legnagyobb, még le nem pecsételt darabja.']},
+  {title:'Te', lines:['A csaták mögött mindig ugyanaz a kérdés áll:', 'kié lesz végül a fény?', 'Te is egy darabjáért harcolsz, akár tudod, akár nem.', 'Válaszd ki, kinek a zászlaja alatt repülsz.']}
+];
+// narrátor: ha van felvett hang (story/N.mp3), azt játssza; különben a böngésző magyar felolvasója olvas soronként
+function storyVoice() { return profile.storyVoice !== false; }
+function storySpeak(text, done) {
+  const synth = window.speechSynthesis; if (!storyVoice() || !synth) { setTimeout(done, 900 + text.length * 38); return; }
+  synth.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[„”]/g, '')); u.lang = 'hu-HU'; u.rate = .92; u.pitch = .9;
+  const v = synth.getVoices().find(x => /^hu/i.test(x.lang)); if (v) u.voice = v;
+  let fired = false; const go = () => { if (!fired) { fired = true; setTimeout(done, 450); } };
+  u.onend = go; u.onerror = go; setTimeout(go, 2500 + text.length * 95); synth.speak(u);
+}
+function playStory(done) {
+  if (document.getElementById('story')) return;
+  const root = document.createElement('div'); root.id = 'story';
+  root.innerHTML = '<img alt="" hidden><canvas></canvas><div class="story-shade"></div><div class="story-text"><p class="story-kicker">A Széthullás krónikája</p><h2></h2><div class="story-lines"></div></div><div class="story-bar"><div class="story-dots"></div><button type="button" class="story-voice"></button><button type="button" class="story-skip">Kihagyás</button><button type="button" class="story-next">Tovább ▸</button></div>';
+  document.body.append(root);
+  const cv = root.querySelector('canvas'), g = cv.getContext('2d'), img = root.querySelector('img'), lines = root.querySelector('.story-lines'), dots = root.querySelector('.story-dots');
+  storyScenes.forEach(() => dots.append(document.createElement('i')));
+  let scene = -1, shown = 0, timer = 0, raf = 0, t0 = performance.now(), hasImg = false;
+  const stars = Array.from({length:260}, () => [Math.random(), Math.random(), Math.random()]);
+  const shards = Array.from({length:90}, () => [Math.random() * Math.PI * 2, .2 + Math.random() * .9, Math.random()]);
+  let audio = null, recorded = false;
+  const voiceBtn = root.querySelector('.story-voice'), voiceLabel = () => { voiceBtn.textContent = storyVoice() ? '🔊 Narrátor' : '🔇 Narrátor'; };
+  voiceLabel(); voiceBtn.addEventListener('click', e => { e.stopPropagation(); profile.storyVoice = !storyVoice(); saveProfile(); voiceLabel(); if (!storyVoice()) { speechSynthesis?.cancel(); audio?.pause(); } });
+  function finish() { speechSynthesis?.cancel(); audio?.pause(); cancelAnimationFrame(raf); clearTimeout(timer); removeEventListener('keydown', key, true); root.classList.add('out'); setTimeout(() => root.remove(), 500); if (!profile.storySeen) { profile.storySeen = true; saveProfile(); } done?.(); }
+  function showLine() {
+    const sc = storyScenes[scene]; if (shown >= sc.lines.length) { timer = setTimeout(next, 5500); return; }
+    const p = document.createElement('p'); p.textContent = sc.lines[shown++]; lines.append(p); requestAnimationFrame(() => p.classList.add('in'));
+    const at = scene; if (recorded) timer = setTimeout(showLine, 900 + p.textContent.length * 55); else storySpeak(p.textContent, () => { if (at === scene) showLine(); });
+  }
+  function next() {
+    clearTimeout(timer); speechSynthesis?.cancel();
+    const sc = storyScenes[scene];
+    if (sc && shown < sc.lines.length) { while (shown < sc.lines.length) { const p = document.createElement('p'); p.textContent = sc.lines[shown++]; p.className = 'in'; lines.append(p); } timer = setTimeout(next, 6000); return; }
+    if (++scene >= storyScenes.length) { finish(); return; }
+    shown = 0; lines.replaceChildren(); root.querySelector('h2').textContent = storyScenes[scene].title; t0 = performance.now();
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= scene));
+    root.querySelector('.story-next').textContent = scene === storyScenes.length - 1 ? (done ? 'Frakcióválasztás ▸' : 'Vége ▸') : 'Tovább ▸';
+    hasImg = false; img.hidden = true; img.onload = () => { hasImg = true; img.hidden = false; img.style.animation = 'none'; void img.offsetWidth; img.style.animation = ''; img.className = 'kb' + (scene % 3); }; img.onerror = () => {}; img.src = 'story/' + (scene + 1) + '.jpg';
+    root.classList.remove('fade'); void root.offsetWidth; root.classList.add('fade');
+    audio?.pause(); recorded = false;
+    if (storyVoice()) { audio = new Audio('story/' + (scene + 1) + '.mp3'); const at = scene; audio.addEventListener('canplay', () => { if (at === scene && storyVoice()) { recorded = true; speechSynthesis?.cancel(); audio.play().catch(() => {}); } }, {once:true}); audio.addEventListener('error', () => {}); }
+    timer = setTimeout(showLine, 700);
+  }
+  function key(e) { if (['Escape'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); finish(); } else if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); } }
+  addEventListener('keydown', key, true);
+  root.querySelector('.story-skip').addEventListener('click', e => { e.stopPropagation(); finish(); });
+  root.querySelector('.story-next').addEventListener('click', e => { e.stopPropagation(); next(); });
+  root.addEventListener('click', () => next());
+  // rajzolt, mozgó háttér (amíg nincs kép)
+  function draw(now) {
+    raf = requestAnimationFrame(draw);
+    const W = cv.width = innerWidth, H = cv.height = innerHeight, t = (now - t0) / 1000, cx = W * .62, cy = H * .45, R = Math.min(W, H);
+    if (hasImg) { // a kép fölött finoman sodródó por és csillagszikrák
+      g.clearRect(0, 0, W, H);
+      for (const [x, y, z] of stars) { const px = (x * W + t * (8 + z * 22)) % W, py = (y * H + Math.sin(t * .5 + x * 9) * 6) % H; g.fillStyle = 'rgba(255,240,210,' + (.12 + z * .35) * (.6 + .4 * Math.sin(t * 2 + x * 30)) + ')'; g.beginPath(); g.arc(px, py, .6 + z * 1.6, 0, Math.PI * 2); g.fill(); }
+      return; }
+    g.fillStyle = '#03060d'; g.fillRect(0, 0, W, H);
+    for (const [x, y, z] of stars) { g.fillStyle = 'rgba(220,235,255,' + (.25 + z * .6) + ')'; g.fillRect((x * W + t * z * 6) % W, y * H, z * 1.8, z * 1.8); }
+    const glow = (x, y, r, col) => { const gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, 'transparent'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+    const ship = (x, y, a, s, col) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); g.fillStyle = '#0c1320'; g.strokeStyle = col; g.lineWidth = 1.2; g.beginPath(); g.moveTo(12, 0); g.lineTo(-8, 6); g.lineTo(-4, 0); g.lineTo(-8, -6); g.closePath(); g.fill(); g.stroke(); g.restore(); };
+    if (scene === 0) { glow(cx, cy, R * .45, 'rgba(255,210,120,.55)'); glow(cx, cy, R * .13, 'rgba(255,250,220,1)');
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + t * .05; ship(cx + Math.cos(a) * R * .28, cy + Math.sin(a) * R * .2, a + Math.PI / 2, 1.4, '#ffe6a8'); } }
+    if (scene === 1) { glow(cx, cy, R * .4, 'rgba(255,170,90,.45)'); glow(cx, cy, R * .12, 'rgba(255,240,200,1)');
+      const cols = ['#5aa8ff', '#5dff8a', '#ff4a5a'];
+      for (let i = 0; i < 36; i++) { const side = i % 3, a = -2.6 + side * .9 + (i % 7) * .05, d = R * (.75 - ((t * .05 + i * .037) % .5)); const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d * .7; ship(x, y, a + Math.PI, 1.1, cols[side]);
+        if (i % 4 === 0) { g.strokeStyle = cols[side] + '88'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(cx + Math.cos(a) * R * .12, cy + Math.sin(a) * R * .09); g.stroke(); } } }
+    if (scene === 2) { const k = Math.min(1, t / 2.5); glow(cx, cy, R * (.2 + k * .6), 'rgba(255,230,180,' + (.8 - k * .55) + ')');
+      for (const [a, sp, z] of shards) { const d = R * k * sp * .8; g.fillStyle = 'rgba(255,240,200,' + (.4 + z * .6) + ')'; g.save(); g.translate(cx + Math.cos(a) * d, cy + Math.sin(a) * d * .8); g.rotate(a + t); g.fillRect(-2, -1, 4 + z * 4, 2); g.restore(); }
+      if (t > 2) { const f = Math.min(1, (t - 2) / 2); glow(W * .2, H * .3, R * .35, 'rgba(70,140,255,' + .35 * f + ')'); glow(W * .22, H * .8, R * .35, 'rgba(70,255,140,' + .3 * f + ')'); glow(W * .92, H * .85, R * .35, 'rgba(255,60,80,' + .35 * f + ')'); } }
+    if (scene === 3) { glow(cx, cy, R * .3, 'rgba(140,220,255,.35)');
+      g.save(); g.translate(cx, cy); g.rotate(t * .2); g.strokeStyle = '#bfefff'; g.lineWidth = 2; g.fillStyle = 'rgba(120,200,255,.18)'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * R * .09, Math.sin(a) * R * .12); } g.closePath(); g.fill(); g.stroke(); g.restore();
+      glow(cx, cy, R * .05, 'rgba(255,250,230,1)');
+      for (let i = 0; i < 18; i++) ship(W * (.05 + i * .05) + Math.sin(t + i) * 4, H * .86 + (i % 3) * 14, 0, 1.6 + (i % 3) * .3, '#88ffb2'); }
+    if (scene === 4) { // ugrókapu és Védőr kapuőr, érmék
+      g.save(); g.translate(cx, cy); g.strokeStyle = '#88ffb2'; g.lineWidth = 6; g.beginPath(); g.ellipse(0, 0, R * .16, R * .22, 0, 0, Math.PI * 2); g.stroke();
+      const sw = g.createRadialGradient(0, 0, 0, 0, 0, R * .2); sw.addColorStop(0, 'rgba(180,255,220,.6)'); sw.addColorStop(1, 'rgba(40,120,90,.05)'); g.fillStyle = sw; g.beginPath(); g.ellipse(0, 0, R * .15, R * .21, 0, 0, Math.PI * 2); g.fill();
+      for (let i = 0; i < 8; i++) { const a = t * .6 + i * .785; g.fillStyle = '#ffd23c'; g.beginPath(); g.arc(Math.cos(a) * R * .3, Math.sin(a) * R * .12 - R * .3, 5, 0, Math.PI * 2); g.fill(); }
+      g.restore(); ship(cx - R * .25, cy + R * .1, 0, 3, '#88ffb2'); ship(cx + R * .25, cy + R * .1, Math.PI, 3, '#88ffb2');
+      const cols = ['#5aa8ff', '#5dff8a', '#ff4a5a']; for (let i = 0; i < 3; i++) ship(cx - R * .7 + ((t * 40 + i * 120) % (R * .55)), cy + (i - 1) * 26, 0, 1.6, cols[i]); }
+    if (scene === 5) { const cols = ['#5aa8ff', '#5dff8a', '#ff4a5a'];
+      for (let i = 0; i < 3; i++) glow(W * [.2, .5, .85][i], H * [.35, .8, .3][i], R * .3, cols[i] + '40');
+      for (let i = 0; i < 45; i++) { const side = i % 3, sx = W * [.18, .5, .85][side], sy = H * [.35, .78, .3][side], a = Math.atan2(cy - sy, cx - sx); const d = 30 + (i * 13 % 120); ship(sx + Math.cos(a + i) * d, sy + Math.sin(a + i) * d * .6, a, 1.2, cols[side]);
+        if (Math.sin(t * 3 + i) > .8) { g.strokeStyle = cols[side]; g.lineWidth = 1; g.beginPath(); g.moveTo(sx + Math.cos(a + i) * d, sy + Math.sin(a + i) * d * .6); g.lineTo(cx + (i % 5) * 12, cy + (i % 4) * 10); g.stroke(); } }
+      for (let i = 0; i < 14; i++) { g.fillStyle = ['#a77a5a', '#6fd0c8', '#ff9a5a'][i % 3]; g.beginPath(); g.arc(W * (.3 + (i * .047) % .5), H * (.15 + (i * .071) % .7), 3 + i % 4, 0, Math.PI * 2); g.fill(); } }
+    if (scene === 6) { glow(cx, cy, R * .18, 'rgba(255,240,200,' + (.6 + .2 * Math.sin(t * 2)) + ')');
+      const cols = ['#5aa8ff', '#5dff8a', '#ff4a5a']; for (let i = 0; i < 3; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / 3 + t * .1; glow(cx + Math.cos(a) * R * .3, cy + Math.sin(a) * R * .3, R * .14, cols[i] + '55'); }
+      ship(W * .28 + t * 6, H * .62, -.25, 3, '#8bffe5'); }
+  }
+  raf = requestAnimationFrame(draw);
+  next();
+}
 // ── Frakcióválasztó: vezetők, jelmondat, toborzóbeszéd ──
 function openFactionPicker() {
   const dialog = $('faction-picker');
