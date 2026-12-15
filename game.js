@@ -490,6 +490,8 @@ function updateGatePanel() {
 }
 
 function finishJump() {
+  // a boss-térkép kapuja a teleportáláskor nézi meg a Bosskulcsot (és ott von le egyet)
+  if (maps[transit.gate.to].bossMap && !((profile.keys.bossKey || 0) > 0)) { notify('Nincs Bosskulcsod · az ugrás megszakadt'); transit = null; return; }
   const previous = sector;
   sectorStates[previous] = {targets, drops, wave, nextWave, mines};
   sector = transit.gate.to;

@@ -1128,7 +1128,7 @@ function itemStats(key) {
     cpucloak:[['Fajta', 'álcázás'], ['Hatás', 'láthatatlan vagy, amíg nem lősz'], ['Csomag', '10 álcázás']],
     fws:[['Fajta', 'tűzijáték'], ['Méret', 'kicsi']], fwm:[['Fajta', 'tűzijáték'], ['Méret', 'közepes']], fwl:[['Fajta', 'tűzijáték'], ['Méret', 'nagy']],
     xenit:[['Fajta', 'ritka érc'], ['Mire jó', 'fejlesztésekhez és gyártáshoz']],
-    pirateKey:[['Fajta', 'kulcs'], ['Mire jó', 'kalózládák kinyitása']], starKey:[['Fajta', 'kulcs'], ['Mire jó', 'csillagládák kinyitása']], bossKey:[['Fajta', 'kulcs'], ['Mire jó', 'belépés a Leviatán-mélységbe (egy belépés)'], ['Hol', 'Törmeléköv, Őrláng, Zöld Perem, Vörös Határ kapuja']]
+    pirateKey:[['Fajta', 'kulcs'], ['Mire jó', 'kalózládák kinyitása']], starKey:[['Fajta', 'kulcs'], ['Mire jó', 'csillagládák kinyitása']], bossKey:[['Fajta', 'kulcs'], ['Mire jó', 'belépés a Leviatán-mélységbe (egy belépés)'], ['Hol', 'a főhadiszállások kapuja: Hajnal, Harmatkapu, Parázsöv']]
   };
   return fixed[key] || [['Leírás', 'nincs adat']];
 }
@@ -2942,8 +2942,8 @@ const atlasLinks = [
   ['Parázsöv','Hamuföld'],['Hamuföld','Vérhold'],['Vérhold','Vörös Határ'],['Vörös Határ','Törmeléköv'],
   ['Törmeléköv','Csillagcitadella'],['Törmeléköv','Smaragdkorona'],['Törmeléköv','Lángtrón'],
   ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv'],
-  // a boss-térképre több kapu is visz, Bosskulccsal
-  ['Törmeléköv','Leviatán-mélység'],['Őrláng','Leviatán-mélység'],['Zöld Perem','Leviatán-mélység'],['Vörös Határ','Leviatán-mélység']
+  // a boss-térképre a három frakció főhadiszállásáról visz egy-egy kapu, Bosskulccsal
+  ['Hajnal','Leviatán-mélység'],['Harmatkapu','Leviatán-mélység'],['Parázsöv','Leviatán-mélység']
 ];
 
 // Finomítási útmutató: a teljes lánc ábraként, a saját készlettel
