@@ -1163,6 +1163,8 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.shield>0) { const absorbed=Math.min(target.shield,damage); target.shield-=absorbed; damage-=absorbed; }
   target.hp=Math.max(0,target.hp-damage);
   burst(target.x,target.y,'#ff926c',5);
+  // aki rálő, azzal harcolni kezd: 15 mp-ig üldözi és visszalő, akkor is, ha messzebb kerül az otthonától
+  if (fromPlayer && target.hp>0 && !isAlly(target)) { target.combatTarget=player; target.provoked=elapsed+15; }
   if (target.hp) {
     if (fromPlayer && isAlly(target) && distance(target,player)<=detectionRadius(target)) target.combatTarget=player;
     return;
@@ -1170,7 +1172,8 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   burst(target.x,target.y,'#ffb378',19);
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
-  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, xenit, box:credit && (target.heavy || Math.random()<.30)});
+  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, xenit, box:credit && !enemyPilot && (target.heavy || Math.random()<.30)});
+  if (enemyPilot) drops.push({x:target.x+16, y:target.y-10, hunter:true});
     if (Math.random() < .45) drops.push({x:target.x+(Math.random()-.5)*40, y:target.y+(Math.random()-.5)*40, wisp:wispAmount(), phase:Math.random()*6});
   if (credit && ['marauder','raider','plunderer','annihilator','warlord'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
   if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
@@ -1187,6 +1190,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
       if (!isTraitor()) { profile.allyKills++; gainMerit(0,-200); }
     } else { profile.pilotKills++; gainMerit(target.heavy ? 300 : 150, target.heavy ? 100 : 50); }
     let [coins, star] = killReward(target, enemyPilot);
+    if (target.elite) { coins += 25000; star += 60; placeChest('star', target.x-20, target.y); notify('Legyőzted: ' + target.name + '! Óriási zsákmány'); }
     if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
     dropLogbook(enemyPilot ? .10 : target.faction===undefined ? .03 : 0);
     const matText = target.faction===undefined ? ' · '+dropMonsterMats(target) : '';
@@ -1302,6 +1306,12 @@ function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
   if (drop.event) { openEventBox(); return; }
   if (drop.chest) { openChest(drop); return; }
+  if (drop.hunter) {
+    const stars = 5 + Math.floor(Math.random() * 11) + danger() * 2, ammo = 50 + Math.floor(Math.random() * 101);
+    profile.crystals += stars; profile.stock.pvp = (profile.stock.pvp || 0) + ammo; ensureSlot('pvp'); profile.boxes++;
+    const reward = 'Vadászláda: +' + stars + ' ' + crystalName + ' · +' + ammo + ' Vadászcella';
+    profile.rewards = [reward, ...profile.rewards].slice(0, 12); notify(reward); saveProfile(); return;
+  }
   if (drop.wisp) { profile.wisp = (profile.wisp || 0) + drop.wisp; notify('+' + drop.wisp + ' ' + wispName); saveProfile(); return; }
   let amount = luckyRound((drop.amount || 0)*(1+skillBonus('cargo')));
   const free = cargoCap() - cargoLoad() - (drop.xenit || 0);
@@ -1387,7 +1397,25 @@ function spawnPilot(faction, i, scattered) {
   targets.push({x:at.x, y:at.y, home, hp, maxHp:hp, shield:sh, maxShield:sh, hit:Math.round((heavy ? 14 : 8) * (.7 + d * .15)), unitHit:2 + d * .6, faction, name, rank:heavy ? 1 : 0,
     type:heavy ? 'forge' : 'swift', heavy, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:heavy ? .68 : .34, nextDecision:0, phase:Math.random() * 6});
 }
+// Ritka, nagyon erős betévedő: néha egy másik frakció elit hajója kóborol a saját anyahajód közelében
+function eliteStep(dt, state) {
+  const base = maps[sector].base;
+  if (!base || base.faction !== profile.faction) return;
+  const elite = targets.find(unit => unit.elite && unit.hp > 0);
+  if (elite) { elite.leaveAt -= dt; if (elite.leaveAt <= 0 && elite.combatTarget !== player) { elite.hp = 0; notify(elite.name + ' elhagyta a szektort'); } return; }
+  state.eliteTimer = (state.eliteTimer ?? 150 + Math.random() * 150) - dt;
+  if (state.eliteTimer > 0) return;
+  state.eliteTimer = 240 + Math.random() * 240;
+  const foe = [0, 1, 2].filter(f => f !== profile.faction)[Math.floor(Math.random() * 2)], a = Math.random() * Math.PI * 2;
+  const x = base.x + Math.cos(a) * 1150, y = base.y + Math.sin(a) * 1000, ship = models.colossus, k = 2 + danger() * .3;
+  const hp = Math.round(ship.hp * k), sh = Math.round(ship.shield * k);
+  const name = ['Vasrém', 'Feketeszárny', 'Zúzó', 'Vörös Kaszás', 'Árnyvihar'][Math.floor(Math.random() * 5)];
+  targets.push({x, y, home:{x, y}, hp, maxHp:hp, shield:sh, maxShield:sh, hit:38, unitHit:12, faction:foe, name, title:name, rank:1, type:'colossus', heavy:true, elite:true,
+    angle:0, cooldown:1, combatTarget:null, temperament:.5, nextDecision:0, phase:Math.random() * 6, leaveAt:180});
+  notify('Vigyázz! Nagyon erős ellenséges hajó tévedt az anyahajó közelébe: ' + name);
+}
 function pilotRespawnStep(dt, state) {
+  eliteStep(dt, state);
   state.pilotTimer = state.pilotTimer || [0, 0, 0];
   for (let faction = 0; faction < 3; faction++) {
     const alive = targets.filter(unit => unit.hp > 0 && unit.faction === faction).length;
@@ -1414,7 +1442,8 @@ function pilotStep(unit, dt) {
   const radius = detectionRadius(unit);
   const leash = radius+100;
   const home = unit.home;
-  if (unit.combatTarget && (unit.combatTarget.hp<=0 || distance(unit,unit.combatTarget)>leash ||
+  const provoked = unit.combatTarget===player && (unit.provoked||0)>elapsed && distance(unit,player)<1100 && !playerCloak;
+  if (unit.combatTarget && !provoked && (unit.combatTarget.hp<=0 || distance(unit,unit.combatTarget)>leash ||
       distance(unit,home)>radius+230)) unit.combatTarget=null;
   unit.nextDecision=(unit.nextDecision ?? 0)-dt;
   if (!unit.combatTarget && unit.nextDecision<=0 && distance(unit,home)<radius) {
