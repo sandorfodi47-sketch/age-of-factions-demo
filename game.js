@@ -288,6 +288,9 @@ function hudFrame() {
   const t = selected?.hp > 0 ? selected : null, panel = $('target-panel');
   panel.hidden = !t || mode !== 'play';
   if (!panel.hidden) {
+    { // bal felső sarok, a pilótakártya alatt
+      const head = document.querySelector('header')?.getBoundingClientRect(), card = document.querySelector('.pilot-card')?.getBoundingClientRect();
+      if (head && card) { panel.style.top = Math.round(head.bottom + 8) + 'px'; panel.style.left = Math.round(card.left) + 'px'; } }
     const pilot = t.faction !== undefined, model = models[t.type];
     drawPortrait(targetPortrait, t, !pilot);
     const ally = pilot && isAlly(t);
