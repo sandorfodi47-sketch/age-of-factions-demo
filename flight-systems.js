@@ -1191,24 +1191,25 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'ekszarny') { out.push([r * .7 - step * 10, side * step * 9]); continue; }
     if (key === 'ejlepke') { const wing = Math.floor(i / 2) % 2; out.push([wing ? -r * .5 - step * 3 : r * .35 - step * 3, side * (r * .55 + step * 5)]); continue; }
     if (key === 'ollos') { const k = Math.floor(i / 2); out.push([r * .9 - (k % 3) * 9, side * (r * .7 + (k % 3 === 1 ? 9 : 0))]); continue; }
-    if (key === 'zapor') { out.push([r * 1.1, (i - (n - 1) / 2) * 9]); continue; }
+    if (key === 'zapor') { const b = (t - .5) * 1.5; const rr = r * 1.3 + (Math.round(Math.abs(i - (n - 1) / 2) - .5) % 2) * 10; out.push([Math.cos(b) * rr, Math.sin(b) * rr]); continue; }
     if (key === 'denever') { const k = Math.floor(i / 2); out.push([-k * 6 + Math.sin(k) * 4, side * (r * .5 + k * 10)]); continue; }
     if (key === 'vedoburok') { out.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35]); continue; }
-    if (key === 'furo') { out.push([r * .75 + Math.floor(i / 2) * 9, (i % 2 ? 1 : -1) * (6 - Math.floor(i / 2) * 1.2)]); continue; }
-    if (key === 'veteran') { out.push([r * .2 + step * 8, side * step * 9]); continue; }
+    if (key === 'furo') { let row = 0, left = i; while (left > 3 - row && row < 3) { left -= 4 - row; row++; } const cnt = 4 - row; out.push([r * 1.05 + row * 13, (left - (cnt - 1) / 2) * 14]); continue; }
+    if (key === 'veteran') { out.push([r * .95 + step * 8, side * step * 11]); continue; }
     if (key === 'kupola') { const b = -Math.PI / 2 + t * Math.PI; out.push([Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.1]); continue; }
     if (key === 'forgokerek') { const b = a + time * 1.5; out.push([Math.cos(b) * r, Math.sin(b) * r]); continue; }
-    if (key === 'beke') { const diag = i % 4, k = Math.floor(i / 4) + 1, dx = diag < 2 ? 1 : -1, dy = diag % 2 ? 1 : -1; out.push([dx * k * 12, dy * k * 12]); continue; }
-    if (key === 'hullam') { out.push([-r * .6 - i * 4, Math.sin(time * 3 + i * .8) * r * .6]); continue; }
+    if (key === 'beke') { const diag = i % 4, k = Math.floor(i / 4) + 1, dx = diag < 2 ? 1 : -1, dy = diag % 2 ? 1 : -1; const dd = (r + (k - 1) * 14) / Math.SQRT2; out.push([dx * dd, dy * dd]); continue; }
+    if (key === 'hullam') { out.push([-r * 1.05 + Math.sin(time * 3 + i * .8) * 9, (i - (n - 1) / 2) * 11]); continue; }
     if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
     else if (key === 'kettosek') { const wing = i % 2 ? 1 : -1, k = Math.floor(i / 2); out.push([r * .4 - k * 8, wing * (r * .7 + (k % 2 ? 8 : 0))]); }
-    else if (key === 'aknaveto') out.push([-r - i * 9, 0]);
+    else if (key === 'aknaveto') out.push([-r * 1.05 - Math.floor(i / 2) * 10, side * 8]);
     else if (key === 'kristalyracs') { const a = i / n * Math.PI * 2, rr = r / (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))); out.push([Math.cos(a) * rr * 1.2, Math.sin(a) * rr]); }
     else if (key === 'eletkor') { const a = i / n * Math.PI * 2, hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); out.push([hy / 16 * r, hx / 16 * r]); }
-    else { const a = Math.PI + (i - (n - 1) / 2) * .34; out.push([Math.cos(a) * (r + (i % 2) * 7), Math.sin(a) * (r + (i % 2) * 7)]); }
+    else { const a = Math.PI + (i - (n - 1) / 2) * .3, rr = r * 1.1; out.push([Math.cos(a) * rr, Math.sin(a) * rr]); } // tükrös ív a hajó mögött
   }
-  return out;
+  // hagyjon helyet a hajó és a drónok között
+  return out.map(([x, y]) => { const d = Math.hypot(x, y), min = r * .95; return d < min ? (d ? [x / d * min, y / d * min] : [min, 0]) : [x, y]; });
 }
 for (const key of Object.keys(droneFormations)) {
   const dots = formationSpots(key, 8, 7).map(([x, y]) => '<circle cx="' + (12 + y * .9).toFixed(1) + '" cy="' + (12 - x * .9).toFixed(1) + '" r="1.5" fill="#7fd0ff"/>').join('');
