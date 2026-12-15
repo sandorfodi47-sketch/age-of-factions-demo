@@ -2949,6 +2949,7 @@ function starmapThumb(index) {
     return starmapThumbs[index] = starmapPainter.c.toDataURL('image/jpeg', .8);
   } catch { return starmapThumbs[index] = null; }
 }
+const starmapCrown = color => '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 15L1 4l6 5 5-8 5 8 6-5-1 11z" fill="' + color + '" stroke="#0008" stroke-width="1"/><rect x="2" y="15" width="20" height="2.4" rx="1" fill="' + color + '"/><circle cx="12" cy="9" r="1.6" fill="#fff8"/></svg>';
 // A csillagtérkép rajzának helyei (rács, hogy áttekinthető legyen; a játékbeli kapuk iránya az atlaszból jön)
 const atlasView = {
   'Fellegvár':[10,12], 'Kalózfészek':[30,12], 'Gyökérmély':[50,12], 'Érctelep':[70,12], 'Harmatkapu':[90,12],
@@ -3193,7 +3194,12 @@ function buildSectorMap(container, text) {
     tile.style.setProperty('--tile', entry.color);
     tile.style.setProperty('--edge', entry.faction === undefined ? '#9fb3c8' : factions[entry.faction].color);
     { const thumb = index >= 0 && starmapThumb(index); if (thumb) tile.style.setProperty('--thumb', 'url(' + thumb + ')'); }
-    text(tile, 'b', entry.name);
+    // birtoklás: bal lent a név, mellette korona a tulajdonos frakció színében, a kártya kerete is ebben a színben izzik
+    const own = entry.faction !== undefined ? factions[entry.faction] : null;
+    if (own) { tile.classList.add('owned'); tile.style.setProperty('--own', own.color); tile.title = entry.name + ' · ' + own.name + ' területe'; }
+    else tile.title = entry.name + ' · semleges terület';
+    const nameLine = text(tile, 'b', entry.name);
+    if (own) { const crown = document.createElement('i'); crown.className = 'sm-crown'; crown.innerHTML = starmapCrown(own.color); nameLine.append(crown); }
     text(tile, 'small', index === sector ? 'Itt vagy' : index >= 0 ? entry.role : 'tervben');
     if (index >= 0) {
       if (index === sector) tile.setAttribute('aria-current', 'location');
@@ -3202,6 +3208,12 @@ function buildSectorMap(container, text) {
     }
     route.append(tile);
   }
+  // színmagyarázat: kié melyik terület
+  const legend = document.createElement('div'); legend.className = 'starmap-legend';
+  for (const f of factions) { const item = document.createElement('span'); item.style.setProperty('--own', f.color); item.innerHTML = '<i class="sm-crown">' + starmapCrown(f.color) + '</i>'; text(item, 'b', f.name); legend.append(item); }
+  { const item = document.createElement('span'); item.className = 'neutral'; item.innerHTML = '<i class="sm-dot"></i>'; text(item, 'b', 'semleges terület'); legend.append(item); }
+  { const item = document.createElement('span'); item.className = 'boss'; item.innerHTML = '<i class="sm-dash"></i>'; text(item, 'b', 'Bosskulcsos kapu'); legend.append(item); }
+  route.after(legend);
   showSector(sector);
 }
 
