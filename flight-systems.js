@@ -1216,7 +1216,7 @@ const pirateTypes = ['marauder','raider','plunderer','annihilator','warlord'];
 function matOf(type) {
   const m = models[type] || {};
   if (pirateTypes.includes(type)) return 'gold';
-  return {blob:'gel', crystal:'prism', beast:'plasma', cube:'cube', spider:'plasma'}[m.creature] || 'scrapIron';
+  return {blob:'gel', crystal:'prism', beast:'plasma', cube:'cube', spider:'scrapIron'}[m.creature] || 'scrapIron';
 }
 function dropMonsterMats(target) {
   const m = models[target.type] || {}, key = matOf(target.type);

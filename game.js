@@ -196,7 +196,7 @@ const models = {
   ikermotor: {name:'Ikermotor', role:'Zsoldos vadász', color:'#5ab8ff', pace:1.35, tough:5, reward:1, size:1},
   jegpenge: {name:'Jégpenge', role:'Zsoldos elfogó', color:'#8ae8ff', sniper:true, pace:1.4, tough:7, reward:1, size:1.05},
   teherhordo: {name:'Teherhordó', role:'Semleges kereskedő · nem támad', color:'#e8c060', trader:true, pace:.7, tough:6, reward:1, size:1.3},
-  hamupok: {name:'Hamupók', role:'Izzó szemű, nyolclábú lény', color:'#ff5a2a', creature:'spider', heavy:true, pace:1, tough:6, reward:1, size:1.3, hot:true},
+  hamupok: {name:'Hamupók', role:'Gépi pók vörös szenzorszemmel', color:'#ff5a2a', creature:'spider', heavy:true, pace:1, tough:6, reward:1, size:1.3, hot:true},
   // További ellenfelek, szektoronként más-más összetételben (pace: sebességszorzó, tough: plusz élet, reward: érmeszorzó)
   gnat: {name:'Szúnyog', role:'Gyors rajdrón', color:'#ffb36b', pace:1.45, tough:-1, reward:.7, size:.8,
     shape:[[18,0],[4,5],[-4,13],[-10,5],[-6,0],[-10,-5],[-4,-13],[4,-5]]},
@@ -708,25 +708,38 @@ function creature(unit, model, surface = ctx) {
   surface.scale(scale, scale);
   surface.rotate(unit.angle);
   if (style === 'spider') {
-    // Hamupók: nyolc izzó, lépkedő láb, sötét páncélos test, izzó vörös szem
-    surface.lineCap = 'round';
+    // Hamupók: gépi pók. Szögletes, csuklós fémlábak dugattyúval, hatszögletű páncéltest szegecsekkel, vörös szenzorszem
+    surface.lineCap = 'butt'; surface.lineJoin = 'miter';
     for (let i = 0; i < 8; i++) {
-      const side = i < 4 ? 1 : -1, k = i % 4, base = (-.9 + k * .6) * side, step = Math.sin(t * 2 + k * 1.6 + (side > 0 ? 0 : Math.PI)) * .18;
-      const a = side * (Math.PI / 2) + (k - 1.5) * .55 * side + step, knee = r * 1.5, foot = r * 2.4;
-      const kx = Math.cos(a - side * .35) * knee, ky = Math.sin(a - side * .35) * knee, fx = Math.cos(a) * foot, fy = Math.sin(a) * foot;
-      surface.beginPath(); surface.moveTo(base * 2, side * r * .4); surface.lineTo(kx, ky); surface.lineTo(fx, fy);
-      surface.strokeStyle = '#2a1614'; surface.lineWidth = 4.5; surface.stroke(); surface.strokeStyle = '#a0482e'; surface.lineWidth = 1.8; surface.stroke();
-      surface.fillStyle = color; surface.beginPath(); surface.arc(kx, ky, 1.6, 0, tau); surface.fill();
+      const side = i < 4 ? 1 : -1, k = i % 4, step = Math.sin(t * 2.2 + k * 1.6 + (side > 0 ? 0 : Math.PI));
+      const ax = r * (.7 - k * .45), ay = side * r * .55;
+      const a = side * Math.PI / 2 + (k - 1.5) * .5 * side + step * .12, kx = ax + Math.cos(a - side * .5) * r * 1.1, ky = ay + Math.sin(a - side * .5) * r * 1.1;
+      const fx = kx + Math.cos(a + side * .35) * r * 1.2, fy = ky + Math.sin(a + side * .35) * r * 1.2 + side * Math.max(0, step) * 1.5;
+      for (const [w, col] of [[4.4, '#161a22'], [2.4, '#7a8494']]) { surface.beginPath(); surface.moveTo(ax, ay); surface.lineTo(kx, ky); surface.lineTo(fx, fy); surface.strokeStyle = col; surface.lineWidth = w; surface.stroke(); }
+      // dugattyú a combon
+      surface.beginPath(); surface.moveTo(ax + (kx - ax) * .25, ay + (ky - ay) * .25 + side * 1.6); surface.lineTo(ax + (kx - ax) * .8, ay + (ky - ay) * .8 + side * 1.6); surface.strokeStyle = '#b8c0cc'; surface.lineWidth = .8; surface.stroke();
+      // csukló és talp
+      surface.fillStyle = '#3a404c'; surface.beginPath(); surface.arc(kx, ky, 2.2, 0, tau); surface.fill();
+      surface.fillStyle = color; surface.beginPath(); surface.arc(kx, ky, .9, 0, tau); surface.fill();
+      surface.fillStyle = '#c8d0dc'; surface.beginPath(); surface.moveTo(fx, fy - 1.4); surface.lineTo(fx + 2.2, fy); surface.lineTo(fx, fy + 1.4); surface.closePath(); surface.fill();
     }
-    const shell = surface.createRadialGradient(-3, -3, 2, 0, 0, r * 1.3);
-    shell.addColorStop(0, '#8a4a36'); shell.addColorStop(.6, '#4a2a26'); shell.addColorStop(1, '#1a0e0c');
-    surface.fillStyle = shell; surface.strokeStyle = '#c0603a'; surface.lineWidth = 1.4;
-    surface.beginPath(); surface.ellipse(-2, 0, r * 1.25, r * 1.05, 0, 0, tau); surface.fill(); surface.stroke();
-    surface.fillStyle = '#2a1614'; surface.beginPath(); surface.ellipse(r * .55, 0, r * .62, r * .55, 0, 0, tau); surface.fill();
-    const pulse = .75 + Math.sin(t * 1.7) * .25, eye = surface.createRadialGradient(r * .6, 0, 0, r * .6, 0, r * .6);
-    eye.addColorStop(0, '#fff0c0'); eye.addColorStop(.35, '#ff4a2a'); eye.addColorStop(1, '#ff4a2a00');
-    surface.globalAlpha = pulse; surface.fillStyle = eye; surface.beginPath(); surface.arc(r * .6, 0, r * .6, 0, tau); surface.fill(); surface.globalAlpha = 1;
-    surface.fillStyle = '#ff8a4a'; for (const [x, y] of [[-r * .7, r * .5], [-r * .7, -r * .5], [-r * 1.05, 0]]) { surface.beginPath(); surface.arc(x, y, 1.8, 0, tau); surface.fill(); }
+    // páncéltest: hatszög, rajta panelvonalak és szegecsek
+    const hex = k => Array.from({length: 6}, (_, n) => { const a = n / 6 * tau; return [Math.cos(a) * r * 1.25 * k - 2, Math.sin(a) * r * 1.0 * k]; });
+    const shell = surface.createLinearGradient(-r, -r, r, r); shell.addColorStop(0, '#5a6272'); shell.addColorStop(.5, '#2e3440'); shell.addColorStop(1, '#161a22');
+    surface.beginPath(); hex(1).forEach(([x, y], n) => n ? surface.lineTo(x, y) : surface.moveTo(x, y)); surface.closePath();
+    surface.fillStyle = shell; surface.fill(); surface.strokeStyle = '#9aa4b4'; surface.lineWidth = 1.3; surface.stroke();
+    surface.beginPath(); hex(.62).forEach(([x, y], n) => n ? surface.lineTo(x, y) : surface.moveTo(x, y)); surface.closePath(); surface.strokeStyle = color + '99'; surface.lineWidth = .8; surface.stroke();
+    surface.beginPath(); surface.moveTo(-r * 1.2, 0); surface.lineTo(-r * .2, 0); surface.strokeStyle = '#161a22'; surface.lineWidth = 1; surface.stroke();
+    surface.fillStyle = '#c8d0dc'; for (const [x, y] of hex(.85)) { surface.beginPath(); surface.arc(x, y, .9, 0, tau); surface.fill(); }
+    // hátsó hűtőrács izzással
+    surface.fillStyle = color; surface.globalAlpha = .55 + Math.sin(t * 3) * .2; for (const y of [-3, 0, 3]) surface.fillRect(-r * 1.15, y - .6, r * .45, 1.2); surface.globalAlpha = 1;
+    // szenzorfej és vörös lencse
+    surface.fillStyle = '#20252e'; surface.strokeStyle = '#9aa4b4'; surface.lineWidth = 1;
+    surface.beginPath(); surface.moveTo(r * .55, -r * .5); surface.lineTo(r * 1.25, -r * .32); surface.lineTo(r * 1.25, r * .32); surface.lineTo(r * .55, r * .5); surface.closePath(); surface.fill(); surface.stroke();
+    const pulse = .75 + Math.sin(t * 1.7) * .25, eye = surface.createRadialGradient(r * .95, 0, 0, r * .95, 0, r * .55);
+    eye.addColorStop(0, '#fff0c0'); eye.addColorStop(.3, '#ff3a2a'); eye.addColorStop(1, '#ff3a2a00');
+    surface.globalAlpha = pulse; surface.fillStyle = eye; surface.beginPath(); surface.arc(r * .95, 0, r * .55, 0, tau); surface.fill(); surface.globalAlpha = 1;
+    surface.strokeStyle = '#ff6a4a'; surface.lineWidth = .7; surface.beginPath(); surface.arc(r * .95, 0, r * .26, 0, tau); surface.stroke();
     surface.restore(); return;
   }
   const body = surface.createRadialGradient(-4, -4, 2, 0, 0, r * 1.4);
