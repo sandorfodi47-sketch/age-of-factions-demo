@@ -350,9 +350,9 @@ function hexShield(unit) {
 }
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
 function exhaust(unit, accent, level, k, hostile) {
-  const c = Math.cos(unit.angle), s = Math.sin(unit.angle), back = -15 * k;
-  for (const side of [-1, 1]) {
-    const nx = unit.x + c * back - s * side * 8 * k, ny = unit.y + s * back + c * side * 8 * k;
+  const c = Math.cos(unit.angle), s = Math.sin(unit.angle), look = shipLooks[unit.type];
+  for (const [ex, ey] of look ? lookEngines(look) : [[-15, -8], [-15, 8]]) {
+    const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
       const sp = random(60, 140) * (.5 + level), d = unit.angle + Math.PI + random(-.18, .18);
       glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level), random(1.6, 3.4) * k, 3);
@@ -614,10 +614,14 @@ function ship(unit, hostile, surface = ctx) {
     const thrust = (hostile ? 11 : unit.boost > 4.35 ? 63 : 27) * unit.thrustLevel;
     const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
     glow.addColorStop(0, 'transparent'); glow.addColorStop(1, accent);
-    for (const side of [-1, 1]) {
-      polygon([[-13,side*8-3],[-thrust-10-Math.sin(elapsed*31+side)*5*unit.thrustLevel-(unit.thrustLevel<.35 ? Math.random()*2.5 : 0),side*8],[-13,side*8+3]], glow, undefined, surface);
+    const look = shipLooks[unit.type];
+    for (const [ex, ey] of look ? lookEngines(look) : [[-13, -8], [-13, 8]]) {
+      const tip = ex + 3 - thrust - Math.sin(elapsed * 31 + ey) * 5 * unit.thrustLevel - (unit.thrustLevel < .35 ? Math.random() * 2.5 : 0);
+      const g = surface.createLinearGradient(tip, 0, ex, 0); g.addColorStop(0, 'transparent'); g.addColorStop(1, accent);
+      polygon([[ex, ey - 2.6], [tip, ey], [ex, ey + 2.6]], g, undefined, surface);
     }
   }
+  if (shipLooks[unit.type]) { drawLook(surface, shipLooks[unit.type], accent, hostile); surface.restore(); return; }
   polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);
   for (const [points, tone] of model.parts || []) polygon(points, tone === 'a' ? accent : '#b6d6e5', undefined, surface);
   if (model.ring) { const [rx, ry, w, h] = model.ring; surface.lineWidth = 3; surface.strokeStyle = accent; surface.beginPath(); surface.ellipse(rx, ry, w, h, 0, 0, tau); surface.stroke(); surface.lineWidth = 1; }
