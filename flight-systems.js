@@ -1641,6 +1641,9 @@ function gearOf(type) {
   if (type === hull) fitGear(gear);
   return gear;
 }
+// mentés ki: a konfiguráció nem őrzi meg az összeállítást, hajó- vagy konfigurációváltáskor lekerül
+function configSaved(n) { return n > 0 && !loadouts()[n - 1].nosave; }
+function leaveGear(n, type) { if (n > 0 && !configSaved(n)) delete loadouts()[n - 1].ships[type]; }
 function gearSummary(n, type = hull) { if (n === 0) return 'a mentettek megmaradnak'; const g = loadouts()[n - 1].ships[type]; return g && (g.lasers.length || g.gens.length) ? g.lasers.length + ' lézer · ' + g.gens.length + ' generátor' : 'üres'; }
 // ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
 // Szint 1–10 a harcban gyűjtött tapasztalattal (0/100/200/…/25 600, szintenként duplázódik), szintenként +2% a beletett tárgyra, és nagyobb lesz.
@@ -1772,6 +1775,7 @@ function switchConfig(n) {
   if (cfgNo() === n) return;
   const now = performance.now() / 1000;
   if (configReady > now) { notify('Konfigváltás ' + Math.ceil(configReady - now) + ' mp múlva'); return; }
+  leaveGear(cfgNo(), hull);
   profile.config = n; configReady = now + 5; gearOf(hull);
   if (player) { player.hp = Math.min(player.hp, maxHp()); player.shield = Math.min(player.shield, shieldCapacity()); }
   saveProfile(); configButtons(); hud(); notify(configName(n) + ' (' + gearSummary(n) + ') · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' · sebesség ' + Math.round(shipSpeed()));
@@ -1787,7 +1791,7 @@ function openConfigMenu() {
   for (let n = 1; n <= configCount + 1; n++) {
     if (n > configCount) n = 0; // utolsó sor: minden le
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); if (!n) b.className = 'config-bare'; b.setAttribute('aria-selected', String(n === cfgNo()));
-    const name = document.createElement('b'); name.textContent = configName(n); const sum = document.createElement('small'); sum.textContent = gearSummary(n);
+    const name = document.createElement('b'); name.textContent = configName(n) + (n && !configSaved(n) ? ' · mentés ki' : ''); const sum = document.createElement('small'); sum.textContent = gearSummary(n);
     const pick = n; b.append(name, sum); b.addEventListener('click', () => { closeConfigMenu(); switchConfig(pick); }); menu.append(b);
     if (!n) break;
   }
@@ -1916,6 +1920,13 @@ function buildEquip(content, text, redraw) {
     label.append(span, input); if (!bare) head.append(label); }
   { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Minden hajóról le (a mentett konfigurációk maradnak)'; b.setAttribute('aria-pressed', String(bare));
     b.addEventListener('click', () => { configReady = 0; switchConfig(0); redraw(); }); cfg.append(b); }
+  if (!bare) { // az aktív konfiguráció kezelése: leszedés, mentés be/ki, törlés
+    const n = cfgNo(), row = document.createElement('div'); row.className = 'skill-actions config-manage'; head.append(row);
+    const add = (label, run, title, pressed) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = title; if (pressed !== undefined) b.setAttribute('aria-pressed', String(pressed)); b.addEventListener('click', () => { run(); saveProfile(); hud(); redraw(); }); row.append(b); };
+    add('Leszedés', () => { configReady = 0; switchConfig(0); }, 'Minden felszerelés lekerül a Raktárba, ez a konfiguráció mentve marad', undefined);
+    add('Mentés: ' + (configSaved(n) ? 'be' : 'ki'), () => { loadouts()[n - 1].nosave = configSaved(n) ? true : undefined; notify(configName(n) + ' · mentés ' + (configSaved(n) ? 'bekapcsolva: megőrzi az összeállítást' : 'kikapcsolva: hajó- vagy konfigurációváltáskor lekerül')); }, 'Bekapcsolva megőrzi az összeállítást; kikapcsolva váltáskor leszedi', configSaved(n));
+    add('Mentett konfiguráció törlése', () => { if (!confirm(configName(n) + ' törlése minden hajóról? A tárgyak a Raktárban maradnak.')) return; loadouts()[n - 1] = {ships:{}}; notify(n + '. konfiguráció törölve'); }, 'Minden hajóhoz mentett összeállítás és a név törlődik', undefined);
+  }
   if (bare) text(head, 'p', 'Most egyik hajódon sincs felszerelés, minden a Raktárban van. Válassz egy konfigurációt (1–10), és az kerül fel újra.').className = 'skill-tip';
   text(head, 'p', '10 összeállítás, mindegyik hajónként külön mentve (pl. 1: támadás, 2: menekülés, 3: farmolás). Egyszerre csak azon a hajón van felszerelés, amivel repülsz: ha hajót váltasz, a mentett összeállítás kerül rá abból, ami a Raktárban van. Harc közben a radar melletti ▾ keretből választhatsz (5 mp-enként).').className = 'skill-tip';
   text(head, 'p', models[hull].name + ' · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' (' + Math.round(shieldAbsorb() * 100) + '% elnyelés) · sebesség ' + Math.round(shipSpeed()));
