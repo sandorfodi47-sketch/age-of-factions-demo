@@ -180,6 +180,21 @@ function lootCanvas(id) {
   try { drawLoot(c.getContext('2d'), id, 18, 18, 26, 1.2, .7); } catch {}
   return c;
 }
+// lelőtt szörny / NPC kis rajza a naplóba (a saját hajórajzolóval, típusonként egyszer megrajzolva)
+const monsterPics = {};
+function monsterIcon(name) {
+  const type = Object.keys(models).find(k => models[k].name === name); if (!type || typeof ship !== 'function') return null;
+  if (!monsterPics[type]) {
+    const size = 30, pic = document.createElement('canvas'); pic.width = pic.height = size * 2;
+    const scale = size / (34 * (models[type].size || 1));
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, size * 2, size * 2);
+    ctx.setTransform(scale, 0, 0, scale, size, size);
+    try { ship({type, x:0, y:0, angle:-Math.PI / 2, hp:1, maxHp:1}, true); } catch (e) {}
+    ctx.restore(); pic.getContext('2d').drawImage(ctx.canvas, 0, 0, size * 2, size * 2, 0, 0, size * 2, size * 2);
+    monsterPics[type] = pic;
+  }
+  const c = document.createElement('canvas'); c.width = c.height = 60; c.className = 'loot-pic'; c.getContext('2d').drawImage(monsterPics[type], 0, 0); return c;
+}
 function lootLog(message, lootId) {
   const box = document.getElementById('loot-log'); if (!box || !hudSettings.log || !message) return;
   { // jobb oldalt, a radar alatt (Sanyi kérése); ha nincs radar, a felső sáv alatt
@@ -188,8 +203,12 @@ function lootLog(message, lootId) {
     else if (head) { box.style.top = Math.round(head.bottom + 8) + 'px'; box.style.right = '12px'; box.style.width = ''; } }
   const line = document.createElement('div');
   const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : message.includes(wispName) ? 'wisp' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
-  const pic = lootId || lootIconFor(message);
-  if (pic && typeof drawLoot === 'function') line.append(lootCanvas(pic)); else line.innerHTML = icon ? svgIcon(icon) : '';
+  const pic = lootId || lootIconFor(message), bare = message.replace(/^[+−-][\d\s.,]+/, '').trim();
+  const item = !pic && typeof itemIconFor === 'function' ? itemIconFor(bare) : null, mon = !pic && !item?.svg ? monsterIcon(bare) : null;
+  if (pic && typeof drawLoot === 'function') line.append(lootCanvas(pic));
+  else if (item?.svg) line.innerHTML = svgIcon(item.svg);
+  else if (mon) line.append(mon);
+  else line.innerHTML = icon ? svgIcon(icon) : '';
   const span = document.createElement('span'); span.textContent = message; line.append(span);
   if (message.startsWith('+') || lootId) line.className = 'gain';
   box.append(line); while (box.children.length > 5) box.firstChild.remove();
@@ -1705,7 +1724,7 @@ function notify(message) {
   if (pickupBatch) { pickupBatch.push(message); return; } // felvétel közben gyűjtjük, a végén egy sorban jelenik meg
   if (buyBatch) { batchNote = message; return; } // darabos vételnél csak a végén szólunk egyszer
   // zsákmány (+…) a naplóba megy, minden más a középső üzenetsávba
-  if (message.startsWith('+')) { message.split(' · ').forEach(lootLog); return; }
+  if (message.startsWith('+')) { message.split(' · ').forEach(m => lootLog(m)); return; } // (a forEach sorszáma ne legyen ikonazonosító)
   lastBusMessage = message;
   busTimeout = 2.8;
 }
