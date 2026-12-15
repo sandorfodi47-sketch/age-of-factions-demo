@@ -297,7 +297,7 @@ function fire(source, angle, hostile, target, damage, color) {
   const speed = hostile ? (source.sniper ? 380 : 290) : 780;
   shots.push({
     x: source.x + Math.cos(angle) * 18, y: source.y + Math.sin(angle) * 18,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, hostile, attacker: hostile ? source : null, target, damage, color, credit:source===player, life: hostile ? 2 : 1
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, hostile, attacker: hostile ? source : null, from: source, target, damage, color, credit:source===player, life: hostile ? 2 : 1
   });
 }
 
@@ -445,6 +445,7 @@ function update(dt) {
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
       p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed;
+      if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }
     if (!shot.hostile && shot.target?.hp > 0) {
@@ -454,7 +455,7 @@ function update(dt) {
       if (shot.rocket) rocketHit(hit, shot);
       if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }
       if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
-      damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit);
+      damageSource = shot.from || null; damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit); damageSource = null;
     }
   }
   targets = targets.filter(enemy => enemy.hp > 0);
