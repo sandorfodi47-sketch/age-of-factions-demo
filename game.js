@@ -1025,57 +1025,14 @@ function render() {
   });
   maps[sector].gates.forEach(drawGate);
   if (maps[sector].base) drawMothership(maps[sector].base);
+  // zsákmányok a közös rajzolóval (ship-looks.js · drawLoot): üvegcse, ércek, ládák, eseményládák
+  const eventLoot = {winter:'jeg', valentine:'sziv', spring:'tojas', summer:'nap', harvest:'tok'};
   for (const drop of drops) {
-    const spin = elapsed * .8 + (drop.x + drop.y) * .01;
-    if (drop.event) {
-      const ev = seasonalEvents.find(e => e.key === drop.event);
-      crateCube(drop, spin, '#5a1a4a', ev.color || '#ff7ad9');
-      continue;
-    }
-    if (drop.chest) {
-      const kind = chestKinds[drop.chest], at = crateCube(drop, spin, '#16301f', kind.color);
-      // kis lakat a kocka fölött: kulcs kell hozzá
-      { const lx = at.x, ly = at.y - 15; ctx.save(); ctx.strokeStyle = kind.color; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(lx, ly - 2, 2.6, Math.PI, 0); ctx.stroke();
-        ctx.fillStyle = '#0b121c'; ctx.fillRect(lx - 3.8, ly - 2, 7.6, 5.6); ctx.strokeRect(lx - 3.8, ly - 2, 7.6, 5.6); ctx.restore(); }
-      continue;
-    }
-    if (drop.bonus) {
-      crateCube(drop, spin, '#123a63', '#7cc4ff');
-      continue;
-    }
-    if (drop.wisp) {
-      // Lidércfény: lebegő, lassan billegő henger alakú üvegcse fémkupakokkal; benne a lila lidérc pislákol
-      const y = drop.y + Math.sin(elapsed * 1.3 + drop.phase) * 4;
-      const blink = Math.max(.25, .65 + Math.sin(elapsed * 5.3 + drop.phase) * .2 + Math.sin(elapsed * 11.7 + drop.phase * 2) * .15 + (Math.sin(elapsed * 2.1 + drop.phase * 3) > .93 ? -.35 : 0));
-      ctx.save(); ctx.translate(drop.x, y); ctx.rotate(Math.sin(elapsed * .7 + drop.phase) * .5 + drop.phase); ctx.scale(1.4, 1.4);
-      const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 22);
-      glow.addColorStop(0, 'rgba(225,190,255,' + .7 * blink + ')'); glow.addColorStop(.5, 'rgba(160,100,255,' + .3 * blink + ')'); glow.addColorStop(1, 'rgba(120,60,255,0)');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 22, 0, tau); ctx.fill();
-      // üveg
-      const glass = ctx.createLinearGradient(-5, 0, 5, 0);
-      glass.addColorStop(0, 'rgba(170,140,255,.35)'); glass.addColorStop(.3, 'rgba(255,255,255,.4)'); glass.addColorStop(.6, 'rgba(140,100,220,.15)'); glass.addColorStop(1, 'rgba(90,60,170,.4)');
-      ctx.fillStyle = glass; ctx.strokeStyle = 'rgba(220,205,255,.8)'; ctx.lineWidth = .8;
-      ctx.beginPath(); ctx.roundRect(-5, -8, 10, 16, 2); ctx.fill(); ctx.stroke();
-      // a lidérc: kis lángszerű lila fény, ami belül táncol
-      const fx = Math.sin(elapsed * 3.1 + drop.phase) * 1.2, fy = Math.sin(elapsed * 2.3 + drop.phase * 2) * 1.5;
-      ctx.globalAlpha = blink;
-      const core = ctx.createRadialGradient(fx, fy + 1, .5, fx, fy, 5);
-      core.addColorStop(0, '#fff6ff'); core.addColorStop(.45, '#c58cff'); core.addColorStop(1, 'rgba(110,50,220,0)');
-      ctx.fillStyle = core; ctx.beginPath(); ctx.moveTo(fx, fy - 5.5); ctx.quadraticCurveTo(fx + 4, fy, fx + 1.5, fy + 3.5); ctx.quadraticCurveTo(fx, fy + 5, fx - 1.5, fy + 3.5); ctx.quadraticCurveTo(fx - 4, fy, fx, fy - 5.5); ctx.fill();
-      ctx.globalAlpha = 1;
-      // fémkupakok és csillanás
-      const metal = ctx.createLinearGradient(-6, 0, 6, 0);
-      metal.addColorStop(0, '#5a5468'); metal.addColorStop(.4, '#ece6f6'); metal.addColorStop(1, '#3e384c');
-      ctx.fillStyle = metal; ctx.fillRect(-6, -10.5, 12, 3); ctx.fillRect(-6, 7.5, 12, 3);
-      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-3, -6.5); ctx.lineTo(-3, 6); ctx.stroke();
-      ctx.restore();
-      continue;
-    }
-    if (drop.box) { crateCube(drop, spin, '#5a4120', '#ffcb79'); continue; }
-    if (drop.hunter) { crateCube(drop, spin, '#5a1420', '#ff5a6a'); continue; }
-    { const tone = drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4'; ctx.save(); ctx.shadowColor = tone; ctx.shadowBlur = 10 + Math.sin(elapsed * 5) * 4; }
-    polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
-    ctx.restore();
+    if (drop.x < viewLeft || drop.x > viewRight || drop.y < viewTop || drop.y > viewBottom) continue;
+    const id = drop.event ? eventLoot[drop.event] || 'jeg' : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz') : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny'
+      : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
+    const size = drop.wisp ? 30 : drop.event || drop.chest || drop.bonus || drop.box || drop.hunter ? 34 : drop.xenit ? 27 : 24;
+    drawLoot(ctx, id, drop.x, drop.y, size, elapsed + (drop.phase ?? (drop.x + drop.y) * .01));
   }
   for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');

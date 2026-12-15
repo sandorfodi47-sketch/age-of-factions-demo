@@ -178,3 +178,141 @@ function lookEngines(look) { return look.engines.flatMap(([x, y]) => y ? [[x, y]
 // admin hajó: választható dizájnok (a Teszt fülön váltható); később bővíthető
 const adminLooks = {"patko": {"name": "Patkó", "look": {"hull": [[6, 0], [4, 6], [10, 8], [20, 10], [32, 12], [37, 16], [34, 21], [26, 25], [16, 28], [6, 30], [-4, 30], [-10, 28], [-16, 24], [-24, 18], [-30, 10], [-33, 4], [-34, 0]], "plates": [[[[-30, 2], [-27, 11], [-18, 18], [-6, 21], [2, 9], [0, 2]], "d"], [[[6, 27], [26, 23], [33, 17], [20, 13], [6, 14]], "l"], [[[-10, 27], [-4, 29], [-2, 25], [-8, 24]], "a"], [[[30, 20], [35, 17], [32, 14]], "a"]], "lines": [[-33, 3, -39, 3], [-29, 10, -35, 12], [-22, 19, -26, 23], [14, 27, 14, 31]], "lights": [[-12, 0, 4.2], [-24, 12, 1.4], [20, 20, 1.6]], "engines": [[-33, 3], [-30, 10]], "canopy": [2, 0, 4, 1.6]}}, "sas": {"name": "Sas", "look": {"hull": [[20, 0], [24, 4], [32, 8], [30, 12], [20, 16], [14, 22], [12, 30], [6, 36], [-6, 36], [-14, 32], [-18, 24], [-12, 20], [-12, 14], [-18, 14], [-28, 12], [-34, 8], [-36, 4], [-34, 0]], "plates": [[[[14, 23], [11, 30], [5, 34], [-6, 34], [-13, 30], [-14, 22], [2, 18]], "l"], [[[24, 5], [31, 8], [29, 11], [22, 11]], "a"], [[[-14, 2], [-30, 2], [-30, 10], [-18, 12]], "d"], [[[14, 2], [0, 14], [-10, 10], [-10, 2]], "d"]], "lights": [[-2, 0, 4], [0, 28, 1.4], [-26, 0, 2]], "engines": [[-36, 1], [-15, 18]], "canopy": [12, 0, 5, 2]}}, "szarv": {"name": "Kettős szarv", "look": {"hull": [[30, 0], [30, 2], [16, 3], [18, 8], [36, 10], [36, 14], [22, 16], [14, 18], [4, 18], [2, 26], [-8, 28], [-10, 18], [-16, 16], [-22, 18], [-30, 14], [-32, 8], [-28, 4], [-30, 0]], "plates": [[[[34, 10], [34, 14], [20, 15], [20, 10]], "l"], [[[2, 19], [1, 25], [-7, 26], [-8, 19]], "l"], [[[14, 3], [12, 14], [-14, 13], [-26, 10], [-26, 2]], "d"], [[[-16, 16], [-22, 18], [-28, 14], [-24, 13]], "a"]], "lines": [[30, 1, 36, 1], [36, 12, 40, 12]], "lights": [[0, 0, 3.6], [-3, 23, 1.3], [-20, 15, 1.2], [34, 12, 1]], "engines": [[-30, 2], [-30, 10]], "canopy": [22, 0, 5, 2]}}, "denever": {"name": "Denevér", "look": {"hull": [[10, 0], [12, 5], [6, 6], [6, 9], [26, 9], [29, 14], [27, 22], [19, 28], [6, 31], [-8, 31], [-20, 27], [-28, 19], [-30, 10], [-6, 9], [-6, 6], [-18, 5], [-24, 4], [-26, 0]], "plates": [[[[24, 11], [27, 15], [25, 22], [18, 27], [6, 29], [6, 11]], "l"], [[[-6, 11], [-8, 29], [-19, 26], [-27, 18], [-28, 11]], "d"]], "lines": [[22, 0, 22, 9], [19, 0, 19, 9], [16, 0, 16, 9]], "lights": [[0, 0, 3.4], [12, 20, 1.4], [-14, 20, 1.4]], "engines": [[-26, 2]], "canopy": [6, 0, 5, 2]}}, "ek": {"name": "Ék", "look": {"hull": [[34, 0], [33, 6], [28, 10], [22, 16], [10, 22], [2, 26], [-6, 26], [-8, 22], [-30, 22], [-34, 18], [-32, 12], [-14, 10], [-12, 6], [-14, 0]], "plates": [[[[30, 2], [22, 12], [8, 18], [-4, 20], [-4, 2]], "d"], [[[-8, 21], [-30, 20], [-32, 14], [-14, 12]], "l"], [[[10, 22], [2, 25], [-5, 24], [-3, 21]], "a"]], "lines": [[33, 5, 38, 5], [26, 13, 31, 15], [12, 21, 16, 24]], "lights": [[8, 0, 3.6], [-22, 17, 1.4]], "engines": [[-13, 3]], "canopy": [24, 0, 6, 2]}}, "szarvas": {"name": "Szarvas", "look": {"hull": [[34.0, 0.0], [33.3, 8.5], [29.9, 12.9], [25.5, 13.6], [8.5, 37.4], [5.1, 36.9], [4.4, 34.3], [-1.7, 33.3], [3.7, 32.3], [3.1, 29.2], [-5.1, 27.9], [2.7, 26.9], [2.4, 23.8], [-6.5, 22.1], [2.4, 21.1], [2.7, 18.7], [-4.8, 17.0], [3.4, 16.0], [4.4, 13.6], [3.7, 10.5], [-14.1, 10.5], [-30.3, 9.9], [-30.3, 7.8], [-17.0, 6.5], [-15.0, 2.7], [-15.6, 0.0]], "plates": [[[[31.8, 0.9], [32.3, 8.2], [28.9, 11.9], [10.5, 12.2], [5.1, 8.5], [4.4, 0.9]], "d"], [[[24.1, 14.6], [8.2, 36.0], [5.8, 35.4], [5.8, 14.6]], "l"], [[[-1.7, 33.3], [1.7, 32.3], [2.0, 34.3]], "a"], [[[-5.1, 27.9], [0.7, 26.9], [0.7, 29.2]], "a"], [[[-6.5, 22.1], [0.0, 21.1], [0.0, 23.8]], "a"], [[[-4.8, 17.0], [1.0, 16.0], [1.0, 18.7]], "a"], [[[-30.3, 9.9], [-30.3, 7.8], [-23.5, 8.5]], "a"]], "lines": [[22.4, 15.3, 7.1, 35.7]], "lights": [[9.7, 6.8, 1.5], [-1.4, 0.0, 3.4]], "engines": [[-15.3, 0.5]], "canopy": [23.3, 0.0, 4, 1.8]}}, "raja": {"name": "Rája", "look": {"hull": [[30, 0], [34, 6], [38, 12], [30, 14], [26, 22], [16, 28], [2, 34], [-12, 34], [-8, 26], [-16, 20], [-22, 14], [-26, 6], [-24, 0]], "plates": [[[[34, 6], [38, 12], [30, 13]], "a"], [[[24, 16], [16, 26], [2, 32], [-10, 32], [-6, 24], [8, 16]], "l"], [[[26, 2], [22, 12], [4, 14], [-18, 12], [-20, 2]], "d"]], "lines": [[20, 3, 4, 10]], "rings": [[4, 0, 9, 9]], "lights": [[4, 0, 3], [-6, 28, 1.4], [18, 22, 1.2]], "engines": [[-25, 1], [-22, 9]], "canopy": [26, 0, 4, 2]}}, "erod": {"name": "Erőd", "look": {"hull": [[24, 0], [26, 4], [38, 6], [36, 14], [30, 22], [18, 24], [14, 30], [4, 30], [2, 24], [-8, 24], [-14, 20], [-18, 26], [-30, 26], [-34, 18], [-32, 8], [-36, 4], [-34, 0]], "plates": [[[[36, 7], [34, 14], [28, 20], [18, 21], [20, 6]], "l"], [[[14, 26], [4, 28], [4, 24], [14, 23]], "d"], [[[-18, 24], [-30, 24], [-32, 18], [-20, 18]], "l"], [[[22, 1], [-30, 1], [-30, 4], [22, 4]], "d"]], "lines": [[16, 8, 16, 20], [8, 8, 8, 20], [0, 8, 0, 20]], "lights": [[10, 14, 1], [2, 14, 1], [-6, 14, 1], [-4, 0, 3], [30, 12, 1.2]], "engines": [[-32, 20]], "canopy": [14, 0, 6, 2]}}, "sotetkard": {"name": "Sötét kard", "look": {"hull": [[36, 0], [34, 4], [28, 6], [30, 10], [22, 16], [18, 22], [6, 26], [-10, 24], [-26, 22], [-34, 20], [-30, 14], [-14, 12], [-12, 6], [-16, 4], [-18, 0]], "plates": [[[[28, 7], [29, 10], [22, 15], [16, 13]], "l"], [[[-10, 22], [-26, 20], [-31, 18], [-28, 15], [-12, 14]], "d"], [[[34, 2], [20, 3], [12, 8], [-10, 8], [-10, 1]], "d"]], "lights": [[2, 16, 3.2], [10, 0, 1.6]], "engines": [[-16, 5]], "canopy": [24, 0, 6, 1.8]}}, "korong": {"name": "Korong", "look": {"hull": [[38, 0], [36, 6], [32, 12], [26, 15], [18, 16], [10, 13], [6, 10], [2, 14], [2, 17], [-30, 17], [-32, 14], [-30, 11], [-4, 11], [-4, 4], [-26, 4], [-30, 2], [-30, 0]], "plates": [[[[2, 15], [-30, 15.5], [-30, 12], [-4, 12.5]], "l"], [[[34, 2], [30, 10], [20, 13], [10, 10], [12, 2]], "d"]], "rings": [[22, 0, 8, 8]], "lines": [[18, 1, -26, 1]], "lights": [[22, 0, 2.6], [-28, 0, 2], [-14, 14, 1.2]], "engines": [[-31, 14]], "canopy": [30, 0, 4, 1.6]}}, "landzsa": {"name": "Lándzsa", "look": {"hull": [[40, 0], [34, 3], [26, 5], [12, 7], [-6, 8], [-10, 14], [-22, 16], [-30, 14], [-36, 12], [-30, 10], [-20, 8], [-26, 5], [-30, 3], [-28, 0]], "plates": [[[[34, 2], [12, 5], [-6, 6], [-6, 1]], "d"], [[[-10, 13], [-22, 15], [-30, 13], [-22, 10]], "l"], [[[26, 5], [12, 7], [12, 6]], "a"]], "lines": [[30, 1, -20, 1]], "lights": [[4, 0, 2.4], [-20, 13, 1.2]], "engines": [[-29, 1]], "canopy": [18, 0, 6, 1.6]}}, "felhold": {"name": "Félhold", "look": {"hull": [[6.0, 0.0], [6.7, 5.7], [8.9, 11.0], [12.4, 15.6], [17.0, 19.1], [36, 15], [17.0, 29.4], [5.9, 33.5], [-5.9, 33.5], [-17.0, 29.4], [-26.0, 21.9], [-31.9, 11.6], [-33.9, 3.0], [-34, 0]], "plates": [[[[19.9, 23.7], [5.4, 30.5], [-10.6, 29.1], [-23.7, 19.9], [-30.5, 5.4], [-24, 0], [-6, 0], [5.5, 13.0], [11.3, 19.9]], "d"], [[[-22, 0], [-14, 8], [-6, 0]], "l"]], "lines": [[-20, 14, 10, 28]], "lights": [[-12, 0, 3.2]], "engines": [[-33, 5], [-30, 14]], "canopy": [-4, 0, 4, 1.8]}}};
 Object.defineProperty(shipLooks, 'admin', {get() { const key = typeof profile !== 'undefined' && profile.adminLook; return (adminLooks[key] || adminLooks.patko).look; }});
+// ===== Zsákmányrajzok (Sanyi küldte, loot.js): lidércfény-üvegcse, ércek, ládák, eseményládák =====
+// drawLoot(g, id, x, y, méret, idő, fényerő) · id: lootIds egyike
+(()=>{
+const ids='lidercfeny ferron nebulit pyrion xyrium feny roncs vadasz kaloz csillag jeg sziv tojas nap tok'.split(' ')
+const colors='c49aff 55aaff b986ff ff5851 4effa2 83cdff ffc66a ff5876 42ffac ffdb46 9bf5ff ff83cf a2ff86 ffdf62 ff943e'.split(' ').map(x=>'#'+x)
+const {sin,cos,PI}=Math
+function draw(g,id,x,y,size,t=0,power=1){
+ const i=ids.indexOf(id);if(i<0||size<=0)return
+ const c=colors[i],a=t*1.65+i*2.3,p=.5+.5*sin(a*1.43),alpha=g.globalAlpha
+ g.save();g.translate(x,y+size*.056*sin(a));g.scale(size/32,size/32);g.rotate(.052*sin(a*.76))
+ g.lineJoin=g.lineCap='round'
+ function glow(x,y,r,col,v){
+ let f=g.createRadialGradient(x,y,0,x,y,r);f.addColorStop(0,col);f.addColorStop(.47,col+'92');f.addColorStop(.78,col+'26');f.addColorStop(1,col+'00')
+ g.globalAlpha=alpha*Math.min(1,v*power);g.fillStyle=f;g.fillRect(x-r,y-r,2*r,2*r);g.globalAlpha=alpha
+ }
+ function paint(fill,line,w=1.6){if(fill){g.fillStyle=fill;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=w;g.stroke()}}
+ function path(pts,fill,line,w,close=true){g.beginPath();for(let [x,y] of pts)g.lineTo(x,y);if(close)g.closePath();paint(fill,line,w)}
+ function stroke(pts,col,w){path(pts,null,col,w,false)}
+ function oval(x,y,r,h,fill,line,w){g.beginPath();g.ellipse(x,y,r,h,0,0,PI*2);paint(fill,line,w)}
+ const edge=i===6?'#ffda88':c
+ glow(0,0,26+p*3,c,.6+.22*p)
+ for(let j=0;j<3;j++){let b=a*.42+2.094*j;glow(14*cos(b),12*sin(b),9,c,.21)}
+ if(i>=5){
+
+ const u=.43+.135*sin(a*.57),v=.36+.065*cos(a*.73)
+ const X=cos(u),Y=sin(u),Z=sin(v),H=cos(v)
+ const locked=i===8||i===9
+ function rect(x,y,w,h,col,b=0){
+ path([[x+b,y],[x+w-b,y],[x+w,y+b],[x+w,y+h-b],[x+w-b,y+h],[x+b,y+h],[x,y+h-b],[x,y+b]],col)}
+ function face(x,y,z,xx,xy,yx,yy){
+ g.save();g.transform(xx,xy,yx,yy,x*X-z*Y,y*H+(x*Y+z*X)*Z)}
+ const dark='#091322',steel='#70849c',hi='#c4d5e5'
+ face(-14,-10,-9,X,Y*Z,-Y,X*Z)
+ rect(0,0,28,18,dark);rect(.5,.4,27,17,steel,1)
+ rect(2,2,24,14,dark,2);rect(3,3,22,12,c,1);rect(3,3,22,12,'#13223c80',1)
+ for(let x of [3,20]){rect(x,0,5,18,dark);rect(x+.6,0,3.8,18,hi);rect(x+1.2,0,2.6,18,steel)}
+ rect(10,6,8,6,dark,1);rect(11,7,6,3,c)
+ g.restore()
+ for(let front of [false,true]){
+ if(front)face(-14,-10,9,X,Y*Z,0,H)
+ else face(14,-10,9,Y,-X*Z,0,H)
+ const w=front?28:18
+ rect(0,0,w,20,dark)
+ rect(.5,6.8,w-1,12.6,steel,1)
+ rect(1,7,w-2,11,c,1);rect(1,7,w-2,11,'#08132e92',1)
+ rect(0,0,w,5.6,steel);rect(0,.1,w,1,hi)
+ rect(1,1,w-2,4,c);rect(1,1,w-2,2,'#17243a88')
+ rect(0,5.4,w,1.8,dark)
+ rect(1,6,w-2,.67,edge)
+ rect(0,17.4,w,2.6,dark);rect(1,17.5,w-2,1.35,steel)
+ for(let x of [0,w-4]){
+ rect(x,0,4,5.6,hi);rect(x+.75,1,3.25,4.6,steel)
+ rect(x,7,4,13,dark);rect(x+.45,7,3.1,12,steel);rect(x+.45,7,.8,11,hi)
+ for(let y of [2.4,17])oval(x+2,y,.58,.58,dark)
+ rect(x,15,4,1.4,c)
+ }
+ if(!front){
+ rect(4,8,10,7,dark,1)
+ for(let j=0;j<3;j++)rect(5,9+j*2,8,1,steel)
+ rect(0,0,w,20,'#04102260');g.restore();continue
+ }
+ for(let x of [5,20]){
+ rect(x,3,3,13,dark,.5);rect(x+.5,4,2,9,steel);rect(x+.5,5,2,3,hi);rect(x+.5,10,2,3,edge)
+ }
+ rect(8,5,12,12,dark,2)
+ if(locked){
+ g.translate(14,9)
+ for(let [col,width] of [[dark,4.7],[hi,2.7],['#ffffff',1.1]]){
+ g.beginPath();g.moveTo(-4,1);g.lineTo(-4,-2);g.arc(0,-2,4,PI,2*PI);g.lineTo(4,1);paint(null,col,width)}
+ rect(-7,-1.7,14,11,dark,1.5)
+ rect(-6,-.8,12,9.1,'#ffb329',1)
+ rect(-5.6,-.7,11.2,1.6,'#fff6b8',.5)
+ rect(-5.3,1,10.6,6,'#ffda57',.6)
+ oval(0,3,1.85,1.85,dark);path([[-.8,3],[.8,3],[1.45,6.5],[-1.45,6.5]],dark)
+ }else{
+ g.translate(14,11);g.scale(.86,.86)
+  const ink='#ffffffed'
+ if(i===5||i===9){let pts=[];for(let j=0;j<8;j++){let r=j%2?1.9:5.7;pts.push([r*cos(j*PI/4),r*sin(j*PI/4)])}path(pts,ink)}
+ if(i===6)for(let k of [-2,2])stroke([[-4,k-1.6],[0,k+1],[4,k-1.6]],edge,1.8)
+ if(i===7){oval(0,0,3.8,3.8,null,ink,1.3);oval(0,0,1.3,1.3,ink)}
+ if(i===8){oval(0,-1,4,3.6,ink);for(let x of [-1.6,1.6])oval(x,-1,1,1,'#112035');stroke([[-2,3],[2,3]],ink,1.8)}
+ glow(0,0,7,c,.18+.2*p)
+ if(i===10||i===13){for(let j=0;j<3;j++){g.rotate(PI/3);stroke([[-5,0],[5,0]],ink,1.5)}if(i===13)oval(0,0,3,3,c,ink,1)}
+ if(i===11){g.beginPath();g.moveTo(0,5);g.bezierCurveTo(-11,-1,-4,-8,0,-3);g.bezierCurveTo(4,-8,11,-1,0,5);paint(ink)}
+ if(i===12)oval(0,0,3.4,4.7,ink)
+ if(i===14){path([[-6,-3],[-1,-1],[-3,1]],ink);path([[6,-3],[1,-1],[3,1]],ink);stroke([[-4,3],[0,4],[4,3]],ink,1.4)}
+
+ glow(0,0,7,c,.13+.17*p)
+ }
+ g.restore()
+ }
+ }else if(i){
+ let s=sin(a*.78)*3
+
+ const A=[1,-14],B=[10,-1],C=[-1,14],D=[-10,1],E=[s,1.5],L=[-4,-6],R=[5,-4],K=[3,8],J=[-5,6]
+ path([A,B,C,D],c)
+ path([A,D,L],'#ffffff88');path([A,L,R],'#ffffff44');path([A,B,R],'#101f4755')
+ path([L,E,D],'#ffffff38');path([R,B,E],'#1016324f')
+ path([D,E,J],'#070d2877');path([J,E,K],'#1b214644');path([E,B,K],'#10152a88')
+ path([D,C,J],'#0c142e99');path([J,C,K],'#0f193477');path([K,C,B],'#06122faa')
+ stroke([D,A,B],'#ffffffaf',.84);stroke([L,E,R],'#ffffff99',.68)
+ stroke([E,K],'#ffffff66',.55)
+ glow(...E,6,'#ffffff',.42+.4*p)
+ }else{
+ g.rotate(.54+.14*sin(a*.64))
+ g.beginPath();g.roundRect(-7,-12,14,24,2);paint('#21143dcc','#d2baff',1.45)
+
+ for(let z of [-11,11]){
+ g.save();g.translate(0,z);if(z<0)g.scale(1,-1)
+ path([[-8,-2],[8,-2],[8,1],[6,3],[-6,3],[-8,1]],'#465675','#0a1529',.7)
+ path([[-8,-2],[8,-2],[6,0],[-6,0]],'#cbd8ef')
+ stroke([[-4.8,1],[4.8,1]],'#ddaaff',1.2)
+ stroke([[-7,-1],[-5,-1]],'#ffffff',1)
+ g.restore()}
+ stroke([[-5,-8],[-5,7]],'#ffffff82',.9)
+ g.translate(sin(a)*.7,1+sin(a*1.8)*1.45);glow(0,0,9,'#b44bff',1)
+ g.beginPath();g.moveTo(2*sin(a),-8);g.bezierCurveTo(-1,-4,-5,-2,-4,2);g.bezierCurveTo(-3,7,5,6,4,0);g.quadraticCurveTo(1,-1,2*sin(a),-8);paint('#bf71ff','#efcbff',.7)
+ for(let x of [-1.6,1.6])oval(x,1, .87,1.23,'white')
+ }
+ g.restore()
+}
+window.drawLoot=draw;window.lootIds=ids
+const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+class Item extends HTMLElement{
+connectedCallback(){
+let c=document.createElement('canvas'),g=c.getContext('2d');c.width=c.height=240;c.style='display:block;width:100%;height:auto';this.style.display='block';this.replaceChildren(c)
+let last=-100,frame,visible=false
+let loop=now=>{if(!visible)return
+if(now-last>32){last=now;g.clearRect(0,0,240,240);draw(g,this.getAttribute('item'),120,120,128,reduce.matches?0:now/1000,this.matches(':hover')?1.55:1)}
+if(!reduce.matches)frame=requestAnimationFrame(loop)}
+let restart=()=>{cancelAnimationFrame(frame);last=-100;loop(performance.now())}
+let ob=new IntersectionObserver(([e])=>{visible=e.isIntersecting;restart()});ob.observe(this);reduce.addEventListener('change',restart)
+this.stop=()=>{visible=false;cancelAnimationFrame(frame);ob.disconnect();reduce.removeEventListener('change',restart)}
+}
+disconnectedCallback(){this.stop?.()}
+}
+if(!customElements.get('aof-loot'))customElements.define('aof-loot',Item)
+} )()
