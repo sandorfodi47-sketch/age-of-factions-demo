@@ -665,7 +665,7 @@ function update(dt) {
       if (!drop.warned) { notify(chestKinds[drop.chest].name + ' · ' + chestKinds[drop.chest].keyName + ' kell hozzá (Kristálybolt)'); drop.warned = true; }
       return true;
     }
-    if (collectLoot(drop)) return true;
+    if (collectPickup(drop)) return true;
     burst(drop.x, drop.y, '#7bffb5', 8);
     return false;
   });

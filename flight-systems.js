@@ -167,7 +167,20 @@ function rankImage(index) {
 const hudSettings = (() => { try { return Object.assign({allBars:false, log:true}, JSON.parse(localStorage.getItem('viharfal-hud') || '{}')); } catch { return {allBars:false, log:true}; } })();
 function saveHudSettings() { localStorage.setItem('viharfal-hud', JSON.stringify(hudSettings)); }
 // Zsákmánynapló: felül középen, a felső sáv és a figyelmeztető sor alatt
-function lootLog(message) {
+// kis zsákmányrajz a napló sorába: a játékban látható kinézettel, az érc a saját színével
+function lootIconFor(message) {
+  const m = String(message);
+  if (m.includes(rareOre)) return 'xyrium';
+  if (/Pyrion/.test(m)) return 'pyrion'; if (/Nebulit/.test(m)) return 'nebulit'; if (/Ferron/.test(m)) return 'ferron';
+  if (m.includes(wispName)) return 'lidercfeny';
+  return '';
+}
+function lootCanvas(id) {
+  const c = document.createElement('canvas'); c.width = c.height = 36; c.className = 'loot-pic';
+  try { drawLoot(c.getContext('2d'), id, 18, 18, 26, 1.2, .7); } catch {}
+  return c;
+}
+function lootLog(message, lootId) {
   const box = document.getElementById('loot-log'); if (!box || !hudSettings.log || !message) return;
   { // a felső sáv és a figyelmeztető sor (#alert) alatt
     const head = document.querySelector('header')?.getBoundingClientRect(), al = document.getElementById('alert');
@@ -175,9 +188,10 @@ function lootLog(message) {
     if (head) box.style.top = Math.round(Math.max(head.bottom + 8, alertBottom + 6)) + 'px'; }
   const line = document.createElement('div');
   const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : message.includes(wispName) ? 'wisp' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
-  line.innerHTML = icon ? svgIcon(icon) : '';
+  const pic = lootId || lootIconFor(message);
+  if (pic && typeof drawLoot === 'function') line.append(lootCanvas(pic)); else line.innerHTML = icon ? svgIcon(icon) : '';
   const span = document.createElement('span'); span.textContent = message; line.append(span);
-  if (message.startsWith('+')) line.className = 'gain';
+  if (message.startsWith('+') || lootId) line.className = 'gain';
   box.append(line); while (box.children.length > 6) box.firstChild.remove();
   setTimeout(() => line.remove(), 4200);
 }
@@ -903,7 +917,7 @@ function petStep(dt) {
     const step = Math.min(gap, pet.v * dt); pet.x += Math.cos(a) * step; pet.y += Math.sin(a) * step; }
   if (pet.grab && distance(pet, pet.grab) < 22) { // felszedi, ugyanúgy, mintha a hajó venné fel
     const dr = pet.grab; pet.grab = null;
-    if (!collectLoot(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); }
+    if (!collectPickup(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); }
   }
   const want = firing ? bearing(pet, target) : gap > 20 ? bearing(pet, goal) : player.angle;
   let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
@@ -1630,7 +1644,34 @@ function saveProfile() {
   try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
   refreshSlots();
 }
+// ===== Felvétel: minden, amit egy zsákmány ad, egyetlen sorba kerül (Sanyi kérése) =====
+let pickupBatch = null;
+function pickupLootId(drop) {
+  return drop.event ? ({winter:'jeg', valentine:'sziv', spring:'tojas', summer:'nap', harvest:'tok'}[drop.event] || 'jeg') : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz')
+    : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny' : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
+}
+function collectPickup(drop) {
+  pickupBatch = [];
+  let kept;
+  try { kept = collectLoot(drop); } finally {
+    const msgs = pickupBatch; pickupBatch = null;
+    const gains = [], warnings = [];
+    for (const msg of msgs) {
+      const parts = String(msg).split(/ · |: /).map(p => p.trim()).filter(Boolean);
+      const plus = parts.filter(p => /^[+−-]\d/.test(p)).map(p => p.replace(/ érc$/, ''));
+      if (plus.length) gains.push(...plus); else warnings.push(msg);
+      if (/megtelt/i.test(msg) && plus.length) warnings.push('Megtelt a raktér · add el az ércet az anyahajónál (Raktár)');
+    }
+    // a fő zsákmány elöl (pl. a Xyrium a vele jövő Ferron előtt)
+    if (drop.xenit) gains.sort((a, b) => (b.includes(rareOre) ? 1 : 0) - (a.includes(rareOre) ? 1 : 0));
+    const title = drop.event ? (seasonalEvents.find(e => e.key === drop.event)?.box || 'Eseményláda') : drop.chest ? chestKinds[drop.chest].name : drop.bonus ? 'Fényláda' : drop.box ? 'Roncsláda' : drop.hunter ? 'Vadászláda' : '';
+    if (gains.length) lootLog((title ? title + ': ' : '') + gains.join(' · '), pickupLootId(drop));
+    for (const w of warnings) notify(w);
+  }
+  return kept;
+}
 function notify(message) {
+  if (pickupBatch) { pickupBatch.push(message); return; } // felvétel közben gyűjtjük, a végén egy sorban jelenik meg
   if (buyBatch) { batchNote = message; return; } // darabos vételnél csak a végén szólunk egyszer
   // zsákmány (+…) a naplóba megy, minden más a középső üzenetsávba
   if (message.startsWith('+')) { message.split(' · ').forEach(lootLog); return; }
@@ -2457,7 +2498,7 @@ function collectLoot(drop) {
   profile.minerals[drop.mineral ?? maps[sector].mineral]+=amount;
   const oreText = amount > 0 ? '+' + amount + ' ' + oreNames[drop.mineral ?? maps[sector].mineral] : '';
   if (drop.xenit) { profile.xenit+=drop.xenit; notify((oreText ? oreText + ' · ' : '') + '+'+drop.xenit+' '+rareOre+' · ritka érc'); }
-  else if (!drop.box) notify(oreText ? oreText + ' érc' : 'Üres kristály · nem volt benne érc');
+  else if (!drop.box && oreText) notify(oreText);
   if (drop.box && Math.random()<(danger()>=4 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
   if (drop.box && Math.random()<(maps[sector].mineral===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
   if (drop.box && Math.random()<.08) gainCrystals(10,'láda');

@@ -519,3 +519,4 @@ h2{font-size:var(--fs3)}
 .ship-card .ship-buy{display:block;margin:6px auto 2px;padding:4px 12px;width:max-content;border-radius:6px;font-weight:700;font-size:var(--fs1);border:1px solid #ff5a5a;background:#4a1616;color:#ffb0a0;cursor:not-allowed}
 .ship-card .ship-buy.ok{border-color:#4dff8a;background:#134a26;color:#c8ffd8;cursor:pointer}.ship-card .ship-buy.ok:hover{background:#1c6a36}
 .ship-card .ship-buy[hidden]{display:none}
+#loot-log canvas.loot-pic{width:20px;height:20px;display:block;margin:-3px 0}
