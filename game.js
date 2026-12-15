@@ -859,14 +859,14 @@ function render() {
       continue;
     }
     if (drop.wisp) {
-      // Lidércfény: apró lila fénypont, alig ragyog, csak pislákol (szabálytalanul, mint egy gyertyaláng)
+      // Lidércfény: lila fénypont (dupla méret, hogy észrevehető legyen), alig ragyog, csak pislákol (szabálytalanul, mint egy gyertyaláng)
       const y = drop.y + Math.sin(elapsed * 1.3 + drop.phase) * 3;
       const blink = Math.max(.15, .55 + Math.sin(elapsed * 5.3 + drop.phase) * .25 + Math.sin(elapsed * 11.7 + drop.phase * 2) * .2 + (Math.sin(elapsed * 2.1 + drop.phase * 3) > .93 ? -.4 : 0));
       ctx.save(); ctx.globalAlpha = blink;
-      const glow = ctx.createRadialGradient(drop.x, y, .5, drop.x, y, 9);
+      const glow = ctx.createRadialGradient(drop.x, y, 1, drop.x, y, 18);
       glow.addColorStop(0, '#e9d6ffcc'); glow.addColorStop(.5, '#a46bff55'); glow.addColorStop(1, '#7a3dff00');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(drop.x, y, 9, 0, tau); ctx.fill();
-      ctx.fillStyle = '#d9c0ff'; ctx.beginPath(); ctx.arc(drop.x, y, 2.8, 0, tau); ctx.fill();
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(drop.x, y, 18, 0, tau); ctx.fill();
+      ctx.fillStyle = '#d9c0ff'; ctx.beginPath(); ctx.arc(drop.x, y, 5.6, 0, tau); ctx.fill();
       ctx.restore();
       continue;
     }
