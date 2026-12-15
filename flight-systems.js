@@ -192,7 +192,7 @@ function lootLog(message, lootId) {
   if (pic && typeof drawLoot === 'function') line.append(lootCanvas(pic)); else line.innerHTML = icon ? svgIcon(icon) : '';
   const span = document.createElement('span'); span.textContent = message; line.append(span);
   if (message.startsWith('+') || lootId) line.className = 'gain';
-  box.append(line); while (box.children.length > 6) box.firstChild.remove();
+  box.append(line); while (box.children.length > 5) box.firstChild.remove();
   setTimeout(() => line.remove(), 4200);
 }
 let slotPage = 0;
@@ -1665,17 +1665,19 @@ function itemIconFor(name) {
   const key = itemIconNames[name] || (/kulcs/i.test(name) ? 'key' : /kapudarab/i.test(name) ? 'gatePart' : '');
   return icons[key] ? {svg:key} : null;
 }
+// láda felvétele: felül „Kinyitottál egy …” a láda rajzával, alatta egymás alatt a tételek, mindegyik a saját ikonjával
 function pickupLine(title, gains, lootId) {
   const box = document.getElementById('loot-log'); if (!box || !hudSettings.log) return;
   lootLog(' ', lootId); const line = box.lastElementChild; if (!line) return;
   line.className = 'gain pickup'; line.querySelector('span')?.remove();
-  if (title) { const t = document.createElement('b'); t.textContent = title + ':'; line.append(t); }
-  gains.forEach((g, i) => {
-    const item = document.createElement('span'); item.className = 'pick-item';
+  const head = document.createElement('div'); head.className = 'pick-head'; const pic = line.querySelector('canvas'); if (pic) head.append(pic);
+  const t = document.createElement('b'); t.textContent = title; head.append(t); line.append(head);
+  for (const g of gains) {
+    const item = document.createElement('div'); item.className = 'pick-item';
     const icon = itemIconFor(g.replace(/^[+−-][\d\s.,]+/, '').trim());
     if (icon?.loot) item.append(lootCanvas(icon.loot)); else if (icon?.svg) item.insertAdjacentHTML('beforeend', svgIcon(icon.svg));
-    item.append(document.createTextNode(g)); line.append(item);
-  });
+    const span = document.createElement('span'); span.textContent = g; item.append(span); line.append(item);
+  }
 }
 function collectPickup(drop) {
   pickupBatch = [];
@@ -1691,7 +1693,8 @@ function collectPickup(drop) {
     }
     // a fő zsákmány elöl (pl. a Xyrium a vele jövő Ferron előtt)
     if (drop.xenit) gains.sort((a, b) => (b.includes(rareOre) ? 1 : 0) - (a.includes(rareOre) ? 1 : 0));
-    const title = drop.event ? (seasonalEvents.find(e => e.key === drop.event)?.box || 'Eseményláda') : drop.chest ? chestKinds[drop.chest].name : drop.bonus ? 'Fényláda' : drop.box ? 'Roncsláda' : drop.hunter ? 'Vadászláda' : '';
+    const name = drop.event ? (seasonalEvents.find(e => e.key === drop.event)?.box || 'Eseményláda') : drop.chest ? chestKinds[drop.chest].name : drop.bonus ? 'Fényláda' : drop.box ? 'Roncsláda' : drop.hunter ? 'Vadászláda' : '';
+    const title = !name ? '' : drop.chest ? 'Kinyitottál egy lezárt ' + name.replace(/a$/, 'át') + ' · −1 ' + chestKinds[drop.chest].keyName : 'Kinyitottál egy ' + name.replace(/a$/, 'át');
     if (gains.length) { if (title) pickupLine(title, gains, pickupLootId(drop)); else lootLog(gains.join(' · '), pickupLootId(drop)); }
     for (const w of warnings) notify(w);
   }
