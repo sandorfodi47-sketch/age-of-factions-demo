@@ -2336,7 +2336,8 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   if (!credit && damageSource?.aiId !== undefined) aiCreditKill(aiRoster?.[damageSource.aiId], target);
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
-  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, xenit, box:credit && !enemyPilot && (target.heavy || Math.random()<.30)});
+  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, box:credit && !enemyPilot && (target.heavy || Math.random()<.30)});
+  if (xenit) drops.push({x:target.x+14, y:target.y+12, amount:0, xenit}); // a Xyrium külön zöld kristály, csak Xyriumot ad
   if (enemyPilot) drops.push({x:target.x+16, y:target.y-10, hunter:true});
   if (target.aiId!==undefined) aiPilotKilled(target);
     if (Math.random() < .45) drops.push({x:target.x+(Math.random()-.5)*40, y:target.y+(Math.random()-.5)*40, wisp:wispAmount(), phase:Math.random()*6});
