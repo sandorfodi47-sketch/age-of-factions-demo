@@ -575,6 +575,35 @@ icons.sun = '<circle cx="12" cy="12" r="5" fill="#ffd23c"/><path d="M12 2v3M12 1
 icons.core = '<circle cx="12" cy="12" r="9" fill="#1c2a3e" stroke="#5ff6f0" stroke-width="1.2"/><circle cx="12" cy="12" r="4" fill="#5ff6f0"/><path d="M12 3v5M12 16v5M3 12h5M16 12h5" stroke="#5ff6f0" stroke-width="1"/>';
 icons.storage = '<ellipse cx="12" cy="12" rx="10" ry="5" fill="none" stroke="#8fd8ff" stroke-width="2"/><rect x="8" y="8" width="8" height="8" rx="1" fill="#2a3446" stroke="#c8d6ea"/>';
 icons.gateIcon = '<path d="M4 21V10a8 8 0 0116 0v11" fill="none" stroke="#5ff6f0" stroke-width="2.4"/><ellipse cx="12" cy="14" rx="5" ry="6" fill="#5ff6f0" opacity=".35"/>';
+// ===== Fokozatonként más felszerelés-ikon: a gyengétől a jóig nő a mérete, a részlete és a színe =====
+const qualityColors = ['#9aaac0', '#6dff8a', '#5aa8ff', '#b77dff', '#ffcc33'];
+const equipTier = {laser1:[1,3], laser2:[2,3], laser3:[3,3], needle:[1,3], hunt1:[2,3], hunt2:[3,3], engine1:[1,6], engine2:[2,6], engine3:[3,6], engine4:[4,6], engine5:[5,6], engine6:[6,6], shield1:[1,4], shield2:[2,4], shield3:[3,4], shield4:[4,4]};
+function tierWrap(svg, t, max) { const k = .62 + .38 * (t - 1) / Math.max(1, max - 1), off = 12 * (1 - k); return '<g transform="translate(' + off + ' ' + off + ') scale(' + k + ')">' + svg + '</g>'; }
+function laserTierIcon(q, beam, t) {
+  let g = '<ellipse cx="12" cy="13" rx="11" ry="7" fill="' + q + '" opacity="' + (.08 + t * .06) + '"/>';
+  if (t >= 2) g += '<path d="M5 10l2-3h5l1 3z" fill="' + q + '" opacity=".75"/>';
+  if (t >= 3) g += '<path d="M5 16l2 3h5l1-3z" fill="' + q + '" opacity=".75"/>';
+  g += '<rect x="2.5" y="9.5" width="11" height="7" rx="1.6" fill="#2a3446" stroke="' + q + '" stroke-width="1"/>';
+  const n = Math.min(3, t);
+  for (let i = 0; i < n; i++) { const y = 13 - (n - 1) * 1.7 + i * 3.4; g += '<rect x="13.5" y="' + (y - .9) + '" width="' + (5 + t) + '" height="1.8" rx=".6" fill="#c8d6ea"/><circle cx="' + (19 + t) + '" cy="' + y + '" r="' + (.9 + t * .25) + '" fill="' + beam + '"/>'; }
+  g += '<circle cx="7" cy="13" r="' + (1.2 + t * .35) + '" fill="' + beam + '"' + (t >= 3 ? ' stroke="#fff" stroke-width=".5"' : '') + '/>';
+  return g;
+}
+function shieldTierIcon(q, t) {
+  let g = '<path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="#123a5a" stroke="' + q + '" stroke-width="' + (1 + t * .2) + '"/>';
+  for (let i = 1; i < t; i++) { const k = 1 - i * .22; g += '<path transform="translate(' + 12 * (1 - k) + ' ' + 12 * (1 - k) + ') scale(' + k + ')" d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="' + q + '" opacity="' + (.18 + i * .12) + '"/>'; }
+  if (t >= 3) g += '<path d="M12 8l2 1.2v2.4L12 13l-2-1.4V9.2z" fill="none" stroke="#fff" stroke-width=".7" opacity=".8"/>';
+  if (t >= 4) g += '<circle cx="12" cy="10.5" r="1.4" fill="#fff"/>';
+  return g;
+}
+function engineTierIcon(q, t) {
+  const nozzles = 1 + Math.floor((t - 1) / 2), flame = 2 + t * .9;
+  let g = '<rect x="2.5" y="' + (12 - 2 - nozzles * 1.3) + '" width="10" height="' + (4 + nozzles * 2.6) + '" rx="2" fill="#2a3446" stroke="' + q + '" stroke-width="1"/>';
+  if (t >= 4) g += '<path d="M4 ' + (11 - nozzles * 1.3) + 'l3-3h3l1 3" fill="' + q + '" opacity=".7"/><path d="M4 ' + (13 + nozzles * 1.3) + 'l3 3h3l1-3" fill="' + q + '" opacity=".7"/>';
+  for (let i = 0; i < nozzles; i++) { const y = 12 - (nozzles - 1) * 2.2 + i * 4.4; g += '<path d="M12.5 ' + (y - 1.6) + 'l2.5-.8v4.8l-2.5-.8z" fill="#5a6a80" stroke="#c8d6ea" stroke-width=".5"/><path d="M15 ' + (y - 1.2) + 'q' + flame + ' 1.2 0 2.4z" fill="' + (t >= 5 ? '#7fd0ff' : '#ffb566') + '"/>'; }
+  g += '<path d="M4.5 12h6" stroke="' + q + '" stroke-width="1.2"/>';
+  return g;
+}
 function cardGrid(content) { const grid = document.createElement('div'); grid.className = 'card-grid'; content.append(grid); return grid; }
 function priceTag(price, crystals) {
   const tag = document.createElement('span'); tag.className = 'card-price';
@@ -725,7 +754,7 @@ function buildAssembly(content, text, button, redraw) {
   const grid = cardGrid(content);
   for (const r of assemblyRecipes) {
     const ok = Object.entries(r.need).every(([k, n]) => haveMat(k) >= n) && profile.credits >= r.credits && (!r.can || r.can());
-    const icon = r.name.includes('lézer') ? 'eqlaser' : r.name.includes('Pajzs') ? 'eqshield' : 'cpu';
+    const icon = r.name.includes('lézer') ? 'eq_laser3' : r.name.includes('Pajzs') ? 'eq_shield4' : 'cpu';
     itemCard(grid, {icon, name:r.name, need:Object.entries(r.need).map(([k, n]) => [k, n, haveMat(k)]), price:r.credits || undefined,
       info:[['Kell', Object.entries(r.need).map(([k, n]) => n + ' ' + matName(k)).join(', ') + (r.credits ? ' + ' + fmt(r.credits) + ' G' : '')], ['Kapsz', r.name]], action:'Összerakás', disabled:!ok, buy:() => {
       if (!ok) return;
@@ -1048,6 +1077,11 @@ const equipItems = [
   {key:'shield4', kind:'gen', name:'Pajzsgenerátor IV', shield:10000, absorb:.85, crystals:5000, text:'10 000 pajzs · 85% elnyelés'}
 ];
 const equipByKey = Object.fromEntries(equipItems.map(item => [item.key, item]));
+for (const [key, [t, max]] of Object.entries(equipTier)) {
+  const item = equipItems.find(e => e.key === key), q = qualityColors[Math.min(4, Math.round((t - 1) / Math.max(1, max - 1) * 4))];
+  const svg = item.kind === 'laser' ? laserTierIcon(q, item.pvp ? '#ff4a8a' : '#ff6a5a', t) : item.shield ? shieldTierIcon(q, t) : engineTierIcon(q, t);
+  icons['eq_' + key] = tierWrap(svg, t, max);
+}
 const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 function gearStart() {
@@ -1122,9 +1156,9 @@ function buildEquip(content, text, redraw) {
     for (let i = 0; i < max; i++) {
       const item = equipByKey[list[i]], card = document.createElement('button'); card.type = 'button';
       card.className = 'skill-card' + (item ? ' full' : ' locked'); card.style.setProperty('--tone', tone);
-      card.innerHTML = '<i>' + svgIcon(item ? (item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine') : 'settings') + '</i>';
+      card.innerHTML = '<i>' + svgIcon(item ? ('eq_' + item.key) : 'settings') + '</i>';
       text(card, 'b', item ? item.name : 'üres hely');
-      if (item) infoDot(card, item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine', item.name, itemStats(item.key));
+      if (item) infoDot(card, 'eq_' + item.key, item.name, itemStats(item.key));
       if (item) { text(card, 'small', item.text); card.title = item.name + ' · kattints a levételhez'; card.disabled = !refit; card.addEventListener('click', () => { list.splice(i, 1); saveProfile(); hud(); redraw(); }); }
       else card.disabled = true;
       line.append(card);
@@ -1139,9 +1173,9 @@ function buildEquip(content, text, redraw) {
   for (const item of equipItems.filter(entry => freeItems(entry.key) > 0)) {
     const card = document.createElement('button'); card.type = 'button'; card.className = 'skill-card';
     card.style.setProperty('--tone', item.kind === 'laser' ? '#ff6a5a' : item.shield ? '#5aa8ff' : '#7dffcf');
-    card.innerHTML = '<i>' + svgIcon(item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine') + '</i>';
+    card.innerHTML = '<i>' + svgIcon('eq_' + item.key) + '</i>';
     text(card, 'b', item.name); text(card, 'em', '×' + freeItems(item.key)); text(card, 'small', item.text);
-    infoDot(card, item.kind === 'laser' ? 'eqlaser' : item.shield ? 'eqshield' : 'eqengine', item.name, itemStats(item.key));
+    infoDot(card, 'eq_' + item.key, item.name, itemStats(item.key));
     card.title = 'Kattints a felszereléshez'; card.disabled = !refit;
     card.addEventListener('click', () => { if (!equipItem(item.key)) notify('Nincs szabad ' + (item.kind === 'laser' ? 'lézerhely' : 'generátorhely')); saveProfile(); hud(); redraw(); });
     store.append(card);
@@ -2208,7 +2242,7 @@ function buildSystems() {
       }
       text(content,'h3','Lézerek és generátorok');
       grid=cardGrid(content);
-      for (const item of equipItems) itemCard(grid,{icon:item.kind==='laser'?'eqlaser':item.shield?'eqshield':'eqengine',name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:itemStats(item.key),disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();}});
+      for (const item of equipItems) itemCard(grid,{icon:'eq_'+item.key,name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:itemStats(item.key),disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();}});
       text(content,'h3','Kristálybolt');
       text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár.');
       grid=cardGrid(content);
