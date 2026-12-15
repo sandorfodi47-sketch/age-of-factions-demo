@@ -614,6 +614,7 @@ function update(dt) {
     if (spark.drag) { const f = Math.max(0, 1 - spark.drag * dt); spark.vx *= f; spark.vy *= f; }
   }
   sparks = sparks.filter(spark => spark.life > 0);
+  novaStep(dt);
   $('alert').textContent=busTimeout ? lastBusMessage : '';
   if (transit && p.hp > 0) {
     transit.left -= dt;
@@ -993,6 +994,7 @@ function render() {
     unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50);
 
   }
+  novaDraw(ctx);
   ctx.globalCompositeOperation = 'lighter';
   for (const spark of sparks) {
     if (!spark.glow) continue;

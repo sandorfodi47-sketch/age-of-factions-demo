@@ -632,6 +632,31 @@ function drawDrones(unit, surface) {
     surface.restore();
   });
 }
+// Napkitörés: a lánggyűrű kifut a hajótól a teljes hatótávig, és akit elér, azt akkor sebzi
+let novas = [];
+function startNova(from, range, damage, hits) {
+  novas.push({x:from.x, y:from.y, range, damage, age:0, time:.6, hits:hits.map(unit => ({unit, at:distance(unit, from)}))});
+  for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; glowSpark(from.x, from.y, Math.cos(a) * range * 1.6, Math.sin(a) * range * 1.6, i % 2 ? '#ffd23c' : '#ff7a2a', .6, 7, 1.2); }
+}
+function novaStep(dt) {
+  for (const n of novas) {
+    n.age += dt; const radius = n.range * Math.min(1, 1 - (1 - n.age / n.time) ** 3);
+    for (const h of n.hits) if (!h.done && radius >= h.at) { h.done = true; if (h.unit.hp > 0) { damageUnit(h.unit, n.damage, true, true); burst(h.unit.x, h.unit.y, '#ffb347', 14); } }
+  }
+  novas = novas.filter(n => n.age < n.time + .35);
+}
+function novaDraw(surface) {
+  for (const n of novas) {
+    const t = Math.min(1, n.age / n.time), radius = n.range * (1 - (1 - t) ** 3), fade = n.age < n.time ? 1 : Math.max(0, 1 - (n.age - n.time) / .35);
+    surface.save(); surface.globalCompositeOperation = 'lighter';
+    const g = surface.createRadialGradient(n.x, n.y, radius * .55, n.x, n.y, radius);
+    g.addColorStop(0, 'rgba(255,120,30,0)'); g.addColorStop(.75, 'rgba(255,140,40,' + .22 * fade + ')'); g.addColorStop(1, 'rgba(255,220,90,' + .55 * fade + ')');
+    surface.fillStyle = g; surface.beginPath(); surface.arc(n.x, n.y, radius, 0, Math.PI * 2); surface.fill();
+    surface.strokeStyle = 'rgba(255,236,150,' + .95 * fade + ')'; surface.lineWidth = 6 * (1 - t * .5); surface.beginPath(); surface.arc(n.x, n.y, radius, 0, Math.PI * 2); surface.stroke();
+    surface.strokeStyle = 'rgba(255,120,40,' + .5 * fade + ')'; surface.lineWidth = 2; surface.beginPath(); surface.arc(n.x, n.y, n.range, 0, Math.PI * 2); surface.stroke();
+    surface.restore();
+  }
+}
 function cardGrid(content) { const grid = document.createElement('div'); grid.className = 'card-grid'; content.append(grid); return grid; }
 function priceTag(price, crystals) {
   const tag = document.createElement('span'); tag.className = 'card-price';
@@ -1463,7 +1488,7 @@ function useSkill() {
   if (ability.kind==='repair') { player.hp=Math.min(maxHp(), player.hp+maxHp()*ability.value); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
   if (ability.kind==='barrier') { player.shield=shieldCapacity(); burst(player.x,player.y,'#f2e8ff',24); }
   if (ability.kind==='freeze') foe.frozen=ability.time;
-  if (ability.kind==='nova') { for (const unit of near.filter(unit=>distance(unit,player)<240)) damageUnit(unit,ability.value,true,true); burst(player.x,player.y,'#ffd23c',40); }
+  if (ability.kind==='nova') startNova(player, 240, ability.value, near.filter(unit=>distance(unit,player)<240));
   if (ability.kind==='chain') for (const unit of near.filter(unit=>distance(unit,player)<480).slice(0,3)) { damageUnit(unit,ability.value,true,true); burst(unit.x,unit.y,'#7fb6ff',16); }
   notify(ability.name+' · '+ability.desc);
 }
