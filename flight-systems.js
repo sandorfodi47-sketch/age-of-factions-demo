@@ -46,6 +46,14 @@ const gear = [
   {name:'Pajzsszívó sorozat II', icon:'S', action:'sar2'},
   {name:'Bomba', icon:'B', action:'bomb'},
   {name:'Akna', icon:'A', action:'mine'},
+  {name:'Páncéltörő akna', icon:'A', action:'mpierce'},
+  {name:'Pajzsbontó akna', icon:'A', action:'mshield'},
+  {name:'Lassító akna', icon:'A', action:'mslow'},
+  {name:'Felfedő akna', icon:'A', action:'mreveal'},
+  {name:'Zavaró impulzus', icon:'Z', action:'emp'},
+  {name:'Kis tűzijáték', icon:'T', action:'fws'},
+  {name:'Közepes tűzijáték', icon:'T', action:'fwm'},
+  {name:'Nagy tűzijáték', icon:'T', action:'fwl'},
   {name:'Javító', icon:'+', action:'repair'},
   {name:'Hajtómű', icon:'H', action:'boost'}
 ];
@@ -54,7 +62,7 @@ const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa','pvp'];
 const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5, pvp:1};
 let stormReady = 0;
 function randomAmmo() { const r = Math.random(); return r<.4 ? 'pulse' : r<.65 ? 'x3' : r<.8 ? 'ion' : r<.93 ? 'x4' : 'x6'; }
-const startingStock = {pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
+const startingStock = {pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, mpierce:0, mshield:0, mslow:0, mreveal:0, emp:0, fws:0, fwm:0, fwl:0, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
 // Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
 const fmt = n => Math.round(n).toLocaleString('hu-HU');
 const market = [
@@ -334,7 +342,7 @@ function upgradeCost(level, key) {
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
-  ['pulse',100,25,'Kettős cella'],['x3',100,50,'Hármas cella'],['x6',100,250,'Viharcella'],['ion',100,50,'Pajzsszívó cella'],['xa',100,25,'Szörnyölő cella'],['pvp',100,500,'Vadászcella (pilóták ellen 5×)'],['rocket3',10,25,'Rakéta III'],['rocket4',10,35,'Rakéta IV'],['hstrm',10,125,'Jégeső'],['ubr',10,150,'Szörnyirtó'],['sar2',10,100,'Pajzsszívó sorozat II'],['rslow',1,250,'Lassító rakéta'],['rblind',1,50,'Vakító rakéta'],['rfreeze',1,150,'Fagyasztó rakéta'],['rpierce',1,125,'Páncéltörő rakéta'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
+  ['pulse',100,25,'Kettős cella'],['x3',100,50,'Hármas cella'],['x6',100,250,'Viharcella'],['ion',100,50,'Pajzsszívó cella'],['xa',100,25,'Szörnyölő cella'],['pvp',100,500,'Vadászcella (pilóták ellen 5×)'],['rocket3',10,25,'Rakéta III'],['rocket4',10,35,'Rakéta IV'],['hstrm',10,125,'Jégeső'],['ubr',10,150,'Szörnyirtó'],['sar2',10,100,'Pajzsszívó sorozat II'],['mpierce',4,300,'Páncéltörő akna'],['mshield',4,300,'Pajzsbontó akna'],['mslow',4,100,'Lassító akna'],['mreveal',4,300,'Felfedő akna'],['emp',1,250,'Zavaró impulzus'],['fws',1,10,'Kis tűzijáték'],['fwm',1,10,'Közepes tűzijáték'],['fwl',1,10,'Nagy tűzijáték'],['rslow',1,250,'Lassító rakéta'],['rblind',1,50,'Vakító rakéta'],['rfreeze',1,150,'Fagyasztó rakéta'],['rpierce',1,125,'Páncéltörő rakéta'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
   ['pirateKey',1,750,'Kalózkulcs'],['starKey',1,2500,'Csillagkulcs']
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
@@ -435,10 +443,43 @@ function fireRocket(action) {
   return true;
 }
 function rocketHit(hit, shot) {
-  if (shot.effect === 'slow') { hit.slowed = 5; notify(models[hit.type]?.name + ' lelassult'); }
+  if (shot.effect === 'slow') { hit.slowed = 5; hit.slowAmount = .3; notify(models[hit.type]?.name + ' lelassult'); }
   if (shot.effect === 'blind') hit.blind = 5;
   if (shot.effect === 'freeze') hit.frozen = 2;
   if (shot.effect) burst(hit.x, hit.y, shot.color, 12);
+}
+
+// ===== Aknák és tűzijáték (TERV 5/g) =====
+const mineTypes = {
+  mine:{name:'Akna', color:'#ffbc64', text:'a célpont pajzsának és páncéljának 20%-a'},
+  mpierce:{name:'Páncéltörő akna', color:'#ff4ad0', text:'a páncél 20%-a, a pajzson át'},
+  mshield:{name:'Pajzsbontó akna', color:'#5ff6f0', text:'leszedi a pajzs felét'},
+  mslow:{name:'Lassító akna', color:'#7fd0ff', text:'5 mp-ig 50%-kal lassít'},
+  mreveal:{name:'Felfedő akna', color:'#e8e8ff', text:'a közeli ellenfelek elveszítik a célpontjukat'}
+};
+const fireworkTypes = {fws:{name:'Kis tűzijáték', size:1}, fwm:{name:'Közepes tűzijáték', size:2}, fwl:{name:'Nagy tűzijáték', size:3}};
+const mineIcon = c => icons.mine.split('#ffbc64').join(c);
+for (const [key, m] of Object.entries(mineTypes)) if (key !== 'mine') icons[key] = mineIcon(m.color);
+icons.emp = '<circle cx="12" cy="12" r="3" fill="#bfe8ff"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#6fb8ff" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="#6fb8ff" stroke-width="1.2" stroke-dasharray="2.5 2"/><path d="M13 5l-3 6h3l-2 6" stroke="#fff" stroke-width="1.2" fill="none"/>';
+for (const [key, f] of Object.entries(fireworkTypes)) icons[key] = '<path d="M12 22V11" stroke="#c8a060" stroke-width="1.6"/>' + Array.from({length:5 + f.size * 2}, (_, i) => { const a = i / (5 + f.size * 2) * Math.PI * 2, r = 4 + f.size * 2; return '<path d="M12 9L' + (12 + Math.cos(a) * r).toFixed(1) + ' ' + (9 + Math.sin(a) * r * .8).toFixed(1) + '" stroke="' + ['#ff5a5a','#ffd23c','#5dff6a','#4aa8ff','#ff7ad9'][i % 5] + '" stroke-width="1.3"/>'; }).join('');
+function mineBlast(mine) {
+  const type = mine.kind || 'mine', radius = 43 * (1 + skillBonus('explosive')) * 1.6, power = 1 + skillBonus('blast1') + skillBonus('blast2');
+  const hit = targets.filter(unit => unit.hp > 0 && !isAlly(unit) && distance(unit, mine) < radius);
+  for (const unit of hit) {
+    if (type === 'mine') damageUnit(unit, Math.max(5, .2 * (unit.hp + (unit.shield || 0))) * power, true);
+    if (type === 'mpierce') { const kept = unit.shield || 0; unit.shield = 0; damageUnit(unit, Math.max(5, .2 * unit.hp) * power, true); if (unit.hp > 0) unit.shield = kept; }
+    if (type === 'mshield' && unit.shield > 0) unit.shield *= .5;
+    if (type === 'mslow') { unit.slowed = 5; unit.slowAmount = .5; }
+    if (type === 'mreveal') { unit.combatTarget = null; unit.nextDecision = 3; }
+  }
+  burst(mine.x, mine.y, mineTypes[type].color, type === 'mine' && skillMaxed('blast2') ? 34 : 16);
+}
+function launchFirework(size) {
+  const colors = ['#ff5a5a','#ffd23c','#5dff6a','#4aa8ff','#ff7ad9','#ffffff'];
+  for (let i = 0; i < 3; i++) {
+    const a = Math.random() * tau, d = 60 + Math.random() * 80 * size;
+    setTimeout(() => { if (player) burst(player.x + Math.cos(a) * d, player.y + Math.sin(a) * d, colors[Math.floor(Math.random() * colors.length)], 14 + size * 12); }, i * 350);
+  }
 }
 let laserMode = 'laser', autoFire = false, weaponDelay = 0, mines = [];
 let lastBusMessage = '', busTimeout = 0;
@@ -651,7 +692,9 @@ function weaponAction(action) {
     burst(player.x,player.y,'#ffbb77',38);
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
-  if (action==='mine') mines.push({x:player.x,y:player.y,life:18});
+  if (mineTypes[action]) mines.push({x:player.x,y:player.y,life:18,kind:action});
+  if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
+  if (action==='emp') { for (const unit of targets) if (unit.hp>0 && !isAlly(unit) && distance(unit,player)<600) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · az ellenfelek elveszítették a célzást'); }
   if (action==='repair') { player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
   saveProfile();
 }
@@ -924,7 +967,7 @@ function pilotStep(unit, dt) {
   const stride=target && distance(unit,target)<150 ? aim+Math.PI*.62 : aim;
   if (unit.slowed>0) unit.slowed-=dt;
   if (unit.blind>0) unit.blind-=dt;
-  const speed=(target ? (unit.heavy ? 79 : 112) : 43)*(models[unit.type]?.pace || 1)*(unit.slowed>0 ? .7 : 1);
+  const speed=(target ? (unit.heavy ? 79 : 112) : 43)*(models[unit.type]?.pace || 1)*(unit.slowed>0 ? 1-(unit.slowAmount||.3) : 1);
   if (target || distance(unit,patrol)>4) {
     unit.x=clamp(unit.x+Math.cos(stride)*speed*dt,18,width-18);
     unit.y=clamp(unit.y+Math.sin(stride)*speed*dt,18,height-18);

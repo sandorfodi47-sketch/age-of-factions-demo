@@ -396,7 +396,7 @@ function update(dt) {
     if(mine.life>17.35)return true;
     const contact=targets.find(unit=>unit.hp>0 && !isAlly(unit) && distance(unit,mine)<43*(1+skillBonus('explosive')));
     if(!contact)return true;
-    damageUnit(contact,5*(1+skillBonus('blast1')+skillBonus('blast2')),true);burst(mine.x,mine.y,'#ffca83',skillMaxed('blast2') ? 34 : 14);return false;
+    mineBlast(mine);return false;
   });
 
   if (transit) {
@@ -780,7 +780,7 @@ function render() {
     polygon([[drop.x, drop.y - 7], [drop.x + 5, drop.y], [drop.x, drop.y + 7], [drop.x - 5, drop.y]], drop.xenit ? materialColors.xenit : materialColors['ore'+(drop.mineral ?? 0)] || '#85ffc4');
     ctx.restore();
   }
-  for(const mine of mines) ring(mine.x,mine.y,8,'#ffbc64');
+  for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
   for (const enemy of targets) {
     ship(enemy, enemy.faction===undefined);
