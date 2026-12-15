@@ -554,7 +554,7 @@ function update(dt) {
   }
   const firing = !transit && autoFire;
   // Javító töltettel csak csapattársra, mással csak ellenfélre lő
-  const lock = selected?.hp > 0 && distance(p, selected) <= 660 && (laserMode === 'heal' ? isAlly(selected) : !isAlly(selected)) ? selected : null;
+  const lock = selected?.hp > 0 && distance(p, selected) <= laserRange() && (laserMode === 'heal' ? isAlly(selected) : !isAlly(selected)) ? selected : null;
   if (lock) p.angle = bearing(p, lock);
   p.cooldown -= dt;
   // tár: 12 lövés gyorsabb ütemben, aztán 1,5 mp újratöltés (a lövésenkénti sebzés úgy nő, hogy az összsebzés ugyanannyi maradjon)
@@ -995,14 +995,30 @@ function render() {
       continue;
     }
     if (drop.wisp) {
-      // Lidércfény: lila fénypont (dupla méret, hogy észrevehető legyen), alig ragyog, csak pislákol (szabálytalanul, mint egy gyertyaláng)
-      const y = drop.y + Math.sin(elapsed * 1.3 + drop.phase) * 3;
-      const blink = Math.max(.15, .55 + Math.sin(elapsed * 5.3 + drop.phase) * .25 + Math.sin(elapsed * 11.7 + drop.phase * 2) * .2 + (Math.sin(elapsed * 2.1 + drop.phase * 3) > .93 ? -.4 : 0));
-      ctx.save(); ctx.globalAlpha = blink;
-      const glow = ctx.createRadialGradient(drop.x, y, 1, drop.x, y, 18);
-      glow.addColorStop(0, '#e9d6ffcc'); glow.addColorStop(.5, '#a46bff55'); glow.addColorStop(1, '#7a3dff00');
-      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(drop.x, y, 18, 0, tau); ctx.fill();
-      ctx.fillStyle = '#d9c0ff'; ctx.beginPath(); ctx.arc(drop.x, y, 5.6, 0, tau); ctx.fill();
+      // Lidércfény: lebegő, lassan billegő henger alakú üvegcse fémkupakokkal; benne a lila lidérc pislákol
+      const y = drop.y + Math.sin(elapsed * 1.3 + drop.phase) * 4;
+      const blink = Math.max(.25, .65 + Math.sin(elapsed * 5.3 + drop.phase) * .2 + Math.sin(elapsed * 11.7 + drop.phase * 2) * .15 + (Math.sin(elapsed * 2.1 + drop.phase * 3) > .93 ? -.35 : 0));
+      ctx.save(); ctx.translate(drop.x, y); ctx.rotate(Math.sin(elapsed * .7 + drop.phase) * .5 + drop.phase); ctx.scale(1.4, 1.4);
+      const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 22);
+      glow.addColorStop(0, 'rgba(225,190,255,' + .7 * blink + ')'); glow.addColorStop(.5, 'rgba(160,100,255,' + .3 * blink + ')'); glow.addColorStop(1, 'rgba(120,60,255,0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(0, 0, 22, 0, tau); ctx.fill();
+      // üveg
+      const glass = ctx.createLinearGradient(-5, 0, 5, 0);
+      glass.addColorStop(0, 'rgba(170,140,255,.35)'); glass.addColorStop(.3, 'rgba(255,255,255,.4)'); glass.addColorStop(.6, 'rgba(140,100,220,.15)'); glass.addColorStop(1, 'rgba(90,60,170,.4)');
+      ctx.fillStyle = glass; ctx.strokeStyle = 'rgba(220,205,255,.8)'; ctx.lineWidth = .8;
+      ctx.beginPath(); ctx.roundRect(-5, -8, 10, 16, 2); ctx.fill(); ctx.stroke();
+      // a lidérc: kis lángszerű lila fény, ami belül táncol
+      const fx = Math.sin(elapsed * 3.1 + drop.phase) * 1.2, fy = Math.sin(elapsed * 2.3 + drop.phase * 2) * 1.5;
+      ctx.globalAlpha = blink;
+      const core = ctx.createRadialGradient(fx, fy + 1, .5, fx, fy, 5);
+      core.addColorStop(0, '#fff6ff'); core.addColorStop(.45, '#c58cff'); core.addColorStop(1, 'rgba(110,50,220,0)');
+      ctx.fillStyle = core; ctx.beginPath(); ctx.moveTo(fx, fy - 5.5); ctx.quadraticCurveTo(fx + 4, fy, fx + 1.5, fy + 3.5); ctx.quadraticCurveTo(fx, fy + 5, fx - 1.5, fy + 3.5); ctx.quadraticCurveTo(fx - 4, fy, fx, fy - 5.5); ctx.fill();
+      ctx.globalAlpha = 1;
+      // fémkupakok és csillanás
+      const metal = ctx.createLinearGradient(-6, 0, 6, 0);
+      metal.addColorStop(0, '#5a5468'); metal.addColorStop(.4, '#ece6f6'); metal.addColorStop(1, '#3e384c');
+      ctx.fillStyle = metal; ctx.fillRect(-6, -10.5, 12, 3); ctx.fillRect(-6, 7.5, 12, 3);
+      ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = .9; ctx.beginPath(); ctx.moveTo(-3, -6.5); ctx.lineTo(-3, 6); ctx.stroke();
       ctx.restore();
       continue;
     }

@@ -430,7 +430,7 @@ function actionCooldown(action) {
 function fireRocket(action, quiet=false) {
   const say = quiet ? () => {} : notify;
   const r = rocketTypes[action], salvo = salvoTypes[action], now = elapsed;
-  const range = 660 * (1 + skillBonus('seeker')) * (r?.range || 1);
+  const range = weaponRange * (1 + skillBonus('seeker')) * (r?.range || 1);
   if (!(selected?.hp > 0) || distance(player, selected) > range || isAlly(selected)) { say('Jelölj ki egy ellenfelet hatótávon belül'); return false; }
   if (salvo && !profile.launcher) { say('Ehhez rakétavető kell (Bolt)'); return false; }
   const key = salvo ? 'salvo' : action;
@@ -603,13 +603,16 @@ let playerCloak = false;
 // Hatótáv-chip: egyszer használható, 90 mp-ig mutatja a fegyverek hatótávját a hajó körül
 let rangeChipUntil = 0;
 const rangeChipTime = 90;
-function laserRange() { return 660; }
-function rocketRange() { const r = rocketTypes[profile.lastRocket] || rocketTypes.rocket; return 660 * (1 + skillBonus('seeker')) * (r?.range || 1); }
+const weaponRange = 400; // a játékos lézerének és rakétáinak alap hatótávja (korábban 660)
+function laserRange() { return weaponRange; }
+function rocketRange() { const r = rocketTypes[profile.lastRocket] || rocketTypes.rocket; return weaponRange * (1 + skillBonus('seeker')) * (r?.range || 1); }
 function drawRangeChip(g) {
   const left = rangeChipUntil - elapsed;
   if (left <= 0 || !player || player.hp <= 0) return;
   const fade = Math.min(1, left / 3), lw = 2.6 / camera.scale, font = 13 / camera.scale;
-  const rings = [[laserRange(), '#4ad8ff', 'Lézer'], [rocketRange(), '#ff9a3a', 'Rakéta']];
+  const lr = laserRange(), rr = rocketRange();
+  // ha egyforma a hatótáv, egy kör és egy felirat, különben kettő
+  const rings = Math.abs(lr - rr) < 1 ? [[lr, '#4ad8ff', 'Lézer és rakéta']] : [[lr, '#4ad8ff', 'Lézer'], [rr, '#ff9a3a', 'Rakéta']];
   g.save(); g.font = '600 ' + font + 'px system-ui'; g.textAlign = 'center';
   for (const [r, color, label] of rings) {
     g.shadowColor = color; g.shadowBlur = 8; g.globalAlpha = .9 * fade; g.strokeStyle = color; g.lineWidth = lw; g.setLineDash([10 / camera.scale, 7 / camera.scale]);
@@ -1264,7 +1267,10 @@ function buildMatsCargo(content, text) {
 const wispName = 'Lidércfény';
 function wispAmount() { return 1 + Math.floor(Math.random() * (2 + danger())); }
 function scatterWisps(count) { for (let i = 0; i < count; i++) drops.push({...freeSpot(120), wisp:wispAmount(), phase:Math.random() * 6}); }
-icons.wisp = '<defs><radialGradient id="wispg"><stop offset="0" stop-color="#f4e8ff"/><stop offset=".45" stop-color="#b77dff" stop-opacity=".7"/><stop offset="1" stop-color="#7a3dff" stop-opacity="0"/></radialGradient><radialGradient id="wispo" cx="40%" cy="40%"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#d6b4ff"/><stop offset="1" stop-color="#8a4dff"/></radialGradient></defs><circle cx="12" cy="12" r="11" fill="url(#wispg)"/><circle cx="12" cy="12" r="5" fill="url(#wispo)"/>';
+// Lidércfény: henger alakú üvegcse fémkupakokkal, benne egy bezárt kis lila lidérc
+icons.wisp = '<defs><radialGradient id="wispg" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff4ff"/><stop offset=".35" stop-color="#c58cff"/><stop offset="1" stop-color="#6a2dd8" stop-opacity="0"/></radialGradient><linearGradient id="wispv" x1="0" x2="1"><stop offset="0" stop-color="#b8a0ff" stop-opacity=".35"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".45"/><stop offset=".55" stop-color="#8a60d8" stop-opacity=".18"/><stop offset="1" stop-color="#5a3aa8" stop-opacity=".4"/></linearGradient><linearGradient id="wispm" x1="0" x2="1"><stop offset="0" stop-color="#6a6478"/><stop offset=".4" stop-color="#e8e2f4"/><stop offset="1" stop-color="#4a4458"/></linearGradient></defs><circle cx="12" cy="12.5" r="9" fill="url(#wispg)" opacity=".55"/><rect x="7.5" y="5" width="9" height="15" rx="2" fill="url(#wispv)" stroke="#d8c8ff" stroke-width=".8"/><path d="M12 8.2q2.6 3 1.4 5.6q-.6 1.4.2 3q-2.6-.6-3-3.2q-.3-2 1.4-5.4z" fill="url(#wispg)"/><circle cx="12" cy="13.6" r="1.6" fill="#fff6ff"/><rect x="6.6" y="2.6" width="10.8" height="3" rx="1" fill="url(#wispm)" stroke="#2a2438" stroke-width=".5"/><rect x="6.6" y="19.2" width="10.8" height="2.6" rx="1" fill="url(#wispm)" stroke="#2a2438" stroke-width=".5"/><path d="M9 6.5v12" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
+// A Lidércfény története (az üst fülén és a leírásban)
+const wispLore = 'A Lidércfények története: valaha a Hamvadó Szív nevű csillag ragyogott a szektorok fölött. Amikor haldokolni kezdett, a Fényőrök rendje, maroknyi tudós szerzetes, nem hagyta kihunyni: a csillag szívét apró, élő szikrákra hasították, és mindet egy-egy henger alakú üvegcsébe zárták, hogy egyszer újra összeforraszthassák. Az üvegcséket a hatalmas Csillagüstben őrizték. Egy háború szétszórta a rend állomását, és az üvegcsék azóta szanaszét lebegnek az űrben, ezért találni őket mindenhol. A bennük pislákoló kis lila lidérc a csillag egy darabja, és még mindig haza akar térni. Ha visszaviszed az üstbe és megkavarod, a szikrák újra Csillagszívvé olvadnak.';
 const potValues = {wisp:10, gel:.5, prism:1, plasma:.5, scrapIron:.5, cube:.5, gold:2};
 const ammoValue = {pulse:.25, x3:.5, x4:1, x6:2.5, ion:.5, xa:.25, pvp:5};
 let pot = {};
@@ -1297,8 +1303,9 @@ function buildCauldron(content, text, button, redraw) {
   const head = document.createElement('section'); head.className = 'skill-head';
   text(head, 'p', 'Az üst a fölösleget jutalommá főzi. Így működik:');
   const steps = document.createElement('ol'); steps.className = 'cauldron-steps';
-  for (const line of ['Gyűjts Lidércfényt: mindenhol előfordul, kis lila fénygömbként lebeg az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.', 'Lent dobd az üstbe (+10 vagy Mind). Az üst kiírja, mennyit ér.', 'Az anyahajód védett zónájában nyomd meg a Kavarás! gombot. A Lidércfény elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
+  for (const line of ['Gyűjts Lidércfényt: mindenhol előfordul, lila lidércet rejtő üvegcseként lebeg az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.', 'Lent dobd az üstbe (+10 vagy Mind). Az üst kiírja, mennyit ér.', 'Az anyahajód védett zónájában nyomd meg a Kavarás! gombot. A Lidércfény elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
   head.append(steps);
+  text(head, 'p', wispLore).className = 'skill-tip wisp-lore';
   text(head, 'p', 'Minél több Lidércfény van benne, annál több és jobb a jutalom: Csillagszív, Négyes vagy Viharcella, alkatrész, kapudarab és térképdarab (a bónuszkapukhoz), napló, ritkán NAGYDÍJ.').className = 'skill-tip';
   text(head, 'p', wispName + ': ' + fmt(profile.wisp || 0) + ' · Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0)).className = 'skill-tip';
   content.append(head);
@@ -3596,7 +3603,7 @@ function buildSystems() {
         }});
       });
       itemCard(grid,{icon:'xenit',name:rareOre,have:profile.xenit,info:[['Fajta','ritka érc'],['Honnan','ellenséges nehézhajókból és ládákból, főleg a Vörös Határban'],['Mire jó','Nexalit finomításához']]});
-      itemCard(grid,{icon:'wisp',name:wispName,have:profile.wisp||0,info:[['Honnan','mindenhol: szörnyekből, roncsládákból, szabadon lebegve'],['Mire jó','a Csillagüstbe kell'],['Raktér','nem foglal helyet']]});
+      itemCard(grid,{icon:'wisp',name:wispName,have:profile.wisp||0,info:[['Mi ez','üvegcsébe zárt szikra egy haldokló csillag szívéből'],['Honnan','mindenhol: szörnyekből, roncsládákból, szabadon lebegve'],['Mire jó','a Csillagüstbe kell'],['Raktér','nem foglal helyet']]});
       text(content,'h3','Finomított anyagok');
       grid=cardGrid(content);
       itemCard(grid,{icon:'dust',name:dustName,have:profile.dust,info:[['Honnan','főellenségekből, nehéz drónokból és a Törmelékövi ládákból'],['Mire jó','Solarium és javító gyártása']]});
