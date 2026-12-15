@@ -1,0 +1,863 @@
+[
+  {
+    "name": "Ferron",
+    "category": "Ércek",
+    "type": "ore",
+    "color": "#389aff",
+    "size": 13,
+    "v": 0,
+    "id": "ferron"
+  },
+  {
+    "name": "Nebulit",
+    "category": "Ércek",
+    "type": "ore",
+    "color": "#aa5bff",
+    "size": 14,
+    "v": 1,
+    "id": "nebulit"
+  },
+  {
+    "name": "Pyrion",
+    "category": "Ércek",
+    "type": "ore",
+    "color": "#ff4123",
+    "size": 14,
+    "v": 2,
+    "id": "pyrion"
+  },
+  {
+    "name": "Xyrium",
+    "category": "Ércek",
+    "type": "ore",
+    "color": "#19ff99",
+    "size": 15,
+    "v": 3,
+    "id": "xyrium"
+  },
+  {
+    "name": "Csillagszív",
+    "category": "Különleges",
+    "type": "heart",
+    "color": "#62ffbd",
+    "size": 18,
+    "v": 0,
+    "id": "csillagsziv"
+  },
+  {
+    "name": "Galaktikus érme (G)",
+    "category": "Különleges",
+    "type": "coin",
+    "color": "#ffad12",
+    "size": 12,
+    "v": 0,
+    "id": "galaktikus-erme-g"
+  },
+  {
+    "name": "Lumenpor",
+    "category": "Különleges",
+    "type": "dust",
+    "color": "#ffdf77",
+    "size": 12,
+    "v": 0,
+    "id": "lumenpor"
+  },
+  {
+    "name": "Lidércfény",
+    "category": "Különleges",
+    "type": "vial",
+    "color": "#be60ff",
+    "size": 18,
+    "v": 0,
+    "id": "lidercfeny"
+  },
+  {
+    "name": "Fedélzeti napló",
+    "category": "Különleges",
+    "type": "book",
+    "color": "#ffba44",
+    "size": 18,
+    "v": 0,
+    "id": "fedelzeti-naplo"
+  },
+  {
+    "name": "Kapudarab",
+    "category": "Különleges",
+    "type": "gate",
+    "color": "#26fff1",
+    "size": 24,
+    "v": 0,
+    "id": "kapudarab"
+  },
+  {
+    "name": "Kalózkulcs",
+    "category": "Különleges",
+    "type": "key",
+    "color": "#36ffa2",
+    "size": 16,
+    "v": 0,
+    "id": "kalozkulcs"
+  },
+  {
+    "name": "Csillagkulcs",
+    "category": "Különleges",
+    "type": "key",
+    "color": "#ffd22a",
+    "size": 16,
+    "v": 1,
+    "id": "csillagkulcs"
+  },
+  {
+    "name": "Bosskulcs",
+    "category": "Különleges",
+    "type": "key",
+    "color": "#ff5355",
+    "size": 18,
+    "v": 2,
+    "id": "bosskulcs"
+  },
+  {
+    "name": "Tapasztalat (TP)",
+    "category": "Különleges",
+    "type": "star",
+    "color": "#bf77ff",
+    "size": 14,
+    "v": 0,
+    "id": "tapasztalat-tp"
+  },
+  {
+    "name": "Ferrolit",
+    "category": "Feldolgozott anyag",
+    "type": "bar",
+    "color": "#51cbff",
+    "size": 16,
+    "v": 0,
+    "id": "ferrolit"
+  },
+  {
+    "name": "Pyronit",
+    "category": "Feldolgozott anyag",
+    "type": "bar",
+    "color": "#ff8c35",
+    "size": 16,
+    "v": 1,
+    "id": "pyronit"
+  },
+  {
+    "name": "Nexalit",
+    "category": "Feldolgozott anyag",
+    "type": "bar",
+    "color": "#ffdc31",
+    "size": 17,
+    "v": 2,
+    "id": "nexalit"
+  },
+  {
+    "name": "Solarium",
+    "category": "Feldolgozott anyag",
+    "type": "bar",
+    "color": "#efdaff",
+    "size": 17,
+    "v": 3,
+    "id": "solarium"
+  },
+  {
+    "name": "Nyálkagél",
+    "category": "Lényanyag",
+    "type": "gel",
+    "color": "#63ff77",
+    "size": 13,
+    "v": 0,
+    "id": "nyalkagel"
+  },
+  {
+    "name": "Prizmakő",
+    "category": "Lényanyag",
+    "type": "gem",
+    "color": "#6cdaff",
+    "size": 14,
+    "v": 0,
+    "id": "prizmako"
+  },
+  {
+    "name": "Plazmaszál",
+    "category": "Lényanyag",
+    "type": "thread",
+    "color": "#ff55ca",
+    "size": 15,
+    "v": 0,
+    "id": "plazmaszal"
+  },
+  {
+    "name": "Roncsvas",
+    "category": "Lényanyag",
+    "type": "scrap",
+    "color": "#8498b7",
+    "size": 16,
+    "v": 0,
+    "id": "roncsvas"
+  },
+  {
+    "name": "Kockakristály",
+    "category": "Lényanyag",
+    "type": "cube",
+    "color": "#33ffed",
+    "size": 13,
+    "v": 0,
+    "id": "kockakristaly"
+  },
+  {
+    "name": "Kalózarany",
+    "category": "Lényanyag",
+    "type": "gold",
+    "color": "#ffc43c",
+    "size": 14,
+    "v": 0,
+    "id": "kalozarany"
+  },
+  {
+    "name": "Fénykábel",
+    "category": "Alkatrész",
+    "type": "cable",
+    "color": "#ffcc53",
+    "size": 17,
+    "v": 0,
+    "id": "fenykabel"
+  },
+  {
+    "name": "Nanoház",
+    "category": "Alkatrész",
+    "type": "chip",
+    "color": "#96afff",
+    "size": 15,
+    "v": 0,
+    "id": "nanohaz"
+  },
+  {
+    "name": "Prizmafoglalat",
+    "category": "Alkatrész",
+    "type": "chip",
+    "color": "#4cdcff",
+    "size": 16,
+    "v": 1,
+    "id": "prizmafoglalat"
+  },
+  {
+    "name": "Nanosűrítő",
+    "category": "Alkatrész",
+    "type": "chip",
+    "color": "#35ffa5",
+    "size": 17,
+    "v": 2,
+    "id": "nanosurito"
+  },
+  {
+    "name": "Hibrid processzor",
+    "category": "Alkatrész",
+    "type": "chip",
+    "color": "#ee70ff",
+    "size": 14,
+    "v": 3,
+    "id": "hibrid-processzor"
+  },
+  {
+    "name": "Mikrotranzisztor",
+    "category": "Alkatrész",
+    "type": "chip",
+    "color": "#ff9855",
+    "size": 11,
+    "v": 4,
+    "id": "mikrotranzisztor"
+  },
+  {
+    "name": "Alapcella",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#ff5031",
+    "size": 15,
+    "v": 1,
+    "id": "alapcella"
+  },
+  {
+    "name": "Kettős cella",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#439aff",
+    "size": 17,
+    "v": 2,
+    "id": "kettos-cella"
+  },
+  {
+    "name": "Hármas cella",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#4fff66",
+    "size": 18,
+    "v": 3,
+    "id": "harmas-cella"
+  },
+  {
+    "name": "Négyes cella",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#fff4ad",
+    "size": 20,
+    "v": 4,
+    "id": "negyes-cella"
+  },
+  {
+    "name": "Viharcella",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#ff9812",
+    "size": 19,
+    "v": 3,
+    "id": "viharcella"
+  },
+  {
+    "name": "Pajzsszívó",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#34fff5",
+    "size": 18,
+    "v": 2,
+    "id": "pajzsszivo"
+  },
+  {
+    "name": "Szörnyölő",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#e5cb3a",
+    "size": 19,
+    "v": 4,
+    "id": "szornyolo"
+  },
+  {
+    "name": "Vadászcella",
+    "category": "Cellák",
+    "type": "cell",
+    "color": "#ff377a",
+    "size": 17,
+    "v": 1,
+    "id": "vadaszcella"
+  },
+  {
+    "name": "Javító töltet",
+    "category": "Cellák",
+    "type": "med",
+    "color": "#53ff87",
+    "size": 17,
+    "v": 0,
+    "id": "javito-toltet"
+  },
+  {
+    "name": "Rakéta I",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#bacbff",
+    "size": 20,
+    "v": 1,
+    "id": "raketa-i"
+  },
+  {
+    "name": "Rakéta II",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#51cfff",
+    "size": 21,
+    "v": 2,
+    "id": "raketa-ii"
+  },
+  {
+    "name": "Rakéta III",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#bc7cff",
+    "size": 22,
+    "v": 3,
+    "id": "raketa-iii"
+  },
+  {
+    "name": "Rakéta IV",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#ffcb33",
+    "size": 23,
+    "v": 4,
+    "id": "raketa-iv"
+  },
+  {
+    "name": "Lassító rakéta",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#24ffc4",
+    "size": 21,
+    "v": 5,
+    "id": "lassito-raketa"
+  },
+  {
+    "name": "Vakító rakéta",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#ffffa1",
+    "size": 21,
+    "v": 6,
+    "id": "vakito-raketa"
+  },
+  {
+    "name": "Fagyasztó rakéta",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#54ddff",
+    "size": 21,
+    "v": 7,
+    "id": "fagyaszto-raketa"
+  },
+  {
+    "name": "Páncéltörő rakéta",
+    "category": "Rakéták",
+    "type": "pod",
+    "color": "#ff4c34",
+    "size": 23,
+    "v": 8,
+    "id": "panceltoro-raketa"
+  },
+  {
+    "name": "Sorozatrakéta",
+    "category": "Kazetták",
+    "type": "multi",
+    "color": "#ffae36",
+    "size": 25,
+    "v": 3,
+    "id": "sorozatraketa"
+  },
+  {
+    "name": "Jégeső",
+    "category": "Kazetták",
+    "type": "multi",
+    "color": "#73dfff",
+    "size": 25,
+    "v": 4,
+    "id": "jegeso"
+  },
+  {
+    "name": "Szörnyirtó",
+    "category": "Kazetták",
+    "type": "multi",
+    "color": "#ff6255",
+    "size": 26,
+    "v": 5,
+    "id": "szornyirto"
+  },
+  {
+    "name": "Pajzsszívó sorozat I",
+    "category": "Kazetták",
+    "type": "multi",
+    "color": "#29eaff",
+    "size": 23,
+    "v": 2,
+    "id": "pajzsszivo-sorozat-i"
+  },
+  {
+    "name": "Pajzsszívó sorozat II",
+    "category": "Kazetták",
+    "type": "multi",
+    "color": "#46ffcd",
+    "size": 26,
+    "v": 3,
+    "id": "pajzsszivo-sorozat-ii"
+  },
+  {
+    "name": "Bomba",
+    "category": "Aknák és bomba",
+    "type": "orb",
+    "color": "#ff8442",
+    "size": 25,
+    "v": 0,
+    "id": "bomba"
+  },
+  {
+    "name": "Akna",
+    "category": "Aknák és bomba",
+    "type": "mine",
+    "color": "#ff9238",
+    "size": 27,
+    "v": 6,
+    "id": "akna"
+  },
+  {
+    "name": "Páncéltörő akna",
+    "category": "Aknák és bomba",
+    "type": "mine",
+    "color": "#ff3867",
+    "size": 30,
+    "v": 8,
+    "id": "panceltoro-akna"
+  },
+  {
+    "name": "Pajzsbontó akna",
+    "category": "Aknák és bomba",
+    "type": "mine",
+    "color": "#27ffca",
+    "size": 29,
+    "v": 5,
+    "id": "pajzsbonto-akna"
+  },
+  {
+    "name": "Lassító akna",
+    "category": "Aknák és bomba",
+    "type": "mine",
+    "color": "#64baff",
+    "size": 28,
+    "v": 4,
+    "id": "lassito-akna"
+  },
+  {
+    "name": "Felfedő akna",
+    "category": "Aknák és bomba",
+    "type": "mine",
+    "color": "#fdd5a3",
+    "size": 27,
+    "v": 3,
+    "id": "felfedo-akna"
+  },
+  {
+    "name": "Zavaró impulzus",
+    "category": "Eszközök",
+    "type": "wave",
+    "color": "#77bfff",
+    "size": 21,
+    "v": 0,
+    "id": "zavaro-impulzus"
+  },
+  {
+    "name": "Hazaugró",
+    "category": "Eszközök",
+    "type": "home",
+    "color": "#44caff",
+    "size": 21,
+    "v": 0,
+    "id": "hazaugro"
+  },
+  {
+    "name": "Álcázás",
+    "category": "Eszközök",
+    "type": "cloak",
+    "color": "#987dff",
+    "size": 19,
+    "v": 0,
+    "id": "alcazas"
+  },
+  {
+    "name": "Hatótáv-chip",
+    "category": "Eszközök",
+    "type": "chip",
+    "color": "#ffd357",
+    "size": 15,
+    "v": 5,
+    "id": "hatotav-chip"
+  },
+  {
+    "name": "Kis tűzijáték",
+    "category": "Tűzijáték",
+    "type": "fire",
+    "color": "#ffb833",
+    "size": 14,
+    "v": 1,
+    "id": "kis-tuzijatek"
+  },
+  {
+    "name": "Közepes tűzijáték",
+    "category": "Tűzijáték",
+    "type": "fire",
+    "color": "#ea76ff",
+    "size": 17,
+    "v": 3,
+    "id": "kozepes-tuzijatek"
+  },
+  {
+    "name": "Nagy tűzijáték",
+    "category": "Tűzijáték",
+    "type": "fire",
+    "color": "#ff535d",
+    "size": 20,
+    "v": 5,
+    "id": "nagy-tuzijatek"
+  },
+  {
+    "name": "Javító",
+    "category": "Eszközök",
+    "type": "tool",
+    "color": "#46ff90",
+    "size": 19,
+    "v": 0,
+    "id": "javito"
+  },
+  {
+    "name": "Pajzstöltő",
+    "category": "Eszközök",
+    "type": "charge",
+    "color": "#38caff",
+    "size": 19,
+    "v": 0,
+    "id": "pajzstolto",
+    "effect": {
+      "stat": "shield",
+      "mode": "instant",
+      "amount": null,
+      "parameter": "X"
+    }
+  },
+  {
+    "name": "Hajtómű",
+    "category": "Eszközök",
+    "type": "boost",
+    "color": "#47deff",
+    "size": 21,
+    "v": 0,
+    "id": "hajtomu"
+  },
+  {
+    "name": "Szikra I",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#aacaff",
+    "size": 26,
+    "v": 1,
+    "id": "szikra-i"
+  },
+  {
+    "name": "Tüske",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#efefff",
+    "size": 30,
+    "v": 4,
+    "id": "tuske"
+  },
+  {
+    "name": "Vadászsugár I",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#528bff",
+    "size": 29,
+    "v": 2,
+    "id": "vadaszsugar-i"
+  },
+  {
+    "name": "Szikra II",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#9e77ff",
+    "size": 29,
+    "v": 2,
+    "id": "szikra-ii"
+  },
+  {
+    "name": "Vadászsugár II",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#ff6382",
+    "size": 33,
+    "v": 3,
+    "id": "vadaszsugar-ii"
+  },
+  {
+    "name": "Javító lézer",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#39ff88",
+    "size": 30,
+    "v": 5,
+    "id": "javito-lezer"
+  },
+  {
+    "name": "Szikra III",
+    "category": "Lézerek",
+    "type": "beam",
+    "color": "#ffb432",
+    "size": 32,
+    "v": 3,
+    "id": "szikra-iii"
+  },
+  {
+    "name": "Hajtómű I",
+    "category": "Felszerelés",
+    "type": "engine",
+    "color": "#bbcaff",
+    "size": 23,
+    "v": 1,
+    "id": "hajtomu-i"
+  },
+  {
+    "name": "Hajtómű II",
+    "category": "Felszerelés",
+    "type": "engine",
+    "color": "#75ffad",
+    "size": 24,
+    "v": 2,
+    "id": "hajtomu-ii"
+  },
+  {
+    "name": "Hajtómű III",
+    "category": "Felszerelés",
+    "type": "engine",
+    "color": "#48cfff",
+    "size": 25,
+    "v": 3,
+    "id": "hajtomu-iii"
+  },
+  {
+    "name": "Hajtómű IV",
+    "category": "Felszerelés",
+    "type": "engine",
+    "color": "#627fff",
+    "size": 27,
+    "v": 4,
+    "id": "hajtomu-iv"
+  },
+  {
+    "name": "Hajtómű V",
+    "category": "Felszerelés",
+    "type": "engine",
+    "color": "#bc60ff",
+    "size": 29,
+    "v": 5,
+    "id": "hajtomu-v"
+  },
+  {
+    "name": "Hajtómű VI",
+    "category": "Felszerelés",
+    "type": "engine",
+    "color": "#ffbd2b",
+    "size": 31,
+    "v": 6,
+    "id": "hajtomu-vi"
+  },
+  {
+    "name": "Pajzsgenerátor I",
+    "category": "Felszerelés",
+    "type": "shield",
+    "color": "#599fff",
+    "size": 23,
+    "v": 1,
+    "id": "pajzsgenerator-i"
+  },
+  {
+    "name": "Pajzsgenerátor II",
+    "category": "Felszerelés",
+    "type": "shield",
+    "color": "#37ef9a",
+    "size": 25,
+    "v": 2,
+    "id": "pajzsgenerator-ii"
+  },
+  {
+    "name": "Pajzsgenerátor III",
+    "category": "Felszerelés",
+    "type": "shield",
+    "color": "#ab65ff",
+    "size": 27,
+    "v": 3,
+    "id": "pajzsgenerator-iii"
+  },
+  {
+    "name": "Pajzsgenerátor IV",
+    "category": "Felszerelés",
+    "type": "shield",
+    "color": "#ffce42",
+    "size": 29,
+    "v": 4,
+    "id": "pajzsgenerator-iv"
+  },
+  {
+    "name": "Roncsláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#ff9634",
+    "size": 32,
+    "v": 0,
+    "id": "roncslada"
+  },
+  {
+    "name": "Fényláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#fff0b2",
+    "size": 32,
+    "v": 1,
+    "id": "fenylada"
+  },
+  {
+    "name": "Vadászláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#ff334e",
+    "size": 33,
+    "v": 2,
+    "id": "vadaszlada"
+  },
+  {
+    "name": "Kalózláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#33ff97",
+    "size": 35,
+    "v": 3,
+    "id": "kalozlada"
+  },
+  {
+    "name": "Csillagláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#ffca23",
+    "size": 36,
+    "v": 4,
+    "id": "csillaglada"
+  },
+  {
+    "name": "Jégláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#6defff",
+    "size": 33,
+    "v": 5,
+    "id": "jeglada"
+  },
+  {
+    "name": "Szívláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#ff479e",
+    "size": 33,
+    "v": 6,
+    "id": "szivlada"
+  },
+  {
+    "name": "Tojásláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#86ff59",
+    "size": 33,
+    "v": 7,
+    "id": "tojaslada"
+  },
+  {
+    "name": "Napláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#ffdf07",
+    "size": 33,
+    "v": 8,
+    "id": "naplada"
+  },
+  {
+    "name": "Tökláda",
+    "category": "Ládák",
+    "type": "case",
+    "color": "#ff6a19",
+    "size": 33,
+    "v": 9,
+    "id": "toklada"
+  }
+]

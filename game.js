@@ -434,11 +434,13 @@ function burst(x, y, color, count) {
 function glowSpark(x, y, vx, vy, color, life, size, drag = 2.5) { if (sparks.length < 900) sparks.push({x, y, vx, vy, color, life, max:life, size, glow:true, drag}); }
 // becsapódás: fehér villanás, a lövés irányával szemben szétfröccsenő szikrák; pajzsos célnál a burok felvillan
 function shieldRadius(unit) { const model = models[unit.type] || {}; return 30 * (model.size || 1) * (unit.faction === undefined && unit.rank >= 4 ? 1.3 : 1) + (model.creature ? 6 : 0); }
+// a pajzs csak akkor fogja meg a lövést, ha látható is: legalább a teljes 3%-a (a visszatöltés első morzsája még nem burok)
+function shieldUp(unit) { const max = unit === player ? shieldCapacity() : (unit.maxShield || 0); return (unit.shield || 0) >= Math.max(1, max * .03); }
 function impact(shot, unit) {
   const a = Math.atan2(-shot.vy, -shot.vx), color = shot.color ?? (shot.hostile ? '#ff9878' : '#9bd7ff');
   let x = shot.x, y = shot.y;
   // ha van pajzs, a lövés a burok szélén akad meg
-  if (unit && (unit.shield || 0) > 0) {
+  if (unit && shieldUp(unit)) {
     unit.shieldHitAt = elapsed; unit.shieldAngle = Math.atan2(-shot.vy, -shot.vx);
     const r = shieldRadius(unit); x = unit.x + Math.cos(unit.shieldAngle) * r; y = unit.y + Math.sin(unit.shieldAngle) * r;
   }
@@ -630,7 +632,7 @@ function update(dt) {
     shot.y += shot.vy * dt;
     shot.life -= dt;
     if (shot.hostile && petHitTest(shot)) continue; // a Szárnysegédet is eltalálhatják
-    if (shot.hostile && distance(shot, p) < (p.shield > 0 ? shieldRadius(p) : 17) && !skillActive('cloak') && !playerCloak) {
+    if (shot.hostile && distance(shot, p) < (shieldUp(p) ? shieldRadius(p) : 17) && !skillActive('cloak') && !playerCloak) {
       if (p.invuln > elapsed) { shot.life = 0; burst(shot.x, shot.y, '#ffd23c', 5); continue; } // Teljes helyreállítás után 5 mp sebezhetetlen
       if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(maxHp(), p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
       if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
@@ -648,7 +650,7 @@ function update(dt) {
     }
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
-      if (distance(hit, shot) >= ((hit.shield || 0) > 0 ? shieldRadius(hit) : (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1))) continue;
+      if (distance(hit, shot) >= (shieldUp(hit) ? shieldRadius(hit) : (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1))) continue;
       if (shot.heal) { shot.life = 0; healHit(hit, shot.heal); continue; } // gyógyító lövés: nem sebez
       shot.life = 0; impact(shot, hit);
       if (shot.rocket) rocketHit(hit, shot);
@@ -1047,13 +1049,17 @@ function render() {
   if (maps[sector].base) drawMothership(maps[sector].base);
   // zsákmányok a közös rajzolóval (ship-looks.js · drawLoot): üvegcse, ércek, ládák, eseményládák
   const eventLoot = {winter:'jeg', valentine:'sziv', spring:'tojas', summer:'nap', harvest:'tok'};
+  const lootList = [];
   for (const drop of drops) {
     if (drop.x < viewLeft || drop.x > viewRight || drop.y < viewTop || drop.y > viewBottom) continue;
     const id = drop.event ? eventLoot[drop.event] || 'jeg' : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz') : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny'
       : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
     const size = drop.wisp ? 26 : drop.event || drop.chest || drop.bonus || drop.box || drop.hunter ? 29 : drop.xenit ? 23 : 20;
-    drawLoot(ctx, id, drop.x, drop.y, size, elapsed + (drop.phase ?? (drop.x + drop.y) * .01));
+    lootList.push({drop, id, x:drop.x, y:drop.y, size});
   }
+  // igazi 3D modellek (loot3d.js), ami még nincs betöltve, az a régi rajzzal
+  const drawn3d = window.loot3d && hudSettings.loot3d !== false ? window.loot3d.draw(ctx, lootList, {x:camera.x, y:camera.y, w:viewWidth / camera.scale, h:viewHeight / camera.scale, pw:viewWidth, ph:viewHeight}) : null;
+  for (const e of lootList) if (!drawn3d?.has(e.drop)) drawLoot(ctx, e.id, e.x, e.y, e.size, elapsed + (e.drop.phase ?? (e.x + e.y) * .01));
   for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
   for (const enemy of targets) {

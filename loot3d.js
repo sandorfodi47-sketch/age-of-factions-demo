@@ -1,0 +1,63 @@
+// Igazi 3D zsákmány az űrben (V8 tárgytár GLB modelljei, Three.js r187).
+// Egy rejtett WebGL vásznon rajzolja ki a látható zsákmányokat, a game.js pedig egyetlen képként teszi a 2D jelenetbe,
+// így a hajók és a lövések továbbra is fölötte vannak. Ha egy modell még nem töltődött be, marad a régi rajz (drawLoot).
+import * as THREE from 'three';
+import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
+
+const files = {ferron:'ferron', nebulit:'nebulit', pyrion:'pyrion', xyrium:'xyrium', lidercfeny:'lidercfeny',
+  roncs:'roncslada', feny:'fenylada', vadasz:'vadaszlada', kaloz:'kalozlada', csillag:'csillaglada',
+  jeg:'jeglada', sziv:'szivlada', tojas:'tojaslada', nap:'naplada', tok:'toklada'};
+const models = {}, info = {};
+const canvas = document.createElement('canvas');
+const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+scene.add(new THREE.AmbientLight(0xffffff, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.4); sun.position.set(-0.6, 0.8, 1); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x9fd4ff, 1.1); rim.position.set(0.8, -0.4, 0.6); scene.add(rim);
+const cam = new THREE.OrthographicCamera(0, 1, 0, -1, -2000, 2000); cam.position.z = 1000;
+const instances = new WeakMap();
+let last = performance.now();
+
+fetch('items/items.json').then(r => r.json()).then(list => { for (const it of list) info[it.id] = it; }).catch(() => {});
+const loader = new GLTFLoader();
+for (const [id, file] of Object.entries(files)) loader.load('items/glb/' + file + '.glb', gltf => { models[id] = gltf; }, undefined, () => {});
+
+function instance(drop, id) {
+  let inst = instances.get(drop);
+  if (inst && inst.id === id) return inst;
+  const gltf = models[id], root = gltf.scene.clone(true), holder = new THREE.Group(); holder.add(root);
+  const mixer = new THREE.AnimationMixer(root);
+  if (gltf.animations[0]) { const a = mixer.clipAction(gltf.animations[0]); a.play(); a.time = Math.random() * 12; }
+  inst = {id, holder, mixer, phase:Math.random() * 6.28, spin:.6 + Math.random() * .5};
+  instances.set(drop, inst); return inst;
+}
+
+// list: [{drop, id, x, y, size}] · visszaadja, melyik zsákmányokat rajzolta ki (a többit a régi rajzoló viszi)
+function draw(ctx, list, view) {
+  const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
+  const done = new Set(), todo = list.filter(e => models[e.id]);
+  if (!todo.length) return done;
+  const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(view.pw * dpr), h = Math.round(view.ph * dpr);
+  if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+  cam.left = view.x; cam.right = view.x + view.w; cam.top = -view.y; cam.bottom = -(view.y + view.h); cam.updateProjectionMatrix();
+  for (const child of [...scene.children]) if (child.isGroup) scene.remove(child);
+  for (const e of todo) {
+    const inst = instance(e.drop, e.id), size = info[files[e.id]]?.size || 16, want = e.size * .68; // Sanyi: a 3D modell fele akkora
+    inst.holder.scale.setScalar(want / size);
+    inst.holder.position.set(e.x, -e.y, 0);
+    inst.phase += dt * inst.spin;
+    inst.holder.rotation.set(.38, inst.phase, 0);
+    inst.mixer.update(dt);
+    scene.add(inst.holder); done.add(e.drop);
+  }
+  // halvány fényudvar a modell alatt, a tárgy színében
+  for (const e of todo) {
+    const c = info[files[e.id]]?.color || '#9fd4ff', r = e.size * .6, g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
+    g.addColorStop(0, c + '55'); g.addColorStop(1, c + '00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  renderer.render(scene, cam);
+  ctx.drawImage(canvas, view.x, view.y, view.w, view.h);
+  return done;
+}
+window.loot3d = {draw, get count() { return Object.keys(models).length; }};
