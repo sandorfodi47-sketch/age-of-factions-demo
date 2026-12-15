@@ -938,6 +938,27 @@ function buildPet(content, text, redraw) {
   for (const el of [...box.children]) (el.matches('.pet-head,.pet-bar,.pet-stats,.pet-strip,.pet-note') ? left : right).append(el);
   box.classList.add('two'); box.append(left, right);
 }
+// drón teste: fajtánként apró saját jegy, szintenként (1-6) egy-egy kis új rész
+function drawDroneBody(g, type, level, c) {
+  const hull = '#2a3446';
+  // 2: kis farok · 3: oldalcsonkok · 4: szárnyak · 5: hosszabb szárny
+  if (level >= 2) { g.fillStyle = c; g.beginPath(); g.moveTo(-7, -1.2); g.lineTo(-12, 0); g.lineTo(-7, 1.2); g.fill(); }
+  if (level >= 3) { g.fillStyle = hull; g.strokeStyle = c; g.lineWidth = .8; for (const s of [-1, 1]) { g.beginPath(); g.rect(-3, s * 5 - (s < 0 ? 2 : 0), 4, 2); g.fill(); g.stroke(); } }
+  if (level >= 4) { const w = level >= 5 ? 6 + level : 4 + level; g.fillStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-2, s * 4); g.lineTo(-9, s * w); g.lineTo(-6, s * 3); g.fill(); } }
+  g.fillStyle = hull; g.strokeStyle = c; g.lineWidth = 1.3; g.beginPath();
+  if (type === 'mennyko') { g.moveTo(10, 0); g.lineTo(0, 5.4); g.lineTo(-8, 0); g.lineTo(0, -5.4); g.closePath(); }      // hegyes rombusz
+  else if (type === 'pille') g.arc(0, 0, 6.2, 0, Math.PI * 2);                                                         // kerek
+  else g.ellipse(0, 0, 9, 5.2, 0, 0, Math.PI * 2);
+  g.fill(); g.stroke();
+  if (type === 'dongo') { g.strokeStyle = c + 'aa'; g.lineWidth = 1; for (const x of [-4, -1]) { g.beginPath(); g.moveTo(x, -4.6); g.lineTo(x, 4.6); g.stroke(); } } // szelvények
+  if (type === 'lampas') { g.fillStyle = '#ffe9a8'; for (const s of [-1, 1]) { g.beginPath(); g.arc(-1, s * 3.4, 1.1, 0, Math.PI * 2); g.fill(); } } // két lámpa
+  if (type === 'mennyko') { g.strokeStyle = '#eaf6ff'; g.lineWidth = .9; g.beginPath(); g.moveTo(-3, -2); g.lineTo(0, .5); g.lineTo(-1.5, .5); g.lineTo(2, 2.8); g.stroke(); } // villám
+  const lens = type === 'pille' ? 3.2 : 5;
+  g.fillStyle = c; g.beginPath(); g.arc(lens, 0, 1.6 + level * .2, 0, Math.PI * 2); g.fill();
+  if (level >= 5) { g.fillStyle = '#ffffffcc'; g.beginPath(); g.arc(lens - 2.8, 0, 1, 0, Math.PI * 2); g.fill(); }     // második lencse
+  if (level >= 6) { g.strokeStyle = c + '88'; g.lineWidth = .6; g.beginPath(); g.arc(0, 0, 10.5, 0, Math.PI * 2); g.stroke();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c + '66'; g.beginPath(); g.arc(0, 0, 3, 0, Math.PI * 2); g.fill(); g.restore(); } // gyűrű és izzó mag
+}
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1, n = list.length, now = performance.now() / 1000;
@@ -955,10 +976,7 @@ function drawDrones(unit, surface) {
     const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .55 + level * .09;
     surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
     surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56655'; surface.beginPath(); surface.ellipse(-12, 0, 6, 2.2, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
-    if (level >= 4) { surface.fillStyle = c; surface.beginPath(); surface.moveTo(-2, -4); surface.lineTo(-9, -4 - level); surface.lineTo(-6, -3); surface.moveTo(-2, 4); surface.lineTo(-9, 4 + level); surface.lineTo(-6, 3); surface.fill(); }
-    surface.fillStyle = '#2a3446'; surface.strokeStyle = c; surface.lineWidth = 1.3; surface.beginPath(); surface.ellipse(0, 0, 9, 5.2, 0, 0, Math.PI * 2); surface.fill(); surface.stroke();
-    surface.fillStyle = c; surface.beginPath(); surface.arc(5, 0, 1.6 + level * .2, 0, Math.PI * 2); surface.fill();
-    if (level >= 6) { surface.strokeStyle = c + '88'; surface.lineWidth = .6; surface.beginPath(); surface.arc(0, 0, 10.5, 0, Math.PI * 2); surface.stroke(); }
+    drawDroneBody(surface, d.type, level, c);
     surface.restore();
   });
 }
