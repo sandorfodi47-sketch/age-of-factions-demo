@@ -1778,10 +1778,10 @@ function buildSystems() {
   }
   function show(tab) {
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
     const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
-    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['map','Térkép'],['gear','Gyorssáv']]) {
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['map','Térkép'],['gear','Gyorssáv'],['test','Teszt']]) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
       t.addEventListener('click',()=>show(key)); tabs.append(t);
@@ -1808,13 +1808,14 @@ function buildSystems() {
         row.append(select);content.append(row);
       });
     }
-    if (tab==='shop') {
-      // tesztcsomag: egyszer vehető meg, 1 G-ért 100 000 000 G és 100 000 000 Csillagszív
-      text(content,'h3','Tesztcsomag');
-      button(profile.testPack ? 'Tesztcsomag · már megvetted' : 'Tesztcsomag · 100 000 000 G + 100 000 000 '+crystalName+' · 1 G (egyszer)',()=>{
-        if (profile.testPack || profile.credits<1) return;
-        profile.credits+=100000000-1; profile.crystals+=100000000; profile.testPack=true; saveProfile(); hud(); notify('Tesztcsomag · +100 000 000 G és +100 000 000 '+crystalName); show(tab);
-      },!!profile.testPack || profile.credits<1);
+    if (tab==='test') {
+      // tesztcsomag: 1 G-ért 10 000 000 G és 10 000 000 Csillagszív, legfeljebb 100-szor
+      const used = profile.testPacks || 0, left = 100 - used;
+      text(content,'p','Csak teszteléshez, a kiadás előtt kikerül. Még '+left+' alkalommal veheted meg.');
+      button(left>0 ? 'Tesztcsomag · 10 000 000 G + 10 000 000 '+crystalName+' · 1 G ('+left+'/100)' : 'Tesztcsomag · elfogyott (100/100)',()=>{
+        if ((profile.testPacks||0)>=100 || profile.credits<1) return;
+        profile.credits+=10000000-1; profile.crystals+=10000000; profile.testPacks=(profile.testPacks||0)+1; saveProfile(); hud(); notify('Tesztcsomag · +10 000 000 G és +10 000 000 '+crystalName); show(tab);
+      },left<=0 || profile.credits<1);
     }
     if (tab==='shop') for (const [action,quantity,price] of market) {
       const item=gear.find(entry=>entry.action===action);
