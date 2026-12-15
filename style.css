@@ -281,3 +281,7 @@ h3{font-size:var(--fs2)}
 h2{font-size:var(--fs3)}
 /* számok az ikonok sarkában (gyorssáv, sávok): kicsi helyen, de olvasható */
 #weapon-slots kbd,#weapon-slots small,#weapon-slots button[data-tag]:not([data-tag=""])::after,.tbar em{font-size:11px}
+.card-need{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 6px}
+.card-need span{display:inline-flex;align-items:center;gap:2px}.card-need svg{width:18px;height:18px}.card-need i{font-style:normal}
+.card-need .ok{color:#9dffb0}.card-need .miss{color:#ff9a8a}
+.system-buttons button{font-size:11px;overflow:hidden;white-space:nowrap;min-width:0}.system-buttons span{max-width:100%;overflow:hidden;text-overflow:clip}

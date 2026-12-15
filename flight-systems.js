@@ -546,6 +546,25 @@ icons.eqengine = '<rect x="3" y="8" width="11" height="8" rx="2" fill="#2a3446" 
 icons.cpu = '<rect x="6" y="6" width="12" height="12" rx="1.5" fill="#1c2a3e" stroke="#5ff6f0" stroke-width="1.2"/><rect x="9" y="9" width="6" height="6" fill="#5ff6f0" opacity=".6"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3" stroke="#9aaac0" stroke-width="1"/>';
 icons.launcher = '<rect x="3" y="9" width="16" height="8" rx="1.5" fill="#2a3446" stroke="#c8d6ea" stroke-width=".9"/><circle cx="7" cy="13" r="1.8" fill="#ffb566"/><circle cx="11" cy="13" r="1.8" fill="#ffb566"/><circle cx="15" cy="13" r="1.8" fill="#ffb566"/><path d="M19 11h3v4h-3" fill="#5a6a80"/>';
 icons.xenit = '<path d="M12 2l6 6-2 12h-8l-2-12z" fill="#7a3cff" stroke="#e0ccff" stroke-width="1"/><path d="M12 2v18M6 8h12" stroke="#e0ccff" stroke-width=".6" opacity=".7"/>';
+const gemIcon = (c, d='#ffffff') => '<ellipse cx="12" cy="13" rx="10" ry="8" fill="'+c+'" opacity=".15"/><path d="M5 10l4-6h6l4 6-7 11z" fill="'+c+'" stroke="'+d+'" stroke-width=".9" stroke-linejoin="round"/><path d="M5 10h14M9 4l3 6 3-6M12 10v11" stroke="'+d+'" stroke-width=".6" opacity=".6" fill="none"/>';
+const oreIcon = c => '<ellipse cx="12" cy="14" rx="10" ry="7" fill="'+c+'" opacity=".15"/><path d="M3 15l4-8 5 2 4-4 5 7-3 7H6z" fill="#2a3446" stroke="'+c+'" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 11l2 3M14 9l1 4M11 16l3-1" stroke="'+c+'" stroke-width="1.6" stroke-linecap="round"/>';
+const barIcon = (c, d) => '<ellipse cx="12" cy="15" rx="10" ry="6" fill="'+c+'" opacity=".15"/><path d="M3 15l4-6h12l2 6-4 4H5z" fill="'+c+'" stroke="'+d+'" stroke-width="1"/><path d="M7 9l-2 6h16M19 9l-2 6" stroke="'+d+'" stroke-width=".7" fill="none" opacity=".7"/>';
+const blobIcon = c => '<path d="M5 14q-1-7 6-9 8-1 9 6 1 7-7 9-7 1-8-6z" fill="'+c+'" opacity=".85" stroke="#ffffff" stroke-width=".8"/><circle cx="9" cy="10" r="1.6" fill="#ffffff" opacity=".8"/>';
+const partIcon = c => '<rect x="4" y="6" width="16" height="12" rx="2" fill="#1c2a3e" stroke="'+c+'" stroke-width="1.2"/><path d="M7 10h10M7 14h6" stroke="'+c+'" stroke-width="1.4"/><circle cx="17" cy="14" r="1.4" fill="'+c+'"/>';
+Object.assign(icons, {ore0:oreIcon('#5aa8ff'), ore1:oreIcon('#b07cff'), ore2:oreIcon('#ff5a4a'), dust:gemIcon('#ffe08a'),
+  alloy:barIcon('#8fd8ff','#e8f8ff'), glowstone:barIcon('#ff9a3c','#ffe0c0'), hardAlloy:barIcon('#ffd23c','#fff4c0'), starSteel:barIcon('#f2e8ff','#ffffff'),
+  gel:blobIcon('#7dff8f'), prism:gemIcon('#8fe8ff'), plasma:blobIcon('#ff6fe0'), scrapIron:oreIcon('#9aaac0'), cube:gemIcon('#5ff6f0'), gold:gemIcon('#ffcc33'),
+  cable:partIcon('#ffe08a'), nanocase:partIcon('#9aaac0'), socket:partIcon('#8fe8ff'), condenser:partIcon('#7dff8f'), hybrid:partIcon('#ff7fd0'), transistor:partIcon('#ffb566'),
+  gatePart:'<path d="M4 20V9a8 8 0 0116 0v11" fill="none" stroke="#5ff6f0" stroke-width="2.4"/><path d="M8 20v-9a4 4 0 018 0v9" fill="none" stroke="#5ff6f0" stroke-width="1" opacity=".6" stroke-dasharray="2 2"/>',
+  mapPart:'<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="#2a3446" stroke="#ffe08a" stroke-width="1"/><path d="M9 4v14M15 6v14" stroke="#ffe08a" stroke-width=".7"/><path d="M6 12l4-2 3 3 4-3" stroke="#ff7a6a" stroke-width="1.2" fill="none"/>',
+  logbook:'<rect x="5" y="3" width="14" height="18" rx="1.5" fill="#3a2a1c" stroke="#ffcf7f" stroke-width="1"/><path d="M8 7h8M8 10h8M8 13h5" stroke="#ffcf7f" stroke-width="1"/>',
+  laserUp:'<path d="M12 3l6 7h-4v9h-4v-9H6z" fill="#ff7a6a" stroke="#ffe0d8" stroke-width=".8"/>',
+  shieldUp:'<path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="#123a5a" stroke="#7fd0ff" stroke-width="1.4"/><path d="M12 7l4 4h-2.5v5h-3v-5H8z" fill="#7fd0ff"/>'});
+function recipeCard(grid, r, icon, give, after) {
+  const parts = Object.entries(r.cost);
+  itemCard(grid, {icon, name:r.name + (r.yieldAmount > 1 ? ' ×' + r.yieldAmount : ''), have:'Van: ' + fmt((r.stockKey ? profile.stock[r.stockKey] : have(r.key)) || 0), need:parts.map(([k, n]) => [k, n, have(k) || 0]),
+    info:[['Fajta', r.tier], ['Kell', r.need], ['Kapsz', (r.yieldAmount || 1) + ' db'], ...(r.stockKey ? itemStats(r.stockKey) : [])], action:'Gyártás', disabled:!r.can(), buy:() => { if (!r.can()) return; r.pay(); give(); saveProfile(); after(); }});
+}
 function cardGrid(content) { const grid = document.createElement('div'); grid.className = 'card-grid'; content.append(grid); return grid; }
 function priceTag(price, crystals) {
   const tag = document.createElement('span'); tag.className = 'card-price';
@@ -560,6 +579,9 @@ function itemCard(grid, o) {
   const name = document.createElement('b'); name.textContent = o.name + (o.qty ? ' ' + o.qty : '');
   card.append(pic, name);
   if (o.have !== undefined && o.have !== '') { const have = document.createElement('small'); have.textContent = typeof o.have === 'number' ? 'Van: ' + fmt(o.have) : o.have; card.append(have); }
+  if (o.need) { const need = document.createElement('span'); need.className = 'card-need';
+    for (const [k, n, got] of o.need) { const one = document.createElement('span'); one.className = got >= n ? 'ok' : 'miss'; one.title = ingredientNames[k] || monsterMats[k] || partNames[k] || k; one.innerHTML = svgIcon(k) + '<i>' + fmt(got) + '/' + fmt(n) + '</i>'; need.append(one); }
+    card.append(need); }
   if (o.price !== undefined || o.crystals !== undefined) card.append(priceTag(o.price, o.crystals));
   const info = document.createElement('button'); info.type = 'button'; info.className = 'info-btn'; info.textContent = 'i'; info.title = 'Infó';
   info.addEventListener('click', event => { event.stopPropagation(); itemInfo(o.icon, o.name, o.info || []); });
@@ -690,22 +712,27 @@ function matName(key) { return monsterMats[key] || partNames[key]; }
 function buildAssembly(content, text, button, redraw) {
   text(content, 'h3', 'Összeszerelés');
   text(content, 'p', 'Szörnyanyagokból és ládákból szerzett alkatrészekből.').className = 'skill-tip';
+  const grid = cardGrid(content);
   for (const r of assemblyRecipes) {
     const ok = Object.entries(r.need).every(([k, n]) => haveMat(k) >= n) && profile.credits >= r.credits && (!r.can || r.can());
-    const need = Object.entries(r.need).map(([k, n]) => matName(k) + ' ' + haveMat(k) + '/' + n).join(' · ') + (r.credits ? ' · ' + fmt(r.credits) + ' G' : '');
-    button(r.name + ' · ' + need, () => {
+    const icon = r.name.includes('lézer') ? 'eqlaser' : r.name.includes('Pajzs') ? 'eqshield' : 'cpu';
+    itemCard(grid, {icon, name:r.name, need:Object.entries(r.need).map(([k, n]) => [k, n, haveMat(k)]), price:r.credits || undefined,
+      info:[['Kell', Object.entries(r.need).map(([k, n]) => n + ' ' + matName(k)).join(', ') + (r.credits ? ' + ' + fmt(r.credits) + ' G' : '')], ['Kapsz', r.name]], action:'Összerakás', disabled:!ok, buy:() => {
       if (!ok) return;
       for (const [k, n] of Object.entries(r.need)) { if (monsterMats[k]) profile.mats[k] -= n; else profile.parts[k] -= n; }
       profile.credits -= r.credits; r.give(); saveProfile(); notify(r.name + ' elkészült'); hud(); redraw();
-    }, !ok);
+    }});
   }
 }
 function buildMatsCargo(content, text) {
   text(content, 'h3', 'Szörnyanyagok');
-  text(content, 'p', Object.entries(monsterMats).map(([k, n]) => n + ' · ' + (profile.mats?.[k] || 0)).join(' · '));
-  text(content, 'p', 'Kapudarab · ' + (profile.gateParts || 0) + ' · Térképdarab · ' + (profile.mapParts || 0) + ' · összerakott kapu · ' + Object.values(profile.gatesBuilt || {}).reduce((a, b) => a + b, 0));
+  let grid = cardGrid(content);
+  for (const [k, n] of Object.entries(monsterMats)) itemCard(grid, {icon:k, name:n, have:profile.mats?.[k] || 0, info:[['Fajta', 'szörnyanyag'], ['Mire jó', 'összeszerelés, Csillagüst']]});
+  itemCard(grid, {icon:'gatePart', name:'Kapudarab', have:profile.gateParts || 0, info:[['Mire jó', 'bónuszkapuk összerakása'], ['Összerakott kapu', String(Object.values(profile.gatesBuilt || {}).reduce((a, b) => a + b, 0))]]});
+  itemCard(grid, {icon:'mapPart', name:'Térképdarab', have:profile.mapParts || 0, info:[['Mire jó', 'térképek és kapuk felfedése']]});
   text(content, 'h3', 'Alkatrészek');
-  text(content, 'p', Object.entries(partNames).map(([k, n]) => n + ' · ' + (profile.parts?.[k] || 0)).join(' · '));
+  grid = cardGrid(content);
+  for (const [k, n] of Object.entries(partNames)) itemCard(grid, {icon:k, name:n, have:profile.parts?.[k] || 0, info:[['Fajta', 'alkatrész'], ['Honnan', 'ládákból és a Csillagüstből'], ['Mire jó', 'összeszerelés']]});
 }
 
 // ===== Csillagüst (TERV 5/j): bedobott anyagokért véletlen jutalom =====
@@ -2184,19 +2211,21 @@ function buildSystems() {
     }
     if (tab==='cargo') {
       text(content,'h3','Ércek · raktér '+cargoLoad()+' / '+cargoCap()+(cargoLoad()>=cargoCap()?' · TELE':''));
+      let grid=cardGrid(content);
       profile.minerals.forEach((amount,index)=>{
-        text(content,'p',oreNames[index]+' · '+amount+' ('+maps[index].name+')');
-        button(oreNames[index]+' eladása · '+amount+' × '+orePrice(index).toFixed(1).replace('.',',')+' G (becsülettől függ, legfeljebb '+orePrices[index]*2+')',()=>{
-          profile.credits+=Math.round(profile.minerals[index]*orePrice(index));profile.minerals[index]=0;saveProfile();show(tab);
-        },!amount);
+        const unit=orePrice(index);
+        itemCard(grid,{icon:'ore'+index,name:oreNames[index],have:amount,price:Math.round(amount*unit),info:[['Fajta','érc'],['Lelőhely',maps[index].name],['Ár darabonként',unit.toFixed(1).replace('.',',')+' G'],['Legfeljebb',orePrices[index]*2+' G (a becsülettel nő)'],['Raktérben',amount+' db']],action:'Eladás',disabled:!amount,buy:()=>{
+          profile.credits+=Math.round(profile.minerals[index]*orePrice(index));profile.minerals[index]=0;saveProfile();hud();show(tab);
+        }});
       });
-      text(content,'p',rareOre+' · '+profile.xenit+' (ritka: ellenséges nehézhajókból és ládákból, főleg a Vörös Határban)');
-      text(content,'p',wispName+' · '+fmt(profile.wisp||0)+' (mindenhol előfordul, a Csillagüstbe kell; nem foglal helyet a raktérben)');
-      buildMatsCargo(content, text);
+      itemCard(grid,{icon:'xenit',name:rareOre,have:profile.xenit,info:[['Fajta','ritka érc'],['Honnan','ellenséges nehézhajókból és ládákból, főleg a Vörös Határban'],['Mire jó','Nexalit finomításához']]});
+      itemCard(grid,{icon:'wisp',name:wispName,have:profile.wisp||0,info:[['Honnan','mindenhol: szörnyekből, roncsládákból, szabadon lebegve'],['Mire jó','a Csillagüstbe kell'],['Raktér','nem foglal helyet']]});
       text(content,'h3','Finomított anyagok');
-      text(content,'p',dustName+' · '+profile.dust+' (főellenségekből, nehéz drónokból és a Törmelékövi ládákból)');
-      text(content,'p',Object.entries(materialNames).map(([k,n])=>n+' · '+profile[k]).join(' · '));
-      text(content,'p',crystalName+' · '+fmt(profile.crystals));
+      grid=cardGrid(content);
+      itemCard(grid,{icon:'dust',name:dustName,have:profile.dust,info:[['Honnan','főellenségekből, nehéz drónokból és a Törmelékövi ládákból'],['Mire jó','Solarium és javító gyártása']]});
+      for (const [k,n] of Object.entries(materialNames)) itemCard(grid,{icon:k,name:n,have:profile[k]||0,info:[['Fajta','finomított anyag'],['Készül',refineRecipes.find(r=>r.key===k)?.need||''],['Mire jó',k==='alloy'||k==='glowstone'?'lőszergyártás, I. fokú fejlesztés':k==='hardAlloy'?'II. fokú fejlesztés, Solarium':'III. fokú fejlesztés']]});
+      itemCard(grid,{icon:'crystals',name:crystalName,have:profile.crystals,info:[['Fajta','ritka fizetőeszköz'],['Honnan','lelövésekből, ládákból, szintlépésért, előléptetésért']]});
+      buildMatsCargo(content, text);
       text(content,'h3','Felvett ládák · '+profile.boxes);
       if (!profile.rewards.length) text(content,'p','Közelíts a borostyánszínű ládákhoz a begyűjtéshez.');
       profile.rewards.forEach(reward=>text(content,'p',reward));
@@ -2204,30 +2233,24 @@ function buildSystems() {
     if (tab==='craft') {
       buildRefineGuide(content);
       text(content,'h3','Finomítás');
-      for (const r of refineRecipes) {
-        button(r.name+' +1 · '+r.need+' · van: '+profile[r.key],()=>{
-          if (!r.can()) return;
-          r.pay();profile[r.key]++;saveProfile();show(tab);
-        },!r.can());
-      }
+      let grid=cardGrid(content);
+      for (const r of refineRecipes) recipeCard(grid, r, r.key, ()=>{ profile[r.key]++; }, ()=>show(tab));
       text(content,'h3','Hadianyag-gyártás');
-      for (const r of munitionRecipes) {
-        button(r.name+' ×'+r.yieldAmount+' · '+r.need,()=>{
-          if (!r.can()) return;
-          r.pay();profile.stock[r.stockKey]+=r.yieldAmount;saveProfile();refreshSlots?.();show(tab);
-        },!r.can());
-      }
+      grid=cardGrid(content);
+      for (const r of munitionRecipes) recipeCard(grid, r, r.stockKey, ()=>{ profile.stock[r.stockKey]+=r.yieldAmount; ensureSlot(r.stockKey); refreshSlots?.(); }, ()=>show(tab));
       buildAssembly(content, text, button, () => show(tab));
       text(content,'h3','Fejlesztés');
       text(content,'p','1–3. szint: Pyronit (lézer) vagy Ferrolit (pajzs) · 4–6. szint: Nexalit · 7–9. szint: Solarium.');
+      grid=cardGrid(content);
       for (const [key,label,effect] of [['laser','Lézererősítés','sebzés '+laserDamage().toFixed(2)],['shield','Pajzsbővítés','pajzs '+shieldCapacity()]]) {
         const cost=upgradeCost(profile[key],key);
         const tierLabel=upgradeTiers[Math.min(2,Math.floor(Math.max(0,profile[key]-1)/3))].label;
-        if (!cost) { text(content,'p',label+' · '+maxUpgrade+'/'+maxUpgrade+' · kész ('+effect+')'); continue; }
-        button(label+' · '+profile[key]+'/'+maxUpgrade+(profile[key] ? ' ('+tierLabel+')' : '')+' · '+cost.amount+' '+cost.name+' · most: '+effect,()=>{
-          if (profile[cost.material]<cost.amount) return;
+        itemCard(grid,{icon:key+'Up',name:label+' '+profile[key]+'/'+maxUpgrade,have:'Most: '+effect,need:cost?[[cost.material,cost.amount,profile[cost.material]||0]]:undefined,
+          info:[['Szint',profile[key]+' / '+maxUpgrade+(profile[key]?' ('+tierLabel+')':'')],['Most',effect],['Következő ára',cost?cost.amount+' '+cost.name:'kész'],['Anyagok','1–3.: '+(key==='laser'?'Pyronit':'Ferrolit')+' · 4–6.: Nexalit · 7–9.: Solarium']],
+          action:cost?'Fejlesztés':'Kész',disabled:!cost||profile[cost.material]<cost.amount,buy:()=>{
+          if (!cost||profile[cost.material]<cost.amount) return;
           profile[cost.material]-=cost.amount;profile[key]++;saveProfile();hud();show(tab);
-        },profile[cost.material]<cost.amount);
+        }});
       }
     }
     if (tab==='station') buildStation(content, text, button, ()=>show(tab));
