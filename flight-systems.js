@@ -634,12 +634,17 @@ function buildMatsCargo(content, text) {
 
 // ===== Csillagüst (TERV 5/j): bedobott anyagokért véletlen jutalom =====
 // Érték Csillagszívben: a szörnyanyag fél–két, az alkatrész 60, a lőszer a Kristálybolt-ára szerint.
-const potValues = {gel:.5, prism:1, plasma:.5, scrapIron:.5, cube:.5, gold:2};
+// ===== Lidércfény: mindenhol előfordul (szörnyek, roncsládák, szabadon lebegve), csak ez kerülhet az üstbe =====
+const wispName = 'Lidércfény';
+function wispAmount() { return 1 + Math.floor(Math.random() * (2 + danger())); }
+function scatterWisps(count) { for (let i = 0; i < count; i++) drops.push({...freeSpot(120), wisp:wispAmount(), phase:Math.random() * 6}); }
+icons.wisp = '<defs><radialGradient id="wispg"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#9effe0"/><stop offset="1" stop-color="#3affc0" stop-opacity="0"/></radialGradient></defs><path d="M12 2c3 4 6 7 6 11a6 6 0 0 1-12 0c0-3 2-4 3-7 1 2 2 3 3 3-1-3-1-5 0-7z" fill="url(#wispg)" stroke="#bfffee" stroke-width=".8"/><circle cx="12" cy="14" r="2.4" fill="#fff"/>';
+const potValues = {wisp:10, gel:.5, prism:1, plasma:.5, scrapIron:.5, cube:.5, gold:2};
 const ammoValue = {pulse:.25, x3:.5, x4:1, x6:2.5, ion:.5, xa:.25, pvp:5};
 let pot = {};
-function potKind(key) { return monsterMats[key] ? 'mats' : partNames[key] ? 'parts' : 'stock'; }
-function potHave(key) { const kind = potKind(key); return (kind === 'stock' ? profile.stock[key] : profile[kind]?.[key]) || 0; }
-function potName(key) { return monsterMats[key] || partNames[key] || gear.find(item => item.action === key)?.name || key; }
+function potKind(key) { if (key === 'wisp') return 'wisp'; return monsterMats[key] ? 'mats' : partNames[key] ? 'parts' : 'stock'; }
+function potHave(key) { const kind = potKind(key); if (kind === 'wisp') return profile.wisp || 0; return (kind === 'stock' ? profile.stock[key] : profile[kind]?.[key]) || 0; }
+function potName(key) { if (key === 'wisp') return wispName; return monsterMats[key] || partNames[key] || gear.find(item => item.action === key)?.name || key; }
 function potUnit(key) { return potValues[key] ?? (partNames[key] ? 60 : ammoValue[key] || 0); }
 function potValue() { return Object.entries(pot).reduce((sum, [key, n]) => sum + n * potUnit(key), 0); }
 icons.cauldron = '<path d="M3 9h18l-2 9q-1 3-7 3t-7-3z" fill="#2a2440" stroke="#b9a3ff" stroke-width="1.2"/><ellipse cx="12" cy="9" rx="9" ry="2.6" fill="#7a4dff" stroke="#e0d0ff" stroke-width=".8"/><circle cx="9" cy="8.6" r=".8" fill="#fff"/><circle cx="14.5" cy="9.2" r=".6" fill="#fff"/><path d="M7 21l-1 2M17 21l1 2" stroke="#b9a3ff" stroke-width="1.4"/><path d="M10 5q1-2 0-3M14 6q1-2 0-4" stroke="#c8b8ff" stroke-width="1" fill="none"/>';
@@ -666,10 +671,10 @@ function buildCauldron(content, text, button, redraw) {
   const head = document.createElement('section'); head.className = 'skill-head';
   text(head, 'p', 'Az üst a fölösleget jutalommá főzi. Így működik:');
   const steps = document.createElement('ol'); steps.className = 'cauldron-steps';
-  for (const line of ['Gyűjts szörnyanyagot (a lelőtt szörnyekből esik), alkatrészt (ládákból) vagy lőszert.', 'Lent, a „Bedobható” résznél dobd bele, amit nem sajnálsz (+10, +100 vagy Mind). Az üst kiírja, mennyit ér.', 'Menj az anyahajód védett zónájába, és nyomd meg a Kavarás! gombot. A bedobott holmi elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
+  for (const line of ['Gyűjts Lidércfényt: mindenhol előfordul, halványzölden lobog az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.', 'Lent dobd az üstbe (+10 vagy Mind). Az üst kiírja, mennyit ér.', 'Az anyahajód védett zónájában nyomd meg a Kavarás! gombot. A Lidércfény elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
   head.append(steps);
-  text(head, 'p', 'Minél többet ér a bedobott holmi, annál több és jobb a jutalom: Csillagszív, Négyes vagy Viharcella, alkatrész, kapudarab és térképdarab (a bónuszkapukhoz), napló, ritkán NAGYDÍJ.').className = 'skill-tip';
-  text(head, 'p', 'Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0)).className = 'skill-tip';
+  text(head, 'p', 'Minél több Lidércfény van benne, annál több és jobb a jutalom: Csillagszív, Négyes vagy Viharcella, alkatrész, kapudarab és térképdarab (a bónuszkapukhoz), napló, ritkán NAGYDÍJ.').className = 'skill-tip';
+  text(head, 'p', wispName + ': ' + fmt(profile.wisp || 0) + ' · Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0)).className = 'skill-tip';
   content.append(head);
   const stage = document.createElement('div'); stage.className = 'cauldron-stage';
   stage.innerHTML = '<svg viewBox="0 0 200 170" aria-hidden="true"><defs><radialGradient id="brew" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#f0e0ff"/><stop offset=".35" stop-color="#9a6bff"/><stop offset="1" stop-color="#2a1a6a"/></radialGradient><linearGradient id="bowl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a4468"/><stop offset="1" stop-color="#16122a"/></linearGradient></defs>'
@@ -685,7 +690,7 @@ function buildCauldron(content, text, button, redraw) {
   const row = document.createElement('div'); row.className = 'skill-actions equip-row'; content.append(row);
   const act = (label, disabled, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = disabled; b.addEventListener('click', run); row.append(b); return b; };
   const stir = act('Kavarás!', !value || !refit, () => {
-    for (const [key, n] of Object.entries(pot)) { const kind = potKind(key); if (kind === 'stock') profile.stock[key] -= n; else profile[kind][key] -= n; }
+    for (const [key, n] of Object.entries(pot)) { const kind = potKind(key); if (kind === 'wisp') profile.wisp -= n; else if (kind === 'stock') profile.stock[key] -= n; else profile[kind][key] -= n; }
     pot = {};
     const got = brewRewards(value);
     saveProfile(); refreshSlots(); hud();
@@ -701,11 +706,11 @@ function buildCauldron(content, text, button, redraw) {
   });
   act('Üst kiürítése', !Object.keys(pot).length, () => { pot = {}; redraw(); });
   if (!refit) text(content, 'p', 'Kavarni csak az anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
-  const choices = [...Object.keys(monsterMats), ...Object.keys(partNames), ...Object.keys(ammoValue)].filter(key => potHave(key) - (pot[key] || 0) > 0);
+  const choices = ['wisp'].filter(key => potHave(key) - (pot[key] || 0) > 0);
   text(content, 'h3', 'Bedobható');
-  if (!choices.length) text(content, 'p', 'Most nincs mit bedobnod. Lőj le szörnyeket (anyagot dobnak), nyiss ládákat (alkatrész), vagy vegyél Kettős, Hármas cellát a Boltban, aztán gyere vissza.').className = 'skill-tip';
+  if (!choices.length) text(content, 'p', 'Nincs Lidércfényed. Mindenhol találsz: szabadon lebeg az űrben (halványzöld, lobogó fény), a lelőtt ellenfelek gyakran elejtik, és a roncsládákban is van.').className = 'skill-tip';
   for (const key of choices) {
-    const left = potHave(key) - (pot[key] || 0), step = partNames[key] ? 1 : ammoValue[key] ? 100 : 10;
+    const left = potHave(key) - (pot[key] || 0), step = 10;
     const line = document.createElement('div'); line.className = 'cauldron-line';
     text(line, 'span', potName(key) + ' · van: ' + fmt(left) + ' · ' + potUnit(key) + ' / db');
     for (const [label, n] of [['+' + step, Math.min(step, left)], ['Mind', left]]) {
@@ -1147,6 +1152,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
   const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
   drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, xenit, box:credit && (target.heavy || Math.random()<.30)});
+    if (Math.random() < .45) drops.push({x:target.x+(Math.random()-.5)*40, y:target.y+(Math.random()-.5)*40, wisp:wispAmount(), phase:Math.random()*6});
   if (credit && ['marauder','raider','plunderer','annihilator','warlord'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
   if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
   if (credit) {
@@ -1277,6 +1283,7 @@ function collectLoot(drop) {
   if (drop.bonus) { openBonusBox(); return; }
   if (drop.event) { openEventBox(); return; }
   if (drop.chest) { openChest(drop); return; }
+  if (drop.wisp) { profile.wisp = (profile.wisp || 0) + drop.wisp; notify('+' + drop.wisp + ' ' + wispName); saveProfile(); return; }
   let amount = luckyRound((drop.amount || 0)*(1+skillBonus('cargo')));
   const free = cargoCap() - cargoLoad() - (drop.xenit || 0);
   if (amount > 0 && free < amount) {
@@ -1291,6 +1298,7 @@ function collectLoot(drop) {
   if (drop.box && Math.random()<(danger()>=4 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
   if (drop.box && Math.random()<(maps[sector].mineral===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
   if (drop.box && Math.random()<.08) gainCrystals(10,'láda');
+  if (drop.box) { const w = wispAmount(); profile.wisp = (profile.wisp || 0) + w; notify('Roncsládában: +' + w + ' ' + wispName); }
   if (drop.box) {
     const action = ['pulse','ion','rocket','bomb','mine','repair'][Math.floor(Math.random()*6)];
     const count = ['ion','pulse'].includes(action) ? 12 : 2;
@@ -1824,6 +1832,7 @@ function buildSystems() {
         },!amount);
       });
       text(content,'p',rareOre+' · '+profile.xenit+' (ritka: ellenséges nehézhajókból és ládákból, főleg a Vörös Határban)');
+      text(content,'p',wispName+' · '+fmt(profile.wisp||0)+' (mindenhol előfordul, a Csillagüstbe kell; nem foglal helyet a raktérben)');
       buildMatsCargo(content, text);
       text(content,'h3','Finomított anyagok');
       text(content,'p',dustName+' · '+profile.dust+' (főellenségekből, nehéz drónokból és a Törmelékövi ládákból)');

@@ -446,6 +446,7 @@ function update(dt) {
   targets = targets.filter(enemy => enemy.hp > 0);
   shots = shots.filter(shot => shot.life > 0);
   if (drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2) scatterBonusBoxes(1);
+  if (!gateRun && drops.filter(drop => drop.wisp).length < 18 && Math.random() < dt / 3) scatterWisps(1);
   drops = drops.filter(drop => {
     if (distance(drop, p) > 32) { drop.warned = false; return true; }
     if (drop.chest && !canOpenChest(drop)) {
@@ -779,6 +780,16 @@ function render() {
       for (let k = 0; k < 4; k++) { ctx.rotate(tau / 4); ctx.beginPath(); ctx.moveTo(0, -1.6); ctx.lineTo(13 * pulse, 0); ctx.lineTo(0, 1.6); ctx.fill(); }
       ctx.restore();
       ctx.fillStyle = '#ffe9b0'; ctx.beginPath(); ctx.arc(drop.x, drop.y, 4.5, 0, tau); ctx.fill();
+      continue;
+    }
+    if (drop.wisp) {
+      // Lidércfény: lobogó halványzöld láng, fehér maggal, lassan lebeg
+      const f = 1 + Math.sin(elapsed * 7 + drop.phase) * .15 + Math.sin(elapsed * 13 + drop.phase) * .07, y = drop.y + Math.sin(elapsed * 1.6 + drop.phase) * 4;
+      const glow = ctx.createRadialGradient(drop.x, y, 1, drop.x, y, 18 * f);
+      glow.addColorStop(0, '#ffffff'); glow.addColorStop(.3, '#9effe0cc'); glow.addColorStop(1, '#3affc000');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(drop.x, y, 18 * f, 0, tau); ctx.fill();
+      ctx.fillStyle = '#c8fff0aa'; ctx.beginPath(); ctx.moveTo(drop.x - 4, y); ctx.quadraticCurveTo(drop.x + Math.sin(elapsed * 5 + drop.phase) * 4, y - 16 * f, drop.x + 1, y - 20 * f); ctx.quadraticCurveTo(drop.x + 3, y - 8, drop.x + 4, y); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(drop.x, y, 2.6, 0, tau); ctx.fill();
       continue;
     }
     if (drop.box) { box3d(drop.x, drop.y, 12, 12, 12, spin * 1.3, '#5a4120', '#ffcb79'); continue; }
