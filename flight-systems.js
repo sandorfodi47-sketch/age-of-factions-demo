@@ -964,7 +964,7 @@ function shipSpeed() { return models[hull].speed * (1 + gearOf(hull).gens.reduce
 function canRefit() {
   if (mode !== 'play' && mode !== 'pause') return true;
   const base = maps[sector]?.base;
-  return !!base && base.faction === profile.faction && Math.hypot(player.x - base.x, player.y - base.y) < baseZone;
+  return !!base && base.faction === profile.faction && Math.hypot(player.x - base.x, player.y - base.y) < baseRange;
 }
 function equipItem(key) {
   const item = equipByKey[key], gear = gearOf(hull), list = item.kind === 'laser' ? gear.lasers : gear.gens, max = shipSlots(hull)[item.kind === 'laser' ? 0 : 1];
@@ -1339,7 +1339,7 @@ function farSpot(min = 650) {
   const base = maps[sector].base;
   for (let i = 0; i < 40; i++) {
     const spot = {x:80 + Math.random() * (width - 160), y:80 + Math.random() * (height - 160)};
-    if ((!base || distance(spot, base) > 900) && (!player || distance(spot, player) > min)) return spot;
+    if ((!base || distance(spot, base) > 1050) && (!player || distance(spot, player) > min)) return spot;
   }
   return {x:80 + Math.random() * (width - 160), y:80 + Math.random() * (height - 160)};
 }
