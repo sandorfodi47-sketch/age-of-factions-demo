@@ -2142,8 +2142,7 @@ function formationBadge(x, y) {
   const n = drones().length; if (!n) return;
   const spots = formationSpots(profile.formation || 'alap', n, 10), reach = Math.max(10, ...spots.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))), k = 7.4 / reach;
   ctx.save();
-  ctx.fillStyle = '#050910dd'; ctx.fillRect(x - 9, y - 9, 18, 18);
-  ctx.strokeStyle = '#7fd0ff66'; ctx.lineWidth = .8; ctx.strokeRect(x - 9, y - 9, 18, 18);
+  ctx.shadowColor = '#000'; ctx.shadowBlur = 2; // keret nélkül, csak egy kis árnyék, hogy a háttéren is látsszon
   ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x, y - 2.6); ctx.lineTo(x + 1.7, y + 2.2); ctx.lineTo(x - 1.7, y + 2.2); ctx.fill();
   ctx.fillStyle = '#7fd0ff'; for (const [a, b] of spots) { ctx.beginPath(); ctx.arc(x + b * k, y - a * k, 1.05, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
