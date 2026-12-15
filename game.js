@@ -1031,7 +1031,7 @@ function render() {
     if (drop.x < viewLeft || drop.x > viewRight || drop.y < viewTop || drop.y > viewBottom) continue;
     const id = drop.event ? eventLoot[drop.event] || 'jeg' : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz') : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny'
       : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
-    const size = drop.wisp ? 30 : drop.event || drop.chest || drop.bonus || drop.box || drop.hunter ? 34 : drop.xenit ? 27 : 24;
+    const size = drop.wisp ? 26 : drop.event || drop.chest || drop.bonus || drop.box || drop.hunter ? 29 : drop.xenit ? 23 : 20;
     drawLoot(ctx, id, drop.x, drop.y, size, elapsed + (drop.phase ?? (drop.x + drop.y) * .01));
   }
   for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
