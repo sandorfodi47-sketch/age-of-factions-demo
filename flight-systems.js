@@ -650,7 +650,69 @@ icons.cpucloak = '<path d="M3 12q9-9 18 0-9 9-18 0z" fill="none" stroke="#b9a3ff
 function cpuOn(key) { return !!profile.cpu?.[key] && !profile.cpuOff?.[key]; }
 function cpuStep(dt) {
   const bot = repairBots[profile.cpu?.repair || 0];
-  if (bot && !profile.cpuOff?.repair && player.hp > 0 && player.hp < maxHp() && elapsed - (player.hitAt ?? -99) > 3) player.hp = Math.min(maxHp(), player.hp + maxHp() / bot.time * dt);
+  if (bot && !profile.cpuOff?.repair && player.hp > 0 && player.hp < maxHp() && elapsed - (player.hitAt ?? -99) > 3) { const was = player.hp; player.hp = Math.min(maxHp(), player.hp + maxHp() / bot.time * dt); repairNote(player.hp - was); }
+  repairStep(dt);
+}
+// ===== Javítódrón (Sanyi ötlete): javításkor kis robot repül ki, köröz a hajó körül, a karjaival
+// „szerel”, zöld hegesztőszikrák pattognak, a javított páncél zöld +számokként és + jelekként száll fel =====
+const repairFx = {until:0, acc:0, tick:0, show:0, floats:[]};
+function repairNote(amount) { if (!(amount > 0)) return; repairFx.until = Math.max(repairFx.until, elapsed + 2.2); repairFx.acc += amount; }
+function repairStep(dt) {
+  const on = elapsed < repairFx.until && player.hp > 0;
+  repairFx.show = clamp(repairFx.show + (on ? dt * 2.5 : -dt * 1.6), 0, 1);
+  repairFx.tick -= dt;
+  if (on && repairFx.tick <= 0) {
+    repairFx.tick = .45;
+    if (repairFx.acc >= 1) { repairFx.floats.push({dx:(Math.random() - .5) * 26, dy:-16, age:0, text:'+' + Math.round(repairFx.acc), big:true}); repairFx.acc %= 1; }
+    for (let i = 0; i < 2; i++) repairFx.floats.push({dx:(Math.random() - .5) * 44, dy:(Math.random() - .5) * 24, age:0, text:'+'});
+  }
+  for (const f of repairFx.floats) f.age += dt;
+  repairFx.floats = repairFx.floats.filter(f => f.age < (f.big ? 1.4 : 1));
+}
+function drawRepairDrone(g) {
+  if (!player.hp || (repairFx.show <= 0 && !repairFx.floats.length)) return;
+  const s = models[hull]?.size || 1, px = player.x, py = player.y;
+  g.save();
+  if (repairFx.show > 0) {
+    const a = elapsed * 1.7, r = (30 + 8 * Math.sin(elapsed * .9)) * s * (.4 + .6 * repairFx.show);
+    const x = px + Math.cos(a) * r, y = py + Math.sin(a) * r * .8, toShip = Math.atan2(py - y, px - x);
+    g.globalAlpha = repairFx.show;
+    // hegesztőfény a hajó felé
+    const tip = 17, tx = x + Math.cos(toShip) * tip, ty = y + Math.sin(toShip) * tip;
+    g.strokeStyle = 'rgba(120,255,170,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx, ty); g.lineTo(px + Math.cos(toShip + Math.PI) * 8 * s, py + Math.sin(toShip + Math.PI) * 8 * s); g.stroke();
+    if (Math.random() < .5) glowSpark(tx, ty, (Math.random() - .5) * 90, (Math.random() - .5) * 90, Math.random() < .5 ? '#9dffc0' : '#e8fff0', .3, 1.4, .3);
+    g.translate(x, y); g.rotate(toShip); g.scale(1.35, 1.35);
+    // két robotkar: váll, könyök, csipesz; ritmusra mozognak, mintha szerelne
+    for (const side of [-1, 1]) {
+      const swing = Math.sin(elapsed * 9 + (side > 0 ? 0 : 2.2)) * .45, sx = 2, sy = side * 3.2;
+      const ex = sx + Math.cos(side * .55 + swing * side) * 6, ey = sy + Math.sin(side * .55 + swing * side) * 6;
+      const hx = ex + Math.cos(-side * .25 - swing * .6 * side) * 6, hy = ey + Math.sin(-side * .25 - swing * .6 * side) * 6;
+      g.strokeStyle = '#2a3340'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+      g.strokeStyle = '#a8b4c4'; g.lineWidth = 1.3; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.lineTo(hx, hy); g.stroke();
+      g.fillStyle = '#e0e8f0'; g.beginPath(); g.arc(ex, ey, 1.1, 0, tau); g.fill();
+      const open = .35 + Math.abs(Math.sin(elapsed * 12 + side)) * .4;
+      g.strokeStyle = '#7dffb0'; g.lineWidth = 1; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(open) * 2.6, hy + Math.sin(open) * 2.6); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(-open) * 2.6, hy + Math.sin(-open) * 2.6); g.stroke();
+    }
+    // test: kis kerek fémtest, kék-zöld kupola, villogó zöld fény, apró hajtómű hátul
+    const body = g.createRadialGradient(-1.5, -1.5, .5, 0, 0, 5.5); body.addColorStop(0, '#e8eef6'); body.addColorStop(.6, '#7a889a'); body.addColorStop(1, '#2a3340');
+    g.fillStyle = body; g.beginPath(); g.ellipse(0, 0, 5.6, 4.6, 0, 0, tau); g.fill(); g.strokeStyle = '#1a222c'; g.lineWidth = .6; g.stroke();
+    g.fillStyle = '#123a2a'; g.beginPath(); g.arc(1.6, 0, 2.2, 0, tau); g.fill();
+    const blink = .5 + .5 * Math.sin(elapsed * 8); g.fillStyle = 'rgba(125,255,176,' + (.6 + .4 * blink) + ')'; g.beginPath(); g.arc(1.9, -.3, 1.1, 0, tau); g.fill();
+    g.fillStyle = 'rgba(140,220,255,' + (.5 + .3 * Math.sin(elapsed * 20)) + ')'; g.beginPath(); g.arc(-5.6, 0, 1.4, 0, tau); g.fill();
+
+  }
+  g.restore();
+  // felszálló zöld számok és + jelek
+  g.save(); g.textAlign = 'center'; g.textBaseline = 'middle';
+  const k = 1 / Math.max(.5, camera.scale);
+  for (const f of repairFx.floats) {
+    const life = f.big ? 1.4 : 1, t = f.age / life, x = px + f.dx, y = py + f.dy - f.age * (f.big ? 34 : 26);
+    g.globalAlpha = Math.max(0, 1 - t * t);
+    g.font = (f.big ? 'bold ' + 13 * k : 'bold ' + 10 * k) + 'px system-ui, sans-serif';
+    g.lineWidth = 2.5 * k; g.strokeStyle = 'rgba(0,30,10,.75)'; g.strokeText(f.text, x, y);
+    g.fillStyle = f.big ? '#7dffb0' : '#b8ffd2'; g.fillText(f.text, x, y);
+  }
+  g.restore();
 }
 function rocketCoolMult() { return (cpuOn('rocketTurbo') ? .5 : 1) * formation().rocketCool; }
 function mineCoolMult() { return cpuOn('mine2') ? .5 : cpuOn('mine1') ? .75 : 1; }
@@ -2112,7 +2174,7 @@ function weaponAction(action) {
   if (mineTypes[action]) { mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
   if (action==='emp') { for (const unit of targets) if (unit.hp>0 && !isAlly(unit) && distance(unit,player)<600) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · az ellenfelek elveszítették a célzást'); }
-  if (action==='repair') { player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
+  if (action==='repair') { const was=player.hp; player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))); repairNote(player.hp-was); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
   saveProfile();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés
@@ -2147,7 +2209,7 @@ function useSkill() {
   if (['burn','freeze','mark'].includes(ability.kind) && !foe) { notify(ability.name+' · előbb jelölj ki egy ellenfelet'); return; }
   skill={time:ability.time, cool:ability.cool, kind:ability.kind, target:foe, charge:ability.kind==='charge'};
   const near=targets.filter(unit=>unit.hp>0 && !isAlly(unit)).sort((a,b)=>distance(a,player)-distance(b,player));
-  if (ability.kind==='repair') { player.hp=Math.min(maxHp(), player.hp+maxHp()*ability.value); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
+  if (ability.kind==='repair') { const was=player.hp; player.hp=Math.min(maxHp(), player.hp+maxHp()*ability.value); repairNote(player.hp-was); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
   if (ability.kind==='barrier') { player.shield=shieldCapacity(); burst(player.x,player.y,'#f2e8ff',24); }
   if (ability.kind==='freeze') foe.frozen=ability.time;
   if (ability.kind==='nova') startNova(player, 240, ability.value, near.filter(unit=>distance(unit,player)<240));

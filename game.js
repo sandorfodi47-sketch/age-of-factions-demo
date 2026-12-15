@@ -1083,6 +1083,7 @@ function render() {
     ship(player, false);
     drawPet(ctx);
     ctx.globalAlpha = 1;
+    drawRepairDrone(ctx);
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
     hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
