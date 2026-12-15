@@ -690,15 +690,12 @@ function engineTierIcon(q, t) {
   g += '<path d="M4.5 12h6" stroke="' + q + '" stroke-width="1.2"/>';
   return g;
 }
+const droneSvgCache = {};
 function droneSvg(type, level, skin) {
-  const c = droneSkins[skin]?.color || droneTypes[type].color, k = .62 + level * .063, w = level >= 4;
-  let g = '<g transform="translate(12 12) scale(' + k + ') rotate(-90)">';
-  if (w) g += '<path d="M-2 -4l-7 -' + (3 + level) + 'l2 ' + (2 + level) + 'zM-2 4l-7 ' + (3 + level) + 'l2 -' + (2 + level) + 'z" fill="' + c + '" stroke="#ffffff" stroke-width=".5" opacity=".9"/>';
-  g += '<ellipse cx="0" cy="0" rx="9" ry="5.2" fill="#2a3446" stroke="' + c + '" stroke-width="1.3"/>';
-  g += '<path d="M-6 -3h9M-6 3h9" stroke="' + c + '" stroke-width=".8" opacity=".7"/>';
-  g += '<circle cx="5" cy="0" r="' + (1.6 + level * .2) + '" fill="' + c + '"/>';
-  if (level >= 6) g += '<circle cx="0" cy="0" r="10.5" fill="none" stroke="' + c + '" stroke-width=".6" opacity=".6"/>';
-  return g + '<path d="M-9 -1.6l-3 1.6 3 1.6z" fill="#ffb566"/></g>';
+  const c = droneSkins[skin]?.color || droneTypes[type].color, key = type + level + c;
+  if (!droneSvgCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); const k = (.6 + level * .055) * 2.7;
+    g.translate(36, 36); g.rotate(-Math.PI / 2); g.scale(k, k); drawDroneBody(g, type, level, c); droneSvgCache[key] = cv.toDataURL(); }
+  return '<image href="' + droneSvgCache[key] + '" x="0" y="0" width="24" height="24"/>';
 }
 function droneIcon(type, level = 1, skin = '') { const key = 'drone_' + type + level + skin; icons[key] ||= droneSvg(type, level, skin); return key; }
 // a drónok ív alakban a hajó mögött; szintenként nagyobbak, a 4. szinttől szárnyuk nő
@@ -938,26 +935,48 @@ function buildPet(content, text, redraw) {
   for (const el of [...box.children]) (el.matches('.pet-head,.pet-bar,.pet-stats,.pet-strip,.pet-note') ? left : right).append(el);
   box.classList.add('two'); box.append(left, right);
 }
-// drón teste: fajtánként apró saját jegy, szintenként (1-6) egy-egy kis új rész
+// drón teste: fémes, árnyalt test, a fajta színe csak csíkokban és a lencsében; fajtánként apró jegy, szintenként (1-6) új rész
 function drawDroneBody(g, type, level, c) {
-  const hull = '#2a3446';
-  // 2: kis farok · 3: oldalcsonkok · 4: szárnyak · 5: hosszabb szárny
-  if (level >= 2) { g.fillStyle = c; g.beginPath(); g.moveTo(-7, -1.2); g.lineTo(-12, 0); g.lineTo(-7, 1.2); g.fill(); }
-  if (level >= 3) { g.fillStyle = hull; g.strokeStyle = c; g.lineWidth = .8; for (const s of [-1, 1]) { g.beginPath(); g.rect(-3, s * 5 - (s < 0 ? 2 : 0), 4, 2); g.fill(); g.stroke(); } }
-  if (level >= 4) { const w = level >= 5 ? 6 + level : 4 + level; g.fillStyle = c; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-2, s * 4); g.lineTo(-9, s * w); g.lineTo(-6, s * 3); g.fill(); } }
-  g.fillStyle = hull; g.strokeStyle = c; g.lineWidth = 1.3; g.beginPath();
-  if (type === 'mennyko') { g.moveTo(10, 0); g.lineTo(0, 5.4); g.lineTo(-8, 0); g.lineTo(0, -5.4); g.closePath(); }      // hegyes rombusz
-  else if (type === 'pille') g.arc(0, 0, 6.2, 0, Math.PI * 2);                                                         // kerek
-  else g.ellipse(0, 0, 9, 5.2, 0, 0, Math.PI * 2);
-  g.fill(); g.stroke();
-  if (type === 'dongo') { g.strokeStyle = c + 'aa'; g.lineWidth = 1; for (const x of [-4, -1]) { g.beginPath(); g.moveTo(x, -4.6); g.lineTo(x, 4.6); g.stroke(); } } // szelvények
-  if (type === 'lampas') { g.fillStyle = '#ffe9a8'; for (const s of [-1, 1]) { g.beginPath(); g.arc(-1, s * 3.4, 1.1, 0, Math.PI * 2); g.fill(); } } // két lámpa
-  if (type === 'mennyko') { g.strokeStyle = '#eaf6ff'; g.lineWidth = .9; g.beginPath(); g.moveTo(-3, -2); g.lineTo(0, .5); g.lineTo(-1.5, .5); g.lineTo(2, 2.8); g.stroke(); } // villám
-  const lens = type === 'pille' ? 3.2 : 5;
-  g.fillStyle = c; g.beginPath(); g.arc(lens, 0, 1.6 + level * .2, 0, Math.PI * 2); g.fill();
-  if (level >= 5) { g.fillStyle = '#ffffffcc'; g.beginPath(); g.arc(lens - 2.8, 0, 1, 0, Math.PI * 2); g.fill(); }     // második lencse
-  if (level >= 6) { g.strokeStyle = c + '88'; g.lineWidth = .6; g.beginPath(); g.arc(0, 0, 10.5, 0, Math.PI * 2); g.stroke();
-    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c + '66'; g.beginPath(); g.arc(0, 0, 3, 0, Math.PI * 2); g.fill(); g.restore(); } // gyűrű és izzó mag
+  const metal = g.createLinearGradient(0, -6, 0, 6); metal.addColorStop(0, '#8b9bb0'); metal.addColorStop(.45, '#3c4a5e'); metal.addColorStop(1, '#141b26');
+  const wingMetal = g.createLinearGradient(-8, 0, 2, 0); wingMetal.addColorStop(0, '#1a2230'); wingMetal.addColorStop(1, '#55657a');
+  const edge = '#0a0e15';
+  // szárny: már az 1. szinten kicsi, szintenként nő · 2: fúvóka hátul · 3: oldalgondolák
+  { const w = 7.4 + level * .6; // kis szárny már az 1. szinten, szintenként nő
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(2, s * 3); g.lineTo(-6, s * w); g.lineTo(-8.5, s * (w - .6)); g.lineTo(-6, s * 2.6); g.closePath(); g.fillStyle = wingMetal; g.fill(); g.strokeStyle = edge; g.lineWidth = .6; g.stroke();
+      g.strokeStyle = c; g.lineWidth = .8; g.beginPath(); g.moveTo(1, s * 3.4); g.lineTo(-6, s * (w - .3)); g.stroke(); } }
+  if (level >= 3) for (const s of [-1, 1]) { g.fillStyle = '#2c3646'; g.strokeStyle = edge; g.lineWidth = .6; g.beginPath(); g.ellipse(-2.5, s * 4.6, 3, 1.3, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(-5.2, s * 4.6, .7, 0, Math.PI * 2); g.fill(); }
+  if (level >= 2) { g.fillStyle = '#1c2431'; g.beginPath(); g.moveTo(-6, -1.8); g.lineTo(-9.5, -1.2); g.lineTo(-9.5, 1.2); g.lineTo(-6, 1.8); g.fill();
+    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c + '99'; g.beginPath(); g.ellipse(-10, 0, 1.4, .9, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  // 7: farokuszonyok
+  if (level >= 7) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-4, s * 1.5); g.lineTo(-10, s * 3.6); g.lineTo(-8.5, s * 1.2); g.closePath(); g.fillStyle = '#2c3646'; g.fill(); g.strokeStyle = c; g.lineWidth = .6; g.stroke(); }
+  // 8: orrtüske
+  if (level >= 8) { g.fillStyle = '#b8c6d6'; g.beginPath(); g.moveTo(type === 'mennyko' ? 9 : type === 'pille' ? 5 : 8, -.7); g.lineTo(type === 'mennyko' ? 13 : type === 'pille' ? 9 : 12, 0); g.lineTo(type === 'mennyko' ? 9 : type === 'pille' ? 5 : 8, .7); g.fill(); }
+  // test
+  g.beginPath();
+  if (type === 'mennyko') { g.moveTo(9.5, 0); g.lineTo(1, 4.6); g.lineTo(-7, 0); g.lineTo(1, -4.6); g.closePath(); }
+  else if (type === 'pille') g.arc(0, 0, 5.6, 0, Math.PI * 2);
+  else g.ellipse(0, 0, 8.4, 4.8, 0, 0, Math.PI * 2);
+  g.fillStyle = metal; g.fill(); g.strokeStyle = edge; g.lineWidth = .8; g.stroke();
+  // fényél a tetején
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(1, -3.4, 7, 2, 0, 0, Math.PI * 2); g.fill(); g.restore();
+  // 9: színes csíkok a testen · 10: arany szegély
+  if (level >= 9) { g.save(); g.clip(); g.strokeStyle = c + 'aa'; g.lineWidth = .7; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-6, s * 2.4); g.lineTo(5, s * 1.6); g.stroke(); } g.restore(); }
+  if (level >= 10) { g.strokeStyle = '#ffd23c'; g.lineWidth = .7; g.stroke(); }
+  // fajtajegyek (finoman)
+  g.lineWidth = .7; g.strokeStyle = c;
+  if (type === 'pille') { g.beginPath(); g.arc(0, 0, 4.4, Math.PI * .65, Math.PI * 1.35); g.stroke(); }
+  if (type === 'lampas') for (const s of [-1, 1]) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(-1.5, s * 3.1, .9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffe9a833'; g.beginPath(); g.arc(-1.5, s * 3.1, 2, 0, Math.PI * 2); g.fill(); g.restore(); }
+  if (type === 'dongo') for (const x of [-4.5, -2]) { g.beginPath(); g.moveTo(x, -4.1); g.quadraticCurveTo(x - .8, 0, x, 4.1); g.stroke(); }
+  if (type === 'mennyko') { g.beginPath(); g.moveTo(-3.5, -1.8); g.lineTo(-.5, .3); g.lineTo(-1.8, .3); g.lineTo(1.2, 2.3); g.stroke(); }
+  // lencse: izzó, fényponttal
+  const lx = type === 'pille' ? 2.4 : 4.4, lr = 1.5 + level * .17;
+  const lens = g.createRadialGradient(lx - .4, -.4, .1, lx, 0, lr); lens.addColorStop(0, '#ffffff'); lens.addColorStop(.35, c); lens.addColorStop(1, '#0a0e15');
+  g.fillStyle = lens; g.beginPath(); g.arc(lx, 0, lr, 0, Math.PI * 2); g.fill();
+  if (level >= 5) { g.fillStyle = '#dff3ff'; g.beginPath(); g.arc(lx - 2.9, 0, .7, 0, Math.PI * 2); g.fill(); }
+  if (level >= 10) { g.strokeStyle = '#ffd23c99'; g.lineWidth = .6; g.beginPath(); g.arc(0, 0, 11.4, 0, Math.PI * 2); g.stroke(); }
+  if (level >= 6) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = (level >= 10 ? '#ffd23c' : c) + '55'; g.lineWidth = .5;
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .35; g.beginPath(); g.arc(0, 0, 10.2, a, a + 1.05); g.stroke(); }
+    g.fillStyle = c + '22'; g.beginPath(); g.arc(lx, 0, lr * 1.5, 0, Math.PI * 2); g.fill(); g.restore(); }
 }
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
@@ -973,9 +992,9 @@ function drawDrones(unit, surface) {
   const spots = formationSpots(profile.formation || 'alap', n, (30 * size + 16) * spread, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
-    const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .55 + level * .09;
+    const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .6 + level * .055;
     surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
-    surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56655'; surface.beginPath(); surface.ellipse(-12, 0, 6, 2.2, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
+    surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56633'; surface.beginPath(); surface.ellipse(-12, 0, 4.5, 1.6, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
     drawDroneBody(surface, d.type, level, c);
     surface.restore();
   });
@@ -1546,14 +1565,14 @@ function gearOf(type) {
   return gear;
 }
 // ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
-// Szint 1–6 a harcban gyűjtött tapasztalattal (0/100/200/400/800/1600), szintenként +2% a beletett tárgyra, és nagyobb lesz.
+// Szint 1–10 a harcban gyűjtött tapasztalattal (0/100/200/…/25 600, szintenként duplázódik), szintenként +2% a beletett tárgyra, és nagyobb lesz.
 const droneTypes = {
   pille:{name:'Pille', slots:1, color:'#d8e6f5', price:50000, text:'olcsó, 1 hely'},
   lampas:{name:'Lámpás', slots:2, color:'#ffd27a', crystals:7500, text:'2 hely, minden újabb drágább'},
   dongo:{name:'Dongó', slots:2, color:'#9dff8a', text:'2 hely, összeszerelésből, legfeljebb 1'},
   mennyko:{name:'Mennykő', slots:2, color:'#8fd8ff', text:'2 hely, összeszerelésből, legfeljebb 1'}
 };
-const droneLevelXp = [0, 100, 200, 400, 800, 1600], maxDrones = 10;
+const droneLevelXp = [0, 100, 200, 400, 800, 1600, 3200, 6400, 12800, 25600], droneMaxLevel = 10, maxDrones = 10;
 const droneSkins = {
   red:{name:'Vérvörös burkolat', color:'#ff4a4a', crystals:5000, text:'ha minden drónodon ez van: +10% lézersebzés'},
   blue:{name:'Mélykék burkolat', color:'#4a8aff', crystals:5000, text:'+15% pajzs a drónokba tett generátorokból'}
@@ -1658,7 +1677,7 @@ for (const key of Object.keys(droneFormations)) {
 }
 }
 refreshFormationIcons();
-function droneLevel(d) { let level = 1; while (level < 6 && (d.xp || 0) >= droneLevelXp[level]) level++; return level; }
+function droneLevel(d) { let level = 1; while (level < droneMaxLevel && (d.xp || 0) >= droneLevelXp[level]) level++; return level; }
 function droneBonus(d) { return 1 + (droneLevel(d) - 1) * .02; }
 function droneSet(skin) { const list = drones(); return list.length > 0 && list.every(d => d.skin === skin); }
 function lampasPrice() { return 7500 + 2500 * drones().filter(d => d.type === 'lampas').length; }
@@ -1775,7 +1794,7 @@ function buildDroneBay(content, text, refit, redraw) {
   list.forEach((d, index) => {
     const t = droneTypes[d.type], level = droneLevel(d), next = droneLevelXp[level];
     const card = itemCard(grid, {icon:droneIcon(d.type, level, d.skin), name:t.name + ' · ' + level + '. szint', have:level < 6 ? 'Tapasztalat: ' + fmt(d.xp || 0) + ' / ' + fmt(next) : 'Tapasztalat: ' + fmt(d.xp || 0) + ' · MAX',
-      info:[['Szint', level + ' / 6'], ['Bónusz', '+' + (level - 1) * 2 + '% a beletett tárgyakra'], ['Helyek', t.slots], ['Burkolat', droneSkins[d.skin]?.name || 'nincs'], ['Benne', d.items.map(k => equipByKey[k].name).join(', ') || 'üres']]});
+      info:[['Szint', level + ' / ' + droneMaxLevel], ['Bónusz', '+' + (level - 1) * 2 + '% a beletett tárgyakra'], ['Helyek', t.slots], ['Burkolat', droneSkins[d.skin]?.name || 'nincs'], ['Benne', d.items.map(k => equipByKey[k].name).join(', ') || 'üres']]});
     const slots = document.createElement('div'); slots.className = 'drone-slots';
     for (let i = 0; i < t.slots; i++) {
       const key = d.items[i], b = document.createElement('button'); b.type = 'button'; b.className = 'drone-slot' + (key ? ' full' : '');
@@ -3111,10 +3130,10 @@ function buildSystems() {
       }
       buildCpuShop(content, text, button, redraw);
       text(content,'h3','Drónok · '+drones().length+' / '+maxDrones);
-      text(content,'p','A drónok a hajód körül repülnek. Mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető (Felszerelés lap). Harcban szintet lépnek (1–6), és nagyobbak, erősebbek lesznek.').className='skill-tip';
+      text(content,'p','A drónok a hajód körül repülnek. Mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető (Felszerelés lap). Harcban szintet lépnek (1–10), és nagyobbak, erősebbek, díszesebbek lesznek.').className='skill-tip';
       grid=cardGrid(content);
       for (const type of ['pille','lampas']) { const t=droneTypes[type], price=type==='pille'?t.price:0, crystals=type==='lampas'?lampasPrice():0;
-        itemCard(grid,{icon:droneIcon(type),name:t.name+' drón',have:drones().filter(d=>d.type===type).length,price,crystals,info:[['Helyek',t.slots+' (lézer, pajzs vagy hajtómű)'],['Szintek','1–6: tapasztalat 0 / 100 / 200 / 400 / 800 / 1600'],['Szintenként','+2% a beletett tárgyra, nagyobb drón'],['Korlát','Pille és Lámpás együtt legfeljebb 8, összesen 10 drón']],
+        itemCard(grid,{icon:droneIcon(type),name:t.name+' drón',have:drones().filter(d=>d.type===type).length,price,crystals,info:[['Helyek',t.slots+' (lézer, pajzs vagy hajtómű)'],['Szintek','1–10: tapasztalat 0 / 100 / 200 / 400 / 800 / 1600 / 3200 / 6400 / 12 800 / 25 600'],['Szintenként','+2% a beletett tárgyra, nagyobb drón'],['Korlát','Pille és Lámpás együtt legfeljebb 8, összesen 10 drón']],
           disabled:!canAddDrone(type)||profile.credits<price||profile.crystals<crystals,buy:()=>{ if (!canAddDrone(type)||profile.credits<price||profile.crystals<crystals) return; profile.credits-=price; profile.crystals-=crystals; addDrone(type); saveProfile(); notify(t.name+' drón megvéve · a Felszerelés lapon töltheted fel'); redraw(); }});
       }
       for (const [skin,sk] of Object.entries(droneSkins)) { const need=drones().filter(d=>d.skin!==skin).length, cost=need*sk.crystals;
