@@ -30,7 +30,19 @@ const gear = [
   {name:'Viharcella', icon:'6', action:'x6'},
   {name:'Pajzsszívó', icon:'P', action:'ion'},
   {name:'Szörnyölő', icon:'S', action:'xa'},
-  {name:'Rakéta', icon:'R', action:'rocket'},
+  {name:'Rakéta I', icon:'R', action:'rocket'},
+  {name:'Rakéta II', icon:'R', action:'rocket2'},
+  {name:'Rakéta III', icon:'R', action:'rocket3'},
+  {name:'Rakéta IV', icon:'R', action:'rocket4'},
+  {name:'Lassító rakéta', icon:'R', action:'rslow'},
+  {name:'Vakító rakéta', icon:'R', action:'rblind'},
+  {name:'Fagyasztó rakéta', icon:'R', action:'rfreeze'},
+  {name:'Páncéltörő rakéta', icon:'R', action:'rpierce'},
+  {name:'Sorozatrakéta', icon:'S', action:'eco'},
+  {name:'Jégeső', icon:'S', action:'hstrm'},
+  {name:'Szörnyirtó', icon:'S', action:'ubr'},
+  {name:'Pajzsszívó sorozat I', icon:'S', action:'sar1'},
+  {name:'Pajzsszívó sorozat II', icon:'S', action:'sar2'},
   {name:'Bomba', icon:'B', action:'bomb'},
   {name:'Akna', icon:'A', action:'mine'},
   {name:'Javító', icon:'+', action:'repair'},
@@ -41,11 +53,11 @@ const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa'];
 const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5};
 let stormReady = 0;
 function randomAmmo() { const r = Math.random(); return r<.4 ? 'pulse' : r<.65 ? 'x3' : r<.8 ? 'ion' : r<.93 ? 'x4' : 'x6'; }
-const startingStock = {pulse:30, x3:0, x4:0, x6:0, xa:0, ion:24, rocket:8, bomb:3, mine:4, repair:3};
+const startingStock = {pulse:30, x3:0, x4:0, x6:0, xa:0, ion:24, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, rocket:8, bomb:3, mine:4, repair:3};
 // Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
 const fmt = n => Math.round(n).toLocaleString('hu-HU');
 const market = [
-  ['rocket',10,500],['bomb',3,750],['repair',3,750]
+  ['rocket',10,500],['rocket2',10,2500],['eco',10,7500],['sar1',10,10000],['bomb',3,750],['repair',3,750]
 ];
 const playerCallsign = decodeURIComponent(document.documentElement.dataset.callsign ?? '') || 'Pilóta';
 const ranks = [
@@ -304,7 +316,7 @@ function upgradeCost(level, key) {
   return tier && {...tier, amount: level%3 + 1};
 }
 const crystalMarket = [
-  ['pulse',100,25,'Kettős cella'],['x3',100,50,'Hármas cella'],['x6',100,250,'Viharcella'],['ion',100,50,'Pajzsszívó cella'],['xa',100,25,'Szörnyölő cella'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
+  ['pulse',100,25,'Kettős cella'],['x3',100,50,'Hármas cella'],['x6',100,250,'Viharcella'],['ion',100,50,'Pajzsszívó cella'],['xa',100,25,'Szörnyölő cella'],['rocket3',10,25,'Rakéta III'],['rocket4',10,35,'Rakéta IV'],['hstrm',10,125,'Jégeső'],['ubr',10,150,'Szörnyirtó'],['sar2',10,100,'Pajzsszívó sorozat II'],['rslow',1,250,'Lassító rakéta'],['rblind',1,50,'Vakító rakéta'],['rfreeze',1,150,'Fagyasztó rakéta'],['rpierce',1,125,'Páncéltörő rakéta'],['mine',4,200,'Akna'],['xenit',1,250,rareOre],
   ['pirateKey',1,750,'Kalózkulcs'],['starKey',1,2500,'Csillagkulcs']
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
@@ -325,7 +337,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, launcher:0, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:['laser','pulse','x3','x4','x6','ion','rocket','mine','repair','boost','xa','bomb',...Array(8).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -341,6 +353,75 @@ function loadProfile() {
   return base;
 }
 const profile = loadProfile();
+
+// ===== Rakéták és rakétavető (TERV 5/g) – a DarkOrbit-sebzések 1/200-a =====
+const rocketTypes = {
+  rocket:{name:'Rakéta I', dmg:5, color:'#ffb566'},
+  rocket2:{name:'Rakéta II', dmg:10, color:'#ffd27a'},
+  rocket3:{name:'Rakéta III', dmg:20, color:'#ff8a4a'},
+  rocket4:{name:'Rakéta IV', dmg:30, range:1.25, color:'#ff5a3a'},
+  rslow:{name:'Lassító rakéta', dmg:2, effect:'slow', cool:60, color:'#7fd0ff', text:'5 mp-ig 30%-kal lassabb'},
+  rblind:{name:'Vakító rakéta', dmg:2, effect:'blind', cool:30, color:'#f0f0ff', text:'5 mp-ig 40%-ban mellélő'},
+  rfreeze:{name:'Fagyasztó rakéta', dmg:2, effect:'freeze', cool:120, color:'#bff4ff', text:'2 mp-re megáll'},
+  rpierce:{name:'Páncéltörő rakéta', dmg:36, pierce:true, cool:10, color:'#ff4ad0', text:'átüti a pajzsot'}
+};
+const salvoTypes = {
+  eco:{name:'Sorozatrakéta', dmg:10, color:'#ffc06a'},
+  hstrm:{name:'Jégeső', dmg:20, color:'#e8ff6a'},
+  ubr:{name:'Szörnyirtó', dmg:20, alien:37.5, color:'#ff5a5a'},
+  sar1:{name:'Pajzsszívó sorozat I', drain:5, color:'#5ff6f0'},
+  sar2:{name:'Pajzsszívó sorozat II', drain:20, color:'#5ff6f0'}
+};
+const launchers = [null, {name:'Rakétavető I', size:3, price:250000}, {name:'Rakétavető II', size:5, crystals:7500}];
+const salvoCool = 5;
+let rocketReady = {};
+const rocketIcon = fin => icons.rocket.split('#ff7a4a').join(fin);
+const salvoIcon = fin => '<g transform="translate(-4 4) scale(.66)">' + rocketIcon(fin) + '</g><g transform="translate(8 4) scale(.66)">' + rocketIcon(fin) + '</g><g transform="translate(2 -2) scale(.66)">' + rocketIcon(fin) + '</g>';
+for (const [key, r] of Object.entries(rocketTypes)) if (key !== 'rocket') icons[key] = rocketIcon(r.color);
+for (const [key, r] of Object.entries(salvoTypes)) icons[key] = salvoIcon(r.color);
+function ensureSlot(action) {
+  if (profile.slots.includes(action)) return;
+  const free = profile.slots.indexOf('');
+  if (free >= 0) { profile.slots[free] = action; refreshSlots?.(); }
+}
+function actionCooldown(action) {
+  const now = typeof elapsed === 'number' ? elapsed : 0;
+  if (salvoTypes[action]) return Math.max(0, (rocketReady.salvo || 0) - now) / salvoCool;
+  if (rocketTypes[action]?.cool) return Math.max(0, (rocketReady[action] || 0) - now) / rocketTypes[action].cool;
+  return null;
+}
+function fireRocket(action) {
+  const r = rocketTypes[action], salvo = salvoTypes[action], now = elapsed;
+  const range = 660 * (1 + skillBonus('seeker')) * (r?.range || 1);
+  if (!(selected?.hp > 0) || distance(player, selected) > range || isAlly(selected)) { notify('Jelölj ki egy ellenfelet hatótávon belül'); return false; }
+  if (salvo && !profile.launcher) { notify('Ehhez rakétavető kell (Bolt)'); return false; }
+  const key = salvo ? 'salvo' : action;
+  if ((rocketReady[key] || 0) > now) { notify((salvo ? 'A rakétavető' : r.name) + ' még tölt · ' + Math.ceil(rocketReady[key] - now) + ' mp'); return false; }
+  if (!r?.cool && !salvo && weaponDelay > 0) return false;
+  const boost = 1 + skillBonus('fusion'), flame = skillMaxed('fusion');
+  if (salvo) {
+    const count = Math.min(launchers[profile.launcher].size, profile.stock[action]);
+    profile.stock[action] -= count;
+    const pilot = selected.faction !== undefined, dmg = (salvo.alien && !pilot ? salvo.alien : salvo.dmg || salvo.drain) * boost;
+    for (let i = 0; i < count; i++) {
+      fire(player, bearing(player, selected) + (i - (count - 1) / 2) * .22, false, selected, dmg, flame ? '#ff5a2a' : salvo.color);
+      const shot = shots[shots.length - 1]; shot.rocket = true; shot.drain = !!salvo.drain && selected.shield > 0;
+    }
+    rocketReady.salvo = now + salvoCool * (profile.launcher === 2 ? .8 : 1);
+  } else {
+    profile.stock[action]--;
+    fire(player, bearing(player, selected), false, selected, r.dmg * boost, flame && !r.effect ? '#ff5a2a' : r.color);
+    const shot = shots[shots.length - 1]; shot.rocket = true; shot.effect = r.effect; shot.pierce = r.pierce;
+    if (r.cool) rocketReady[action] = now + r.cool; else weaponDelay = .65;
+  }
+  return true;
+}
+function rocketHit(hit, shot) {
+  if (shot.effect === 'slow') { hit.slowed = 5; notify(models[hit.type]?.name + ' lelassult'); }
+  if (shot.effect === 'blind') hit.blind = 5;
+  if (shot.effect === 'freeze') hit.frozen = 2;
+  if (shot.effect) burst(hit.x, hit.y, shot.color, 12);
+}
 let laserMode = 'laser', autoFire = false, weaponDelay = 0, mines = [];
 let lastBusMessage = '', busTimeout = 0;
 let slotNodes = [];
@@ -529,7 +610,8 @@ function refreshSlots() {
 function slotCooldowns() {
   slotNodes.forEach(button => {
     const action = button.dataset.action;
-    const frac = action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action || laserAmmo.includes(action) ? 0 : weaponDelay / .65;
+    const own = actionCooldown(action);
+    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action || laserAmmo.includes(action) ? 0 : weaponDelay / .65;
     button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
@@ -543,13 +625,10 @@ function weaponAction(action) {
   }
   if (action==='boost') { if (!player.boost) player.boost=5; return; }
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
+  if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { refreshSlots(); saveProfile(); } return; }
   if (weaponDelay>0) return;
-  if (action==='rocket' && (!(selected?.hp>0) || distance(player,selected)>660*(1+skillBonus('seeker')))) {
-    notify('Jelölj ki egy célpontot hatótávon belül'); return;
-  }
   profile.stock[action]--;
   weaponDelay=.65;
-  if (action==='rocket') fire(player,bearing(player,selected),false,selected,5*(1+skillBonus('fusion')),skillMaxed('fusion') ? '#ff5a2a' : '#ffb566');
   if (action==='bomb') {
     burst(player.x,player.y,'#ffbb77',38);
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
@@ -825,7 +904,9 @@ function pilotStep(unit, dt) {
   const aim=bearing(unit,target ?? patrol);
   unit.angle=aim;
   const stride=target && distance(unit,target)<150 ? aim+Math.PI*.62 : aim;
-  const speed=(target ? (unit.heavy ? 79 : 112) : 43)*(models[unit.type]?.pace || 1);
+  if (unit.slowed>0) unit.slowed-=dt;
+  if (unit.blind>0) unit.blind-=dt;
+  const speed=(target ? (unit.heavy ? 79 : 112) : 43)*(models[unit.type]?.pace || 1)*(unit.slowed>0 ? .7 : 1);
   if (target || distance(unit,patrol)>4) {
     unit.x=clamp(unit.x+Math.cos(stride)*speed*dt,18,width-18);
     unit.y=clamp(unit.y+Math.sin(stride)*speed*dt,18,height-18);
@@ -833,7 +914,7 @@ function pilotStep(unit, dt) {
   unit.cooldown-=dt;
   if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
     if (transit && target===player) unit.attacker=true;
-    fire(unit,aim,target===player,target,target===player ? 12 : 1.4);
+    if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,target===player ? 12 : 1.4);
     unit.cooldown=random(1.05,2.4);
   }
 }
@@ -1266,10 +1347,13 @@ function buildSystems() {
       const item=gear.find(entry=>entry.action===action);
       button(item.name+' ×'+quantity+' · '+fmt(price)+' G',()=>{
         if (profile.credits<price) return;
-        profile.credits-=price;profile.stock[action]+=quantity;saveProfile();show(tab);
+        profile.credits-=price;profile.stock[action]+=quantity;ensureSlot(action);saveProfile();show(tab);
       },profile.credits<price);
     }
     if (tab==='shop') {
+      text(content,'h3','Rakétavető');
+      text(content,'p','Most: '+(launchers[profile.launcher]?.name || 'nincs')+'. Sorozatban lövi a sorozatrakétákat (I: 3, II: 5 egyszerre, 5 mp töltés; a II. 20%-kal gyorsabban tölt).');
+      for (const level of [1,2]) { const l=launchers[level]; if (profile.launcher>=level) continue; button(l.name+' · '+(l.crystals ? fmt(l.crystals)+' '+crystalName : fmt(l.price)+' G'),()=>{ if (profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)) return; profile.credits-=l.price||0; profile.crystals-=l.crystals||0; profile.launcher=level; saveProfile(); notify(l.name+' felszerelve'); hud(); show(tab); },profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)); }
       text(content,'h3','Lézerek és generátorok');
       for (const item of equipItems) button(item.name+' · '+item.text+' · '+equipPrice(item)+' (van: '+(profile.items[item.key]||0)+')',()=>{notify(buyEquip(item));hud();show(tab);},profile.credits<(item.price||0)||profile.crystals<(item.crystals||0));
       text(content,'h3','Kristálybolt');
@@ -1279,7 +1363,7 @@ function buildSystems() {
         button(label+' ×'+quantity+' · '+fmt(price)+' '+crystalName,()=>{
           if (profile.crystals<price) return;
           profile.crystals-=price;
-          if (item==='xenit') profile.xenit+=quantity; else if (item.endsWith('Key')) profile.keys[item]=(profile.keys[item]||0)+quantity; else profile.stock[item]+=quantity;
+          if (item==='xenit') profile.xenit+=quantity; else if (item.endsWith('Key')) profile.keys[item]=(profile.keys[item]||0)+quantity; else { profile.stock[item]+=quantity; ensureSlot(item); }
           saveProfile();show(tab);
         },profile.crystals<price);
       }

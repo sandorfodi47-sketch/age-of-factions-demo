@@ -150,7 +150,7 @@ function reset() {
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
-  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];
+  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];rocketReady={};
   seedSector();hud();updateGatePanel();refreshSlots();
 }
 
@@ -437,6 +437,8 @@ function update(dt) {
       const hit = shot.target;
       if (distance(hit, shot) >= (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1)) continue;
       shot.life = 0;
+      if (shot.rocket) rocketHit(hit, shot);
+      if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }
       if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
       damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit);
     }
