@@ -1194,12 +1194,12 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'zapor') { const b = (t - .5) * 1.5; const rr = r * 1.3 + (Math.round(Math.abs(i - (n - 1) / 2) - .5) % 2) * 10; out.push([Math.cos(b) * rr, Math.sin(b) * rr]); continue; }
     if (key === 'denever') { const k = Math.floor(i / 2); out.push([-k * 6 + Math.sin(k) * 4, side * (r * .5 + k * 10)]); continue; }
     if (key === 'vedoburok') { out.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35]); continue; }
-    if (key === 'furo') { let row = 0, left = i; while (left > 3 - row && row < 3) { left -= 4 - row; row++; } const cnt = 4 - row; out.push([r * 1.05 + row * 13, (left - (cnt - 1) / 2) * 14]); continue; }
+    if (key === 'furo') { const k = Math.floor(i / 2), m = Math.ceil(n / 2), w = r * .75 * (1 - k / m) + 3; out.push([r * 1.0 + k * 13, side * w * (.75 + .25 * Math.cos(time * 5 - k * .9))]); continue; } // tükrös kúp előre, csúccsal előre, forgást utánozva
     if (key === 'veteran') { out.push([r * .95 + step * 8, side * step * 11]); continue; }
     if (key === 'kupola') { const b = -Math.PI / 2 + t * Math.PI; out.push([Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.1]); continue; }
     if (key === 'forgokerek') { const b = a + time * 1.5; out.push([Math.cos(b) * r, Math.sin(b) * r]); continue; }
     if (key === 'beke') { const diag = i % 4, k = Math.floor(i / 4) + 1, dx = diag < 2 ? 1 : -1, dy = diag % 2 ? 1 : -1; const dd = (r + (k - 1) * 14) / Math.SQRT2; out.push([dx * dd, dy * dd]); continue; }
-    if (key === 'hullam') { out.push([-r * 1.05 + Math.sin(time * 3 + i * .8) * 9, (i - (n - 1) / 2) * 11]); continue; }
+    if (key === 'hullam') { const k = Math.floor(i / 2); out.push([r * .7 - k * 13, side * (r * .95 + 4 + Math.sin(time * 3 - k * .9) * 8)]); continue; } // tükrös: a hullám mindkét oldalon elölről hátra fut
     if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
     else if (key === 'kettosek') { const wing = i % 2 ? 1 : -1, k = Math.floor(i / 2); out.push([r * .4 - k * 8, wing * (r * .7 + (k % 2 ? 8 : 0))]); }
