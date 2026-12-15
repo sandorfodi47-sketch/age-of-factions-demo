@@ -454,6 +454,13 @@ function fireRocket(action, quiet=false) {
 // húznak, kis izzó fejjel; becsapódáskor tüzes, gomolygó robbanásfelhő marad utánuk =====
 let rocketSide = 1, fireballs = [], rocketGhosts = [];
 // minden rakéta más: van, ami nagy ívben kerül, van, ami szinte egyenesen megy, van, ami kígyózik
+// ha a célpont meghalt: a legközelebbi ellenfélre fordul, ha nincs ilyen, szétesik, a füstje elhalványul
+function rocketOrphan(shot) {
+  const next = targets.filter(u => u.hp > 0 && !isAlly(u) && distance(u, shot) < 450).sort((a, b) => distance(a, shot) - distance(b, shot))[0];
+  if (next) { shot.target = next; return; }
+  shot.life = 0; if (shot.trail?.length > 1) rocketGhosts.push({trail:shot.trail, born:elapsed});
+  burst(shot.x, shot.y, '#ffb378', 6);
+}
 function rocketLaunch(shot, side, i) {
   const style = Math.random(), wide = style < .25 ? .1 + Math.random() * .3 : style < .8 ? .45 + Math.random() * .4 : .85 + Math.random() * .3; // legfeljebb ~65°, sosem hátrafelé
   const a = Math.atan2(shot.vy, shot.vx) + side * wide, v = 260 + Math.random() * 170;
@@ -698,6 +705,152 @@ function droneIcon(type, level = 1, skin = '') { const key = 'drone_' + type + l
 // A raj nem egyszerre fordul a hajóval: lassabban követi az irányt, és nagy fordulónál
 // közelebb húzódik a hajóhoz (összemegy), majd a fordulás után újra szétnyílik az alakzatba.
 const droneTurn = {a:null, t:0, s:1};
+// ===== Szárnysegéd (saját P.E.T.): kis kísérőhajó, saját szintekkel és üzemanyaggal =====
+// 1. lépés: vásárlás, 15 szint, üzemanyag, indítás/leállítás (E), lövés a célpontodra, lelövés és javítás.
+const petMaxLevel = 15, petPrice = 100000, petStartFuel = 5000, petFuelPack = [1000, 500];
+const pet = {x:0, y:0, angle:0, hp:0, shield:0, cool:0, flash:0, hitAt:-99, on:false};
+function petXpNeed(l) { return Math.round(800 * l * l); }           // összes tapasztalat az l. szinthez
+function petLevel() { return profile.pet?.level || 0; }
+function petLasers() { return 1 + Math.floor(petLevel() / 3); }     // 1 → 6 lézer
+function petShieldBonus() { return Math.ceil(petLevel() / 2) * .02; } // páratlan szinteken +2% pajzs
+function petDamageBonus() { return Math.floor(petLevel() / 2) * .02; } // páros szinteken +2% sebzés
+function petMaxHp() { return Math.round(maxHp() * .6 * (1 + petLevel() * .1)); }
+function petMaxShield() { return Math.round(shieldCapacity() * .5 * (1 + petShieldBonus())); }
+function petFuelUse() { return .5 + petLevel() * .08; }             // üzemanyag másodpercenként
+function petRepairCost() { return 1000 + petLevel() * 1500; }
+// mit csináljon: pipával állítható (Szárnysegéd fül)
+const petOptLabels = [['fight','Harcoljon (a célpontodra lő)'], ['loot','Érceket és zsákmányt szedjen'], ['bonus','Fényládákat szedjen'], ['wisp','Lidércfényeket szedjen'], ['chest','Kincsesládákat nyisson (ha van kulcs)']];
+function petOpts() { const d = profile.pet; d.opts ||= {}; for (const [k] of petOptLabels) d.opts[k] ??= true; return d.opts; }
+function petWants(drop) {
+  const o = petOpts();
+  if (drop.chest) return o.chest && canOpenChest(drop);
+  if (drop.bonus) return o.bonus;
+  if (drop.wisp !== undefined) return o.wisp;
+  return o.loot;
+}
+function petToggle() {
+  const d = profile.pet;
+  if (!d) { notify('Még nincs Szárnysegéded · Rendszerek → Szárnysegéd'); return; }
+  if (pet.on) { pet.on = false; d.hp = pet.hp; notify('Szárnysegéd visszatért a hangárba'); saveProfile(); return; }
+  if (d.dead) { notify('A Szárnysegédet lelőtték · előbb javítsd meg (Szárnysegéd fül)'); return; }
+  if (d.fuel <= 0) { notify('Nincs üzemanyag a Szárnysegédben'); return; }
+  pet.on = true; pet.x = player.x - 60; pet.y = player.y + 40; pet.angle = player.angle;
+  pet.hp = Math.min(petMaxHp(), d.hp ?? petMaxHp()); pet.shield = petMaxShield(); pet.cool = .5;
+  notify('Szárnysegéd indul · ' + d.name + ' (' + d.level + '. szint)');
+}
+function petGainXp(points) {
+  const d = profile.pet; if (!d || !pet.on || d.level >= petMaxLevel) return;
+  d.xp += points;
+  while (d.level < petMaxLevel && d.xp >= petXpNeed(d.level + 1)) {
+    d.level++; pet.hp = petMaxHp(); pet.shield = petMaxShield();
+    notify('Szárnysegéd ' + d.level + '. szint! ' + (d.level % 3 === 0 ? '+1 lézer · ' : '') + (d.level % 2 ? '+2% pajzs' : '+2% sebzés'));
+    burst(pet.x, pet.y, '#7dffd0', 24);
+  }
+}
+function petStep(dt) {
+  const d = profile.pet; if (!d) return;
+  if (!pet.on) { if (!d.dead && d.hp !== undefined) d.hp = Math.min(petMaxHp(), d.hp + petMaxHp() * .02 * dt); return; } // hangárban lassan gyógyul
+  if (player.hp <= 0) { pet.on = false; d.hp = pet.hp; return; }
+  const opts = petOpts();
+  const target = opts.fight && selected?.hp > 0 && !isAlly(selected) && distance(player, selected) < 700 ? selected : null;
+  const firing = target && (autoFire || selected.combatTarget === player);
+  // gyűjtés: ha nem harcol, a hajó közelében (600) a legközelebbi kívánt dolgot felszedi
+  if (!firing && (!pet.grab || !drops.includes(pet.grab) || distance(pet.grab, player) > 700)) pet.grab = drops.filter(dr => distance(dr, player) < 600 && petWants(dr)).sort((a, b) => distance(a, pet) - distance(b, pet))[0] || null;
+  if (firing) pet.grab = null;
+  d.fuel = Math.max(0, d.fuel - petFuelUse() * dt * (firing ? 1.5 : 1));
+  if (d.fuel <= 0) { pet.on = false; d.hp = pet.hp; notify('Elfogyott a Szárnysegéd üzemanyaga, leállt'); saveProfile(); return; }
+  // a hajó bal-felső oldalán repül, hogy a névfelirat ne takarja
+  const goal = pet.grab || {x:player.x - 82, y:player.y - 34}, gap = distance(pet, goal);
+  if (gap > 900) { pet.x = goal.x; pet.y = goal.y; }
+  else if (pet.grab) { const a = bearing(pet, goal), sp = Math.min(gap / dt, 430); pet.x += Math.cos(a) * sp * dt; pet.y += Math.sin(a) * sp * dt; }
+  else { const k = Math.min(1, dt * (2.2 + gap / 120)); pet.x += (goal.x - pet.x) * k; pet.y += (goal.y - pet.y) * k; }
+  if (pet.grab && distance(pet, pet.grab) < 22) { // felszedi, ugyanúgy, mintha a hajó venné fel
+    const dr = pet.grab; pet.grab = null;
+    if (!collectLoot(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); }
+  }
+  const want = firing ? bearing(pet, target) : gap > 20 ? bearing(pet, goal) : player.angle;
+  let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
+  if (elapsed - pet.hitAt > 4) pet.shield = Math.min(petMaxShield(), pet.shield + petMaxShield() * .08 * dt);
+  pet.flash = Math.max(0, pet.flash - dt);
+  pet.cool -= dt;
+  if (firing && pet.cool <= 0 && distance(pet, target) < 650) {
+    const dmg = laserDamage(target) / Math.max(.08, models[hull].cadence) * .5 * .22 * petLasers() * (1 + petDamageBonus());
+    fire(pet, bearing(pet, target), false, target, dmg, '#7dffd0');
+    const shot = shots[shots.length - 1]; shot.credit = true; pet.cool = .5;
+  }
+}
+function petHitTest(shot) {
+  if (!pet.on || distance(shot, pet) > (pet.shield > 0 ? 24 : 17)) return false;
+  shot.life = 0; pet.hitAt = elapsed; pet.flash = .2;
+  let dmg = shot.damage; const took = Math.min(pet.shield, dmg * .8); pet.shield -= took; dmg -= took;
+  pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
+  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; burst(pet.x, pet.y, '#ffb378', 26); notify('⚠ A Szárnysegédet lelőtték! Javítás: Szárnysegéd fül'); saveProfile(); }
+  return true;
+}
+// saját kinézet: keskeny törzs, a szinttel nő, az 5. szinttől oldalszárnyak, a 10.-től kettős uszony
+function petShape(g, level, color, scale) {
+  g.save(); g.scale(scale, scale);
+  const wing = level >= 5, fin = level >= 10;
+  if (wing) { g.fillStyle = '#1c3d4a'; g.strokeStyle = color; g.lineWidth = 1.2;
+    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(2, 4 * s); g.lineTo(-8, 15 * s); g.lineTo(-12, 13 * s); g.lineTo(-7, 4 * s); g.closePath(); g.fill(); g.stroke(); } }
+  if (fin) { g.fillStyle = color; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-6, 3 * s); g.lineTo(-15, 7 * s); g.lineTo(-11, 2 * s); g.closePath(); g.fill(); } }
+  g.fillStyle = '#244e5c'; g.strokeStyle = color; g.lineWidth = 1.4;
+  g.beginPath(); g.moveTo(15, 0); g.lineTo(4, 5); g.lineTo(-9, 4); g.lineTo(-6, 0); g.lineTo(-9, -4); g.lineTo(4, -5); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#eafff7'; g.beginPath(); g.ellipse(5, 0, 3.2, 1.8, 0, 0, Math.PI * 2); g.fill();
+  g.restore();
+}
+function drawPet(g) {
+  if (!pet.on || !profile.pet) return;
+  const lvl = petLevel(), scale = 1.35 + lvl * .04;
+  g.save(); g.translate(pet.x, pet.y); g.rotate(pet.angle);
+  g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = .55 + Math.random() * .3;
+  g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-20 * scale - Math.random() * 6, 0); g.lineTo(-8 * scale, 2); g.fill();
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+  petShape(g, lvl, pet.flash > 0 ? '#ffffff' : '#7dffd0', scale);
+  g.restore();
+  if (pet.shield > 0 && pet.flash > 0) { g.strokeStyle = 'rgba(120,180,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(pet.x, pet.y, 24, 0, Math.PI * 2); g.stroke(); }
+  const w = 34 / camera.scale, h = 2.6 / camera.scale, y = pet.y + 24;
+  g.fillStyle = '#0009'; g.fillRect(pet.x - w / 2, y, w, h * 2 + 1 / camera.scale);
+  g.fillStyle = '#4aa8ff'; g.fillRect(pet.x - w / 2, y, w * pet.shield / Math.max(1, petMaxShield()), h);
+  g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, y + h + 1 / camera.scale, w * pet.hp / Math.max(1, petMaxHp()), h);
+}
+// Szárnysegéd fül a Rendszerek ablakban
+function buildPet(content, text, redraw) {
+  const d = profile.pet, box = document.createElement('div'); box.className = 'pet-panel'; content.append(box);
+  const btn = (label, fn, off) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!off; b.addEventListener('click', () => { fn(); hud?.(); redraw(); }); return b; };
+  if (!d) {
+    text(box, 'h3', 'Szárnysegéd');
+    text(box, 'p', 'Saját kis kísérőhajó: melletted repül, a célpontodra lő, és veled együtt fejlődik 15 szinten át. Üzemanyaggal megy, ha lelövik, meg kell javítani.');
+    text(box, 'p', 'Ár: ' + fmt(petPrice) + ' G · ajándék ' + fmt(petStartFuel) + ' üzemanyag');
+    box.append(btn('Megveszem (' + fmt(petPrice) + ' G)', () => { if (profile.credits < petPrice) return; profile.credits -= petPrice; profile.pet = {name:'Szárnysegéd', level:0, xp:0, fuel:petStartFuel, dead:false}; saveProfile(); notify('Megvan a Szárnysegéd! Indítás: E'); }, profile.credits < petPrice));
+    return;
+  }
+  const head = document.createElement('div'); head.className = 'pet-head'; box.append(head);
+  const pic = document.createElement('canvas'); pic.width = 120; pic.height = 90; head.append(pic);
+  const g = pic.getContext('2d'); g.translate(60, 45); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', 2.6);
+  const info = document.createElement('div'); head.append(info);
+  text(info, 'h3', d.name + ' · ' + d.level + '. szint' + (d.level >= petMaxLevel ? ' (max)' : ''));
+  const state = pet.on ? 'Repül' : d.dead ? 'Lelőtték, javításra vár' : 'Hangárban';
+  text(info, 'p', 'Állapot: ' + state);
+  const bar = (label, value, max, color) => { const row = document.createElement('div'); row.className = 'pet-bar'; row.innerHTML = '<span></span><div><i></i></div>'; row.querySelector('span').textContent = label; const i = row.querySelector('i'); i.style.width = Math.max(0, Math.min(100, value / Math.max(1, max) * 100)) + '%'; i.style.background = color; box.append(row); };
+  const hpNow = pet.on ? pet.hp : d.dead ? 0 : (d.hp ?? petMaxHp());
+  bar('Élet ' + fmt(hpNow) + ' / ' + fmt(petMaxHp()), hpNow, petMaxHp(), '#5dff8a');
+  bar('Pajzs ' + fmt(petMaxShield()), pet.on ? pet.shield : petMaxShield(), petMaxShield(), '#4aa8ff');
+  const lo = petXpNeed(d.level), hi = petXpNeed(d.level + 1);
+  if (d.level < petMaxLevel) bar('Tapasztalat ' + fmt(d.xp - lo) + ' / ' + fmt(hi - lo), d.xp - lo, hi - lo, '#ffd23c');
+  bar('Üzemanyag ' + fmt(d.fuel) + ' (≈ ' + Math.floor(d.fuel / petFuelUse() / 60) + ' perc)', d.fuel, 20000, '#ff9a3c');
+  const stats = document.createElement('p'); stats.className = 'pet-stats';
+  stats.textContent = 'Lézerek: ' + petLasers() + ' · Pajzsbónusz: +' + Math.round(petShieldBonus() * 100) + '% · Sebzésbónusz: +' + Math.round(petDamageBonus() * 100) + '% · Fogyasztás: ' + petFuelUse().toFixed(2).replace('.', ',') + '/mp (harcban ×1,5)';
+  box.append(stats);
+  const opt = document.createElement('fieldset'); opt.className = 'pet-opts'; text(opt, 'legend', 'Mit csináljon?'); box.append(opt);
+  const o = petOpts();
+  for (const [k, label] of petOptLabels) { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!o[k]; c.addEventListener('change', () => { o[k] = c.checked; pet.grab = null; saveProfile(); }); l.append(c, ' ' + label); opt.append(l); }
+  const row = document.createElement('div'); row.className = 'pet-actions'; box.append(row);
+  row.append(btn(pet.on ? 'Leállítás (E)' : 'Indítás (E)', petToggle, !pet.on && (d.dead || d.fuel <= 0 || mode !== 'play')));
+  if (d.dead) row.append(btn('Javítás (' + fmt(petRepairCost()) + ' G)', () => { if (profile.credits < petRepairCost()) return; profile.credits -= petRepairCost(); d.dead = false; d.hp = petMaxHp(); saveProfile(); notify('Szárnysegéd megjavítva'); }, profile.credits < petRepairCost()));
+  for (const n of [1, 10]) row.append(btn('+' + fmt(petFuelPack[0] * n) + ' üzemanyag (' + fmt(petFuelPack[1] * n) + ' G)', () => { const c = petFuelPack[1] * n; if (profile.credits < c) return; profile.credits -= c; d.fuel += petFuelPack[0] * n; saveProfile(); }, profile.credits < petFuelPack[1] * n));
+  text(box, 'p', 'Szintenként: több élet, felváltva +2% pajzs és +2% sebzés, minden 3. szinten +1 lézer (legfeljebb 6). Tapasztalatot akkor kap, ha repül, amikor ellenfelet győzöl le. Ha nem harcol, a hajód 600-as körzetében felszedi, amit bepipáltál. Hamarosan: felszerelések és protokollok.').className = 'pet-note';
+}
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1, n = list.length, now = performance.now() / 1000;
@@ -1770,6 +1923,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     const points = target.heavy ? 250 : 100;
     profile.battle = (profile.battle || 0) + battlePoints(target);
     droneXp(target.heavy || target.boss ? 5 : 1);
+    petGainXp(points);
     score += points;
     if (target.faction===undefined) gainMerit(Math.round(points*(1+skillBonus('tactics'))), target.heavy ? 3 : 1);
     else if (target.faction===profile.faction) {
@@ -2785,10 +2939,10 @@ function buildSystems() {
     refreshFormationIcons();
     if (buyBatch) { batchShow = () => show(tab); return; }
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor',pet:'Szárnysegéd'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
     const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
-    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['war','Háború'],['ladder','Rangsor'],['map','Térkép'],['gear','Gyorssáv'],['test','Teszt']]) {
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['war','Háború'],['pet','Szárnysegéd'],['ladder','Rangsor'],['map','Térkép'],['gear','Gyorssáv'],['test','Teszt']]) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
       t.addEventListener('click',()=>show(key)); tabs.append(t);
@@ -2799,6 +2953,7 @@ function buildSystems() {
     if (tab === 'gates') { buildGates(content, text, button, () => show('gates')); return; }
     if (tab === 'war') { buildWar(content, text, button, () => show('war')); return; }
     if (tab === 'ladder') { buildLadder(content, text); return; }
+    if (tab === 'pet') { buildPet(content, text, () => show('pet')); return; }
     if (tab === 'cauldron') { buildCauldron(content, text, button, () => show('cauldron')); return; }
     if (tab === 'equip') { buildEquip(content, text, () => show('equip')); return; }
     if (tab === 'skills') { buildSkillTree(content, text, () => show('skills')); return; }

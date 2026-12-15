@@ -229,7 +229,7 @@ let viewWidth, viewHeight, player, targets, shots, drops, sparks, wave, score, o
 let heldBoost = false;
 
 function reset() {
-  sector = homeSector(); sectorStates = []; transit = null; guardCooldown = 0;
+  sector = homeSector(); sectorStates = []; transit = null; guardCooldown = 0; pet.on = false;
   skill = {time:0, cool:0, kind:null, charge:false};
   player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: maxHp(), shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
   centerCamera();
@@ -507,6 +507,7 @@ function update(dt) {
       if (nextWave <= 0) { spawnWave(); nextWave = 3.2; }
     }
   } else populationStep(dt);
+  petStep(dt);
   const p = player;
   let dx = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
   let dy = Number(keys.has('arrowdown')) - Number(keys.has('arrowup'));
@@ -572,6 +573,7 @@ function update(dt) {
   }
 
   for (const shot of shots) {
+    if (shot.rocket && !(shot.target?.hp > 0)) { rocketOrphan(shot); if (shot.life <= 0) continue; }
     if (shot.rocket && shot.target?.hp > 0) rocketSteer(shot, dt);
     else if (shot.seek && shot.hostile) { // titán követő rakétája: lassan fordul, kitérhető
       const cur = Math.atan2(shot.vy, shot.vx), d = Math.atan2(Math.sin(bearing(shot, p) - cur), Math.cos(bearing(shot, p) - cur));
@@ -588,6 +590,7 @@ function update(dt) {
     shot.x += shot.vx * dt;
     shot.y += shot.vy * dt;
     shot.life -= dt;
+    if (shot.hostile && petHitTest(shot)) continue; // a Szárnysegédet is eltalálhatják
     if (shot.hostile && distance(shot, p) < (p.shield > 0 ? shieldRadius(p) : 17) && !skillActive('cloak') && !playerCloak) {
       if (skillActive('absorb')) { shot.life = 0; p.hp = Math.min(maxHp(), p.hp + shot.damage); burst(shot.x, shot.y, '#ff7fd0', 8); continue; }
       if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
@@ -1014,6 +1017,7 @@ function render() {
     if (playerCloak) ctx.globalAlpha = .35;
     drawDrones(player, ctx);
     ship(player, false);
+    drawPet(ctx);
     ctx.globalAlpha = 1;
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
     hexShield(player);
@@ -1091,6 +1095,7 @@ window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if ($('systems').open || $('hangar').open) return;
   if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
+  if (mode==='play' && !event.repeat && key==='e') { event.preventDefault(); petToggle(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
     event.preventDefault();weaponAction(key===' ' ? laserMode : slotAction((Number(key)+9)%10));return;
   }

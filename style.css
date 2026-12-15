@@ -353,3 +353,17 @@ h2{font-size:var(--fs3)}
 #titan-bar i{display:block;height:100%;width:100%;transition:width .2s}
 #titan-bar .tb-s i{background:#4aa8ff}
 #titan-bar .tb-h i{background:linear-gradient(90deg,#ff3b3b,#ff9a3c)}
+
+/* Szárnysegéd fül */
+.pet-panel{display:grid;gap:8px;max-width:640px}
+.pet-head{display:flex;gap:14px;align-items:center}
+.pet-head canvas{background:radial-gradient(circle,#123444,#06121a);border:1px solid #7dffd044;border-radius:10px}
+.pet-head h3{margin:0 0 4px}
+.pet-bar{display:grid;grid-template-columns:230px 1fr;align-items:center;gap:10px;font-size:13px}
+.pet-bar div{height:10px;background:#0008;border:1px solid #ffffff22;border-radius:5px;overflow:hidden}
+.pet-bar i{display:block;height:100%}
+.pet-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pet-stats,.pet-note{font-size:13px;opacity:.85;margin:0}
+.pet-opts{border:1px solid #7dffd033;border-radius:8px;padding:6px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px}
+.pet-opts legend{padding:0 6px;color:#7dffd0}
+.pet-opts label{display:flex;align-items:center;gap:6px;cursor:pointer}
