@@ -311,3 +311,33 @@ h2{font-size:var(--fs3)}
 .drone-spread{display:flex;align-items:center;gap:8px;margin:8px 0;flex-wrap:nowrap}
 .drone-spread input{flex:1;min-width:80px;max-width:280px;accent-color:#5ad1ff}
 .drone-spread b{min-width:44px;color:#9fe0ff}
+/* Telefon fekve (pl. iPhone 17 / 17 Pro: 874×402): vékony felső és alsó sáv, kisebb radar és nagyító, hogy nagyobb legyen a játéktér */
+@media (max-height:450px) and (orientation:landscape){
+  header{inset:4px 8px auto;padding:3px 10px;gap:10px}
+  .faction-badge{width:22px;height:22px}
+  #settings-btn,#pause{width:26px;height:26px}
+  .pilot-text{display:flex;align-items:center;gap:10px}
+  .xp-bar{display:none}
+  footer{bottom:4px;left:8px;right:8px;padding:4px 8px;gap:6px}
+  .ship-info{width:104px}
+  .ship-info .bar-row{font-size:11px;line-height:1.15}
+  #weapon-slots{grid-template-columns:repeat(10,29px);gap:3px}
+  #weapon-slots button{width:29px;height:29px}
+  #weapon-slots i{width:17px;height:17px}
+  #skill{width:34px;height:29px}
+  .system-buttons{grid-template-columns:repeat(6,26px);gap:3px}
+  .system-buttons button{width:26px;height:22px;padding:0}
+  #scanner{top:40px;right:8px;width:122px;padding:5px;letter-spacing:.04em}
+  #scanner .radar-heading{white-space:nowrap}
+  #scanner #radar-coords{display:block;white-space:nowrap;font-size:10px;letter-spacing:0;text-align:center}
+  #scanner #open-starmap{padding:3px;font-size:11px}
+  #target-panel{top:40px}
+  #alert{top:42px}
+  #zoom-bar{padding:4px 3px;gap:3px}
+  #zoom-bar button{width:22px;height:22px;font-size:var(--fs1)}
+  #zoom-slider{height:56px}
+  #loot-log{bottom:50px}
+  #gate-panel{bottom:50px}
+}
+/* állva a „Fordítsd el” képernyőn ne lógjon át a nagyító */
+@media (orientation:portrait) and (any-pointer:coarse){#zoom-bar{display:none}}
