@@ -619,7 +619,7 @@ function update(dt) {
       shot.vx = Math.cos(a) * sp; shot.vy = Math.sin(a) * sp;
       if (Math.random() < .5) glowSpark(shot.x, shot.y, -shot.vx * .1, -shot.vy * .1, '#ff8a3c', .35, 2, 3);
     }
-    else if (!shot.hostile && shot.target?.hp > 0) {
+    else if ((!shot.hostile || shot.aimed) && shot.target?.hp > 0) {
       const angle = bearing(shot, shot.target);
       const speed = Math.hypot(shot.vx, shot.vy);
       shot.vx = Math.cos(angle) * speed;
@@ -634,7 +634,7 @@ function update(dt) {
       if (Math.random() < skillBonus('evade1') + skillBonus('evade2')) { shot.life = 0; burst(shot.x, shot.y, '#6fb8ff', 6); continue; }
       shot.damage *= skillShield();
       if (p.shield > 0) shot.damage *= 1 - skillBonus('shieldMech');
-      impact(shot, p);
+      impact(shot, p); if (shot.rocket) rocketHit(p, shot);
       shot.life = 0; p.delay = 3.3; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
@@ -1046,7 +1046,7 @@ function render() {
   for (const shot of shots) {
     if (shot.rocket) { drawRocketTrail(ctx, shot); continue; }
     ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
-    ctx.lineWidth = shot.hostile ? 2 : shot.ammo === 'x6' ? 6 : 3;
+    ctx.lineWidth = shot.ammo === 'x6' ? 6 : shot.hostile && !shot.ammo ? 2 : 3;
     ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = shot.ammo === 'x6' ? 18 : 10;
     if (shot.ammo === 'ion') {
       const a = Math.atan2(shot.vy, shot.vx);
@@ -1055,7 +1055,7 @@ function render() {
     }
     const tail = shot.ammo === 'x6' ? .034 : .022;
     ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * tail, shot.y - shot.vy * tail); ctx.lineTo(shot.x, shot.y); ctx.stroke();
-    if (!shot.hostile && shot.ammo) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.ammo === 'x6' ? 3.5 : 2, 0, tau); ctx.fill(); }
+    if (shot.ammo) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.ammo === 'x6' ? 3.5 : 2, 0, tau); ctx.fill(); }
     else { ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(shot.x, shot.y, 1.6, 0, tau); ctx.fill(); }
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;

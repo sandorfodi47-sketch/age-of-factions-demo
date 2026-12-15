@@ -2639,8 +2639,9 @@ function huntStep(unit, dt) {
     if (transit) unit.attacker = true;
     // erős pilóta: két csőből egyszerre lő, a 30. szinttől hármas sorozattal
     const guns = (unit.level || 0) >= 30 ? 3 : (unit.level || 0) >= 16 || unit.rank ? 2 : 1;
-    if (!(unit.blind > 0 && Math.random() < .4)) for (let g = 0; g < guns; g++) fire(unit, aim + (g - (guns - 1) / 2) * .05, true, player, unit.hit ?? 12);
-    unit.cooldown = enemyCooldown(unit, random(.7, 1.3));
+    let slow = 1;
+    if (!(unit.blind > 0 && Math.random() < .4)) for (let g = 0; g < guns; g++) slow = Math.max(slow, aiFire(unit, aim + (g - (guns - 1) / 2) * .05, player, unit.hit ?? 12));
+    unit.cooldown = enemyCooldown(unit, random(.7, 1.3)) * slow;
   }
   return true;
 }
@@ -2715,6 +2716,27 @@ function aiLife(unit, dt) {
   else if (unit.loot) unit.home = {x:unit.loot.x, y:unit.loot.y};
   return false;
 }
+// Gépi pilóták lövése: ugyanaz a lézer (sebesség, sugár, lőszerszín) és rakéta, mint a játékosé.
+// A sebzés nem nő: a rakéta 2,5-szörös sebzés, de utána 2,5-szer hosszabb a szünet.
+const aiAmmoColor = {laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x6:'#ffa726'};
+function aiAmmo(unit) { const l = unit.level || 0; return l >= 20 ? 'x3' : l >= 12 ? (Math.random() < .7 ? 'x3' : 'pulse') : l >= 6 ? 'pulse' : 'laser'; }
+function aiFire(unit, aim, target, damage) {
+  const hostile = target === player;
+  unit.rocketAt = unit.rocketAt ?? elapsed + 3 + Math.random() * 6;
+  if (elapsed >= unit.rocketAt && distance(unit, target) < weaponRange) {
+    unit.rocketAt = elapsed + (aiSeason.mode === 'battle' ? 6 : 10) + Math.random() * 6;
+    const kind = (unit.level || 0) >= 14 ? 'rocket3' : (unit.level || 0) >= 6 ? 'rocket2' : 'rocket';
+    fire(unit, aim, hostile, target, damage * 2.5, rocketTypes[kind].color);
+    const shot = shots[shots.length - 1]; shot.rocket = true; rocketLaunch(shot, (unit.rocketSide = -(unit.rocketSide || 1)), 0);
+    return 2.5;
+  }
+  unit.ammo = unit.ammo ?? aiAmmo(unit);
+  const ammo = aiRoster?.[unit.aiId]?.tier === 'champion' && Math.random() < .2 ? 'x6' : unit.ammo;
+  fire(unit, aim, hostile, target, damage, aiAmmoColor[ammo]);
+  const shot = shots[shots.length - 1]; shot.ammo = ammo; shot.aimed = true; shot.life = 1;
+  shot.vx = Math.cos(aim) * 780; shot.vy = Math.sin(aim) * 780;
+  return 1;
+}
 function pilotStep(unit, dt) {
   if (unit.titan) { titanStep(unit, dt); return; }
   if (unit.worldBoss) { worldBossStep(unit, dt); return; }
@@ -2753,8 +2775,9 @@ function pilotStep(unit, dt) {
   unit.cooldown-=dt;
   if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
     if (transit && target===player) unit.attacker=true;
-    if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,target===player ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4));
-    unit.cooldown=enemyCooldown(unit, random(1.05,2.4));
+    const dmg=target===player ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4); let slow=1;
+    if (!(unit.blind>0 && Math.random()<.4)) { if (unit.aiId!==undefined) slow=aiFire(unit,aim,target,dmg); else fire(unit,aim,target===player,target,dmg); }
+    unit.cooldown=enemyCooldown(unit, random(1.05,2.4))*slow;
   }
 }
 // ===== Titánok: ritka, nagyon nehéz főellenségek (Sanyi kérése: 4-5 perces csaták) =====
