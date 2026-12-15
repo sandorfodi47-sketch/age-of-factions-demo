@@ -2641,11 +2641,14 @@ function aiOffscreenBattle(p, dt) {
   if (style === 'bekes' && Math.random() < p.growth * dt * .03) { p.xp += 15; p.exp = (p.exp || 0) + 10; } // gyűjtöget
   if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006) * (aiSeason.mode === 'battle' ? 3 : 1) * (style === 'harcias' ? 2 : style === 'bekes' ? .2 : 1)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
 }
-function buildLadder(content, text) {
+function buildLadder(content, text, redraw) {
   aiInit();
   const me = {me:true, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel()};
   const all = [me, ...aiRoster.map(p => ({name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' ' + aiStyles[aiStyle(p)].icon, faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle || 0), exp:Math.round(p.exp || 0), level:aiLevelOf(p.xp)}))];
-  text(content, 'p', 'Te és a három frakció 60 pilótája egy listában. Mindig frissül: bárki lelő egy szörnyet, NPC-t vagy pilótát, pontot kap.').className = 'skill-tip';
+  { const row = document.createElement('div'); row.className = 'skill-actions'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '⟳ Frissítés';
+    b.title = 'A rangsor újraszámolása a mostani pontokkal'; b.disabled = !redraw; b.addEventListener('click', () => { const top = content.scrollTop; redraw(); content.scrollTop = top; notify('Rangsor frissítve'); });
+    row.append(b); content.append(row); }
+  text(content, 'p', 'Te és a három frakció ' + aiRoster.length + ' pilótája egy listában. Közben is gyűlnek a pontok: bárki lelő egy szörnyet, NPC-t vagy pilótát, pontot kap; a ⟳ Frissítés gombbal látod a legfrissebb állást.').className = 'skill-tip';
   for (const [key, title, unit] of [['rank', 'Rangpont', 'rangpont'], ['battle', 'Csatapont', 'csatapont'], ['exp', 'Tapasztalat', 'TP']]) {
     const list = [...all].sort((a, b) => b[key] - a[key]), mine = list.indexOf(me);
     text(content, 'h3', title + ' · te: ' + (mine + 1) + '. hely');
@@ -3767,7 +3770,7 @@ function buildSystems() {
     if (tab === 'map') { buildSectorMap(content, text); return; }
     if (tab === 'gates') { buildGates(content, text, button, () => show('gates')); return; }
     if (tab === 'war') { buildWar(content, text, button, () => show('war')); return; }
-    if (tab === 'ladder') { buildLadder(content, text); return; }
+    if (tab === 'ladder') { buildLadder(content, text, () => show('ladder')); return; }
     if (tab === 'pet') { buildPet(content, text, () => show('pet')); return; }
     if (tab === 'cauldron') { buildCauldron(content, text, button, () => show('cauldron')); return; }
     if (tab === 'equip') { buildEquip(content, text, () => show('equip')); return; }
