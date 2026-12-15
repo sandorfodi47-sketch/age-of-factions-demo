@@ -211,3 +211,24 @@ header{padding:7px 12px;gap:14px}
 
 .equip-row{grid-column:1/-1;min-height:0}
 #system-content>h3{grid-column:1/-1}
+
+/* ===== Csillagüst ===== */
+.cauldron-stage{grid-column:1/-1;display:grid;place-items:center;padding:6px 0}
+.cauldron-stage svg{width:220px;height:auto;filter:drop-shadow(0 0 18px #7a4dff66)}
+.cauldron-stage .swirl{animation:swirl 4s ease-in-out infinite}
+.cauldron-stage .bubbles circle{animation:bubble 2.4s ease-in infinite}
+.cauldron-stage .bubbles circle:nth-child(2){animation-delay:.8s}
+.cauldron-stage .bubbles circle:nth-child(3){animation-delay:1.6s}
+.cauldron-stage.brewing svg{animation:shake .18s linear infinite;filter:drop-shadow(0 0 40px #c8a0ff)}
+.cauldron-stage.brewing .swirl{animation-duration:.5s}
+.cauldron-stage.reveal svg{filter:drop-shadow(0 0 60px #ffe08a)}
+@keyframes swirl{0%,100%{filter:hue-rotate(0deg) brightness(1)}50%{filter:hue-rotate(50deg) brightness(1.3)}}
+@keyframes bubble{0%{transform:translateY(0);opacity:0}30%{opacity:.8}100%{transform:translateY(-34px);opacity:0}}
+@keyframes shake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}75%{transform:translate(2px,-1px)}}
+.cauldron-pot{grid-column:1/-1;font-weight:700;color:#e6d8ff}
+.cauldron-loot{grid-column:1/-1;margin:0;padding:8px 14px;list-style:none;display:grid;gap:4px;background:#1a1236;border:1px solid #b9a3ff66;animation:pop .5s ease-out}
+.cauldron-loot li{color:#ffe9a8;font-weight:700}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.cauldron-line{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cauldron-line span{flex:1;min-width:180px;font-size:.78rem;color:#cfe0f0}
+.cauldron-line button{padding:4px 10px;font-size:.72rem}
