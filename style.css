@@ -344,3 +344,12 @@ h2{font-size:var(--fs3)}
 }
 /* állva a „Fordítsd el” képernyőn ne lógjon át a nagyító */
 @media (orientation:portrait) and (any-pointer:coarse){#zoom-bar{display:none}}
+
+/* Titán csíkja a gyorsgombsáv fölött */
+#titan-bar{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:min(460px,60vw);z-index:6;pointer-events:none;text-align:center;font-weight:700;color:#ffe7c2;text-shadow:0 1px 3px #000}
+#titan-bar b{display:block;font-size:14px;letter-spacing:.06em;margin-bottom:3px}
+#titan-bar div{height:7px;background:#0008;border:1px solid #ffffff30;border-radius:4px;overflow:hidden;margin-top:2px}
+#titan-bar .tb-h{height:11px}
+#titan-bar i{display:block;height:100%;width:100%;transition:width .2s}
+#titan-bar .tb-s i{background:#4aa8ff}
+#titan-bar .tb-h i{background:linear-gradient(90deg,#ff3b3b,#ff9a3c)}

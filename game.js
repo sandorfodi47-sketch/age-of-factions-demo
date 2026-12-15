@@ -197,6 +197,13 @@ const models = {
     shape:[[30,0],[6,3],[-6,16],[-14,14],[-8,3],[-22,0],[-8,-3],[-14,-14],[-6,-16],[6,-3]]},
   ravager: {name:'Pusztító', role:'Szektorúr, ritka főellenség', color:'#ff4a6b', heavy:true, boss:true, pace:.7, tough:14, reward:4, size:1.75,
     shape:[[28,0],[20,12],[6,14],[0,24],[-14,22],[-18,10],[-28,8],[-22,0],[-28,-8],[-18,-10],[-14,-22],[0,-24],[6,-14],[20,-12]]},
+  // Titánok: ritka, nagyon nehéz főellenségek, 4-5 perces csata (flight-systems.js: titanStep)
+  ironcolossus: {name:'Vasóriás', role:'Titán · mozgó erőd, lövedékgyűrűk', color:'#ffb347', heavy:true, boss:true, titan:true, pace:.55, tough:30, reward:6, size:2.8,
+    shape:[[34,0],[26,14],[14,16],[10,30],[-12,32],[-18,20],[-34,18],[-30,0],[-34,-18],[-18,-20],[-12,-32],[10,-30],[14,-16],[26,-14]]},
+  ashbringer: {name:'Hamuhozó', role:'Titán · követő rakétazápor', color:'#ff5a3c', heavy:true, boss:true, titan:true, pace:.7, tough:30, reward:6, size:2.6,
+    shape:[[38,0],[18,8],[6,26],[-6,34],[-14,20],[-30,22],[-22,6],[-34,0],[-22,-6],[-30,-22],[-14,-20],[-6,-34],[6,-26],[18,-8]]},
+  stareater: {name:'Csillagfaló', role:'Titán · magához húz, pajzsot szív', color:'#b77bff', heavy:true, boss:true, titan:true, pace:.5, tough:30, reward:6, size:2.7,
+    shape:[[36,10],[22,6],[24,20],[10,30],[-10,30],[-24,22],[-32,8],[-32,-8],[-24,-22],[-10,-30],[10,-30],[24,-20],[22,-6],[36,-10]]},
   guard: {name:'Védőr', role:'Kapuőrző rend, semleges', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
 };
 let hull = models[profile.hull] && profile.ships.includes(profile.hull) ? profile.hull : 'sail', sector = 0, sectorStates = [], transit = null, guardCooldown = 0;
@@ -537,7 +544,7 @@ function update(dt) {
   p.delay -= dt;
   if (p.delay <= 0) p.shield = Math.min(shieldCapacity(), p.shield + 13 * dt);
 
-  for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
+  for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0 && !enemy.titan) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
   baseStep(dt);
   cpuStep(dt);
   gateStep(dt);
@@ -566,6 +573,12 @@ function update(dt) {
 
   for (const shot of shots) {
     if (shot.rocket && shot.target?.hp > 0) rocketSteer(shot, dt);
+    else if (shot.seek && shot.hostile) { // titán követő rakétája: lassan fordul, kitérhető
+      const cur = Math.atan2(shot.vy, shot.vx), d = Math.atan2(Math.sin(bearing(shot, p) - cur), Math.cos(bearing(shot, p) - cur));
+      const a = cur + clamp(d, -shot.seek * dt, shot.seek * dt), sp = Math.hypot(shot.vx, shot.vy);
+      shot.vx = Math.cos(a) * sp; shot.vy = Math.sin(a) * sp;
+      if (Math.random() < .5) glowSpark(shot.x, shot.y, -shot.vx * .1, -shot.vy * .1, '#ff8a3c', .35, 2, 3);
+    }
     else if (!shot.hostile && shot.target?.hp > 0) {
       const angle = bearing(shot, shot.target);
       const speed = Math.hypot(shot.vx, shot.vy);
@@ -1011,6 +1024,7 @@ function render() {
   }
   novaDraw(ctx);
   drawFireballs(ctx);
+  drawTitanFx(ctx);
   ctx.globalCompositeOperation = 'lighter';
   for (const spark of sparks) {
     if (!spark.glow) continue;

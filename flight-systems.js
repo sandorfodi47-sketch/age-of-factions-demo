@@ -1743,6 +1743,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   burst(target.x,target.y,'#ff926c',5);
   // aki rálő, azzal harcolni kezd: 15 mp-ig üldözi és visszalő, akkor is, ha messzebb kerül az otthonától
   if (fromPlayer && target.hp>0 && !isAlly(target)) { target.combatTarget=player; target.provoked=elapsed+15; }
+  if (target.titan) target.hurtAt = elapsed;
   if (target.hp) {
     if (fromPlayer && isAlly(target) && distance(target,player)<=detectionRadius(target)) target.combatTarget=player;
     return;
@@ -1772,6 +1773,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
       if (!isTraitor()) { profile.allyKills++; gainMerit(0,-200); }
     } else { profile.pilotKills++; gainMerit(target.heavy ? 300 : 150, target.heavy ? 100 : 50); }
     let [coins, star] = killReward(target, enemyPilot);
+    if (target.titan) { coins += 60000; star += 150; placeChest('star', target.x - 30, target.y); placeChest('star', target.x + 30, target.y + 20); titanBar(null); notify('🏆 Legyőzted a titánt: ' + target.title + '! Hatalmas zsákmány'); }
     if (target.elite) { coins += 25000; star += 60; placeChest('star', target.x-20, target.y); notify('Legyőzted: ' + target.name + '! Óriási zsákmány'); }
     if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
     dropLogbook(enemyPilot ? .10 : target.faction===undefined ? .03 : 0);
@@ -1946,6 +1948,7 @@ function spawnRoamer(boss) {
 }
 function populationStep(dt) {
   const state = sectorStates[sector] || (sectorStates[sector] = {});
+  titanSpawnStep(dt, state);
   const alive = targets.filter(unit => unit.hp > 0 && unit.faction === undefined);
   pilotRespawnStep(dt, state);
   state.respawn = (state.respawn ?? 0) - dt;
@@ -2220,6 +2223,7 @@ function huntStep(unit, dt) {
   return true;
 }
 function pilotStep(unit, dt) {
+  if (unit.titan) { titanStep(unit, dt); return; }
   if (unit.aiId !== undefined && huntStep(unit, dt)) return;
   const ai = unit.faction!==undefined;
   const radius = detectionRadius(unit);
@@ -2253,6 +2257,124 @@ function pilotStep(unit, dt) {
     if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,target===player ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4));
     unit.cooldown=enemyCooldown(unit, random(1.05,2.4));
   }
+}
+// ===== Titánok: ritka, nagyon nehéz főellenségek (Sanyi kérése: 4-5 perces csaták) =====
+// Életük a játékos sebzéséhez igazodik, három szakaszuk van, a 2. és 3. szakasz elején
+// pajzsuk visszatöltődik és kísérőket hívnak. Ha otthagyod, 12 mp után visszagyógyulnak.
+const titanTypes = ['ironcolossus', 'ashbringer', 'stareater'];
+function titanSpawn(type) {
+  type = titanTypes.includes(type) ? type : titanTypes[Math.floor(Math.random() * titanTypes.length)];
+  const spot = farSpot(1100), unit = makeMonster(type, spot.x, spot.y, Math.max(6, sectorLevel()));
+  // ~4-5 perc a játékos becsült sebzésével (Hármas cella szintje), a két pajzs-visszatöltéssel együtt
+  const dps = laserDamage(unit) / Math.max(.08, models[hull].cadence) * 2.5, pool = Math.max(2500, dps * 240);
+  unit.maxHp = unit.hp = Math.round(pool * .72); unit.maxShield = unit.shield = Math.round(pool * .28);
+  const tank = maxHp() + shieldCapacity();
+  unit.dpsIn = Math.max(25, tank / 45);          // alapegység: egy helyben állva kb. 40 mp alatt leszed
+  unit.hit = unit.dpsIn; unit.unitHit = unit.dpsIn * .35;
+  unit.titan = true; unit.stage = 1; unit.hurtAt = -99; unit.gun = 1; unit.special = 6; unit.charge = 0; unit.pull = 0;
+  unit.title = 'Titán: ' + models[type].name;
+  targets.push(unit);
+  notify('⚠ TITÁN érkezett a szektorba: ' + models[type].name + ' · kemény, hosszú csata!');
+  return unit;
+}
+function titanSpawnStep(dt, state) {
+  if (rosterIndex() < 1 || targets.some(u => u.titan && u.hp > 0)) return;
+  state.titanTimer = (state.titanTimer ?? 300 + Math.random() * 300) - dt;
+  if (state.titanTimer <= 0) { titanSpawn(); state.titanTimer = 900 + Math.random() * 600; }
+}
+function titanEscorts(unit, n) {
+  const pool = sectorPool().map(([t]) => t).filter(t => !models[t].boss && !models[t].titan);
+  for (let i = 0; i < n && pool.length; i++) {
+    const a = i / n * Math.PI * 2, e = makeMonster(pool[Math.floor(Math.random() * pool.length)], unit.x + Math.cos(a) * 120, unit.y + Math.sin(a) * 120, Math.max(6, sectorLevel()));
+    e.combatTarget = player; e.provoked = elapsed + 90; targets.push(e);
+  }
+}
+function titanFire(unit, angle, mult, color, seek) {
+  fire(unit, angle, true, player, unit.dpsIn * mult, color);
+  const shot = shots[shots.length - 1]; shot.life = 3.2; if (seek) { shot.seek = seek; shot.vx *= .75; shot.vy *= .75; shot.life = 4.5; }
+}
+function titanStep(unit, dt) {
+  const model = models[unit.type], base = maps[sector].base, d = distance(unit, player);
+  const safe = base && base.faction === profile.faction && distance(player, base) < baseRange;
+  const engaged = player.hp > 0 && !playerCloak && !safe && (d < 760 || (elapsed - unit.hurtAt < 20 && d < 1700));
+  // szakaszok
+  const frac = unit.hp / unit.maxHp;
+  if (unit.stage === 1 && frac < .66) { unit.stage = 2; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 3); notify('⚠ ' + unit.title + ' feldühödött! Pajzsa feltöltődött, kísérőket hívott'); burst(unit.x, unit.y, model.color, 40); }
+  if (unit.stage === 2 && frac < .33) { unit.stage = 3; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 4); notify('⚠ ' + unit.title + ' utolsó erejével tör rád!'); burst(unit.x, unit.y, model.color, 60); }
+  // otthagyva visszagyógyul
+  if (elapsed - unit.hurtAt > 12 && !engaged) { unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .005 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + unit.maxShield * .02 * dt); }
+  titanBar(engaged || d < 1200 ? unit : null);
+  const rage = unit.stage === 3 ? 1.45 : unit.stage === 2 ? 1.2 : 1;
+  const aim = bearing(unit, engaged ? player : unit.home);
+  unit.angle = aim;
+  let move = aim, speed = 90 * (model.pace || 1) * (unit.slowed > 0 ? .85 : 1);
+  if (unit.slowed > 0) unit.slowed -= dt;
+  if (engaged) { if (d < 230) move = aim + Math.PI * .8; else if (d < 380) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .6; } }
+  else if (distance(unit, unit.home) < 30) speed = 0;
+  unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 40, width - 40);
+  unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 40, height - 40);
+  unit.combatTarget = engaged ? player : null;
+  if (!engaged) { unit.charge = 0; unit.pull = 0; return; }
+  // alaplövés: két csőből
+  unit.gun -= dt * rage;
+  if (unit.gun <= 0 && d < 620) { unit.gun = .55; for (const s of [-.03, .03]) titanFire(unit, aim + s, .18, model.color); }
+  // húzás (Csillagfaló)
+  if (unit.pull > 0) {
+    unit.pull -= dt;
+    if (!player.boost && d > 170) { const a = bearing(player, unit); player.x += Math.cos(a) * 165 * dt; player.y += Math.sin(a) * 165 * dt; }
+    if (unit.pull <= 0) for (let i = 0; i < 18; i++) titanFire(unit, i / 18 * Math.PI * 2, 1.2, '#d7a8ff');
+  }
+  // különleges támadás: 1,2 mp előre jelez (villogó gyűrű)
+  if (unit.charge > 0) {
+    unit.charge -= dt;
+    if (unit.charge <= 0) {
+      if (unit.type === 'ironcolossus') {
+        const n = 16 + unit.stage * 4, off = Math.random();
+        for (let i = 0; i < n; i++) titanFire(unit, (i + off) / n * Math.PI * 2, 2, '#ffd27a');
+        if (unit.stage >= 2) setTimeout(() => { if (unit.hp > 0 && mode === 'play') for (let i = 0; i < n; i++) titanFire(unit, (i + off + .5) / n * Math.PI * 2, 2, '#ffd27a'); }, 450);
+      } else if (unit.type === 'ashbringer') {
+        const n = 4 + unit.stage * 2;
+        for (let i = 0; i < n; i++) titanFire(unit, aim + (i - (n - 1) / 2) * .32, .45, '#ff8a3c', 1.5 + unit.stage * .25);
+      } else {
+        unit.pull = 2.6; player.shield = Math.max(0, player.shield * .7); notify(unit.title + ' magához ránt és szívja a pajzsodat! (Hajtómű segít)');
+      }
+    }
+  } else if ((unit.special -= dt * rage) <= 0) { unit.charge = 1.2; unit.special = 7.5; }
+}
+function drawTitanFx(g) {
+  for (const unit of targets) {
+    if (!unit.titan || unit.hp <= 0) continue;
+    const r = 24 * (models[unit.type].size || 1), color = models[unit.type].color;
+    g.save(); g.globalCompositeOperation = 'lighter';
+    // aura
+    g.globalAlpha = .18 + .06 * Math.sin(elapsed * 3); g.fillStyle = color; g.beginPath(); g.arc(unit.x, unit.y, r * 1.5, 0, Math.PI * 2); g.fill();
+    if (unit.charge > 0) { // figyelmeztető gyűrű
+      const k = 1 - unit.charge / 1.2; g.globalAlpha = .5 + .5 * Math.sin(elapsed * 30); g.strokeStyle = color; g.lineWidth = 4;
+      g.beginPath(); g.arc(unit.x, unit.y, r * (1.3 + k * 1.6), 0, Math.PI * 2); g.stroke();
+    }
+    if (unit.pull > 0) { // örvény a Csillagfaló körül
+      g.globalAlpha = .45; g.strokeStyle = '#c99bff'; g.lineWidth = 2;
+      for (let i = 0; i < 6; i++) { const a = elapsed * 4 + i * 1.05; g.beginPath(); g.arc(unit.x, unit.y, r * 2 + i * 22 - (elapsed * 90 % 22), a, a + 1.6); g.stroke(); }
+      g.beginPath(); g.moveTo(unit.x, unit.y); g.lineTo(player.x, player.y); g.stroke();
+    }
+    g.restore();
+  }
+}
+// a gyorsgombsáv fölött a titán élet- és pajzscsíkja
+let titanBarNode = null;
+function titanBar(unit) {
+  if (!titanBarNode) {
+    if (!unit) return;
+    titanBarNode = document.createElement('div'); titanBarNode.id = 'titan-bar';
+    titanBarNode.innerHTML = '<b></b><div class="tb-s"><i></i></div><div class="tb-h"><i></i></div>';
+    document.body.append(titanBarNode);
+  }
+  if (!unit || unit.hp <= 0 || mode !== 'play') { titanBarNode.hidden = true; return; }
+  titanBarNode.hidden = false;
+  const foot = document.querySelector('footer')?.getBoundingClientRect(); if (foot) titanBarNode.style.bottom = Math.round(innerHeight - foot.top + 10) + 'px';
+  titanBarNode.querySelector('b').textContent = unit.title + ' · ' + ['', 'I.', 'II.', 'III.'][unit.stage] + ' szakasz';
+  titanBarNode.querySelector('.tb-h i').style.width = (unit.hp / unit.maxHp * 100).toFixed(1) + '%';
+  titanBarNode.querySelector('.tb-s i').style.width = (unit.shield / unit.maxShield * 100).toFixed(1) + '%';
 }
 // Élet- (zöld) és pajzscsík (kék) egy egység alatt
 // kis alakzatjel az életcsík előtt: a drónok formája pöttyökkel, a hajó sárgán, orral felfelé
