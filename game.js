@@ -536,13 +536,15 @@ function ship(unit, hostile, surface = ctx) {
   // hajtóműláng csak mozgás közben, finoman ki-be halványodik
   const moved = Math.hypot(unit.x - (unit.lastX ?? unit.x), unit.y - (unit.lastY ?? unit.y));
   unit.lastX = unit.x; unit.lastY = unit.y;
-  unit.thrustLevel = (unit.thrustLevel ?? 0) * .85 + (moved > .15 ? .15 : 0);
-  if (unit.thrustLevel > .04) {
+  // a láng hossza a valódi sebességhez igazodik: lassú járőrözésnél csak apró, pislákoló láng
+  const pace = Math.min(1, moved * 60 / 240);
+  unit.thrustLevel = (unit.thrustLevel ?? 0) * .85 + (moved > .15 ? pace * .15 : 0);
+  if (unit.thrustLevel > .03) {
     const thrust = (hostile ? 11 : unit.boost > 4.35 ? 63 : 27) * unit.thrustLevel;
     const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
     glow.addColorStop(0, 'transparent'); glow.addColorStop(1, accent);
     for (const side of [-1, 1]) {
-      polygon([[-13,side*8-3],[-thrust-10-Math.sin(elapsed*31)*5*unit.thrustLevel,side*8],[-13,side*8+3]], glow, undefined, surface);
+      polygon([[-13,side*8-3],[-thrust-10-Math.sin(elapsed*31+side)*5*unit.thrustLevel-(unit.thrustLevel<.35 ? Math.random()*2.5 : 0),side*8],[-13,side*8+3]], glow, undefined, surface);
     }
   }
   polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);
@@ -1037,11 +1039,15 @@ function drawMothership(base) {
   ctx.strokeStyle = color + '38'; ctx.lineWidth = 3; ctx.setLineDash([18, 22]);
   ctx.beginPath(); ctx.arc(0, 0, baseZone, 0, tau); ctx.stroke(); ctx.setLineDash([]);
   // hajtóművek lángja hátul
+  // áll a hajó, ezért csak apró, pislákoló készenléti láng
   for (const y of [-80, 0, 80]) {
-    const flame = ctx.createLinearGradient(-640, 0, -450, 0);
+    const len = 34 + Math.sin(elapsed * 7 + y) * 7 + Math.sin(elapsed * 17 + y * 2) * 4 + Math.random() * 3;
+    const flame = ctx.createLinearGradient(-462 - len, 0, -462, 0);
     flame.addColorStop(0, 'transparent'); flame.addColorStop(1, color);
+    ctx.globalAlpha = .55 + Math.sin(elapsed * 11 + y) * .2 + Math.random() * .1;
     ctx.fillStyle = flame; ctx.beginPath();
-    ctx.moveTo(-450, y - 26); ctx.lineTo(-600 - Math.sin(elapsed * 9 + y) * 28, y); ctx.lineTo(-450, y + 26); ctx.fill();
+    ctx.moveTo(-461, y - 10); ctx.lineTo(-462 - len, y); ctx.lineTo(-461, y + 10); ctx.fill();
+    ctx.globalAlpha = 1;
   }
   ctx.lineWidth = 4;
   // két oldalsó hangárszárny
