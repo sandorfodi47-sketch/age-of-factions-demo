@@ -1180,6 +1180,7 @@ const droneFormations = {
   palya:{name:'Pályagyűrű', text:'Sanyi vázlata: +5% lézer, +5% pajzs, −5% sebesség', crystals:75000, mult:{laser:1.05, shield:1.05, speed:.95}},
   pillango:{name:'Pillangó', text:'Sanyi vázlata: +10% páncél, +5% tapasztalat, −5% lézer', crystals:75000, mult:{hp:1.1, xp:1.05, laser:.95}},
   sarkany:{name:'Sárkány', text:'Sanyi vázlata: +15% rakétasebzés, +5% sebesség, −10% pajzs', crystals:75000, mult:{rocket:1.15, speed:1.05, shield:.9}},
+  harang:{name:'Harang', text:'Sanyi vázlata: +15% pajzs, +5% pajzselnyelés, −10% lézer', crystals:75000, mult:{shield:1.15, absorb:.05, laser:.9}},
   hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}}
 };
 function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, ...(f?.mult || {})}; }
@@ -1205,6 +1206,7 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'palya') { const P = [[1.33, 1.33], [.21, 2.33], [-.58, 3.67], [-1.21, 1.83], [-2.2, .75]][Math.floor(i / 2) % 5]; out.push([P[0] * r, side * P[1] * r]); continue; } // Sanyi vázlata, tükrösítve
     if (key === 'pillango') { const P = [[1.45, 1.35], [.35, 2.3], [.6, 3.5], [-.6, 3], [-1.1, 1.85]][Math.floor(i / 2) % 5]; out.push([P[0] * r, side * P[1] * r]); continue; } // Sanyi 2. vázlata: két szárny, tükrösítve
     if (key === 'sarkany') { const P = [[2.4, 0], [1.45, -1.35], [1.45, 1.35], [-.1, -1.75], [-.1, 1.75], [-1.85, -.8], [-1.85, .8], [-3.1, 0], [-4.45, 0], [-5.8, 0]][i % 10]; out.push([P[0] * r, P[1] * r]); continue; } // Sanyi 3. vázlata: kör a hajó körül, farokkal
+    if (key === 'harang') { const P = [[2.4, 0], [1.45, -1.35], [1.45, 1.35], [-.1, -1.8], [-.1, 1.8], [-1.45, -2.3], [-1.45, 2.3], [-1.85, -.75], [-1.85, .75], [-3, 0]][i % 10]; out.push([P[0] * r, P[1] * r]); continue; } // Sanyi 4. vázlata: harang alak
     if (key === 'hullam') { const k = Math.floor(i / 2); out.push([r * .7 - k * 13, side * (r * .95 + 4 + Math.sin(time * 3 - k * .9) * 8)]); continue; } // tükrös: a hullám mindkét oldalon elölről hátra fut
     if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
     else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
