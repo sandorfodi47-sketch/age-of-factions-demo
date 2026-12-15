@@ -365,7 +365,7 @@ function gainCrystals(amount, reason) {
 }
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
-  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
+  const base = {faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['swift','sail','forge'], hull:'sail', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
     rewards:[], stock:{...startingStock}, slots:['laser','pulse','x3','x4','x6','ion','rocket','mine','repair','boost','xa','bomb',...Array(8).fill('')]};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
@@ -513,6 +513,7 @@ function refillAmmo(ammo) {
   notify('+' + offer[1] * 10 + ' ' + offer[3] + ' (Lőszerpótló, ' + fmt(offer[2] * 10) + ' ' + crystalName + ')');
 }
 function homeJump() {
+  if (gateRun) { notify('A kapuból csak a végén vagy feladással lehet kijutni (Kapuk fül)'); return false; }
   if (transit) { notify('Ugrás közben nem lehet'); return false; }
   const home = homeSector(), base = maps[home].base;
   if (!base) { notify('Nincs hová hazaugrani'); return false; }
@@ -622,7 +623,7 @@ function buildAssembly(content, text, button, redraw) {
 function buildMatsCargo(content, text) {
   text(content, 'h3', 'Szörnyanyagok');
   text(content, 'p', Object.entries(monsterMats).map(([k, n]) => n + ' · ' + (profile.mats?.[k] || 0)).join(' · '));
-  text(content, 'p', 'Kapudarab · ' + (profile.gateParts || 0) + ' · Térképdarab · ' + (profile.mapParts || 0));
+  text(content, 'p', 'Kapudarab · ' + (profile.gateParts || 0) + ' · Térképdarab · ' + (profile.mapParts || 0) + ' · összerakott kapu · ' + Object.values(profile.gatesBuilt || {}).reduce((a, b) => a + b, 0));
   text(content, 'h3', 'Alkatrészek');
   text(content, 'p', Object.entries(partNames).map(([k, n]) => n + ' · ' + (profile.parts?.[k] || 0)).join(' · '));
 }
@@ -707,6 +708,129 @@ function buildCauldron(content, text, button, redraw) {
     content.append(line);
   }
 }
+
+// ===== Bónusztérkép-kapuk (TERV 5/j): kapudarabokból összerakott kapu, hullámok, óriási végjutalom =====
+const bonusGates = [
+  {key:'dawn', name:'Hajnalkapu', parts:20, mapParts:0, waves:15, danger:2, look:0, text:'könnyebb szörnyek, 15 hullám',
+    reward:{crystals:2500, credits:200000, x4:1000, parts:3, logbooks:3, gateParts:5, mapParts:1}},
+  {key:'storm', name:'Viharkapu', parts:40, mapParts:0, waves:25, danger:4, look:3, text:'erős szörnyek és kalózok, 25 hullám',
+    reward:{crystals:6000, credits:600000, x4:2500, x6:500, parts:5, logbooks:6, gateParts:10, mapParts:2}},
+  {key:'deep', name:'Mélykapu', parts:60, mapParts:3, waves:35, danger:6, look:5, text:'a legerősebb lények, 35 hullám; térképdarab is kell hozzá',
+    reward:{crystals:15000, credits:2000000, x4:5000, x6:1500, parts:8, logbooks:12, gateParts:15, mapParts:3, ship:.3}}
+];
+let gateRun = null;
+icons['m-gates'] = '<ellipse cx="12" cy="12" rx="7" ry="9" fill="none" stroke="#7fd0ff" stroke-width="2"/><ellipse cx="12" cy="12" rx="3.5" ry="5" fill="#7a4dff" opacity=".7"/><path d="M12 1v3M12 20v3M3 12h2M19 12h2" stroke="#ffd23c" stroke-width="1.6"/>';
+function gateMapIndex(g) {
+  let index = maps.findIndex(map => map.bonus === g.key);
+  if (index < 0) { maps.push({name:g.name, tint:'#2a1a5a40', danger:g.danger, mineral:2, look:g.look, faction:undefined, gates:[], base:null, bonus:g.key}); index = maps.length - 1; }
+  return index;
+}
+function switchSector(index, x, y, fresh) {
+  sectorStates[sector] = {targets, drops, wave, nextWave, mines};
+  sector = index;
+  ({targets, drops, wave, nextWave, mines} = !fresh && sectorStates[sector] || {targets:[], drops:[], wave:0, nextWave:fresh ? 3 : 1.15, mines:[]});
+  if (!fresh && !sectorStates[sector] && !maps[sector].bonus) seedSector();
+  for (const enemy of targets) if (enemy.combatTarget === player) enemy.combatTarget = null;
+  autoFire = false; selected = null; shots = []; player.destination = null; transit = null;
+  player.x = x; player.y = y;
+  centerCamera(); refreshSlots();
+}
+function gateHud() {
+  let node = document.getElementById('gate-hud');
+  if (!gateRun) { if (node) node.hidden = true; return; }
+  if (!node) { node = document.createElement('div'); node.id = 'gate-hud'; document.body.append(node); }
+  node.hidden = false;
+  const shown = Math.min(Math.max(1, wave), gateRun.total);
+  node.innerHTML = '<span>' + gateRun.name + '</span><div>HULLÁM<b>' + String(shown).padStart(2, '0') + ' / ' + gateRun.total + '</b></div><div>PONT<b>' + String(score - gateRun.startScore).padStart(5, '0') + '</b></div>';
+}
+function enterGate(g) {
+  if (mode !== 'play' && mode !== 'pause') return 'Előbb indulj el a szektorba';
+  if (!canRefit()) return 'Kapuba lépni az anyahajód védett zónájából lehet';
+  if (!(profile.gatesBuilt?.[g.key] > 0)) return 'Ehhez előbb rakd össze a kaput';
+  profile.gatesBuilt = {...profile.gatesBuilt, [g.key]: profile.gatesBuilt[g.key] - 1};
+  const home = sector, back = {x:player.x, y:player.y}, index = gateMapIndex(g);
+  switchSector(index, width / 2, height / 2, true);
+  delete sectorStates[index];
+  gateRun = {key:g.key, name:g.name, total:g.waves, home, back, startScore:score, done:false, leave:0};
+  player.hp = maxHp(); player.shield = shieldCapacity();
+  saveProfile(); gateHud();
+  return g.name + ' · ' + g.waves + ' hullám vár rád. Sok sikert!';
+}
+function leaveGate(text) {
+  const run = gateRun; gateRun = null;
+  switchSector(run.home, run.back.x, run.back.y, false);
+  gateHud(); notify(text);
+}
+function gateReward(g) {
+  const r = g.reward, got = [];
+  profile.crystals += r.crystals; got.push('+' + fmt(r.crystals) + ' ' + crystalName);
+  profile.credits += r.credits; got.push('+' + fmt(r.credits) + ' G');
+  for (const a of ['x4','x6']) if (r[a]) { profile.stock[a] += r[a]; ensureSlot(a); got.push('+' + r[a] + ' ' + potName(a)); }
+  for (let i = 0; i < r.parts; i++) got.push(dropPart(1));
+  profile.logbooks = (profile.logbooks || 0) + r.logbooks; got.push('+' + r.logbooks + ' ' + logbookName);
+  profile.gateParts = (profile.gateParts || 0) + r.gateParts; got.push('+' + r.gateParts + ' kapudarab');
+  profile.mapParts = (profile.mapParts || 0) + r.mapParts; got.push('+' + r.mapParts + ' térképdarab');
+  for (const key of Object.keys(monsterMats)) profile.mats = {...profile.mats, [key]: (profile.mats?.[key] || 0) + 40 + Math.round(Math.random() * 60)};
+  got.push('+ szörnyanyagok mindenből');
+  const special = Object.keys(models).filter(type => models[type].crystals && models[type].ability && !profile.ships.includes(type));
+  if (r.ship && special.length && Math.random() < r.ship) { const type = special[Math.floor(Math.random() * special.length)]; profile.ships.push(type); got.push('ÚJ HAJÓ: ' + models[type].name); }
+  profile.gatesDone = {...profile.gatesDone, [g.key]: (profile.gatesDone?.[g.key] || 0) + 1};
+  profile.rewards = [g.name + ': ' + got.join(' · '), ...profile.rewards].slice(0, 12);
+  saveProfile(); hud();
+  return got;
+}
+function gateStep(dt) {
+  if (!gateRun) return;
+  if (wave >= gateRun.total) nextWave = 999;
+  const alive = targets.some(unit => unit.hp > 0);
+  if (!gateRun.done && wave >= gateRun.total && !alive) {
+    gateRun.done = true; gateRun.leave = 6;
+    const g = bonusGates.find(entry => entry.key === gateRun.key), got = gateReward(g);
+    for (let i = 0; i < 6; i++) setTimeout(() => { if (player) burst(player.x + random(-160, 160), player.y + random(-120, 120), ['#ffd23c','#ff7ad9','#5dff6a','#4aa8ff'][i % 4], 30); }, i * 250);
+    notify(g.name + ' teljesítve! ' + got.join(' · '));
+  }
+  if (gateRun.done) { gateRun.leave -= dt; if (gateRun.leave <= 0) leaveGate('Visszatértél · a jutalom a Raktárban'); }
+  gateHud();
+}
+function buildGates(content, text, button, redraw) {
+  const head = document.createElement('section'); head.className = 'skill-head';
+  text(head, 'p', 'Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0));
+  text(head, 'p', 'A kapudarabokból kaput rakhatsz össze. A kapun át egy bónusztérképre jutsz, ahol egymás után jönnek a hullámok, minden 5. hullámban főellenséggel. Ha az összeset legyőzöd, óriási jutalom jár, benne újabb kapu- és térképdarabokkal. Ha a kapuban lelőnek, a kapu elveszik.').className = 'skill-tip';
+  content.append(head);
+  if (gateRun) {
+    text(content, 'p', 'Most a(z) ' + gateRun.name + ' kapuban vagy: ' + Math.max(1, wave) + ' / ' + gateRun.total + '. hullám.');
+    button('Kapu feladása (jutalom nélkül vissza)', () => { leaveGate('Feladtad a kaput'); redraw(); });
+  }
+  for (const g of bonusGates) {
+    const built = profile.gatesBuilt?.[g.key] || 0, done = profile.gatesDone?.[g.key] || 0;
+    text(content, 'h3', g.name + ' · ' + g.text);
+    text(content, 'p', 'Összerakva: ' + built + ' · teljesítve: ' + done + ' · végjutalom: ' + fmt(g.reward.crystals) + ' ' + crystalName + ', ' + fmt(g.reward.credits) + ' G, ritka lőszer, alkatrészek, naplók, ' + g.reward.gateParts + ' kapudarab, ' + g.reward.mapParts + ' térképdarab' + (g.reward.ship ? ', eséllyel különleges hajó' : '')).className = 'skill-tip';
+    const canBuild = (profile.gateParts || 0) >= g.parts && (profile.mapParts || 0) >= g.mapParts;
+    button('Összerakás · ' + g.parts + ' kapudarab' + (g.mapParts ? ' + ' + g.mapParts + ' térképdarab' : ''), () => {
+      if (!canBuild) return;
+      profile.gateParts -= g.parts; profile.mapParts -= g.mapParts;
+      profile.gatesBuilt = {...profile.gatesBuilt, [g.key]: built + 1}; saveProfile(); notify(g.name + ' összerakva'); redraw();
+    }, !canBuild);
+    button('Belépés', () => { const msg = enterGate(g); notify(msg); if (gateRun) $('systems').close(); else redraw(); }, !built || !!gateRun);
+  }
+}
+// ===== Kamera-távolság: álló csúszka a bal szélen; fent a mostani (legközelebbi), lent ötször távolabb =====
+function setZoom(value) {
+  hudSettings.zoom = Math.min(5, Math.max(1, Math.round(value * 10) / 10)); saveHudSettings();
+  const slider = document.getElementById('zoom-slider'); if (slider) slider.value = hudSettings.zoom;
+}
+(function buildZoomBar() {
+  const bar = document.createElement('div'); bar.id = 'zoom-bar';
+  bar.innerHTML = '<button type="button" id="zoom-in" title="Közelítés" aria-label="Közelítés">+</button><input id="zoom-slider" type="range" min="1" max="5" step="0.1" aria-label="Kamera távolsága"><button type="button" id="zoom-out" title="Távolítás" aria-label="Távolítás">−</button>';
+  document.body.append(bar);
+  const slider = bar.querySelector('#zoom-slider'); slider.value = hudSettings.zoom || 1;
+  slider.addEventListener('input', () => setZoom(Number(slider.value)));
+  bar.querySelector('#zoom-in').addEventListener('click', () => setZoom((hudSettings.zoom || 1) - .5));
+  bar.querySelector('#zoom-out').addEventListener('click', () => setZoom((hudSettings.zoom || 1) + .5));
+  // a hajópanel fölé igazítva, bármilyen képernyőméretnél
+  const place = () => { const panel = document.querySelector('.ship-panel'), foot = document.querySelector('footer'); if (!panel || !foot) return; const top = Math.min(foot.getBoundingClientRect().top, panel.getBoundingClientRect().top, ...[...foot.children].map(node => node.getBoundingClientRect().top)); bar.style.left = Math.max(8, panel.getBoundingClientRect().left) + 'px'; bar.style.bottom = (innerHeight - top + 12) + 'px'; };
+  addEventListener('resize', place); setInterval(place, 1000); setTimeout(place, 50);
+})();
 let laserMode = 'laser', autoFire = false, weaponDelay = 0, mines = [];
 let lastBusMessage = '', busTimeout = 0;
 let slotNodes = [];
@@ -1611,10 +1735,10 @@ function buildSystems() {
   }
   function show(tab) {
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk'}[tab];
     // Fülsor: az aktív fül kiemelve, előrébb áll
     const tabs=document.createElement('nav'); tabs.className='system-tabs'; tabs.setAttribute('aria-label','Fülek');
-    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['map','Térkép'],['gear','Gyorssáv']]) {
+    for (const [key,label] of [['craft','Műhely'],['station','Telep'],['shop','Bolt'],['equip','Felszerelés'],['cargo','Raktár'],['rank','Rang'],['skills','Képzés'],['cauldron','Csillagüst'],['gates','Kapuk'],['map','Térkép'],['gear','Gyorssáv']]) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
       t.addEventListener('click',()=>show(key)); tabs.append(t);
@@ -1622,6 +1746,7 @@ function buildSystems() {
     content.append(tabs);
     document.querySelectorAll('[data-system]').forEach(node=>node.classList.toggle('active-tab', node.dataset.system===tab));
     if (tab === 'map') { buildSectorMap(content, text); return; }
+    if (tab === 'gates') { buildGates(content, text, button, () => show('gates')); return; }
     if (tab === 'cauldron') { buildCauldron(content, text, button, () => show('cauldron')); return; }
     if (tab === 'equip') { buildEquip(content, text, () => show('equip')); return; }
     if (tab === 'skills') { buildSkillTree(content, text, () => show('skills')); return; }

@@ -232,3 +232,15 @@ header{padding:7px 12px;gap:14px}
 .cauldron-line{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .cauldron-line span{flex:1;min-width:180px;font-size:.78rem;color:#cfe0f0}
 .cauldron-line button{padding:4px 10px;font-size:.72rem}
+
+/* ===== Bónuszkapu kijelző ===== */
+#gate-hud{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:18px;padding:6px 16px;background:#0a1220e6;border:1px solid #b9a3ff88;border-radius:6px;color:#97b1cb;font:700 .62rem/1.1 ui-monospace,monospace;letter-spacing:.12em;pointer-events:none}
+#gate-hud span{color:#e6d8ff;font-size:.72rem;letter-spacing:.06em}
+#gate-hud div{display:grid;justify-items:center}
+#gate-hud b{color:#fff;font-size:1rem;letter-spacing:.08em}
+
+/* ===== Kamera-távolság csúszka ===== */
+#zoom-bar{position:fixed;left:12px;bottom:130px;z-index:4;display:grid;justify-items:center;gap:6px;padding:8px 5px;background:#0a1220cc;border:1px solid #78e7ef40;border-radius:8px}
+#zoom-bar button{width:26px;height:26px;padding:0;font:700 1rem/1 sans-serif;color:#dff6ff;background:#13233a;border:1px solid #78e7ef55;border-radius:5px}
+#zoom-slider{writing-mode:vertical-lr;width:18px;height:150px;margin:0;accent-color:#6beede;cursor:pointer}
+@media(max-height:560px){#zoom-slider{height:90px}}

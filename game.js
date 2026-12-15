@@ -150,7 +150,7 @@ function reset() {
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
-  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];rocketReady={};playerCloak=false;
+  autoFire=false;laserMode='laser';weaponDelay=0;mines=[];rocketReady={};playerCloak=false;gateRun=null;gateHud();
   seedSector();hud();updateGatePanel();refreshSlots();
 }
 
@@ -389,6 +389,7 @@ function update(dt) {
   for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
   baseStep(dt);
   cpuStep(dt);
+  gateStep(dt);
   mines=mines.filter(mine=>{
     mine.life-=dt;
     if(mine.life<=0)return false;
@@ -707,7 +708,7 @@ function renderOwnPilot() {
 
 function render() {
   const w = viewWidth, h = viewHeight;
-  const scale = clamp(Math.min(w / 860, h / 560), .65, 1.55);
+  const scale = clamp(Math.min(w / 860, h / 560), .65, 1.55) / (hudSettings.zoom || 1);
   const sceneWidth = w / scale, sceneHeight = h / scale;
   camera.scale = scale;
   if (camera.follow) {
