@@ -982,6 +982,7 @@ function render() {
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
     if (playerCloak) ctx.globalAlpha = .35;
+    drawDrones(player, ctx);
     ship(player, false);
     ctx.globalAlpha = 1;
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
@@ -1178,6 +1179,7 @@ function baseTurrets(base) {
   return [[-280,-150],[-60,-175],[170,-130],[-280,150],[-60,175],[170,130],[400,0]].map(([dx, dy]) => ({x:base.x + dx, y:base.y + dy}));
 }
 function baseStep(dt) {
+  if (player?.hp > 0 && formation().regen) player.shield = Math.min(shieldCapacity(), player.shield + shieldCapacity() * formation().regen * dt);
   const base = maps[sector].base;
   if (!base || !player) return;
   const own = base.faction === profile.faction, near = distance(player, base);

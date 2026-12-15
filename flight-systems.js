@@ -225,7 +225,7 @@ function spentPilotPoints() { return pilotSkills.reduce((sum, s) => sum + skillL
 function freePilotPoints() { return (profile.pilotPoints || 0) - spentPilotPoints(); }
 function nextPointLogs() { return logbookSteps[profile.pilotPoints || 0]; }
 function skillUnlocked(s) { return !s.req || s.req.keys.some(key => skillLevel(key) >= s.req.need); }
-function maxHp() { return Math.round(models[hull]['hp'] * (1 + skillBonus('hull1') + skillBonus('hull2'))); }
+function maxHp() { return Math.round(models[hull]['hp'] * (1 + skillBonus('hull1') + skillBonus('hull2')) * formation().hp); }
 function luckyRound(x) { return Math.floor(x) + (Math.random() < x % 1 ? 1 : 0); }
 function dropLogbook(chance) {
   if ((profile.pilotPoints || 0) >= maxPilotPoints || Math.random() >= chance) return;
@@ -428,7 +428,7 @@ function fireRocket(action, quiet=false) {
   const key = salvo ? 'salvo' : action;
   if ((rocketReady[key] || 0) > now) { say((salvo ? 'A rakétavető' : r.name) + ' még tölt · ' + Math.ceil(rocketReady[key] - now) + ' mp'); return false; }
   if (!r?.cool && !salvo && weaponDelay > 0) return false;
-  const boost = 1 + skillBonus('fusion'), flame = skillMaxed('fusion');
+  const boost = (1 + skillBonus('fusion')) * formation().rocket, flame = skillMaxed('fusion');
   if (salvo) {
     const count = Math.min(launchers[profile.launcher].size, profile.stock[action]);
     profile.stock[action] -= count;
@@ -468,7 +468,7 @@ for (const [key, m] of Object.entries(mineTypes)) if (key !== 'mine') icons[key]
 icons.emp = '<circle cx="12" cy="12" r="3" fill="#bfe8ff"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="#6fb8ff" stroke-width="1.6"/><circle cx="12" cy="12" r="10" fill="none" stroke="#6fb8ff" stroke-width="1.2" stroke-dasharray="2.5 2"/><path d="M13 5l-3 6h3l-2 6" stroke="#fff" stroke-width="1.2" fill="none"/>';
 for (const [key, f] of Object.entries(fireworkTypes)) icons[key] = '<path d="M12 22V11" stroke="#c8a060" stroke-width="1.6"/>' + Array.from({length:5 + f.size * 2}, (_, i) => { const a = i / (5 + f.size * 2) * Math.PI * 2, r = 4 + f.size * 2; return '<path d="M12 9L' + (12 + Math.cos(a) * r).toFixed(1) + ' ' + (9 + Math.sin(a) * r * .8).toFixed(1) + '" stroke="' + ['#ff5a5a','#ffd23c','#5dff6a','#4aa8ff','#ff7ad9'][i % 5] + '" stroke-width="1.3"/>'; }).join('');
 function mineBlast(mine) {
-  const type = mine.kind || 'mine', radius = 43 * (1 + skillBonus('explosive')) * 1.6, power = 1 + skillBonus('blast1') + skillBonus('blast2');
+  const type = mine.kind || 'mine', radius = 43 * (1 + skillBonus('explosive')) * 1.6, power = (1 + skillBonus('blast1') + skillBonus('blast2')) * formation().mine;
   const hit = targets.filter(unit => unit.hp > 0 && !isAlly(unit) && distance(unit, mine) < radius);
   for (const unit of hit) {
     if (type === 'mine') damageUnit(unit, Math.max(5, .2 * (unit.hp + (unit.shield || 0))) * power, true);
@@ -603,6 +603,34 @@ function engineTierIcon(q, t) {
   for (let i = 0; i < nozzles; i++) { const y = 12 - (nozzles - 1) * 2.2 + i * 4.4; g += '<path d="M12.5 ' + (y - 1.6) + 'l2.5-.8v4.8l-2.5-.8z" fill="#5a6a80" stroke="#c8d6ea" stroke-width=".5"/><path d="M15 ' + (y - 1.2) + 'q' + flame + ' 1.2 0 2.4z" fill="' + (t >= 5 ? '#7fd0ff' : '#ffb566') + '"/>'; }
   g += '<path d="M4.5 12h6" stroke="' + q + '" stroke-width="1.2"/>';
   return g;
+}
+function droneSvg(type, level, skin) {
+  const c = droneSkins[skin]?.color || droneTypes[type].color, k = .62 + level * .063, w = level >= 4;
+  let g = '<g transform="translate(12 12) scale(' + k + ') rotate(-90)">';
+  if (w) g += '<path d="M-2 -4l-7 -' + (3 + level) + 'l2 ' + (2 + level) + 'zM-2 4l-7 ' + (3 + level) + 'l2 -' + (2 + level) + 'z" fill="' + c + '" stroke="#ffffff" stroke-width=".5" opacity=".9"/>';
+  g += '<ellipse cx="0" cy="0" rx="9" ry="5.2" fill="#2a3446" stroke="' + c + '" stroke-width="1.3"/>';
+  g += '<path d="M-6 -3h9M-6 3h9" stroke="' + c + '" stroke-width=".8" opacity=".7"/>';
+  g += '<circle cx="5" cy="0" r="' + (1.6 + level * .2) + '" fill="' + c + '"/>';
+  if (level >= 6) g += '<circle cx="0" cy="0" r="10.5" fill="none" stroke="' + c + '" stroke-width=".6" opacity=".6"/>';
+  return g + '<path d="M-9 -1.6l-3 1.6 3 1.6z" fill="#ffb566"/></g>';
+}
+function droneIcon(type, level = 1, skin = '') { const key = 'drone_' + type + level + skin; icons[key] ||= droneSvg(type, level, skin); return key; }
+// a drónok ív alakban a hajó mögött; szintenként nagyobbak, a 4. szinttől szárnyuk nő
+function drawDrones(unit, surface) {
+  const list = drones(); if (!list.length) return;
+  const size = models[hull]?.size || 1, n = list.length, now = performance.now() / 1000;
+  const spots = formationSpots(profile.formation || 'alap', n, 30 * size + 16), ca = Math.cos(unit.angle), sa = Math.sin(unit.angle);
+  list.forEach((d, i) => {
+    const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
+    const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .55 + level * .09;
+    surface.save(); surface.translate(x, y); surface.rotate(unit.angle); surface.scale(k, k);
+    surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56655'; surface.beginPath(); surface.ellipse(-12, 0, 6, 2.2, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
+    if (level >= 4) { surface.fillStyle = c; surface.beginPath(); surface.moveTo(-2, -4); surface.lineTo(-9, -4 - level); surface.lineTo(-6, -3); surface.moveTo(-2, 4); surface.lineTo(-9, 4 + level); surface.lineTo(-6, 3); surface.fill(); }
+    surface.fillStyle = '#2a3446'; surface.strokeStyle = c; surface.lineWidth = 1.3; surface.beginPath(); surface.ellipse(0, 0, 9, 5.2, 0, 0, Math.PI * 2); surface.fill(); surface.stroke();
+    surface.fillStyle = c; surface.beginPath(); surface.arc(5, 0, 1.6 + level * .2, 0, Math.PI * 2); surface.fill();
+    if (level >= 6) { surface.strokeStyle = c + '88'; surface.lineWidth = .6; surface.beginPath(); surface.arc(0, 0, 10.5, 0, Math.PI * 2); surface.stroke(); }
+    surface.restore();
+  });
 }
 function cardGrid(content) { const grid = document.createElement('div'); grid.className = 'card-grid'; content.append(grid); return grid; }
 function priceTag(price, crystals) {
@@ -744,6 +772,9 @@ const assemblyRecipes = [
   {name:'Pajzsszívó cella ×500', need:{gel:6, plasma:2, prism:1}, credits:0, give:() => { profile.stock.ion += 500; }},
   {name:'Szörnyirtó sorozat ×100', need:{plasma:215, scrapIron:55, prism:2}, credits:0, give:() => { profile.stock.ubr += 100; ensureSlot('ubr'); }},
   {name:'Viharcella ×500', need:{gold:40, hybrid:1, cube:150}, credits:0, give:() => { profile.stock.x6 += 500; ensureSlot('x6'); }},
+  {name:'Dongó drón', icon:'drone_dongo', need:{cable:3, socket:2, condenser:1, gel:80}, credits:100000, can:() => canAddDrone('dongo'), give:() => addDrone('dongo')},
+  {name:'Mennykő drón', icon:'drone_mennyko', need:{hybrid:2, transistor:2, cube:120, plasma:60}, credits:150000, can:() => canAddDrone('mennyko'), give:() => addDrone('mennyko')},
+  {name:'Aknavető alakzat', icon:'form_aknaveto', need:{scrapIron:120, gold:30, socket:1}, credits:250000, can:() => !ownsFormation('aknaveto'), give:() => { profile.formations = {...profile.formations, aknaveto:true}; }},
   {name:'Rakétavető II', need:{transistor:2, socket:1, scrapIron:200, gold:60}, credits:500000, can:() => profile.launcher < 2, give:() => { profile.launcher = 2; }}
 ];
 function haveMat(key) { return monsterMats[key] ? (profile.mats?.[key] || 0) : (profile.parts?.[key] || 0); }
@@ -754,7 +785,7 @@ function buildAssembly(content, text, button, redraw) {
   const grid = cardGrid(content);
   for (const r of assemblyRecipes) {
     const ok = Object.entries(r.need).every(([k, n]) => haveMat(k) >= n) && profile.credits >= r.credits && (!r.can || r.can());
-    const icon = r.name.includes('lézer') ? 'eq_laser3' : r.name.includes('Pajzs') ? 'eq_shield4' : 'cpu';
+    const icon = r.icon?.startsWith('form_') ? r.icon : r.icon ? droneIcon(r.icon.slice(6)) : r.name.includes('lézer') ? 'eq_laser3' : r.name.includes('Pajzs') ? 'eq_shield4' : 'cpu';
     itemCard(grid, {icon, name:r.name, need:Object.entries(r.need).map(([k, n]) => [k, n, haveMat(k)]), price:r.credits || undefined,
       info:[['Kell', Object.entries(r.need).map(([k, n]) => n + ' ' + matName(k)).join(', ') + (r.credits ? ' + ' + fmt(r.credits) + ' G' : '')], ['Kapsz', r.name]], action:'Összerakás', disabled:!ok, buy:() => {
       if (!ok) return;
@@ -872,7 +903,13 @@ const bonusGates = [
   {key:'storm', name:'Viharkapu', parts:40, mapParts:0, waves:25, danger:4, look:3, text:'erős szörnyek és kalózok, 25 hullám',
     reward:{crystals:6000, credits:600000, x4:2500, x6:500, parts:5, logbooks:6, gateParts:10, mapParts:2}},
   {key:'deep', name:'Mélykapu', parts:60, mapParts:3, waves:35, danger:6, look:5, text:'a legerősebb lények, 35 hullám; térképdarab is kell hozzá',
-    reward:{crystals:15000, credits:2000000, x4:5000, x6:1500, parts:8, logbooks:12, gateParts:15, mapParts:3, ship:.3}}
+    reward:{crystals:15000, credits:2000000, x4:5000, x6:1500, parts:8, logbooks:12, gateParts:15, mapParts:3, ship:.3}},
+  {key:'ember', name:'Parázskapu', parts:30, mapParts:0, waves:20, danger:3, look:2, text:'tüzes kalózrajok, 20 hullám',
+    reward:{crystals:4000, credits:400000, x4:1800, parts:4, logbooks:4, gateParts:8, mapParts:1}},
+  {key:'frost', name:'Fagykapu', parts:50, mapParts:1, waves:30, danger:5, look:4, text:'páncélos lények, 30 hullám; 1 térképdarab is kell',
+    reward:{crystals:9000, credits:1000000, x4:3500, x6:900, parts:6, logbooks:8, gateParts:12, mapParts:2}},
+  {key:'void', name:'Ürességkapu', parts:80, mapParts:5, waves:40, danger:7, look:5, text:'a legvégső próba, 40 hullám; 5 térképdarab kell',
+    reward:{crystals:25000, credits:3500000, x4:8000, x6:2500, parts:12, logbooks:16, gateParts:20, mapParts:4, ship:.5}}
 ];
 let gateRun = null;
 icons['m-gates'] = '<ellipse cx="12" cy="12" rx="7" ry="9" fill="none" stroke="#7fd0ff" stroke-width="2"/><ellipse cx="12" cy="12" rx="3.5" ry="5" fill="#7a4dff" opacity=".7"/><path d="M12 1v3M12 20v3M3 12h2M19 12h2" stroke="#ffd23c" stroke-width="1.6"/>';
@@ -958,7 +995,7 @@ function buildGates(content, text, button, redraw) {
     button('Kapu feladása (jutalom nélkül vissza)', () => { leaveGate('Feladtad a kaput'); redraw(); });
   }
   const grid = cardGrid(content);
-  for (const g of bonusGates) {
+  for (const g of [...bonusGates].sort((a, b) => a.danger - b.danger)) {
     const built = profile.gatesBuilt?.[g.key] || 0, done = profile.gatesDone?.[g.key] || 0;
     const canBuild = (profile.gateParts || 0) >= g.parts && (profile.mapParts || 0) >= g.mapParts;
     const card = itemCard(grid, {icon:'gateIcon', name:g.name, have:'Összerakva: ' + built + ' · teljesítve: ' + done, need:[['gatePart', g.parts, profile.gateParts || 0], ...(g.mapParts ? [['mapPart', g.mapParts, profile.mapParts || 0]] : [])],
@@ -1101,18 +1138,77 @@ function gearOf(type) {
   gear.lasers = gear.lasers.slice(0, lasers); gear.gens = gear.gens.slice(0, gens);
   return gear;
 }
-function usedItems(key) { gearStart(); return Object.values(profile.equip).reduce((sum, g) => sum + [...g.lasers, ...g.gens].filter(k => k === key).length, 0); }
+// ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
+// Szint 1–6 a harcban gyűjtött tapasztalattal (0/100/200/400/800/1600), szintenként +2% a beletett tárgyra, és nagyobb lesz.
+const droneTypes = {
+  pille:{name:'Pille', slots:1, color:'#d8e6f5', price:50000, text:'olcsó, 1 hely'},
+  lampas:{name:'Lámpás', slots:2, color:'#ffd27a', crystals:7500, text:'2 hely, minden újabb drágább'},
+  dongo:{name:'Dongó', slots:2, color:'#9dff8a', text:'2 hely, összeszerelésből, legfeljebb 1'},
+  mennyko:{name:'Mennykő', slots:2, color:'#8fd8ff', text:'2 hely, összeszerelésből, legfeljebb 1'}
+};
+const droneLevelXp = [0, 100, 200, 400, 800, 1600], maxDrones = 10;
+const droneSkins = {
+  red:{name:'Vérvörös burkolat', color:'#ff4a4a', crystals:5000, text:'ha minden drónodon ez van: +10% lézersebzés'},
+  blue:{name:'Mélykék burkolat', color:'#4a8aff', crystals:5000, text:'+15% pajzs a drónokba tett generátorokból'}
+};
+function drones() { return profile.drones ||= []; }
+// Drónalakzatok (TERV 5/e): egyszerre egy, mindegyiknek előnye és hátránya van; a drónok is úgy állnak be
+const droneFormations = {
+  alap:{name:'Ív', text:'nincs hatása', mult:{}},
+  pajzsgyuru:{name:'Pajzsgyűrű', text:'+10% pajzs, −7,5% lézer', price:500000, mult:{shield:1.1, laser:.925}},
+  landzsa:{name:'Lándzsahegy', text:'+20% rakétasebzés, −3% lézer', price:500000, mult:{rocket:1.2, laser:.97}},
+  aknaveto:{name:'Aknavető', text:'+50% aknasebzés', assembly:true, mult:{mine:1.5}},
+  kettosek:{name:'Kettős ék', text:'+30% rakétasebzés, −20% pajzs', crystals:37500, mult:{rocket:1.3, shield:.8}},
+  kristalyracs:{name:'Kristályrács', text:'a pajzs magától töltődik (1%/mp), −30% páncél', crystals:50000, mult:{hp:.7, regen:.01}},
+  eletkor:{name:'Életkör', text:'+20% páncél, +20% pajzs, −5% lézer', crystals:50000, mult:{hp:1.2, shield:1.2, laser:.95}}
+};
+function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, ...(f?.mult || {})}; }
+function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key]; }
+// helyek a hajóhoz képest (előre = +x), r: a hajó méretéhez igazított sugár
+function formationSpots(key, n, r) {
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const t = n > 1 ? i / (n - 1) : .5, side = i % 2 ? 1 : -1, step = Math.floor(i / 2) + 1;
+    if (key === 'pajzsgyuru') { const a = i / n * Math.PI * 2; out.push([Math.cos(a) * r, Math.sin(a) * r]); }
+    else if (key === 'landzsa') out.push([r * .9 - step * 9, side * step * 8]);
+    else if (key === 'kettosek') { const wing = i % 2 ? 1 : -1, k = Math.floor(i / 2); out.push([r * .4 - k * 8, wing * (r * .7 + (k % 2 ? 8 : 0))]); }
+    else if (key === 'aknaveto') out.push([-r - i * 9, 0]);
+    else if (key === 'kristalyracs') { const a = i / n * Math.PI * 2, rr = r / (Math.abs(Math.cos(a)) + Math.abs(Math.sin(a))); out.push([Math.cos(a) * rr * 1.2, Math.sin(a) * rr]); }
+    else if (key === 'eletkor') { const a = i / n * Math.PI * 2, hx = 16 * Math.sin(a) ** 3, hy = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); out.push([hy / 16 * r, hx / 16 * r]); }
+    else { const a = Math.PI + (i - (n - 1) / 2) * .34; out.push([Math.cos(a) * (r + (i % 2) * 7), Math.sin(a) * (r + (i % 2) * 7)]); }
+  }
+  return out;
+}
+for (const key of Object.keys(droneFormations)) {
+  const dots = formationSpots(key, 8, 7).map(([x, y]) => '<circle cx="' + (12 + y * .9).toFixed(1) + '" cy="' + (12 - x * .9).toFixed(1) + '" r="1.5" fill="#7fd0ff"/>').join('');
+  icons['form_' + key] = '<path d="M12 8l2.5 6h-5z" fill="#ffe08a"/>' + dots;
+}
+function droneLevel(d) { let level = 1; while (level < 6 && (d.xp || 0) >= droneLevelXp[level]) level++; return level; }
+function droneBonus(d) { return 1 + (droneLevel(d) - 1) * .02; }
+function droneSet(skin) { const list = drones(); return list.length > 0 && list.every(d => d.skin === skin); }
+function lampasPrice() { return 7500 + 2500 * drones().filter(d => d.type === 'lampas').length; }
+function canAddDrone(type) { const list = drones(); if (list.length >= maxDrones) return false; if (type === 'dongo' || type === 'mennyko') return !list.some(d => d.type === type); return list.filter(d => d.type === 'pille' || d.type === 'lampas').length < 8; }
+function addDrone(type) { drones().push({type, xp:0, items:[], skin:''}); }
+function droneGear(kind) { const out = []; for (const d of drones()) for (const key of d.items) { const item = equipByKey[key]; if (item && (kind === 'laser' ? item.kind === 'laser' : kind === 'shield' ? item.shield : item.speed)) out.push([item, droneBonus(d)]); } return out; }
+function droneXp(amount) { for (const d of drones()) { const before = droneLevel(d); d.xp = (d.xp || 0) + amount; if (droneLevel(d) > before) notify(droneTypes[d.type].name + ' drón · ' + droneLevel(d) + '. szint'); } }
+function droneFill(d, kind) {
+  const ranked = equipItems.filter(item => (kind === 'laser' ? item.kind === 'laser' : kind === 'shield' ? item.shield : item.speed)).sort((a, b) => (b.power || b.shield || b.speed) - (a.power || a.shield || a.speed));
+  for (const item of ranked) while (d.items.length < droneTypes[d.type].slots && freeItems(item.key) > 0) d.items.push(item.key);
+}
+function usedItems(key) { gearStart(); return Object.values(profile.equip).reduce((sum, g) => sum + [...g.lasers, ...g.gens].filter(k => k === key).length, 0) + drones().reduce((sum, d) => sum + d.items.filter(k => k === key).length, 0); }
 function freeItems(key) { return (profile.items[key] || 0) - usedItems(key); }
 function laserFactor(target) {
   const gear = gearOf(hull), slots = shipSlots(hull)[0];
   const pilot = target && target.faction !== undefined;
   const sum = gear.lasers.reduce((total, key) => { const l = equipByKey[key]; return total + (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power); }, 0);
-  return .3 + .7 * sum / (65 * slots);
+  const extra = droneGear('laser').reduce((total, [l, k]) => total + k * (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power), 0);
+  // a drónok lézerei minden hajón egy 15 helyes hajóhoz mérten adnak, hogy a kis hajókon se legyenek túl erősek
+  return (.3 + .7 * sum / (65 * slots) + .7 * extra / (65 * 15)) * (droneSet('red') ? 1.1 : 1) * formation().laser;
 }
-function shieldGens() { return gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield); }
+function shieldGens() { const blue = 1 + drones().filter(d => d.skin === 'blue').length / Math.max(1, drones().length) * .15; return [...gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield), ...droneGear('shield').map(([g, k]) => ({...g, shield:g.shield * k * blue * shipSlots(hull)[1] / 15}))]; }
 function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield, 0); return .3 + .7 * Math.sqrt(sum / (1000 * shipSlots(hull)[1])); }
 function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5; }
-function shipSpeed() { return models[hull].speed * (1 + gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) / 300); }
+function shipSpeed() { return models[hull].speed * (1 + (gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300); }
 function canRefit() {
   if (mode !== 'play' && mode !== 'pause') return true;
   const base = maps[sector]?.base;
@@ -1138,6 +1234,41 @@ function buyEquip(item) {
   return item.name + ' megvéve' + (placed ? ' és felszerelve' : ' · a Felszerelés lapon teheted fel');
 }
 function equipPrice(item) { return item.crystals ? fmt(item.crystals) + ' ' + crystalName : fmt(item.price) + ' G'; }
+function buildDroneBay(content, text, refit, redraw) {
+  const list = drones();
+  text(content, 'h3', 'Drónok · ' + list.length + ' / ' + maxDrones);
+  if (!list.length) { text(content, 'p', 'Még nincs drónod. A Boltban veheted (Pille, Lámpás), a Műhelyben rakhatod össze (Dongó, Mennykő).').className = 'skill-tip'; return; }
+  const row = document.createElement('div'); row.className = 'skill-actions equip-row'; content.append(row);
+  const all = (label, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !refit; b.addEventListener('click', () => { run(); saveProfile(); hud(); redraw(); }); row.append(b); };
+  all('Minden drón: lézer', () => list.forEach(d => droneFill(d, 'laser')));
+  all('Minden drón: pajzs', () => list.forEach(d => droneFill(d, 'shield')));
+  all('Minden drón: hajtómű', () => list.forEach(d => droneFill(d, 'speed')));
+  all('Drónok kiürítése', () => list.forEach(d => { d.items = []; }));
+  text(content, 'p', 'Alakzat (egyszerre egy):');
+  const forms = cardGrid(content);
+  for (const [key, f] of Object.entries(droneFormations)) {
+    if (!ownsFormation(key)) continue;
+    const on = (profile.formation || 'alap') === key;
+    itemCard(forms, {icon:'form_' + key, name:f.name, have:on ? 'használatban' : '', info:[['Hatás', f.text]], action:on ? 'Aktív' : 'Választás', disabled:on || !refit, buy:() => { profile.formation = key; if (player) { player.hp = Math.min(player.hp, maxHp()); player.shield = Math.min(player.shield, shieldCapacity()); } saveProfile(); hud(); redraw(); }});
+  }
+  const grid = cardGrid(content);
+  list.forEach((d, index) => {
+    const t = droneTypes[d.type], level = droneLevel(d), next = droneLevelXp[level];
+    const card = itemCard(grid, {icon:droneIcon(d.type, level, d.skin), name:t.name + ' · ' + level + '. szint', have:level < 6 ? 'Tapasztalat: ' + fmt(d.xp || 0) + ' / ' + fmt(next) : 'Tapasztalat: ' + fmt(d.xp || 0) + ' · MAX',
+      info:[['Szint', level + ' / 6'], ['Bónusz', '+' + (level - 1) * 2 + '% a beletett tárgyakra'], ['Helyek', t.slots], ['Burkolat', droneSkins[d.skin]?.name || 'nincs'], ['Benne', d.items.map(k => equipByKey[k].name).join(', ') || 'üres']]});
+    const slots = document.createElement('div'); slots.className = 'drone-slots';
+    for (let i = 0; i < t.slots; i++) {
+      const key = d.items[i], b = document.createElement('button'); b.type = 'button'; b.className = 'drone-slot' + (key ? ' full' : '');
+      b.innerHTML = key ? svgIcon('eq_' + key) : '+'; b.title = key ? equipByKey[key].name + ' · kattints a kivételhez' : 'üres hely';
+      b.disabled = !refit || !key; if (key) b.addEventListener('click', () => { d.items.splice(i, 1); saveProfile(); hud(); redraw(); });
+      slots.append(b);
+    }
+    card.append(slots);
+    const fill = document.createElement('div'); fill.className = 'drone-fill';
+    for (const [kind, label] of [['laser', 'Lézer'], ['shield', 'Pajzs'], ['speed', 'Hajtómű']]) { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !refit || d.items.length >= t.slots; b.addEventListener('click', () => { droneFill(d, kind); saveProfile(); hud(); redraw(); }); fill.append(b); }
+    card.append(fill);
+  });
+}
 function buildEquip(content, text, redraw) {
   const gear = gearOf(hull), [laserSlots, genSlots] = shipSlots(hull), refit = canRefit();
   const head = document.createElement('section'); head.className = 'skill-head';
@@ -1167,6 +1298,7 @@ function buildEquip(content, text, redraw) {
   };
   slotRow('Lézerhelyek', gear.lasers, laserSlots, '#ff6a5a');
   slotRow('Generátorhelyek', gear.gens, genSlots, '#5aa8ff');
+  buildDroneBay(content, text, refit, redraw);
   buildCpuToggles(content, text);
   text(content, 'h3', 'Raktárban (szabad)');
   const store = document.createElement('div'); store.className = 'skill-row equip-row';
@@ -1184,7 +1316,7 @@ function buildEquip(content, text, redraw) {
   content.append(store);
   text(content, 'p', 'A lézerek adják a sebzést, a pajzsgenerátorok a pajzsot és az elnyelést (ekkora része megy a pajzsra, a többi a páncélra), a hajtóművek a sebességet. Egy tárgy egyszerre egy hajón lehet.').className = 'skill-tip';
 }
-function shieldCapacity() { return Math.round((models[hull].shield * shieldFactor() + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech'))); }
+function shieldCapacity() { return Math.round(formation().shield * (models[hull].shield * shieldFactor() + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech'))); }
 function laserDamage(target) { return models[hull].damage * laserFactor(target) + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25; }
 function refreshSlots() {
   slotNodes.forEach((button,index)=>{
@@ -1341,6 +1473,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (credit) {
     const points = target.heavy ? 250 : 100;
     profile.battle = (profile.battle || 0) + battlePoints(target);
+    droneXp(target.heavy || target.boss ? 5 : 1);
     score += points;
     if (target.faction===undefined) gainMerit(Math.round(points*(1+skillBonus('tactics'))), target.heavy ? 3 : 1);
     else if (target.faction===profile.faction) {
@@ -2234,6 +2367,23 @@ function buildSystems() {
         }});
       }
       buildCpuShop(content, text, button, redraw);
+      text(content,'h3','Drónok · '+drones().length+' / '+maxDrones);
+      text(content,'p','A drónok a hajód körül repülnek. Mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető (Felszerelés lap). Harcban szintet lépnek (1–6), és nagyobbak, erősebbek lesznek.').className='skill-tip';
+      grid=cardGrid(content);
+      for (const type of ['pille','lampas']) { const t=droneTypes[type], price=type==='pille'?t.price:0, crystals=type==='lampas'?lampasPrice():0;
+        itemCard(grid,{icon:droneIcon(type),name:t.name+' drón',have:drones().filter(d=>d.type===type).length,price,crystals,info:[['Helyek',t.slots+' (lézer, pajzs vagy hajtómű)'],['Szintek','1–6: tapasztalat 0 / 100 / 200 / 400 / 800 / 1600'],['Szintenként','+2% a beletett tárgyra, nagyobb drón'],['Korlát','Pille és Lámpás együtt legfeljebb 8, összesen 10 drón']],
+          disabled:!canAddDrone(type)||profile.credits<price||profile.crystals<crystals,buy:()=>{ if (!canAddDrone(type)||profile.credits<price||profile.crystals<crystals) return; profile.credits-=price; profile.crystals-=crystals; addDrone(type); saveProfile(); notify(t.name+' drón megvéve · a Felszerelés lapon töltheted fel'); redraw(); }});
+      }
+      for (const [skin,sk] of Object.entries(droneSkins)) { const need=drones().filter(d=>d.skin!==skin).length, cost=need*sk.crystals;
+        itemCard(grid,{icon:droneIcon('lampas',4,skin),name:sk.name,have:drones().filter(d=>d.skin===skin).length+' drónon',crystals:cost||sk.crystals,info:[['Hatás',sk.text],['Ár',fmt(sk.crystals)+' '+crystalName+' drónonként'],['Vétel','az összes drónodra egyszerre']],action:'Minden drónra',
+          disabled:!need||profile.crystals<cost,buy:()=>{ if (!need||profile.crystals<cost) return; profile.crystals-=cost; for (const d of drones()) d.skin=skin; saveProfile(); notify(sk.name+' minden drónon'); redraw(); }});
+      }
+      text(content,'h3','Drónalakzatok');
+      grid=cardGrid(content);
+      for (const [key,f] of Object.entries(droneFormations)) { if (key==='alap') continue; const owned=ownsFormation(key), price=f.price||0, crystals=f.crystals||0;
+        itemCard(grid,{icon:'form_'+key,name:f.name,have:owned?'megvan':'',price:f.assembly?undefined:price,crystals:f.assembly?undefined:crystals,info:[['Hatás',f.text],['Használat','a Felszerelés lapon választható, egyszerre egy'],...(f.assembly?[['Honnan','összeszerelés (Műhely)']]:[])],
+          disabled:owned||f.assembly||profile.credits<price||profile.crystals<crystals,buy:f.assembly?undefined:()=>{ if (owned||profile.credits<price||profile.crystals<crystals) return; profile.credits-=price; profile.crystals-=crystals; profile.formations={...profile.formations,[key]:true}; saveProfile(); notify(f.name+' alakzat megvéve'); redraw(); }});
+      }
       text(content,'h3','Rakétavető');
       grid=cardGrid(content);
       for (const level of [1,2]) { const l=launchers[level];
