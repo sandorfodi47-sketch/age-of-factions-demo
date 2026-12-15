@@ -113,7 +113,8 @@ const icons = {
   boost: '<path d="M3 6l6 6-6 6M10 6l6 6-6 6" stroke="#6fe8ff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 8l4 4-4 4" stroke="#ffffff" stroke-width="2" fill="none" stroke-linecap="round"/>',
   skill: '<path d="M13 2L4 14h7l-2 8 9-12h-7z" fill="#ffd23c" stroke="#7a5a00" stroke-width=".8"/>',
   credits: '<circle cx="12" cy="12" r="9.5" fill="#ffc93c" stroke="#a87412" stroke-width="1.5"/><circle cx="12" cy="12" r="6.8" fill="none" stroke="#fff4"/><text x="12" y="16.2" text-anchor="middle" font-size="11" font-weight="900" fill="#7a4e00" font-family="system-ui,sans-serif">G</text>',
-  crystals: '<path d="M12 2l7 7-7 13-7-13z" fill="#ff6fc8"/><path d="M5 9h14M12 2l-3 7 3 13 3-13z" fill="none" stroke="#ffd0ee" stroke-width=".8"/>',
+  crystals: '<image href="icons/csillagsziv.png" x="0" y="0" width="24" height="24"/>', // festett Csillagszív (a régi rajzolt: crystalsOld)
+  crystalsOld: '<path d="M12 2l7 7-7 13-7-13z" fill="#ff6fc8"/><path d="M5 9h14M12 2l-3 7 3 13 3-13z" fill="none" stroke="#ffd0ee" stroke-width=".8"/>',
   ore: '<path d="M4 15l5-10 6 2 5 8-7 6-7-1z" fill="#4dff88" opacity=".9"/><path d="M9 5l2 9 9 1M11 14l-7 1" stroke="#0b5" fill="none" stroke-width="1.1"/>',
   xp: '<path d="M12 2l2.6 6.5 7 .5-5.4 4.4 1.8 6.8L12 16.4l-6 3.8 1.8-6.8L2.4 9l7-.5z" fill="#c9a2ff"/>',
   key: '<circle cx="7" cy="12" r="4.5" fill="none" stroke="#ffd23c" stroke-width="2.4"/><path d="M11 12h10M17 12v4M20 12v3" stroke="#ffd23c" stroke-width="2.4"/>',
