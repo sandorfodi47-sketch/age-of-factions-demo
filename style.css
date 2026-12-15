@@ -426,3 +426,8 @@ h2{font-size:var(--fs3)}
 .fp-video{z-index:1}
 /* a kijelölt célpont ablaka a bal felső sarokban, a pilótakártya alatt (a helyét a JS állítja) */
 #target-panel{left:16px;transform:none}
+/* zsákmánynapló felül középen (a pontos magasságot a JS állítja a felső sáv alá) */
+#loot-log,#loot-log[style]{left:50%;bottom:auto;top:110px;transform:translateX(-50%);align-items:center}
+#loot-log div{border-left:none;border-bottom:2px solid #78e7ef;padding:3px 12px;animation-name:loot-line-top}
+#loot-log div.gain{border-color:#ffc93c}
+@keyframes loot-line-top{0%{opacity:0;transform:translateY(-8px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0}}

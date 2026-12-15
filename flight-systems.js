@@ -163,9 +163,13 @@ function rankImage(index) {
 // HUD-beállítások (külön mentve a profiltól)
 const hudSettings = (() => { try { return Object.assign({allBars:false, log:true}, JSON.parse(localStorage.getItem('viharfal-hud') || '{}')); } catch { return {allBars:false, log:true}; } })();
 function saveHudSettings() { localStorage.setItem('viharfal-hud', JSON.stringify(hudSettings)); }
-// Zsákmánynapló: felúszó sorok a bal alsó sarok fölött
+// Zsákmánynapló: felül középen, a felső sáv és a figyelmeztető sor alatt
 function lootLog(message) {
   const box = document.getElementById('loot-log'); if (!box || !hudSettings.log || !message) return;
+  { // a felső sáv és a figyelmeztető sor (#alert) alatt
+    const head = document.querySelector('header')?.getBoundingClientRect(), al = document.getElementById('alert');
+    const alertBottom = al ? (parseFloat(getComputedStyle(al).top) || 0) + Math.max(22, al.offsetHeight) : 0;
+    if (head) box.style.top = Math.round(Math.max(head.bottom + 8, alertBottom + 6)) + 'px'; }
   const line = document.createElement('div');
   const icon = / G$/.test(message) ? 'credits' : message.includes(crystalName) ? 'crystals' : /kulcs/i.test(message) ? 'key' : /tapasztalat|TP\b/.test(message) ? 'xp' : /Ferron|Nebulit|Pyrion|Xyrium|érc/i.test(message) ? 'ore' : '';
   line.innerHTML = icon ? svgIcon(icon) : '';
