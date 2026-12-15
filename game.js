@@ -290,7 +290,7 @@ function hudFrame() {
   if (!panel.hidden) {
     { // bal felső sarok, a pilótakártya alatt
       const head = document.querySelector('header')?.getBoundingClientRect(), card = document.querySelector('.pilot-card')?.getBoundingClientRect();
-      if (head && card) { panel.style.top = Math.round(head.bottom + 8) + 'px'; panel.style.left = Math.round(card.left) + 'px'; panel.style.width = Math.round(Math.max(240, card.width)) + 'px'; } } // olyan széles, mint a pilótakártya
+      if (head && card) { const pad = card.left - head.left; panel.style.top = Math.round(head.bottom + 8) + 'px'; panel.style.left = Math.round(head.left) + 'px'; panel.style.width = Math.round(Math.max(240, card.right - head.left + pad)) + 'px'; } } // a felső sáv keretének bal széléhez igazítva, a pilótakártyáig érve
     const pilot = t.faction !== undefined, model = models[t.type];
     drawPortrait(targetPortrait, t, !pilot);
     const ally = pilot && isAlly(t);
