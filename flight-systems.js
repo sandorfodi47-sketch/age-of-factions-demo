@@ -761,10 +761,11 @@ function petStep(dt) {
   if (d.fuel <= 0) { pet.on = false; d.hp = pet.hp; notify('Elfogyott a Szárnysegéd üzemanyaga, leállt'); saveProfile(); return; }
   // a hajó bal-felső oldalán repül, hogy a névfelirat ne takarja
   const goal = pet.grab || {x:player.x - 82, y:player.y - 34}, gap = distance(pet, goal);
-  // egyenletes tempó: gyűjtéskor 150, követéskor legfeljebb 10%-kal gyorsabb a hajónál, közel érve lassít
-  if (distance(pet, player) > 1600) { pet.x = goal.x; pet.y = goal.y; }
-  else { const cap = pet.grab ? 150 : shipSpeed() * 1.1, sp = Math.min(cap, gap * 2.5), a = bearing(pet, goal);
-    if (gap > .5) { const step = Math.min(gap, sp * dt); pet.x += Math.cos(a) * step; pet.y += Math.sin(a) * step; } }
+  // nyugodt tempó tehetetlenséggel: lassan gyorsul és lassít; gyűjtéskor 100, követéskor a hajó sebessége
+  if (distance(pet, player) > 1600) { pet.x = goal.x; pet.y = goal.y; pet.v = 0; }
+  else { const cap = pet.grab ? 100 : shipSpeed() * 1.15, want = gap < 3 ? 0 : Math.min(cap, gap * 1.4), a = bearing(pet, goal);
+    pet.v = pet.v || 0; pet.v += Math.max(-300 * dt, Math.min(240 * dt, want - pet.v));
+    const step = Math.min(gap, pet.v * dt); pet.x += Math.cos(a) * step; pet.y += Math.sin(a) * step; }
   if (pet.grab && distance(pet, pet.grab) < 22) { // felszedi, ugyanúgy, mintha a hajó venné fel
     const dr = pet.grab; pet.grab = null;
     if (!collectLoot(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); }
@@ -834,8 +835,9 @@ function drawPet(g) {
   if (!pet.on || !profile.pet) return;
   const lvl = petLevel(), scale = 1.15 + lvl * .05;
   g.save(); g.translate(pet.x, pet.y); g.rotate(pet.angle);
-  g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = .55 + Math.random() * .3;
-  g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-20 * scale - Math.random() * 6, 0); g.lineTo(-8 * scale, 2); g.fill();
+  const thrust = Math.min(1, (pet.v || 0) / 120); // csak mozgás közben ég a láng, a sebességgel arányosan
+  if (thrust > .05) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = (.45 + Math.random() * .3) * thrust;
+    g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-8 * scale - (6 + Math.random() * 6) * scale * thrust, 0); g.lineTo(-8 * scale, 2); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   petShape(g, lvl, pet.flash > 0 ? '#ffffff' : '#7dffd0', scale);
   g.restore();
