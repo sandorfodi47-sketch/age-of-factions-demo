@@ -867,19 +867,36 @@ function buildGallery() {
       stats.textContent = model.hp + ' páncél · ' + model.shield + ' pajzs · ' + model.speed + ' seb. · ' + model.damage + '× lézer' + (model.ability ? ' · Q: ' + model.ability.name + ' (' + model.ability.desc + ')' : '');
       const offer = document.createElement('small');
       offer.className = 'ship-offer';
-      card.append(stats, offer);
+      // Megvásárlás gomb a kártya alján: piros, amíg nem veheted meg (szint vagy pénz hiányzik), zöld, ha megveheted
+      const buy = document.createElement('span'); buy.className = 'ship-buy'; buy.textContent = 'Megvásárlás';
+      card.append(stats, offer, buy);
+      const missing = () => {
+        if (pilotLevel() < model.level) return 'Még ' + model.level + '. szint kell (most ' + pilotLevel() + '.)';
+        const g = Math.max(0, (model.price || 0) - profile.credits), c = Math.max(0, (model.crystals || 0) - profile.crystals);
+        return g || c ? 'Hiányzik: ' + [g ? fmt(g) + ' G' : '', c ? fmt(c) + ' ' + crystalName : ''].filter(Boolean).join(' + ') : '';
+      };
       const mark = () => {
         const owned = profile.ships.includes(type);
         card.setAttribute('aria-pressed', String(hull === type));
         card.classList.toggle('locked', !owned);
+        card.dataset.why = '';
         offer.textContent = owned ? (hull === type ? 'Ezzel repülsz' : 'Saját hajó · kiválasztás')
           : 'Ár: ' + [model.price ? fmt(model.price) + ' G' : '', model.crystals ? fmt(model.crystals) + ' ' + crystalName : ''].filter(Boolean).join(' + ') + ' · ' + model.level + '. szinttől';
+        buy.hidden = owned; buy.classList.toggle('ok', !owned && !missing());
+        buy.title = owned ? '' : missing() || 'Megveheted: kattints a vásárláshoz';
       };
       cards.push(mark);
-      card.addEventListener('click', () => {
+      card.addEventListener('click', event => {
         if (!profile.ships.includes(type)) {
-          if (pilotLevel() < model.level) { notify(model.name + ': ' + model.level + '. szinttől vásárolható'); offer.textContent = 'Még ' + model.level + '. szint kell'; return; }
-          if (profile.credits < model.price || profile.crystals < (model.crystals || 0)) { offer.textContent = 'Nincs elég Galaktikus érme vagy Csillagszív'; return; }
+          // vásárolni csak a zöld gombbal lehet; máshová kattintva kiírja, mi hiányzik, újra kattintva visszaáll az árra,
+          // és ha egy másik kártyára kattintasz, az előző is visszaáll
+          const why = missing();
+          if (why || !event.target.closest('.ship-buy')) {
+            const showing = card.dataset.why === '1';
+            cards.forEach(update => update());
+            if (!showing) { offer.textContent = why || 'Megveheted: nyomd meg a zöld Megvásárlás gombot'; card.dataset.why = '1'; }
+            return;
+          }
           profile.credits -= model.price; profile.crystals -= model.crystals || 0;
           profile.ships.push(type);
           notify('Új hajó a hangárban · ' + model.name);
