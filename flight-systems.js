@@ -3322,6 +3322,20 @@ function drawUnitBars(unit) {
   const y = pilot ? unit.y + 44 : unit.y + 24*size + 6;
   unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size));
 }
+// szörny és NPC-hajó neve a csíkok alatt (közel, kijelölve vagy ha téged támad); pötty: piros támad, sárga kereskedő, szürke semleges
+function monsterLabel(unit) {
+  if (unit.faction !== undefined || unit.hp <= 0) return;
+  const name = models[unit.type]?.name; if (!name || (unit.combatTarget !== player && unit !== selected && distance(unit, player) > 460)) return;
+  const size = (models[unit.type]?.size || 1) * (unit.rank > 1 ? (unit.rank === 8 ? 1.5 : 1.25) : 1);
+  const text = (unit.rank === 8 ? '★ ' : unit.rank > 1 ? '◆ ' : '') + name, y = unit.y + 24 * size + 22;
+  ctx.save(); ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(text).width, left = unit.x - (w + 16) / 2;
+  ctx.fillStyle = '#050910cc'; ctx.fillRect(left - 3, y - 8, w + 19, 16);
+  ctx.fillStyle = unit.combatTarget === player ? '#ff454b' : models[unit.type]?.trader ? '#ffd23c' : '#9aa4b4';
+  ctx.beginPath(); ctx.arc(left + 4, y, 3, 0, tau); ctx.fill();
+  ctx.fillStyle = unit.rank > 1 ? '#ffd9a0' : '#dfe8f4'; ctx.fillText(text, left + 11, y);
+  ctx.restore();
+}
 function pilotLabel(unit) {
   if (unit.faction===undefined || (unit.combatTarget!==player && unit!==selected && distance(unit,player)>460)) return;
   const faction = factions[unit.faction];
@@ -3673,11 +3687,11 @@ const storyScenes = [
 // narrátor: ha van felvett hang (story/N.mp3), azt játssza; különben a böngésző magyar felolvasója olvas soronként
 function storyVoice() { return profile.storyVoice !== false; }
 function storySpeak(text, done) {
-  const synth = window.speechSynthesis; if (!storyVoice() || !synth) { setTimeout(done, 900 + text.length * 38); return; }
+  const synth = window.speechSynthesis; if (!storyVoice() || !synth) { setTimeout(done, 600 + text.length * 34); return; }
   synth.cancel(); const u = new SpeechSynthesisUtterance(text.replace(/[„”]/g, '')); u.lang = 'hu-HU'; u.rate = .92; u.pitch = .9;
   const v = synth.getVoices().find(x => /^hu/i.test(x.lang)); if (v) u.voice = v;
-  let fired = false; const go = () => { if (!fired) { fired = true; setTimeout(done, 450); } };
-  u.onend = go; u.onerror = go; setTimeout(go, 2500 + text.length * 95); synth.speak(u);
+  let fired = false; const go = () => { if (!fired) { fired = true; setTimeout(done, 150); } };
+  u.onend = go; u.onerror = go; setTimeout(go, 1200 + text.length * 72); synth.speak(u);
 }
 // forced: új játék első indításakor: a kép elsötétül, a történet nem ugorható át, a végén frakcióválasztás
 function playStory(done, forced = false) {
@@ -3697,15 +3711,15 @@ function playStory(done, forced = false) {
   function finish() { if (closed) return; closed = true; speechSynthesis?.cancel(); audio?.pause(); cancelAnimationFrame(raf); clearTimeout(timer); removeEventListener('keydown', key, true); root.classList.add('out'); setTimeout(() => root.remove(), 500); if (!profile.storySeen) { profile.storySeen = true; saveProfile(); } done?.(); }
   function showLine() {
     if (closed) return;
-    const sc = storyScenes[scene]; if (shown >= sc.lines.length) { timer = setTimeout(next, 5500); return; }
+    const sc = storyScenes[scene]; if (shown >= sc.lines.length) { timer = setTimeout(next, 2200); return; } // szünet két oldal között (rövidítve)
     const p = document.createElement('p'); p.textContent = sc.lines[shown++]; lines.append(p); requestAnimationFrame(() => p.classList.add('in'));
-    const at = scene; if (recorded) timer = setTimeout(showLine, 900 + p.textContent.length * 55); else storySpeak(p.textContent, () => { if (at === scene) showLine(); });
+    const at = scene; if (recorded) timer = setTimeout(showLine, 500 + p.textContent.length * 48); else storySpeak(p.textContent, () => { if (at === scene) showLine(); });
   }
   function next() {
     if (closed) return;
     clearTimeout(timer); speechSynthesis?.cancel();
     const sc = storyScenes[scene];
-    if (sc && shown < sc.lines.length) { while (shown < sc.lines.length) { const p = document.createElement('p'); p.textContent = sc.lines[shown++]; p.className = 'in'; lines.append(p); } timer = setTimeout(next, 6000); return; }
+    if (sc && shown < sc.lines.length) { while (shown < sc.lines.length) { const p = document.createElement('p'); p.textContent = sc.lines[shown++]; p.className = 'in'; lines.append(p); } timer = setTimeout(next, 2500); return; }
     if (++scene >= storyScenes.length) { finish(); return; }
     shown = 0; lines.replaceChildren(); root.querySelector('h2').textContent = storyScenes[scene].title; t0 = performance.now();
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i <= scene));
@@ -3714,7 +3728,7 @@ function playStory(done, forced = false) {
     root.classList.remove('fade'); void root.offsetWidth; root.classList.add('fade');
     audio?.pause(); recorded = false;
     if (storyVoice()) { audio = new Audio('story/' + (scene + 1) + '.mp3'); const at = scene; audio.addEventListener('canplay', () => { if (!closed && at === scene && storyVoice()) { recorded = true; speechSynthesis?.cancel(); audio.play().catch(() => {}); } }, {once:true}); audio.addEventListener('error', () => {}); }
-    timer = setTimeout(showLine, 700);
+    timer = setTimeout(showLine, 450);
   }
   function key(e) { if (e.key === 'Escape' && forced) { e.preventDefault(); e.stopPropagation(); } else if (['Escape'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); finish(); } else if ([' ', 'Enter', 'ArrowRight'].includes(e.key)) { e.preventDefault(); e.stopPropagation(); next(); } }
   addEventListener('keydown', key, true);

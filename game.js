@@ -1056,7 +1056,7 @@ function render() {
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
   for (const enemy of targets) {
     ship(enemy, enemy.faction===undefined);
-    pilotLabel(enemy);
+    pilotLabel(enemy); monsterLabel(enemy);
     drawUnitBars(enemy);
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#ff9a76');
     hexShield(enemy);
