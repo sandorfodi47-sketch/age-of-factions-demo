@@ -467,6 +467,12 @@ Object.assign(models,{
   uj_torlevel: {name:"T\u0151rlev\u00e9l", role:"\u00daj \u00b7 \u00c9gi m\u0171hely \u00b7 K\u00eds\u00e9rleti haj\u00f3", hp:694, shield:460, speed:249, cadence:0.14, damage:4.32, color:'#4ea9f5', price:2312000, level:17, size:1.18, canopy:'slim', uj:true, shape:[[27, 0], [22, 10], [16, 10], [11, 23], [5, 19], [0, 13], [-5, 10], [-11, 17], [-16, 23], [-22, 25], [-27, 25], [-22, -25], [-16, -23], [-11, -17], [-5, -10], [0, -13], [5, -19], [11, -23], [16, -10], [22, -10]]},
   uj_haromszel: {name:"H\u00e1romsz\u00e9l", role:"\u00daj \u00b7 \u00c9gi m\u0171hely \u00b7 K\u00eds\u00e9rleti haj\u00f3", hp:758, shield:500, speed:243, cadence:0.14, damage:4.64, color:'#fe704e', price:2888000, level:19, size:1.23, canopy:'slim', uj:true, shape:[[27, 0], [22, 2], [16, 19], [11, 20], [5, 26], [0, 30], [-5, 4], [-11, 17], [-16, 20], [-22, 6], [-27, 12], [-22, -6], [-16, -20], [-11, -17], [-5, -4], [0, -30], [5, -26], [11, -20], [16, -19], [22, -2]]}
 });
+// az új (Uj-hajok-26) és az eseményhajók is kapnak kinézet-bejegyzést, így mindenhol (Hangár, repülés, hajtóműláng) a 3D modell látszik
+for (const [k, m] of Object.entries(models)) if ((m.uj || m.eventShip) && !shipLooks[k] && m.shape) {
+  const top = m.shape.slice(0, m.shape.findIndex(([x], i) => i > 0 && x === Math.min(...m.shape.map(p => p[0]))) + 1).map(([x, y]) => [x, Math.max(0, y)]);
+  top[top.length - 1] = [top[top.length - 1][0], 0];
+  shipLooks[k] = {hull:top, plates:[], lines:[], lights:[], engines:[[top[top.length - 1][0], 3]], canopy:[8, 0, 6, 2]};
+}
 // a NOVA- és eseményhajók a hull beállítása után kerülnek a models-be: ha ilyennel repültél, újratöltéskor is az maradjon
 if (hull === 'sail' && profile.hull && models[profile.hull] && profile.ships.includes(profile.hull)) hull = profile.hull;
 const enemyRoster = [
@@ -1026,6 +1032,17 @@ function drawGate(gate) {
   ctx.fillText(maps[gate.to].name + (maps[gate.to].bossMap ? ' · Bosskulcs' : ''), gate.x, gate.y - 56);
 }
 
+const galleryPortraits = [];
+// Sanyi: a Hangárban is a 3D modellek látszódjanak. Ha nyitva a Hangár, másodpercenként újrarajzolja, amelyik modell közben betöltődött
+setInterval(() => {
+  if (!$('hangar')?.open || !window.ship3d || hudSettings.ships3d === false) return;
+  for (const p of galleryPortraits) { if (p.done) continue; const file = p.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : p.type;
+    const sp = window.ship3d.sprite(file, ''); if (!sp) continue;
+    // a széles (nagy szárnyú) 3D hajók is férjenek bele a kártya képébe (236×106)
+    const xs = lookHull(shipLooks[p.type]).map(q => q[0]), w = sp.span * (Math.max(...xs) - Math.min(...xs)) * (models[p.type].size || 1), z = Math.min(p.zoom, 135 / w);
+    p.surface.setTransform(1, 0, 0, 1, 0, 0); p.surface.clearRect(0, 0, p.surface.canvas.width, p.surface.canvas.height); p.surface.scale(z, z);
+    ship({type:p.type, x:118 / z, y:53 / z, angle:-.21}, p.hostile, p.surface); p.done = true; }
+}, 1000);
 function buildGallery() {
   const dialog = $('hangar');
   const cards = [];
@@ -1041,6 +1058,8 @@ function buildGallery() {
     const zoom = 2.6 / (model.size || 1);
     surface.scale(zoom, zoom);
     ship({type, x:49 * 2.6 / zoom, y:21 * 2.6 / zoom, angle:-.21}, !model.hp && type !== 'guard', surface);
+    // amíg a 3D modell nem töltődött be, a régi rajz látszik; a Hangár nyitásakor újrarajzolja 3D-re
+    if (shipLooks[type] && model.hp) galleryPortraits.push({type, surface, zoom, hostile:!model.hp && type !== 'guard', done:false});
     const name = document.createElement('b');
     name.textContent = model.name;
     const role = document.createElement('span');
