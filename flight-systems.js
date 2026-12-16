@@ -4283,7 +4283,7 @@ function buildSystems() {
       grid=cardGrid(content);
       const equipCard=item=>itemCard(grid,{icon:'eq_'+item.key,name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:[['Fokozat',itemTier(item)+'. · '+tierNames[itemTier(item)-1]],...itemStats(item.key)],disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();},
         ...(freeItems(item.key)>0?{sell:()=>{notify(sellEquip(item));redraw();},sellText:sellText(item.price,item.crystals)}:{})});
-      for (const item of equipItems.filter(e=>e.kind==='laser').sort((a,b)=>(laserTier[a.key]||0)-(laserTier[b.key]||0))) equipCard(item);
+      for (const item of equipItems.filter(e=>e.kind==='laser').sort((a,b)=>((a.key==='medlaser'?9:laserTier[a.key])||0)-((b.key==='medlaser'?9:laserTier[b.key])||0))) equipCard(item);
       text(content,'h3','Generátorok (a római szám a fokozat)');
       grid=cardGrid(content);
       for (const item of equipItems.filter(e=>e.kind==='gen')) equipCard(item);
