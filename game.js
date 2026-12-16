@@ -328,6 +328,7 @@ function hudFrame() {
 
 function setMode(state) {
   mode = state;
+  if (state !== 'play' && typeof wbBarNode !== 'undefined' && wbBarNode) wbBarNode.hidden = true; // szünetben a világboss-sáv ne takarja a menüt
   $('overlay').hidden = state === 'play';
   if (state !== 'play') window.refreshLobby?.();
   $('pause').disabled = state !== 'play';

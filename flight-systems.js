@@ -3544,7 +3544,9 @@ function worldBossStep(unit, dt) {
   const model = models[unit.type];
   // lassan úszik a helye körül
   const t = elapsed * .05 + unit.phase, goal = {x:unit.home.x + Math.cos(t) * 220, y:unit.home.y + Math.sin(t * 1.3) * 160}, a = bearing(unit, goal);
-  unit.angle = a; unit.x = clamp(unit.x + Math.cos(a) * 26 * dt, 80, width - 80); unit.y = clamp(unit.y + Math.sin(a) * 26 * dt, 80, height - 80);
+  // Sanyi: ne forogjon összevissza. A célpont közelében nem mozdul, és csak nagyon lassan fordul (a lövés úgyis bárhová megy)
+  if (distance(unit, goal) > 12) { unit.x = clamp(unit.x + Math.cos(a) * 26 * dt, 80, width - 80); unit.y = clamp(unit.y + Math.sin(a) * 26 * dt, 80, height - 80);
+    const turn = Math.atan2(Math.sin(a - unit.angle), Math.cos(a - unit.angle)); unit.angle += Math.max(-.15 * dt, Math.min(.15 * dt, turn)); }
   const tank = maxHp() + shieldCapacity();
   const near = targets.filter(u => u.faction !== undefined && u.hp > 0 && distance(u, unit) < 760);
   const meIn = player.hp > 0 && !playerCloak && distance(player, unit) < 760;
