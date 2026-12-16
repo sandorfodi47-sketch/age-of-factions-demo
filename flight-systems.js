@@ -726,10 +726,10 @@ function salvoMagIcon(c) {
     + [8.4, 12.5, 16.6].map(y => '<circle cx="17" cy="' + y + '" r="1.35" fill="#0f1520" stroke="' + c + '" stroke-width=".9"/>').join('')
     + '<rect x="6" y="8.5" width="7.5" height="1.2" fill="' + c + '"/><path d="M6.5 11.5l1 3M8.5 11.5l1 3M10.5 11.5l1 3" stroke="#9fb0c8" stroke-width=".8"/><rect x="6.5" y="16" width="5" height="1.5" fill="' + c + '" opacity=".7"/>';
 }
-icons.launcher1 = launcherIcon('#4aa8ff', 3);
-icons.launcher2 = launcherIcon('#ff5a4a', 5);
-icons.launcher3 = launcherIcon('#5ff6f0', 5, '<circle cx="10" cy="17" r="1.1" fill="#5ff6f0"/><circle cx="17" cy="17.6" r="1.1" fill="#5ff6f0"/><path d="M8.4 9h3.2" stroke="#5ff6f0" stroke-width="1"/>');
-icons.launcher4 = launcherIcon('#ffc93c', 3, '<path d="M8.6 11.5l2.6-3M8.6 15l3.2-3.8M9 18.4l2.8-3.3" stroke="#ffc93c" stroke-width="1"/>');
+icons.launcher1 = launcherIcon('#6dff8a', 3); // zöld, kék, lila, arany
+icons.launcher2 = launcherIcon('#5aa8ff', 5);
+icons.launcher3 = launcherIcon('#b77dff', 5, '<circle cx="10" cy="17" r="1.1" fill="#b77dff"/><circle cx="17" cy="17.6" r="1.1" fill="#b77dff"/><path d="M8.4 9h3.2" stroke="#b77dff" stroke-width="1"/>');
+icons.launcher4 = launcherIcon('#ffcc33', 3, '<path d="M8.6 11.5l2.6-3M8.6 15l3.2-3.8M9 18.4l2.8-3.3" stroke="#ffcc33" stroke-width="1"/>');
 function repairBotIcon(c, lv) {
   // ugyanaz a robot, mint a játékbeli Javítódrón: kerek fémtest, zöld szem, két csuklós kar zöld csipesszel, hátul kék hajtómű.
   // A fokozatot a perem színe és a pöttyök száma mutatja.
@@ -746,7 +746,7 @@ function repairBotIcon(c, lv) {
     + '<circle cx="11.4" cy="12" r="2.6" fill="#123a2a"/><circle cx="11.8" cy="11.6" r="1.3" fill="#7dffb0"/>'
     + (lv >= 3 ? '<path d="M5.5 8.3q4-2.4 8 0" fill="none" stroke="' + c + '" stroke-width=".8"/>' : '') + (lv >= 4 ? '<path d="M5.5 15.7q4 2.4 8 0" fill="none" stroke="' + c + '" stroke-width=".8"/>' : '') + pips;
 }
-['#8dffb0', '#5dff7a', '#4aa8ff', '#ffc93c'].forEach((c, i) => { icons['repbot' + (i + 1)] = repairBotIcon(c, i + 1); });
+['#6dff8a', '#5aa8ff', '#b77dff', '#ffcc33'].forEach((c, i) => { icons['repbot' + (i + 1)] = repairBotIcon(c, i + 1); }); // zöld, kék, lila, arany
 for (const [key, r] of Object.entries(salvoTypes)) icons[key] = salvoMagIcon(r.color);
 function cpuIcon(c, sym) {
   const legs = [7, 10, 13, 16].map(v => '<path d="M' + v + ' 2.5v2.5M' + v + ' 19v2.5M2.5 ' + v + 'h2.5M19 ' + v + 'h2.5" stroke="#9fb0c8" stroke-width="1.1"/>').join('');
@@ -1917,7 +1917,7 @@ const equipItems = [
 ];
 const equipByKey = Object.fromEntries(equipItems.map(item => [item.key, item]));
 for (const [key, [t, max]] of Object.entries(equipTier)) {
-  const item = equipItems.find(e => e.key === key), q = qualityColors[Math.min(4, Math.round((t - 1) / Math.max(1, max - 1) * 4))];
+  const item = equipItems.find(e => e.key === key), q = qualityColors[max === 1 ? 1 : Math.max(0, Math.min(4, 4 - max + t))]; // Sanyi: fokozatszínek mindig zöld → kék → lila → arany (a legfelső arany), előttük szürke
   const svg = item.kind === 'laser' ? laserTierIcon(q, item.pvp ? '#ff4a8a' : '#ff6a5a', t) : item.shield ? shieldTierIcon(q, t) : engineTierIcon(q, t);
   icons['eq_' + key] = tierWrap(svg, t, max);
 }
