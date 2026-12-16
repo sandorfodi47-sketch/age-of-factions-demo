@@ -577,26 +577,28 @@ function impact(shot, unit) {
   for (let i = 0; i < 7; i++) { const d = a + random(-1.1, 1.1), v = random(80, 260); glowSpark(x, y, Math.cos(d) * v, Math.sin(d) * v, i % 3 ? color : '#fff3c4', random(.15, .4), random(1.5, 3)); }
 }
 function hexShield(unit) {
-  // Sanyi: nem teljes burok, csak a találat helyén villan fel egy darab világító méhsejtes pajzs (töltött, fehér szélű sejtek)
-  const age = elapsed - (unit.shieldHitAt ?? -9); if (age > .55) return;
-  const r = shieldRadius(unit), fade = Math.min(1, (1 - age / .55) * 1.4), spot = r * .95;
+  const age = elapsed - (unit.shieldHitAt ?? -9); if (age > .5) return;
+  const r = shieldRadius(unit), fade = 1 - age / .5, spot = r * 1.05;
   const hx = unit.x + Math.cos(unit.shieldAngle) * r, hy = unit.y + Math.sin(unit.shieldAngle) * r;
-  const h = Math.max(3.2, r / 8), w = h * Math.sqrt(3);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.beginPath(); ctx.arc(unit.x, unit.y, r + h * .6, 0, tau); ctx.clip();
+  ctx.beginPath(); ctx.arc(unit.x, unit.y, r, 0, tau); ctx.clip();
+  // kör alakú burok, de csak a becsapódás környékén látszik
+  const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, spot);
+  g.addColorStop(0, `rgba(170,240,255,${.45 * fade})`); g.addColorStop(.5, `rgba(60,200,255,${.18 * fade})`); g.addColorStop(1, 'rgba(60,200,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(hx - spot, hy - spot, spot * 2, spot * 2);
+  const h = Math.max(4.5, r / 6), w = h * Math.sqrt(3);
+  ctx.lineWidth = 1.2;
   for (let row = -Math.ceil(r / (h * 1.5)) - 1; row <= r / (h * 1.5) + 1; row++) for (let col = -Math.ceil(r / w) - 1; col <= r / w + 1; col++) {
-    const cx = unit.x + col * w + (row & 1) * w / 2, cy = unit.y + row * h * 1.5, near = Math.hypot(cx - hx, cy - hy), fromC = Math.hypot(cx - unit.x, cy - unit.y);
-    if (fromC < r * .5) continue; // csak a burok külső héja, a hajó maga szabad marad
-    const a = fade * Math.max(0, 1 - near / spot) ** 1.3; if (a < .04) continue;
-    ctx.beginPath();
-    for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * h * .9, cy + Math.sin(an) * h * .9); }
-    ctx.closePath();
-    const g = ctx.createRadialGradient(cx - h * .3, cy - h * .3, 0, cx, cy, h);
-    g.addColorStop(0, `rgba(160,220,255,${.5 * a})`); g.addColorStop(1, `rgba(40,120,255,${.38 * a})`);
-    ctx.fillStyle = g; ctx.fill();
-    ctx.lineWidth = 1; ctx.strokeStyle = `rgba(200,238,255,${a})`; ctx.stroke();
+    const cx = unit.x + col * w + (row & 1) * w / 2, cy = unit.y + row * h * 1.5, near = Math.hypot(cx - hx, cy - hy);
+    const alpha = fade * (1 - near / spot); if (alpha < .04) continue;
+    ctx.strokeStyle = `rgba(160,240,255,${alpha})`; ctx.beginPath();
+    for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * h * .92, cy + Math.sin(an) * h * .92); }
+    ctx.closePath(); ctx.stroke();
   }
   ctx.restore();
+  // a burok pereme is csak a becsapódásnál izzik fel
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2; ctx.strokeStyle = `rgba(150,235,255,${.7 * fade})`;
+  ctx.beginPath(); ctx.arc(unit.x, unit.y, r, unit.shieldAngle - .7, unit.shieldAngle + .7); ctx.stroke(); ctx.restore();
 }
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
 function exhaust(unit, accent, level, k, hostile) {
