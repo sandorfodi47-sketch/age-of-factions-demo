@@ -53,8 +53,8 @@ function equip(scene, file) {
         if (ext > .001) { const collar = new T.Mesh(new T.CylinderGeometry(1.33, 1.67, ext + .42, 12), new T.MeshStandardMaterial({color:0x374963})); collar.position.y = ext / 2; mount.add(collar); }
         for (const [y, r, u, t, c] of [[-.16, 1.85, 1.85, 1.03, 0x243546], [.46, 1.78, 1.57, .34, 0xb7c9dc], [.734, 1.39, 1.39, .24, 0xffcf38], [1.12, 1.18, .74, .66, 0x415572]]) {
           const part = new T.Mesh(new T.CylinderGeometry(u, r, t, 12), new T.MeshStandardMaterial({color:c, emissive:c === 0xffcf38 ? 0xffaa18 : 0, emissiveIntensity:.75})); part.position.set(0, y + ext, 0); mount.add(part); }
-        const spin = new T.Group(); g.position.set(.85, lift, 0); spin.add(g); mount.add(spin); body.add(mount);
-      } else body.add(g);
+        const spin = new T.Group(); g.position.set(.85, lift, 0); spin.add(g); mount.add(spin); mount.userData.kind = 'laser'; body.add(mount);
+      } else { g.userData.kind = kind; body.add(g); }
     } };
     if (s > 0) {
       // hajtómű-egységek a hajtóműpontoknál (alapból 2), felül középen 1 pajzsgenerátor
@@ -66,7 +66,7 @@ function equip(scene, file) {
       // alul középen a rakétavető
       const ports = body.children.filter(q => q.name.startsWith('engine_'));
       const c = points.filter(h => h.z === 0).sort((a, b) => Math.abs(a.x + 2) - Math.abs(b.x + 2))[0];
-      if (c) { const g = new T.Group(); g.add(parts.pod.clone()); g.scale.set(.112, .084, .112); g.rotation.z = Math.PI; g.position.set(c.x, c.y - 1.6, 0); body.add(g); }
+      if (c) { const g = new T.Group(); g.add(parts.pod.clone()); g.scale.set(.112, .084, .112); g.rotation.z = Math.PI; g.position.set(c.x, c.y - 1.6, 0); g.userData.kind = 'pod'; body.add(g); }
       // lézerek alul, forgótalpon (2 vagy 4)
       const qty = cfg.laser, scale = admin ? (qty === 4 ? .31 : .37) : .30, reach = Math.max(...sizes.map(v => Math.hypot(v.y * scale + .85, v.z * scale))) + .15;
       const extra = h => Math.max(0, h.y - floor(h.x, h.z, reach));
@@ -87,12 +87,13 @@ function equip(scene, file) {
   scene.updateMatrixWorld(true);
 }
 
-function render(gltf) {
+function render(gltf, hide = '') {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff, .85));
   const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
   const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
-  const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true); equip(root, gltf.file);
+  const root = gltf.scene.clone(true); scene.add(root); root.updateMatrixWorld(true); equip(root, gltf.file);
+  root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const half = Math.max(s.x, s.z, s.y * 1.6) / 2 * 1.06;
   // felülről nézünk le: képernyő jobbra = +X (orr), lefelé = +Z (jobb szárny)
@@ -112,10 +113,15 @@ function render(gltf) {
   // a kép oldalhossza a modell hosszához képest (a game.js a 2D rajz hosszához igazítja)
   return {img:frames[mid], hostile:red[mid], frames, red, span:half * 2 / s.x};
 }
-const ROLLS = [-28, -21, -14, -9, -5, -2, 0, 2, 5, 9, 14, 21, 28];
-function sprite(file) {
-  if (sprites[file] !== undefined) return sprites[file];
-  if (!loading[file]) { loading[file] = true; partsReady.then(() => loader.load('ships3d/' + file + '.glb', gltf => { gltf.file = file; try { sprites[file] = render(gltf); } catch (e) { sprites[file] = null; } }, undefined, () => { sprites[file] = null; })); }
+const ROLLS = [-28, -22, -17, -13, -10, -8, -6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6, 8, 10, 13, 17, 22, 28];
+// hide: a rejtett részek nevei (pl. 'laser,pod'); minden változat külön képként tárolódik
+const gltfs = {};
+function sprite(file, hide = '') {
+  const key = file + '|' + hide;
+  if (sprites[key] !== undefined) return sprites[key];
+  if (gltfs[file]) { try { sprites[key] = render(gltfs[file], hide); } catch (e) { sprites[key] = null; } return sprites[key]; }
+  if (!loading[file]) { loading[file] = true; partsReady.then(() => loader.load('ships3d/' + file + '.glb', gltf => { gltf.file = file; gltfs[file] = gltf; }, undefined, () => { sprites[key] = null; gltfs[file] = null; })); }
+  if (gltfs[file] === null) sprites[key] = null;
   return null;
 }
 window.ship3d = {sprite, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

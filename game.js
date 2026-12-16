@@ -780,8 +780,11 @@ function creature(unit, model, surface = ctx) {
 function ship(unit, hostile, surface = ctx) {
   const model = models[unit.type];
   if (model.creature) return creature(unit, model, surface);
+  // a látott irány simán követi a valódit (a játék egy pillanat alatt fordít, ettől volt darabos); csak élő rajzolásnál
+  let va = unit.angle;
+  if (surface === ctx) { if (unit.viewAngle === undefined) unit.viewAngle = unit.angle; let dv = unit.angle - unit.viewAngle; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); unit.viewAngle += dv * .2; va = unit.viewAngle; }
   surface.save();
-  surface.translate(unit.x, unit.y); surface.rotate(unit.angle);
+  surface.translate(unit.x, unit.y); surface.rotate(va);
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1;
   if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); }
   const accent = model.color;
@@ -791,7 +794,7 @@ function ship(unit, hostile, surface = ctx) {
   // a láng hossza a valódi sebességhez igazodik: lassú járőrözésnél csak apró, pislákoló láng
   const pace = Math.min(1, moved * 60 / 240);
   unit.thrustLevel = (unit.thrustLevel ?? 0) * .85 + (moved > .15 ? pace * .15 : 0);
-  if (surface === ctx && unit.thrustLevel > .03) { surface.restore(); exhaust(unit, accent, unit.thrustLevel, (model.size || 1) * variant, hostile); surface.save(); surface.translate(unit.x, unit.y); surface.rotate(unit.angle); if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); } }
+  if (surface === ctx && unit.thrustLevel > .03) { surface.restore(); exhaust(unit, accent, unit.thrustLevel, (model.size || 1) * variant, hostile); surface.save(); surface.translate(unit.x, unit.y); surface.rotate(va); if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); } }
   if (unit.thrustLevel > .03) {
     const thrust = (hostile ? 11 : unit.boost > 4.35 ? 63 : 27) * unit.thrustLevel;
     const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
@@ -805,18 +808,24 @@ function ship(unit, hostile, surface = ctx) {
   }
   // 3D hajó (ship3d.js, Codex V14): a felülnézeti képet a 2D rajz hosszára méretezi; ha még nincs kész, marad a régi rajz
   if (shipLooks[unit.type] && window.ship3d && hudSettings.ships3d !== false) {
-    const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type);
+    // a saját hajódon a Felszerelés lapon beállított kinézet (mi látszódjon)
+    const hide = unit === player && typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
+    const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide);
     if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0;
       // Sanyi: kanyarban kicsit bedől, egyenesen finoman billeg és lebeg (nem merev felülnézet)
       // fordulás (akár hirtelen is) bedönti, aztán kb. 1 mp alatt visszaáll
       let d = 0;
-      if (unit.prevAngle !== undefined) { d = unit.angle - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); }
-      unit.prevAngle = unit.angle;
-      unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .955 + d * .9));
+      if (unit.prevAngle !== undefined) { d = va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); }
+      unit.prevAngle = va;
+      unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
       const t = elapsed + (unit.phase || 0) * 1.7, deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
-      const rolls = window.ship3d.ROLLS; let fi = 0; for (let i = 1; i < rolls.length; i++) if (Math.abs(rolls[i] - deg) < Math.abs(rolls[fi] - deg)) fi = i;
-      const bob = 1 + Math.sin(t * 1.1) * .018, w = sp.span * len * bob;
-      surface.drawImage((hostile ? sp.red : sp.frames)[fi], (x0 + x1) / 2 - w / 2, -w / 2 + Math.sin(t * .9) * .6, w, w); surface.restore(); return; }
+      // két szomszédos dőlésképet átúsztat, így nem ugrál
+      const rolls = window.ship3d.ROLLS, dc = Math.max(rolls[0], Math.min(rolls[rolls.length - 1], deg)); let fi = 0; while (fi < rolls.length - 2 && rolls[fi + 1] <= dc) fi++;
+      const mix = (dc - rolls[fi]) / (rolls[fi + 1] - rolls[fi]), set = hostile ? sp.red : sp.frames;
+      const bob = 1 + Math.sin(t * 1.1) * .018, w = sp.span * len * bob, dx = (x0 + x1) / 2 - w / 2, dy = -w / 2 + Math.sin(t * .9) * .6;
+      surface.drawImage(set[fi], dx, dy, w, w);
+      if (mix > .02) { const ga = surface.globalAlpha; surface.globalAlpha = ga * mix; surface.drawImage(set[fi + 1], dx, dy, w, w); surface.globalAlpha = ga; }
+      surface.restore(); return; }
   }
   if (shipLooks[unit.type]) { drawLook(surface, shipLooks[unit.type], accent, hostile); surface.restore(); return; }
   polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);

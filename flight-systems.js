@@ -2347,6 +2347,19 @@ function buildEquip(content, text, redraw) {
   if (!store.children.length) text(store, 'p', 'Nincs szabad tárgy. Újat a Boltban vehetsz.').className = 'skill-tip';
   content.append(store);
   text(content, 'p', 'A lézerek adják a sebzést, a pajzsgenerátorok a pajzsot és az elnyelést (ekkora része megy a pajzsra, a többi a páncélra), a hajtóművek a sebességet. Egy tárgy egyszerre egy hajón lehet.').className = 'skill-tip';
+  // Sanyi 2026-12-16: mit lássanak mások a hajódon (csak a kinézet, a darabszám és az erő nem változik) – a Codex Stilus-14 kapcsolói
+  text(content, 'h3', 'Kinézet: mi látszódjon a hajódon');
+  const look = document.createElement('div'); look.className = 'skill-actions look-row';
+  profile.shipLook = profile.shipLook || {};
+  for (const [k, label] of [['laser', 'Lézerek'], ['pod', 'Rakétavető'], ['drive', 'Hajtóművek'], ['shield', 'Pajzsgenerátor']]) {
+    const b = document.createElement('button'); b.type = 'button'; const on = profile.shipLook[k] !== false;
+    b.textContent = label + ': ' + (on ? 'látszik' : 'rejtve'); b.setAttribute('aria-pressed', String(on));
+    b.title = 'Csak a kinézet: a felszerelés ugyanúgy működik, akkor is, ha rejtve van';
+    b.addEventListener('click', () => { profile.shipLook = {...profile.shipLook, [k]:!on}; saveProfile(); redraw(); });
+    look.append(b);
+  }
+  content.append(look);
+  text(content, 'p', 'Csak azt állítod, mit látnak a többiek a hajódon; a felszerelés ereje és darabszáma nem változik.').className = 'skill-tip';
 }
 function shieldCapacity() { return Math.round(formation().shield * (models[hull].shield * shieldFactor() + Math.min(profile.shield,3)*15 + Math.max(0,profile.shield-3)*10) * (1 + skillBonus('shieldTech')) * (1 + launcherBonus('shield'))); }
 function laserDamage(target) { return (models[hull].damage * laserFactor(target) + Math.min(profile.laser,3)*.5 + Math.max(0,profile.laser-3)*.25) * (1 + launcherBonus('dmg')); }
