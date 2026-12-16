@@ -135,6 +135,10 @@ const icons = {
 };
 icons.fire = '<circle cx="12" cy="12" r="7.5" fill="none" stroke="#ff6a5a" stroke-width="1.8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" stroke="#ff6a5a" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="2.2" fill="#ffd0c8"/>';
 icons.stop = '<rect x="5.5" y="5.5" width="13" height="13" rx="2" fill="none" stroke="#dcfffd" stroke-width="1.8"/><rect x="9" y="9" width="6" height="6" rx="1" fill="#dcfffd" opacity=".55"/>';
+// Sanyi 2026-12-16: mindennél 6 erősségi fokozat, a szín jelzi: szürke, zöld, kék, lila, piros, arany (Codex V14)
+const qualityColors = ['#95a3b8', '#49ff82', '#46aaff', '#b180ff', '#ff434a', '#ffcd37'];
+const tierNames = ['Szürke', 'Zöld', 'Kék', 'Lila', 'Piros', 'Arany'];
+const tierMult = [1, 1.1, 1.2, 1.3, 1.45, 1.6], tierPrice = [1, 2, 3.5, 6, 10, 16];
 function svgIcon(name) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (icons[name] || '') + '</svg>'; }
 function paintIcons(root=document) { root.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = svgIcon(node.dataset.icon); }); }
 
@@ -475,6 +479,8 @@ const launchers = [null, {name:'Rakétavető I', size:3, price:250000}, {name:'R
   {name:'Sárkányvető', size:5, rdmg:.095, hp:.3, shield:.25},
   {name:'Hármas örvény', size:3, rdmg:.38, acool:.25}];
 function launcherBonus(k) { return launchers[profile?.launcher]?.[k] || 0; }
+function launcherTier() { return Math.max(1, Math.min(6, profile?.launcherF || 1)); }
+function launcherIconName() { return 'launcher' + (profile.launcher || 1) + (launcherTier() > 1 ? '_f' + launcherTier() : ''); }
 function launcherText(l) {
   const t = [];
   if (l.rdmg) t.push('+' + String(Math.round(l.rdmg * 1000) / 10).replace('.', ',') + '% rakétasebzés');
@@ -512,7 +518,7 @@ function fireRocket(action, quiet=false) {
   const key = salvo ? 'salvo' : action;
   if ((rocketReady[key] || 0) > now) { say((salvo ? 'A rakétavető' : r.name) + ' még tölt · ' + Math.ceil(rocketReady[key] - now) + ' mp'); return false; }
   if (!r?.cool && !salvo && weaponDelay > 0) return false;
-  const boost = (1 + skillBonus('fusion')) * formation().rocket * (1 + launcherBonus('rdmg')), flame = skillMaxed('fusion');
+  const boost = (1 + skillBonus('fusion')) * formation().rocket * (1 + launcherBonus('rdmg')) * tierMult[launcherTier() - 1], flame = skillMaxed('fusion');
   if (salvo) {
     const count = Math.min(launchers[profile.launcher].size, profile.stock[action]);
     profile.stock[action] -= count;
@@ -726,10 +732,13 @@ function salvoMagIcon(c) {
     + [8.4, 12.5, 16.6].map(y => '<circle cx="17" cy="' + y + '" r="1.35" fill="#0f1520" stroke="' + c + '" stroke-width=".9"/>').join('')
     + '<rect x="6" y="8.5" width="7.5" height="1.2" fill="' + c + '"/><path d="M6.5 11.5l1 3M8.5 11.5l1 3M10.5 11.5l1 3" stroke="#9fb0c8" stroke-width=".8"/><rect x="6.5" y="16" width="5" height="1.5" fill="' + c + '" opacity=".7"/>';
 }
-icons.launcher1 = launcherIcon('#6dff8a', 3); // zöld, kék, lila, arany
-icons.launcher2 = launcherIcon('#5aa8ff', 5);
-icons.launcher3 = launcherIcon('#b77dff', 5, '<circle cx="10" cy="17" r="1.1" fill="#b77dff"/><circle cx="17" cy="17.6" r="1.1" fill="#b77dff"/><path d="M8.4 9h3.2" stroke="#b77dff" stroke-width="1"/>');
-icons.launcher4 = launcherIcon('#ffcc33', 3, '<path d="M8.6 11.5l2.6-3M8.6 15l3.2-3.8M9 18.4l2.8-3.3" stroke="#ffcc33" stroke-width="1"/>');
+// rakétavetők 6 fokozatban: a forma a fajtát, a szín a fokozatot mutatja (launcher2_f4 = Rakétavető II, lila)
+for (let f = 1; f <= 6; f++) { const q = qualityColors[f - 1], n = f === 1 ? '' : '_f' + f;
+  icons['launcher1' + n] = launcherIcon(q, 3);
+  icons['launcher2' + n] = launcherIcon(q, 5, '<path d="M8.4 9h3.2" stroke="' + q + '" stroke-width="1"/>');
+  icons['launcher3' + n] = launcherIcon(q, 5, '<circle cx="10" cy="17" r="1.1" fill="' + q + '"/><circle cx="17" cy="17.6" r="1.1" fill="' + q + '"/><path d="M8.4 9h3.2" stroke="' + q + '" stroke-width="1"/>');
+  icons['launcher4' + n] = launcherIcon(q, 3, '<path d="M8.6 11.5l2.6-3M8.6 15l3.2-3.8M9 18.4l2.8-3.3" stroke="' + q + '" stroke-width="1"/>');
+}
 function repairBotIcon(c, lv) {
   // ugyanaz a robot, mint a játékbeli Javítódrón: kerek fémtest, zöld szem, két csuklós kar zöld csipesszel, hátul kék hajtómű.
   // A fokozatot a perem színe és a pöttyök száma mutatja.
@@ -961,8 +970,7 @@ icons.core = '<circle cx="12" cy="12" r="9" fill="#1c2a3e" stroke="#5ff6f0" stro
 icons.storage = '<ellipse cx="12" cy="12" rx="10" ry="5" fill="none" stroke="#8fd8ff" stroke-width="2"/><rect x="8" y="8" width="8" height="8" rx="1" fill="#2a3446" stroke="#c8d6ea"/>';
 icons.gateIcon = '<path d="M4 21V10a8 8 0 0116 0v11" fill="none" stroke="#5ff6f0" stroke-width="2.4"/><ellipse cx="12" cy="14" rx="5" ry="6" fill="#5ff6f0" opacity=".35"/>';
 // ===== Fokozatonként más felszerelés-ikon: a gyengétől a jóig nő a mérete, a részlete és a színe =====
-const qualityColors = ['#9aaac0', '#6dff8a', '#5aa8ff', '#b77dff', '#ffcc33'];
-const equipTier = {medlaser:[1,1], laser1:[1,3], laser2:[2,3], laser3:[3,3], needle:[1,3], hunt1:[2,3], hunt2:[3,3], engine1:[1,6], engine2:[2,6], engine3:[3,6], engine4:[4,6], engine5:[5,6], engine6:[6,6], shield1:[1,4], shield2:[2,4], shield3:[3,4], shield4:[4,4]};
+const equipTier = {medlaser:[1,1], laser1:[1,3], laser2:[2,3], laser3:[3,3], needle:[1,3], hunt1:[2,3], hunt2:[3,3], engine1:[1,6], engine2:[2,6], engine3:[3,6], engine4:[4,6], engine5:[5,6], engine6:[6,6], shield1:[1,6], shield2:[2,6], shield3:[3,6], shield4:[4,6], shield5:[5,6], shield6:[6,6]};
 function tierWrap(svg, t, max) { const k = .62 + .38 * (t - 1) / Math.max(1, max - 1), off = 12 * (1 - k); return '<g transform="translate(' + off + ' ' + off + ') scale(' + k + ')">' + svg + '</g>'; }
 function laserTierIcon(q, beam, t) {
   let g = '<ellipse cx="12" cy="13" rx="11" ry="7" fill="' + q + '" opacity="' + (.08 + t * .06) + '"/>';
@@ -1386,6 +1394,7 @@ function itemCard(grid, o) {
     var sync = () => { const b = card.querySelector('.buy-btn'); if (b) b.textContent = n() > 1 ? label + ' ×' + n() : label; };
   }
   if (o.buy) { const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'buy-btn'; buy.textContent = o.action || 'Vétel'; buy.disabled = !!o.disabled; buy.addEventListener('click', o.buy); card.append(buy); }
+  if (o.sell) { const sell = document.createElement('button'); sell.type = 'button'; sell.className = 'buy-btn sell-btn'; sell.textContent = o.sellText || 'Eladás 75%'; sell.title = 'Visszaadod az árának 75%-áért'; sell.addEventListener('click', o.sell); card.append(sell); }
   grid.append(card); return card;
 }
 function itemInfo(icon, name, rows) {
@@ -1510,10 +1519,10 @@ const assemblyRecipes = [
   {name:'Dongó drón', icon:'drone_dongo', need:{cable:3, socket:2, condenser:1, gel:80}, credits:100000, can:() => canAddDrone('dongo'), give:() => addDrone('dongo')},
   {name:'Mennykő drón', icon:'drone_mennyko', need:{hybrid:2, transistor:2, cube:120, plasma:60}, credits:150000, can:() => canAddDrone('mennyko'), give:() => addDrone('mennyko')},
   {name:'Aknavető alakzat', icon:'form_aknaveto', need:{scrapIron:120, gold:30, socket:1}, credits:250000, can:() => !ownsFormation('aknaveto'), give:() => { profile.formations = {...profile.formations, aknaveto:true}; }},
-  {name:'Rakétavető II', need:{transistor:2, socket:1, scrapIron:200, gold:60}, credits:500000, can:() => profile.launcher < 2, give:() => { profile.launcher = 2; }},
+  {name:'Rakétavető II', need:{transistor:2, socket:1, scrapIron:200, gold:60}, credits:500000, can:() => profile.launcher < 2, give:() => swapLauncher(2, 1)},
   // különleges rakétavetők: Rakétavető II kell hozzájuk (azt cseréled le), a vásárlás a régit felváltja
   ...[[3, {hybrid:2, transistor:3, gel:400, plasma:240}], [4, {hybrid:2, transistor:3, cube:300, plasma:160}]].map(([lv, need]) =>
-    ({name:launchers[lv].name, need, credits:1000000, launcher:lv, can:() => profile.launcher >= 2 && profile.launcher !== lv, give:() => { profile.launcher = lv; }}))
+    ({name:launchers[lv].name, need, credits:1000000, launcher:lv, can:() => profile.launcher >= 2 && profile.launcher !== lv, give:() => swapLauncher(lv, 1)}))
 ];
 function haveMat(key) { return monsterMats[key] ? (profile.mats?.[key] || 0) : (profile.parts?.[key] || 0); }
 function matName(key) { return monsterMats[key] || partNames[key]; }
@@ -1914,16 +1923,30 @@ const equipItems = [
   {key:'shield1', kind:'gen', name:'Pajzsgenerátor I', shield:1000, absorb:.6, price:4000, text:'1000 pajzs · 60% elnyelés'},
   {key:'shield2', kind:'gen', name:'Pajzsgenerátor II', shield:2000, absorb:.7, price:8000, text:'2000 pajzs · 70% elnyelés'},
   {key:'shield3', kind:'gen', name:'Pajzsgenerátor III', shield:5000, absorb:.75, price:128000, text:'5000 pajzs · 75% elnyelés'},
-  {key:'shield4', kind:'gen', name:'Pajzsgenerátor IV', shield:10000, absorb:.85, crystals:5000, text:'10 000 pajzs · 85% elnyelés'}
+  {key:'shield4', kind:'gen', name:'Pajzsgenerátor IV', shield:10000, absorb:.85, crystals:5000, text:'10 000 pajzs · 85% elnyelés'},
+  {key:'shield5', kind:'gen', name:'Pajzsgenerátor V', shield:15000, absorb:.88, crystals:10000, text:'15 000 pajzs · 88% elnyelés'},
+  {key:'shield6', kind:'gen', name:'Pajzsgenerátor VI', shield:20000, absorb:.9, crystals:20000, text:'20 000 pajzs · 90% elnyelés'}
 ];
+// Fegyverek 6 fokozatban, mind külön vehető (a generátoroknál a római szám maga a fokozat).
+// Az 1. (szürke) a régi kulcs marad, a 2–6. kulcsa pl. laser1_f3.
+for (const base of equipItems.filter(e => e.kind === 'laser')) {
+  base.f = 1;
+  const make = (f, l) => ({...base, key:base.key + '_f' + f, base:base.key, f, name:base.name + ' · ' + tierNames[f - 1],
+    power:Math.round(base.power * tierMult[f - 1]), ...(base.pvp ? {pvp:Math.round(base.pvp * tierMult[f - 1])} : {}),
+    ...(base.price ? {price:Math.round(base.price * tierPrice[f - 1])} : {}), ...(base.crystals ? {crystals:Math.round(base.crystals * tierPrice[f - 1])} : {})});
+  for (let f = 2; f <= 6; f++) { const l = make(f); l.text = (l.pvp ? l.power + ' szörny ellen · ' + l.pvp + ' pilóta ellen' : l.power + ' sebzés') + (l.alien ? ' · szörnyek ellen +15%' : '') + (l.heal ? ' · Javító töltettel a csapattársat gyógyítja' : ''); equipItems.push(l); }
+}
+function itemTier(e) { return e.f || (equipTier[e.key] && e.kind === 'gen' ? equipTier[e.key][0] : 1); }
 const equipByKey = Object.fromEntries(equipItems.map(item => [item.key, item]));
 for (const [key, [t, max]] of Object.entries(equipTier)) {
-  const item = equipItems.find(e => e.key === key), q = qualityColors[max === 1 ? 1 : Math.max(0, Math.min(4, 4 - max + t))]; // Sanyi: fokozatszínek mindig zöld → kék → lila → arany (a legfelső arany), előttük szürke
-  const svg = item.kind === 'laser' ? laserTierIcon(q, item.pvp ? '#ff4a8a' : '#ff6a5a', t) : item.shield ? shieldTierIcon(q, t) : engineTierIcon(q, t);
-  icons['eq_' + key] = tierWrap(svg, t, max);
+  const item = equipItems.find(e => e.key === key);
+  // generátor: a római szám a fokozat; fegyver: mind a 6 fokozat saját színnel
+  for (const v of item.kind === 'laser' ? equipItems.filter(e => e.key === key || e.base === key) : [item]) {
+    const q = qualityColors[(item.kind === 'laser' ? v.f : t) - 1];
+    const svg = item.kind === 'laser' ? laserTierIcon(q, item.heal ? '#4dff8a' : item.pvp ? '#ff4a8a' : '#ff6a5a', t) : item.shield ? shieldTierIcon(q, t) : engineTierIcon(q, t);
+    icons['eq_' + v.key] = tierWrap(svg, t, max) + (item.heal ? '<rect x="15" y="2" width="8" height="8" rx="2" fill="#0d2a1a" stroke="' + q + '"/><path d="M19 3.6v4.8M16.6 6h4.8" stroke="#eafff0" stroke-width="1.6"/>' : '');
+  }
 }
-// Javító lézer és Javító töltet ikonja: zöld sugár, fehér kereszt
-icons.eq_medlaser = laserTierIcon('#4dff8a', '#4dff8a', 2) + '<rect x="15" y="2" width="8" height="8" rx="2" fill="#0d2a1a" stroke="#4dff8a"/><path d="M19 3.6v4.8M16.6 6h4.8" stroke="#eafff0" stroke-width="1.6"/>';
 icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" stroke="#4dff8a" stroke-width="1.4"/><path d="M12 8.4v7.2M8.4 12h7.2" stroke="#7dffb0" stroke-width="2.4" stroke-linecap="round"/>';
 const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
@@ -2184,6 +2207,29 @@ function buyEquip(item) {
   const placed = canRefit() && equipItem(item.key);
   saveProfile();
   return item.name + ' megvéve' + (placed ? ' és felszerelve' : ' · a Felszerelés lapon teheted fel');
+}
+// Sanyi 2026-12-16: ami fölöslegessé vált, eladható az ára 75%-áért (ugyanabban a pénznemben, amiben vetted)
+let shopTier = 1;
+const sellRate = .75;
+function sellValue(price, crystals) { return [Math.floor((price || 0) * sellRate), Math.floor((crystals || 0) * sellRate)]; }
+function sellText(price, crystals) { const [g, c] = sellValue(price, crystals); return 'Eladás: ' + (c ? fmt(c) + ' ' + crystalName : fmt(g) + ' G'); }
+function sellEquip(item) {
+  if (freeItems(item.key) <= 0) return 'Nincs szabad ' + item.name + ' (a felszerelt nem adható el)';
+  const [g, c] = sellValue(item.price, item.crystals);
+  profile.items[item.key]--; profile.credits += g; profile.crystals += c; saveProfile();
+  return item.name + ' eladva · +' + (c ? fmt(c) + ' ' + crystalName : fmt(g) + ' G');
+}
+function launcherValue(level, f) { const l = launchers[level]; return l.price || l.crystals ? sellValue((l.price || 0) * tierPrice[f - 1], (l.crystals || 0) * tierPrice[f - 1]) : sellValue(1000000 * tierPrice[f - 1], 0); }
+function sellLauncher(i) {
+  const [level, f] = profile.spareLaunchers[i], [g, c] = launcherValue(level, f);
+  profile.spareLaunchers.splice(i, 1); profile.credits += g; profile.crystals += c; saveProfile();
+  return launchers[level].name + ' · ' + tierNames[f - 1] + ' eladva · +' + (c ? fmt(c) + ' ' + crystalName : fmt(g) + ' G');
+}
+// új vető felszerelésekor a régi a tartalékba kerül (eladható, vagy később visszaszerelhető)
+function swapLauncher(level, f) {
+  profile.spareLaunchers = profile.spareLaunchers || [];
+  if (profile.launcher) profile.spareLaunchers.push([profile.launcher, launcherTier()]);
+  profile.launcher = level; profile.launcherF = f;
 }
 function equipPrice(item) { return item.crystals ? fmt(item.crystals) + ' ' + crystalName : fmt(item.price) + ' G'; }
 function buildDroneBay(content, text, refit, redraw) {
@@ -4188,18 +4234,35 @@ function buildSystems() {
         itemCard(grid,{single:true,icon:'form_'+key,name:f.name,have:owned?'megvan':'',price:f.assembly?undefined:price,crystals:f.assembly?undefined:crystals,info:[['Hatás',f.text],['Használat','a Felszerelés lapon választható, egyszerre egy'],...(f.assembly?[['Honnan','összeszerelés (Műhely)']]:[])],
           disabled:owned||f.assembly||profile.credits<price||profile.crystals<crystals,buy:f.assembly?undefined:()=>{ if (owned||profile.credits<price||profile.crystals<crystals) return; profile.credits-=price; profile.crystals-=crystals; profile.formations={...profile.formations,[key]:true}; saveProfile(); notify(f.name+' alakzat megvéve'); redraw(); }});
       }
+      // fokozatválasztó: a fegyverek (lézerek, vetők) 6 fokozatban kaphatók, a szín az erősség
+      shopTier=shopTier||1;
+      { const bar=document.createElement('div'); bar.className='tier-bar'; const lab=document.createElement('span'); lab.textContent='Fegyverek fokozata:'; bar.append(lab);
+        tierNames.forEach((n,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=n; b.style.setProperty('--q',qualityColors[i]); if (shopTier===i+1) b.className='on'; b.title=(i+1)+'. fokozat · +'+Math.round((tierMult[i]-1)*100)+'% erő'; b.addEventListener('click',()=>{shopTier=i+1;redraw();}); bar.append(b); });
+        content.append(bar); }
+      const tn=shopTier>1?'_f'+shopTier:'', tq=' · '+tierNames[shopTier-1];
       text(content,'h3','Rakétavető');
       grid=cardGrid(content);
-      for (const level of [1,2]) { const l=launchers[level];
-        itemCard(grid,{icon:'launcher'+level,name:l.name,price:l.price||0,crystals:l.crystals||0,have:profile.launcher>=level?'megvan':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés',(level===2?'4':'5')+' mp'],['Mit lő','sorozatrakétákat (Sorozatrakéta, Jégeső, Szörnyirtó, Pajzsszívó, Pilótavadász, Viharszívó)'],['Most',launchers[profile.launcher]?.name||'nincs']],
-          disabled:profile.launcher>=level||profile.credits<(l.price||0)||profile.crystals<(l.crystals||0),buy:()=>{ if (profile.launcher>=level||profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)) return; profile.credits-=l.price||0; profile.crystals-=l.crystals||0; profile.launcher=level; saveProfile(); notify(l.name+' felszerelve'); redraw(); }});
+      for (let level = 1; level < launchers.length; level++) { const l=launchers[level], special=level>=3, f=shopTier;
+        const price=special?0:Math.round((l.price||0)*tierPrice[f-1]), crystals=special?Math.round(25000*tierPrice[f-1]):Math.round((l.crystals||0)*tierPrice[f-1]);
+        const mine=profile.launcher===level&&launcherTier()===f, canBuy=special?(profile.launcher===level&&launcherTier()!==f)||(f===1&&false):true;
+        const off=mine||!canBuy||profile.credits<price||profile.crystals<crystals||(special&&f===1);
+        itemCard(grid,{single:true,icon:'launcher'+level+tn,name:l.name+tq,price:special&&f===1?undefined:price,crystals:special&&f===1?undefined:crystals,have:mine?'felszerelve':(profile.launcher===level?'most: '+tierNames[launcherTier()-1]:''),
+          info:[['Fokozat',f+'. · '+tierNames[f-1]],['Egyszerre',l.size+' rakéta'],['Töltés',(level===1?'5':'4')+' mp'],['Rakétasebzés',(f>1?'+'+Math.round((tierMult[f-1]-1)*100)+'%':'alap')],...(special?[['Bónusz',launcherText(l)],['Honnan',f===1?'összeszerelés (Műhely), Rakétavető II kell hozzá':'ha már megvan ez a vető, a Boltban magasabb fokozatra cserélheted']]:[['Mit lő','sorozatrakéta-tárakat']]),['A régi','a tartalékba kerül, eladható 75%-ért'],['Most',launchers[profile.launcher]?launchers[profile.launcher].name+' · '+tierNames[launcherTier()-1]:'nincs']],
+          disabled:off,buy:special&&f===1?undefined:()=>{ if (off) return; profile.credits-=price; profile.crystals-=crystals; swapLauncher(level,f); saveProfile(); notify(l.name+tq+' felszerelve'); redraw(); }});
       }
-      for (let level = 3; level < launchers.length; level++) { const l=launchers[level];
-        itemCard(grid,{icon:'launcher'+(level===3?3:4),name:l.name,have:profile.launcher===level?'felszerelve':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés','4 mp'],['Bónusz',launcherText(l)],['Honnan','összeszerelés (Műhely), Rakétavető II kell hozzá'],['Most',launchers[profile.launcher]?.name||'nincs']],disabled:true});
-      }
-      text(content,'h3','Lézerek és generátorok');
+      (profile.spareLaunchers||[]).forEach(([level,f],i)=>{ const [g,c]=launcherValue(level,f);
+        itemCard(grid,{icon:'launcher'+level+(f>1?'_f'+f:''),name:launchers[level].name+' · '+tierNames[f-1],have:'tartalékban',info:[['Állapot','nincs felszerelve'],['Eladási ár','az ár 75%-a']],
+          sell:()=>{notify(sellLauncher(i));redraw();},sellText:sellText(g/sellRate,c/sellRate),
+          buy:()=>{ const old=[level,f]; profile.spareLaunchers.splice(i,1); swapLauncher(...old); saveProfile(); notify(launchers[level].name+' visszaszerelve'); redraw(); },single:true,action:'Felszerelés'});
+      });
+      text(content,'h3','Lézerek'+tq);
       grid=cardGrid(content);
-      for (const item of equipItems) itemCard(grid,{icon:'eq_'+item.key,name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:itemStats(item.key),disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();}});
+      const equipCard=item=>itemCard(grid,{icon:'eq_'+item.key,name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:[['Fokozat',itemTier(item)+'. · '+tierNames[itemTier(item)-1]],...itemStats(item.key)],disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();},
+        ...(freeItems(item.key)>0?{sell:()=>{notify(sellEquip(item));redraw();},sellText:sellText(item.price,item.crystals)}:{})});
+      for (const item of equipItems.filter(e=>e.kind==='laser'&&(e.f||1)===shopTier)) equipCard(item);
+      text(content,'h3','Generátorok (a római szám a fokozat)');
+      grid=cardGrid(content);
+      for (const item of equipItems.filter(e=>e.kind==='gen')) equipCard(item);
       text(content,'h3','Kristálybolt');
       text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár.');
       grid=cardGrid(content);

@@ -554,3 +554,9 @@ h2{font-size:var(--fs3)}
 #defeat .repair-body small{font:700 10px system-ui;color:var(--rar);border:1px solid color-mix(in srgb,var(--rar) 55%,transparent);border-radius:3px;padding:0 4px;margin-left:6px;text-transform:uppercase;letter-spacing:.08em}
 #defeat .repair-body span{font:500 12.5px system-ui;color:#c8d6e8}
 #defeat .repair-price{font:800 13px system-ui;color:#fff2c8;white-space:nowrap}
+/* fokozatválasztó a Boltban (6 erősség: szürke, zöld, kék, lila, piros, arany) és eladás gomb */
+.tier-bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0 4px}
+.tier-bar span{color:#9fb0c8;font-size:13px;margin-right:4px}
+.tier-bar button{border:1px solid var(--q);background:#101826;color:var(--q);border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer}
+.tier-bar button.on{background:var(--q);color:#0a1220;box-shadow:0 0 10px var(--q)}
+.item-card .sell-btn{background:#2a2410;border-color:#c9a23a;color:#ffd77a;margin-top:4px}
