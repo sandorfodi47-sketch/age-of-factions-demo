@@ -3200,8 +3200,8 @@ function huntStep(unit, dt) {
   const goal = unit.fleeing ? unit.home : player, d = distance(unit, goal), aim = bearing(unit, goal);
   let move = aim, speed = 132 * foePace * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
   if (unit.fleeing) { if (d < 30) speed = 0; }
-  else if (d < 170) move = aim + Math.PI * .75 * (unit.phase > 3 ? 1 : -1); // túl közel: hátrál és kerülget
-  else if (d < 260) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .7; } // lőtávon: körbejár
+  // közeledik, lőtávon körbejár, túl közel hátrál; fokozatos átmenettel, hogy ne rángasson (Sanyi: csatában remegtek)
+  else { const k = Math.max(0, Math.min(1, (290 - d) / 160)); move = aim + Math.PI * .75 * k * (unit.phase > 3 ? 1 : -1); speed *= 1 - .3 * k; }
   if (unit.slowed > 0) unit.slowed -= dt;
   if (unit.blind > 0) unit.blind -= dt;
   unit.angle = aim;
@@ -3342,7 +3342,10 @@ function pilotStep(unit, dt) {
   const patrol={x:home.x+Math.cos(elapsed*.28+unit.phase)*48,y:home.y+Math.sin(elapsed*.28+unit.phase)*36};
   const aim=bearing(unit,target ?? patrol);
   unit.angle=aim;
-  const stride=target && distance(unit,target)<150 ? aim+Math.PI*.62 : aim;
+  // Sanyi: csatában remegtek. 150-nél éles váltás volt (közel: hátrál, távol: előre), képkockánként oda-vissza rángatott.
+  // Most fokozatosan fordul körözésbe: 190 felett egyenesen jön, közelebb egyre inkább oldalaz, így simán kering a cél körül
+  const near=target ? Math.max(0,Math.min(1,(190-distance(unit,target))/60)) : 0;
+  const stride=aim+Math.PI*.62*near*(unit.phase>3 ? -1 : 1);
   if (unit.slowed>0) unit.slowed-=dt;
   if (unit.blind>0) unit.blind-=dt;
   const travel=!target && unit.aiId!==undefined && distance(unit,home)>90;
@@ -3410,7 +3413,7 @@ function titanStep(unit, dt) {
   unit.angle = aim;
   let move = aim, speed = 90 * foePace * (model.pace || 1) * (unit.slowed > 0 ? .85 : 1);
   if (unit.slowed > 0) unit.slowed -= dt;
-  if (engaged) { if (d < 230) move = aim + Math.PI * .8; else if (d < 380) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .6; } }
+  if (engaged) { const k = Math.max(0, Math.min(1, (420 - d) / 240)); move = aim + Math.PI * .8 * k * (unit.phase > 3 ? 1 : -1); speed *= 1 - .4 * k; } // fokozatos, nem rángat
   else if (distance(unit, unit.home) < 30) speed = 0;
   unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 40, width - 40);
   unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 40, height - 40);
