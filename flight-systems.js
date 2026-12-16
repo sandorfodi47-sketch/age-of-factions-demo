@@ -1379,7 +1379,7 @@ function drawDrones(unit, surface) {
   const squeeze = 1 - .6 * Math.min(1, Math.abs(diff) / 1.1);
   droneTurn.s += (squeeze - droneTurn.s) * Math.min(1, dt * (squeeze < droneTurn.s ? 9 : 3)); // gyorsan összemegy, lassan nyílik szét
   const turn = droneTurn.a, ss = droneTurn.s;
-  const spread = Math.max(.5, Math.min(1, profile.droneSpread || 1)); // csúszkával állítható távolság
+  const spread = Math.max(.05, Math.min(.6, profile.droneSpread || .6)); // csúszkával állítható távolság (Sanyi: 5–60%)
   const spots = formationSpots(profile.formation || 'alap', n, (30 * size + 16) * spread, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
@@ -2321,7 +2321,7 @@ function buildDroneBay(content, text, refit, redraw) {
     const row = document.createElement('label'); row.className = 'drone-spread';
     const cap = document.createElement('span'), slider = document.createElement('input'), val = document.createElement('b');
     cap.textContent = 'Drónok távolsága a hajótól:';
-    slider.type = 'range'; slider.min = '50'; slider.max = '100'; slider.step = '5'; slider.value = String(Math.round(Math.min(1, profile.droneSpread || 1) * 100));
+    slider.type = 'range'; slider.min = '5'; slider.max = '60'; slider.step = '5'; slider.value = String(Math.round(Math.max(.05, Math.min(.6, profile.droneSpread || .6)) * 100));
     const show = () => { val.textContent = slider.value + '%'; };
     slider.addEventListener('input', () => { profile.droneSpread = +slider.value / 100; show(); });
     slider.addEventListener('change', () => saveProfile());
