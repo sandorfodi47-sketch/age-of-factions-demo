@@ -806,8 +806,17 @@ function ship(unit, hostile, surface = ctx) {
   // 3D hajó (ship3d.js, Codex V14): a felülnézeti képet a 2D rajz hosszára méretezi; ha még nincs kész, marad a régi rajz
   if (shipLooks[unit.type] && window.ship3d && hudSettings.ships3d !== false) {
     const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type);
-    if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0, w = sp.span * len;
-      surface.drawImage(hostile ? sp.hostile : sp.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
+    if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0;
+      // Sanyi: kanyarban kicsit bedől, egyenesen finoman billeg és lebeg (nem merev felülnézet)
+      // fordulás (akár hirtelen is) bedönti, aztán kb. 1 mp alatt visszaáll
+      let d = 0;
+      if (unit.prevAngle !== undefined) { d = unit.angle - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); }
+      unit.prevAngle = unit.angle;
+      unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .955 + d * .9));
+      const t = elapsed + (unit.phase || 0) * 1.7, deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
+      const rolls = window.ship3d.ROLLS; let fi = 0; for (let i = 1; i < rolls.length; i++) if (Math.abs(rolls[i] - deg) < Math.abs(rolls[fi] - deg)) fi = i;
+      const bob = 1 + Math.sin(t * 1.1) * .018, w = sp.span * len * bob;
+      surface.drawImage((hostile ? sp.red : sp.frames)[fi], (x0 + x1) / 2 - w / 2, -w / 2 + Math.sin(t * .9) * .6, w, w); surface.restore(); return; }
   }
   if (shipLooks[unit.type]) { drawLook(surface, shipLooks[unit.type], accent, hostile); surface.restore(); return; }
   polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);

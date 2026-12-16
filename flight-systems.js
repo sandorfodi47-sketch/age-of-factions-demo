@@ -2164,8 +2164,8 @@ function laserFactor(target) {
 function shieldGens() { const blue = 1 + drones().filter(d => d.skin === 'blue').length / Math.max(1, drones().length) * .15; return [...gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield), ...droneGear('shield').map(([g, k]) => ({...g, shield:g.shield * k * blue * shipSlots(hull)[1] / 15}))]; }
 function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield, 0); return .3 + .7 * Math.sqrt(sum / (1000 * shipSlots(hull)[1])); }
 function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return Math.max(.1, Math.min(.95, (sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5) + formation().absorb)); }
-// Sanyi 2026-12-16: minden hajó lassabb (a játékosé 35%-kal, az ellenfeleké 15%-kal), mert túl gyorsan suhantak
-const shipPace = .65, foePace = .85;
+// Sanyi 2026-12-16: minden hajó egyformán 35%-kal lassabb (játékos, pilóták, kalózok, szörnyek), mert túl gyorsan suhantak
+const shipPace = .65, foePace = .65;
 function shipSpeed() { return shipPace * (models[hull].speed * (1 + (gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300)) * formation().speed; }
 function canRefit() {
   if (mode !== 'play' && mode !== 'pause') return true;
@@ -3132,7 +3132,7 @@ function aiLife(unit, dt) {
     unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .05 * dt); unit.shield = Math.min(unit.maxShield || 0, (unit.shield || 0) + (unit.maxShield || 0) * .05 * dt);
     if (unit.hp > unit.maxHp * .75) unit.retreat = false;
     const aim = bearing(unit, unit.home), d = distance(unit, unit.home); unit.angle = aim; unit.combatTarget = null;
-    if (d > 20) { unit.x = clamp(unit.x + Math.cos(aim) * 150 * pace * dt, 18, width - 18); unit.y = clamp(unit.y + Math.sin(aim) * 150 * pace * dt, 18, height - 18); }
+    if (d > 20) { unit.x = clamp(unit.x + Math.cos(aim) * 150 * foePace * pace * dt, 18, width - 18); unit.y = clamp(unit.y + Math.sin(aim) * 150 * foePace * pace * dt, 18, height - 18); }
     return true;
   }
   if (unit.combatTarget && unit.combatTarget !== player) unit.lastFoe = unit.combatTarget;

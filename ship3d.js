@@ -8,57 +8,114 @@ const canvas = document.createElement('canvas'); canvas.width = canvas.height = 
 const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:true});
 renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
 const loader = new GLTFLoader();
-// fegyverek a hajókon: lézerek a szárnyak tetején (az orr felé néznek), rakéták a szárnyak alatt
-const parts = {};
-const partsReady = Promise.all([['laser', 'items/glb/szikra-i.glb'], ['rocket', 'items/glb/raketa-i.glb']].map(([k, f]) => loader.loadAsync(f).then(g => { parts[k] = g.scene; }).catch(() => {})));
-// a modell leghosszabb tengelyét +X felé fordítja (tip: melyik vége legyen elöl: 1 = a tengely + vége)
-function aimX(obj, tip = 1) {
-  const g = new THREE.Group(), inner = obj.clone(true); g.add(inner);
-  const s = new THREE.Box3().setFromObject(inner).getSize(new THREE.Vector3());
-  if (s.y >= s.x && s.y >= s.z) inner.rotation.z = -Math.PI / 2 * tip; else if (s.z >= s.x) inner.rotation.y = Math.PI / 2 * tip; else if (tip < 0) inner.rotation.y = Math.PI;
-  inner.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(inner), c = b.getCenter(new THREE.Vector3());
-  inner.position.sub(c); return {g, len:b.getSize(new THREE.Vector3()).x, h:b.getSize(new THREE.Vector3()).y};
-}
-function arm(root, file) {
-  const box = new THREE.Box3().setFromObject(root), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
-  const ray = new THREE.Raycaster(), meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  const top = (x, z) => { ray.set(new THREE.Vector3(x, box.max.y + 50, z), new THREE.Vector3(0, -1, 0)); const h = ray.intersectObjects(meshes, false)[0]; return h ? h.point.y : null; };
-  const slots = file.startsWith('admin_') ? 15 : (window.shipSlots ? window.shipSlots(file)[0] : 2), pairs = slots >= 6 ? 2 : 1;
-  if (parts.laser) for (let p = 0; p < pairs; p++) for (const side of [1, -1]) {
-    let z = c.z + side * s.z * (p ? .34 : .2), x = c.x + s.x * (p ? -.08 : .06), y = top(x, z);
-    if (y === null) { z = c.z + side * s.z * .12; y = top(x, z); }
-    if (y === null) continue;
-    const L = aimX(parts.laser, 1), k = s.x * .3 / L.len; L.g.scale.setScalar(k); L.g.position.set(x, y + L.h * k / 2 - s.y * .02, z); root.add(L.g);
+// Felszerelés a hajókon pontosan úgy, ahogy a Codex V14 Stilus-14 nézegetője teszi fel (stilus.cjs alapján):
+// alul középen rakétavető, alul forgótalpon 2 vagy 4 lézer, a hajtóműveknél hajtómű-egységek, felül középen pajzsgenerátor.
+const parts = {}, LASERS = ['szikra-i', 'szikra-ii', 'szikra-iii', 'tuske', 'vadaszsugar-i', 'vadaszsugar-ii', 'javito-lezer'], LFIT = [26, 29, 32, 24, 29, 33, 30];
+let rows = [];
+const partsReady = Promise.all([
+  ...LASERS.map(k => ['laser_' + k, 'items/glb/' + k + '.glb']), ['drive', 'items/glb/hajtomu-vi.glb'], ['shield', 'items/glb/pajzsgenerator-vi.glb'], ['pod', 'items/glb/raketaveto-i-3.glb']
+].map(([k, f]) => loader.loadAsync(f).then(g => { parts[k] = g.scene; }).catch(() => {})).concat(fetch('ships3d/ships.json').then(r => r.json()).then(r => { rows = r; }).catch(() => {})));
+function equip(scene, file) {
+  const T = THREE, body = scene.getObjectByName('body'); if (!body) return;
+  const j = Math.max(0, rows.findIndex(r => r.id === file)), row = rows[j] || {}, admin = file.startsWith('admin_');
+  const count = ({swift:1, sail:2, forge:2, hawk:3, rover:3, wasp:4, maul:4, raven:6, colossus:10})[file] || 15;
+  const cfg = {laser:admin || count < 6 ? 2 : 4, shield:1, drive:2, pod:1, tubes:3, beam:admin ? 2 : count < 5 ? 0 : count < 10 ? 1 : 2};
+  const lasers = LASERS.map(k => parts['laser_' + k]); if (lasers.some(x => !x)) return;
+  const sizes = lasers.map((l, i) => { const b = new T.Box3().setFromObject(l, true); return b.min.clone().negate().max(b.max).multiplyScalar(26 / LFIT[i]); });
+  const fit = (g, index) => { const part = lasers[index].clone(); part.scale.multiplyScalar(26 / LFIT[index]); g.add(part); };
+  scene.updateMatrixWorld(true); body.updateWorldMatrix(true, true);
+  const surface = body.children.filter(q => q.isMesh), tris = [], cache = new Map();
+  body.traverse(m => { if (!m.isMesh) return; const a = m.geometry.attributes.position, idx = m.geometry.index, mat = body.matrixWorld.clone().invert().multiply(m.matrixWorld);
+    for (let t = 0; t < (idx ? idx.count : a.count); t += 3) { const v = [0, 1, 2].map(k => new T.Vector3().fromBufferAttribute(a, idx ? idx.getX(t + k) : t + k).applyMatrix4(mat)); const b = new T.Box3().setFromPoints(v); if (b.min.y < 0) tris.push({v, b}); } });
+  function floor(x, z, r) { const key = [x, z, r].join(); if (cache.has(key)) return cache.get(key); let low = 0;
+    for (const {v, b} of tris) { if (b.min.y >= low || b.min.x > x + r || b.max.x < x - r || b.min.z > z + r || b.max.z < z - r) continue; let poly = v;
+      for (const axis of ['x', 'z']) for (const sign of [1, -1]) { const out = [], c = axis === 'x' ? x : z;
+        for (let i = 0; i < poly.length; i++) { const a = poly[i], b2 = poly[(i + 1) % poly.length], d = (a[axis] - c) * sign - r, e = (b2[axis] - c) * sign - r; if (d <= 0) out.push(a); if ((d > 0) !== (e > 0)) out.push(a.clone().lerp(b2, d / (d - e))); }
+        poly = out; }
+      for (const p of poly) low = Math.min(low, p.y); }
+    cache.set(key, low); return low; }
+  function hit(x, z, s) { const ray = new T.Raycaster(body.localToWorld(new T.Vector3(x, 80 * s, z)), new T.Vector3(0, -s, 0)); const p = ray.intersectObjects(surface, false)[0]; if (!p) return; return {x, z, y:body.worldToLocal(p.point).y, m:p.object.material.name}; }
+  let used = [];
+  for (const s of [1, -1]) {
+    const points = [];
+    for (let x = -32; x <= 36; x += 2) for (let z = 0; z <= 32; z += 2) { const h = hit(x, z, s); if (h && (s < 0 || !['plasma', 'hot', 'faction', 'vent'].includes(h.m)) && hit(x - 2, z, s) && hit(x + 1, z, s)) points.push(h); }
+    const choose = center => { let best, score = -Infinity;
+      for (const h of points) { if (center ? h.z !== 0 : h.z < 4) continue; let v = -Math.abs(h.x + 3) * .22 - Math.abs(h.z - 8) * .21 - Math.abs(h.y) * .04;
+        for (const c of body.children) if (c.userData.kind === 'drive' && Math.abs(c.position.x - h.x) < 5 && Math.abs(Math.abs(c.position.z) - h.z) < 4) v -= 30;
+        if (v > score) { score = v; best = h; } }
+      if (best) used.push(best); return best; };
+    const add = (kind, h) => { if (!h) return; for (const sign of h.z ? [-1, 1] : [1]) {
+      const g = new T.Group(); if (kind === 'shield') g.add(parts.shield.clone()); if (kind === 'laser') fit(g, cfg.beam);
+      const k = kind === 'shield' ? .175 : h.scale; g.scale.setScalar(k); g.rotation.z = kind === 'shield' ? 0 : -Math.PI / 2; g.position.set(h.x, h.y + s * (kind === 'shield' ? 1.58 : .7), sign * h.z);
+      if (kind === 'laser') {
+        const mount = new T.Group(); mount.position.set(h.x, h.y, sign * h.z); mount.rotation.x = Math.PI;
+        const depth = Math.max(0, h.y - floor(h.x, sign * h.z, h.reach)), lift = depth + Math.max(2.12, ...sizes.map(v => v.x * k + .38)), ext = lift - 2.12;
+        if (ext > .001) { const collar = new T.Mesh(new T.CylinderGeometry(1.33, 1.67, ext + .42, 12), new T.MeshStandardMaterial({color:0x374963})); collar.position.y = ext / 2; mount.add(collar); }
+        for (const [y, r, u, t, c] of [[-.16, 1.85, 1.85, 1.03, 0x243546], [.46, 1.78, 1.57, .34, 0xb7c9dc], [.734, 1.39, 1.39, .24, 0xffcf38], [1.12, 1.18, .74, .66, 0x415572]]) {
+          const part = new T.Mesh(new T.CylinderGeometry(u, r, t, 12), new T.MeshStandardMaterial({color:c, emissive:c === 0xffcf38 ? 0xffaa18 : 0, emissiveIntensity:.75})); part.position.set(0, y + ext, 0); mount.add(part); }
+        const spin = new T.Group(); g.position.set(.85, lift, 0); spin.add(g); mount.add(spin); body.add(mount);
+      } else body.add(g);
+    } };
+    if (s > 0) {
+      // hajtómű-egységek a hajtóműpontoknál (alapból 2), felül középen 1 pajzsgenerátor
+      const ports = body.children.filter(q => q.name.startsWith('engine_')).sort((a, b) => Math.abs(b.position.z) - Math.abs(a.position.z));
+      if (ports.length >= cfg.drive) for (const {position:p} of ports.slice(0, cfg.drive)) { const z = p.z, x = p.x + 2.7, h = hit(x, z, 1); if (!h) continue;
+        const k = Math.min(.084, Math.abs(z) * .0363), g = new T.Group(); g.add(parts.drive.clone()); g.scale.setScalar(k); g.position.set(x, h.y + 8 * k, z); g.userData.kind = 'drive'; body.add(g); }
+      add('shield', choose(true));
+    } else {
+      // alul középen a rakétavető
+      const ports = body.children.filter(q => q.name.startsWith('engine_'));
+      const c = points.filter(h => h.z === 0).sort((a, b) => Math.abs(a.x + 2) - Math.abs(b.x + 2))[0];
+      if (c) { const g = new T.Group(); g.add(parts.pod.clone()); g.scale.set(.112, .084, .112); g.rotation.z = Math.PI; g.position.set(c.x, c.y - 1.6, 0); body.add(g); }
+      // lézerek alul, forgótalpon (2 vagy 4)
+      const qty = cfg.laser, scale = admin ? (qty === 4 ? .31 : .37) : .30, reach = Math.max(...sizes.map(v => Math.hypot(v.y * scale + .85, v.z * scale))) + .15;
+      const extra = h => Math.max(0, h.y - floor(h.x, h.z, reach));
+      let best, score = -Infinity;
+      for (const a of points) { if (a.z < 4 || a.x < -14) continue;
+        const targets = qty === 2 ? [a] : points.filter(b => b.x === a.x && b.z >= a.z + 4);
+        for (const b of targets) { const [xx, zz, gap] = [[24, 7, 4], [4, 24, 6], [9, 9, 6], [0, 14, 4], [18, 16, 4], [-5, 18, 6]][j % 6];
+          let v = -.17 * Math.abs(a.x - xx) - .22 * Math.abs(a.z - zz) - .32 * Math.abs(b.y - a.y) - .52 * Math.abs(b.z - a.z - (qty === 4 ? gap : 0));
+          if (ports.some(({position:p}) => Math.abs(p.x + 3 - b.x) < 9 && Math.abs(Math.abs(p.z) - b.z) < 6)) v -= 9;
+          if (ports.some(({position:p}) => Math.abs(p.x + 3 - a.x) < 9 && Math.abs(Math.abs(p.z) - a.z) < 6)) v -= 9;
+          if (c && a.z < reach + 1.9 && Math.abs(a.x - c.x) < reach + 3.1) v -= 45;
+          if (v <= score) continue; v -= 1.7 * (extra(a) + extra(b)); if (qty === 4 && b.z - a.z < 6) v -= 2.2;
+          if (v > score) { best = qty === 2 ? [a] : [a, b]; score = v; } } }
+      for (const h of best || []) add('laser', {...h, scale, reach});
+    }
+    used = [];
   }
-  if (parts.rocket) for (const side of [1, -1]) {
-    const R = aimX(parts.rocket, rocketTip), k = s.x * .24 / R.len; R.g.scale.setScalar(k); R.g.position.set(c.x + s.x * .02, box.min.y + R.h * k * .2, c.z + side * s.z * .3); root.add(R.g);
-  }
-  root.updateMatrixWorld(true);
+  scene.updateMatrixWorld(true);
 }
-let rocketTip = 1;
 
 function render(gltf) {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff, .85));
   const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
   const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
-  const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true); arm(root, gltf.file);
+  const root = gltf.scene; scene.add(root); root.updateMatrixWorld(true); equip(root, gltf.file);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-  const half = Math.max(s.x, s.z) / 2 * 1.04;
-  // felülről nézünk le: képernyő jobbra = +X (orr), lefelé = +Z
+  const half = Math.max(s.x, s.z, s.y * 1.6) / 2 * 1.06;
+  // felülről nézünk le: képernyő jobbra = +X (orr), lefelé = +Z (jobb szárny)
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4);
   cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
-  renderer.render(scene, cam);
-  const out = document.createElement('canvas'); out.width = out.height = RES; out.getContext('2d').drawImage(canvas, 0, 0);
-  // ellenséges változat: vöröses árnyalat
-  const red = document.createElement('canvas'); red.width = red.height = RES; const g = red.getContext('2d');
-  g.drawImage(out, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,50,70,.28)'; g.fillRect(0, 0, RES, RES);
+  // bedőlés: ROLLS fokban az orr tengelye körül (+ = jobbra dől, a jobb szárny lefelé), ebből választ a játék kanyarodáskor
+  const pivot = new THREE.Group(); pivot.position.copy(c); scene.add(pivot); root.position.sub(c); pivot.add(root);
+  const frames = [], red = [];
+  for (const deg of ROLLS) {
+    pivot.rotation.x = deg * Math.PI / 180; pivot.updateMatrixWorld(true);
+    renderer.render(scene, cam);
+    const out = document.createElement('canvas'); out.width = out.height = RES; out.getContext('2d').drawImage(canvas, 0, 0); frames.push(out);
+    const r = document.createElement('canvas'); r.width = r.height = RES; const g = r.getContext('2d');
+    g.drawImage(out, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,50,70,.28)'; g.fillRect(0, 0, RES, RES); red.push(r);
+  }
+  const mid = ROLLS.indexOf(0);
   // a kép oldalhossza a modell hosszához képest (a game.js a 2D rajz hosszához igazítja)
-  return {img:out, hostile:red, span:half * 2 / s.x, offX:(c.x - (box.min.x + box.max.x) / 2) / s.x};
+  return {img:frames[mid], hostile:red[mid], frames, red, span:half * 2 / s.x};
 }
+const ROLLS = [-28, -21, -14, -9, -5, -2, 0, 2, 5, 9, 14, 21, 28];
 function sprite(file) {
   if (sprites[file] !== undefined) return sprites[file];
   if (!loading[file]) { loading[file] = true; partsReady.then(() => loader.load('ships3d/' + file + '.glb', gltf => { gltf.file = file; try { sprites[file] = render(gltf); } catch (e) { sprites[file] = null; } }, undefined, () => { sprites[file] = null; })); }
   return null;
 }
-window.ship3d = {sprite, reset(t) { if (t) rocketTip = t; for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {sprite, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
