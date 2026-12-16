@@ -1023,9 +1023,10 @@ function engineTierIcon(q, t) {
   return g;
 }
 const droneSvgCache = {};
+function droneScale(level) { return .6 * (1 + (level - 1) * .1); } // 1. szint 100%, 10. szint 190%
 function droneSvg(type, level, skin) {
   const c = droneSkins[skin]?.color || droneTypes[type].color, key = type + level + c;
-  if (!droneSvgCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); const k = (.6 + level * .055) * 2.7;
+  if (!droneSvgCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); const k = 1.65 + level * .145;
     g.translate(36, 36); g.rotate(-Math.PI / 2); g.scale(k, k); drawDroneBody(g, type, level, c); droneSvgCache[key] = cv.toDataURL(); }
   return '<image href="' + droneSvgCache[key] + '" x="0" y="0" width="24" height="24"/>';
 }
@@ -1271,47 +1272,64 @@ function buildPet(content, text, redraw) {
   box.classList.add('two'); box.append(left, right);
 }
 // drón teste: fémes, árnyalt test, a fajta színe csak csíkokban és a lencsében; fajtánként apró jegy, szintenként (1-6) új rész
+// Sanyi 2026-12-16: a 10 szint jól láthatóan eltér, minden szint új körvonalat ad (orr +X).
+// 1–3 kezdő: csupasz mag, szárnycsonk, hajtómű · 4–6 megerősített: oldalgondolák, 2. szárnypár, páncél és gyűrű
+// 7–9 harci: hosszú hátrahajló szárny, uszonyok, dupla, majd hármas hajtómű, fegyvertüskék, izzó csíkok · 10 mester: arany
 function drawDroneBody(g, type, level, c) {
   const metal = g.createLinearGradient(0, -6, 0, 6); metal.addColorStop(0, '#8b9bb0'); metal.addColorStop(.45, '#3c4a5e'); metal.addColorStop(1, '#141b26');
   const wingMetal = g.createLinearGradient(-8, 0, 2, 0); wingMetal.addColorStop(0, '#1a2230'); wingMetal.addColorStop(1, '#55657a');
-  const edge = '#0a0e15';
-  // szárny: már az 1. szinten kicsi, szintenként nő · 2: fúvóka hátul · 3: oldalgondolák
-  { const w = 7.4 + level * .6; // kis szárny már az 1. szinten, szintenként nő
-    for (const s of [-1, 1]) { g.beginPath(); g.moveTo(2, s * 3); g.lineTo(-6, s * w); g.lineTo(-8.5, s * (w - .6)); g.lineTo(-6, s * 2.6); g.closePath(); g.fillStyle = wingMetal; g.fill(); g.strokeStyle = edge; g.lineWidth = .6; g.stroke();
-      g.strokeStyle = c; g.lineWidth = .8; g.beginPath(); g.moveTo(1, s * 3.4); g.lineTo(-6, s * (w - .3)); g.stroke(); } }
-  if (level >= 3) for (const s of [-1, 1]) { g.fillStyle = '#2c3646'; g.strokeStyle = edge; g.lineWidth = .6; g.beginPath(); g.ellipse(-2.5, s * 4.6, 3, 1.3, 0, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(-5.2, s * 4.6, .7, 0, Math.PI * 2); g.fill(); }
-  if (level >= 2) { g.fillStyle = '#1c2431'; g.beginPath(); g.moveTo(-6, -1.8); g.lineTo(-9.5, -1.2); g.lineTo(-9.5, 1.2); g.lineTo(-6, 1.8); g.fill();
-    g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = c + '99'; g.beginPath(); g.ellipse(-10, 0, 1.4, .9, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
+  const edge = '#0a0e15', gold = '#ffd23c', trim = level >= 10 ? gold : c;
+  const glow = (x, y, rx, ry, col) => { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = col; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); g.fill(); g.restore(); };
+  const shape = (pts, fill, stroke, lw = .6) => { g.beginPath(); g.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i], pts[i + 1]); g.closePath(); g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); };
+  // 10: fénykoszorú a háttérben
+  if (level >= 10) { g.save(); g.globalCompositeOperation = 'lighter'; const h = g.createRadialGradient(0, 0, 2, 0, 0, 12); h.addColorStop(0, gold + '44'); h.addColorStop(1, gold + '00'); g.fillStyle = h; g.beginPath(); g.arc(0, 0, 12, 0, Math.PI * 2); g.fill(); g.restore(); }
+  // 6: vékony gyűrű (10-en arany)
+  if (level >= 6) { g.strokeStyle = (level >= 10 ? gold : c) + (level >= 10 ? 'cc' : '77'); g.lineWidth = level >= 10 ? .9 : .5; g.beginPath(); g.arc(0, 0, 10.8, 0, Math.PI * 2); g.stroke(); }
+  // hajtóművek: 3. szinttől 1, 7-től 2, 9-től 3
+  if (level >= 3) { const ys = level >= 9 ? [-2.4, 0, 2.4] : level >= 7 ? [-1.8, 1.8] : [0];
+    for (const y of ys) { g.fillStyle = '#1c2431'; g.strokeStyle = edge; g.lineWidth = .5; g.beginPath(); g.rect(-9.2, y - 1, 3.4, 2); g.fill(); g.stroke(); glow(-10.2, y, 1.5 + level * .08, .8, c + 'bb'); } }
+  // szárnyak: 2: csonk · 7-től hosszú, hátrahajló
+  if (level >= 2) for (const s of [-1, 1]) {
+    if (level >= 7) shape([2, s * 3, -5.5, s * 10.6, -8.2, s * 10.2, -5.5, s * 2.6], wingMetal, edge);
+    else shape([1.5, s * 3, -2.5, s * 6.2, -4.5, s * 6, -4.5, s * 2.6], wingMetal, edge);
+    g.strokeStyle = trim; g.lineWidth = .7; g.beginPath(); if (level >= 7) { g.moveTo(1, s * 3.4); g.lineTo(-5.6, s * 10.2); } else { g.moveTo(1, s * 3.4); g.lineTo(-2.6, s * 5.8); } g.stroke();
+    if (level >= 9) { g.strokeStyle = c + 'cc'; g.lineWidth = .5; g.beginPath(); g.moveTo(-1.5, s * 4.5); g.lineTo(-6.2, s * 8.6); g.stroke(); }
+  }
+  // 5: második (hátsó) szárnypár
+  if (level >= 5) for (const s of [-1, 1]) shape([-4, s * 2.4, -7.4, s * (level >= 7 ? 6.8 : 5.6), -8.8, s * (level >= 7 ? 6.4 : 5.2), -7.2, s * 2], '#2c3646', trim, .5);
   // 7: farokuszonyok
-  if (level >= 7) for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-4, s * 1.5); g.lineTo(-10, s * 3.6); g.lineTo(-8.5, s * 1.2); g.closePath(); g.fillStyle = '#2c3646'; g.fill(); g.strokeStyle = c; g.lineWidth = .6; g.stroke(); }
-  // 8: orrtüske
-  if (level >= 8) { g.fillStyle = '#b8c6d6'; g.beginPath(); g.moveTo(type === 'mennyko' ? 9 : type === 'pille' ? 5 : 8, -.7); g.lineTo(type === 'mennyko' ? 13 : type === 'pille' ? 9 : 12, 0); g.lineTo(type === 'mennyko' ? 9 : type === 'pille' ? 5 : 8, .7); g.fill(); }
+  if (level >= 7) for (const s of [-1, 1]) shape([-5, s * 1, -11, s * 2.8, -9.5, s * .6], '#2c3646', c, .5);
+  // 4: oldalgondolák
+  if (level >= 4) for (const s of [-1, 1]) { g.fillStyle = '#323d4f'; g.strokeStyle = edge; g.lineWidth = .6; g.beginPath(); g.ellipse(-.5, s * 5.6, 3.6, 1.4, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    g.strokeStyle = trim; g.lineWidth = .4; g.beginPath(); g.moveTo(-3.5, s * 5.6); g.lineTo(2.6, s * 5.6); g.stroke(); glow(3.1, s * 5.6, .7, .5, c + 'cc'); }
+  // 8: fegyvertüskék előre a gondoláktól
+  if (level >= 8) for (const s of [-1, 1]) { shape([2.6, s * 5, 9.4, s * 5.4, 2.6, s * 6.2], '#b8c6d6', edge, .4); glow(9.4, s * 5.4, .9, .6, c + 'dd'); }
   // test
-  g.beginPath();
+  const sz = level === 1 ? .82 : 1;
+  g.save(); g.scale(sz, sz); g.beginPath();
   if (type === 'mennyko') { g.moveTo(9.5, 0); g.lineTo(1, 4.6); g.lineTo(-7, 0); g.lineTo(1, -4.6); g.closePath(); }
   else if (type === 'pille') g.arc(0, 0, 5.6, 0, Math.PI * 2);
   else g.ellipse(0, 0, 8.4, 4.8, 0, 0, Math.PI * 2);
-  g.fillStyle = metal; g.fill(); g.strokeStyle = edge; g.lineWidth = .8; g.stroke();
-  // fényél a tetején
-  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(1, -3.4, 7, 2, 0, 0, Math.PI * 2); g.fill(); g.restore();
-  // 9: színes csíkok a testen · 10: arany szegély
-  if (level >= 9) { g.save(); g.clip(); g.strokeStyle = c + 'aa'; g.lineWidth = .7; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-6, s * 2.4); g.lineTo(5, s * 1.6); g.stroke(); } g.restore(); }
-  if (level >= 10) { g.strokeStyle = '#ffd23c'; g.lineWidth = .7; g.stroke(); }
-  // fajtajegyek (finoman)
+  g.fillStyle = metal; g.fill(); g.strokeStyle = level >= 10 ? gold : edge; g.lineWidth = level >= 10 ? 1 : .8; g.stroke();
+  g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(1, -3.4, 7, 2, 0, 0, Math.PI * 2); g.fill();
+  // 6: páncéllemezek a tetején
+  if (level >= 6) { g.fillStyle = '#56667c'; g.strokeStyle = trim; g.lineWidth = .4; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-4.5, s * .7); g.lineTo(2, s * .7); g.lineTo(1, s * 3.4); g.lineTo(-4, s * 3.4); g.closePath(); g.fill(); g.stroke(); } }
+  // 9: izzó csíkok
+  if (level >= 9) { g.strokeStyle = c; g.lineWidth = .7; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(-6, s * 2.1); g.lineTo(6, s * 1.4); g.stroke(); } }
+  g.restore();
+  // fajtajegyek
   g.lineWidth = .7; g.strokeStyle = c;
   if (type === 'pille') { g.beginPath(); g.arc(0, 0, 4.4, Math.PI * .65, Math.PI * 1.35); g.stroke(); }
-  if (type === 'lampas') for (const s of [-1, 1]) { g.save(); g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffe9a8'; g.beginPath(); g.arc(-1.5, s * 3.1, .9, 0, Math.PI * 2); g.fill(); g.fillStyle = '#ffe9a833'; g.beginPath(); g.arc(-1.5, s * 3.1, 2, 0, Math.PI * 2); g.fill(); g.restore(); }
+  if (type === 'lampas') for (const s of [-1, 1]) { glow(-1.5, s * 3.1, 2, 2, '#ffe9a833'); glow(-1.5, s * 3.1, .9, .9, '#ffe9a8'); }
   if (type === 'dongo') for (const x of [-4.5, -2]) { g.beginPath(); g.moveTo(x, -4.1); g.quadraticCurveTo(x - .8, 0, x, 4.1); g.stroke(); }
   if (type === 'mennyko') { g.beginPath(); g.moveTo(-3.5, -1.8); g.lineTo(-.5, .3); g.lineTo(-1.8, .3); g.lineTo(1.2, 2.3); g.stroke(); }
-  // lencse: izzó, fényponttal
-  const lx = type === 'pille' ? 2.4 : 4.4, lr = 1.5 + level * .17;
-  const lens = g.createRadialGradient(lx - .4, -.4, .1, lx, 0, lr); lens.addColorStop(0, '#ffffff'); lens.addColorStop(.35, c); lens.addColorStop(1, '#0a0e15');
+  g.restore();
+  // lencse (szintenként nagyobb és fényesebb), 5-től második lencse
+  const lx = (type === 'pille' ? 2.4 : 4.4) * sz, lr = 1.3 + level * .16;
+  if (level >= 6) glow(lx, 0, lr * 1.9, lr * 1.9, (level >= 10 ? gold : c) + '33');
+  const lens = g.createRadialGradient(lx - .4, -.4, .1, lx, 0, lr); lens.addColorStop(0, '#ffffff'); lens.addColorStop(.35, level >= 10 ? gold : c); lens.addColorStop(1, '#0a0e15');
   g.fillStyle = lens; g.beginPath(); g.arc(lx, 0, lr, 0, Math.PI * 2); g.fill();
-  if (level >= 5) { g.fillStyle = '#dff3ff'; g.beginPath(); g.arc(lx - 2.9, 0, .7, 0, Math.PI * 2); g.fill(); }
-  if (level >= 10) { g.strokeStyle = '#ffd23c99'; g.lineWidth = .6; g.beginPath(); g.arc(0, 0, 11.4, 0, Math.PI * 2); g.stroke(); }
-  if (level >= 6) { g.save(); g.globalCompositeOperation = 'lighter'; g.strokeStyle = (level >= 10 ? '#ffd23c' : c) + '55'; g.lineWidth = .5;
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + .35; g.beginPath(); g.arc(0, 0, 10.2, a, a + 1.05); g.stroke(); }
-    g.fillStyle = c + '22'; g.beginPath(); g.arc(lx, 0, lr * 1.5, 0, Math.PI * 2); g.fill(); g.restore(); }
+  if (level >= 5) { g.fillStyle = '#dff3ff'; g.beginPath(); g.arc(lx - 3, 0, .8, 0, Math.PI * 2); g.fill(); glow(lx - 3, 0, 1.4, 1.4, c + '55'); }
 }
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
@@ -1327,7 +1345,7 @@ function drawDrones(unit, surface) {
   const spots = formationSpots(profile.formation || 'alap', n, (30 * size + 16) * spread, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
-    const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = .6 + level * .055;
+    const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);
     surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
     surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56633'; surface.beginPath(); surface.ellipse(-12, 0, 4.5, 1.6, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
     drawDroneBody(surface, d.type, level, c);
