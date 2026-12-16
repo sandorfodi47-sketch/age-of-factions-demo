@@ -538,13 +538,13 @@ function fireRocket(action, quiet=false) {
     for (let i = 0; i < count; i++) {
       const miss = salvo.hit && Math.random() > salvo.hit;
       fire(player, bearing(player, selected) + (i - (count - 1) / 2) * .22, false, selected, miss ? 0 : dmg, flame ? '#ff5a2a' : salvo.color);
-      const shot = shots[shots.length - 1]; shot.rocket = true; shot.drain = !!salvo.drain && selected.shield > 0; if (salvo.leech) shot.leech = salvo.leech * boost; rocketLaunch(shot, i % 2 ? 1 : -1, i);
+      const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = 'salvo'; shot.drain = !!salvo.drain && selected.shield > 0; if (salvo.leech) shot.leech = salvo.leech * boost; rocketLaunch(shot, i % 2 ? 1 : -1, i);
     }
     rocketReady.salvo = now + salvoCool * (profile.launcher >= 2 ? .8 : 1) * rocketCoolMult();
   } else {
     profile.stock[action]--;
     fire(player, bearing(player, selected), false, selected, r.dmg * boost, flame && !r.effect ? '#ff5a2a' : r.color);
-    const shot = shots[shots.length - 1]; shot.rocket = true; shot.effect = r.effect; shot.pierce = r.pierce; rocketLaunch(shot, (rocketSide = -rocketSide), 0);
+    const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = action; shot.effect = r.effect; shot.pierce = r.pierce; rocketLaunch(shot, (rocketSide = -rocketSide), 0);
     if (r.cool) rocketReady[action] = now + r.cool * rocketCoolMult();
     else if (--rocketMag <= 0) { rocketMag = rocketMagSize; weaponDelay = weaponDelayMax = rocketReloadTime * rocketCoolMult(); } // 3 rakéta, aztán újratöltés
     else weaponDelay = weaponDelayMax = .65 * rocketCoolMult();
@@ -604,11 +604,19 @@ function rocketBlast(x, y, size = 1, unit = null) {
   fireballs.push({x, y, unit, ox:unit ? x - unit.x : 0, oy:unit ? y - unit.y : 0, born:elapsed, life:.8 + Math.random() * 1.1, puffs});
   for (let i = 0, sparks = 3 + Math.floor(Math.random() * 7 * size); i < sparks; i++) { const a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 150; glowSpark(x, y, Math.cos(a) * s, Math.sin(a) * s, i % 2 ? '#ffd23c' : '#ff7a2a', .35, 2, .6); }
 }
+const rocketModel = {rocket:'raketa-i', rocket2:'raketa-ii', rocket3:'raketa-iii', rocket4:'raketa-iv', rslow:'lassito-raketa', rblind:'vakito-raketa', rfreeze:'fagyaszto-raketa', rpierce:'panceltoro-raketa', salvo:'raketa-ii'};
 function drawRocketTrail(c, shot) {
   const t = shot.trail; if (!t || t.length < 2) return;
   c.save(); c.lineCap = 'round'; c.shadowBlur = 0;
   for (let i = 1; i < t.length; i++) { const k = i / t.length; c.strokeStyle = 'rgba(150,150,160,' + (k * .55).toFixed(3) + ')'; c.lineWidth = .8 + k * 1.4; c.beginPath(); c.moveTo(t[i - 1][0], t[i - 1][1]); c.lineTo(t[i][0], t[i][1]); c.stroke(); }
   const [hx, hy] = [shot.x, shot.y], a = Math.atan2(shot.vy, shot.vx);
+  // Sanyi: a repülő rakéta is 3D (Codex rakétamodellek); hátul kis láng, a régi rajz csak amíg a modell töltődik
+  const sp = window.loot3d && hudSettings.loot3d !== false && window.loot3d.sprite(rocketModel[shot.kind] || 'raketa-i');
+  if (sp) {
+    c.globalCompositeOperation = 'lighter'; const tx = hx - Math.cos(a) * 11, ty = hy - Math.sin(a) * 11, fl = c.createRadialGradient(tx, ty, 0, tx, ty, 6 + Math.random() * 2);
+    fl.addColorStop(0, '#fffbe0'); fl.addColorStop(.45, '#ffb347aa'); fl.addColorStop(1, '#ff7a2a00'); c.fillStyle = fl; c.beginPath(); c.arc(tx, ty, 8, 0, Math.PI * 2); c.fill();
+    c.globalCompositeOperation = 'source-over'; const w = 24 / sp.len; c.translate(hx, hy); c.rotate(a); c.drawImage(sp, -w / 2 - 2, -w / 2, w, w); c.restore(); return;
+  }
   c.strokeStyle = '#ffb347'; c.lineWidth = 2.4; c.beginPath(); c.moveTo(hx - Math.cos(a) * 9, hy - Math.sin(a) * 9); c.lineTo(hx, hy); c.stroke();
   c.globalCompositeOperation = 'lighter'; const g = c.createRadialGradient(hx, hy, 0, hx, hy, 7); g.addColorStop(0, '#fffbe0'); g.addColorStop(.4, '#ffd23caa'); g.addColorStop(1, '#ff7a2a00');
   c.fillStyle = g; c.beginPath(); c.arc(hx, hy, 7, 0, Math.PI * 2); c.fill();
@@ -821,6 +829,10 @@ function drawRepairDrone(g) {
     g.strokeStyle = 'rgba(120,255,170,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx, ty); g.lineTo(px + Math.cos(toShip + Math.PI) * 8 * s, py + Math.sin(toShip + Math.PI) * 8 * s); g.stroke();
     if (Math.random() < .5) glowSpark(tx, ty, (Math.random() - .5) * 90, (Math.random() - .5) * 90, Math.random() < .5 ? '#9dffc0' : '#e8fff0', .3, 1.4, .3);
     g.translate(x, y); g.rotate(toShip); g.scale(1.35, 1.35);
+    // Sanyi: a javítórobot is 3D (Codex javítórobot I–IV, a saját mozgó animációjával); a régi rajz csak amíg töltődik
+    const rlv = Math.max(1, Math.min(4, profile.cpu?.repair || 1)), rfr = Math.floor(elapsed * 8) % 12;
+    const rb = window.loot3d && hudSettings.loot3d !== false && window.loot3d.sprite('javitorobot-' + ['i', 'ii', 'iii', 'iv'][rlv - 1], rfr, 12);
+    if (rb) { g.rotate(-toShip); const w = 17 / rb.len; g.drawImage(rb, -w / 2, -w / 2, w, w); } else {
     // két robotkar: váll, könyök, csipesz; ritmusra mozognak, mintha szerelne
     for (const side of [-1, 1]) {
       const swing = Math.sin(elapsed * 9 + (side > 0 ? 0 : 2.2)) * .45, sx = 2, sy = side * 3.2;
@@ -838,6 +850,7 @@ function drawRepairDrone(g) {
     g.fillStyle = '#123a2a'; g.beginPath(); g.arc(1.6, 0, 2.2, 0, tau); g.fill();
     const blink = .5 + .5 * Math.sin(elapsed * 8); g.fillStyle = 'rgba(125,255,176,' + (.6 + .4 * blink) + ')'; g.beginPath(); g.arc(1.9, -.3, 1.1, 0, tau); g.fill();
     g.fillStyle = 'rgba(140,220,255,' + (.5 + .3 * Math.sin(elapsed * 20)) + ')'; g.beginPath(); g.arc(-5.6, 0, 1.4, 0, tau); g.fill();
+    }
 
   }
   g.restore();
@@ -3293,7 +3306,7 @@ function aiFire(unit, aim, target, damage) {
     unit.rocketAt = elapsed + (aiSeason.mode === 'battle' ? 6 : 10) + Math.random() * 6;
     const kind = (unit.level || 0) >= 14 ? 'rocket3' : (unit.level || 0) >= 6 ? 'rocket2' : 'rocket';
     fire(unit, aim, hostile, target, damage * 2.5, rocketTypes[kind].color);
-    const shot = shots[shots.length - 1]; shot.rocket = true; rocketLaunch(shot, (unit.rocketSide = -(unit.rocketSide || 1)), 0);
+    const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = kind; rocketLaunch(shot, (unit.rocketSide = -(unit.rocketSide || 1)), 0);
     return 2.5;
   }
   unit.ammo = unit.ammo ?? aiAmmo(unit);

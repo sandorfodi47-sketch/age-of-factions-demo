@@ -72,4 +72,32 @@ function draw(ctx, list, view) {
   ctx.drawImage(canvas, view.x, view.y, view.w, view.h);
   return done;
 }
-window.loot3d = {draw, get count() { return Object.keys(models).length; }};
+// Kis 3D képek (rakéták repülés közben, javítórobot): egyszer kirajzolja a modellt egy saját vászonra, képkockánként (animációval)
+// Sanyi: ami még 2D volt, az is 3D legyen. sprite(file, frame, frames) → vászon vagy null, amíg töltődik
+const sCanvas = document.createElement('canvas'), SR = 128;
+const sRenderer = new THREE.WebGLRenderer({canvas:sCanvas, alpha:true, antialias:true}); sRenderer.setClearColor(0, 0); sRenderer.setSize(SR, SR, false);
+const sScene = new THREE.Scene(); sScene.add(new THREE.AmbientLight(0xffffff, 1.7));
+const sSun = new THREE.DirectionalLight(0xffffff, 2.4); sSun.position.set(-.5, 1, .7); sScene.add(sSun);
+const sRim = new THREE.DirectionalLight(0x9fd4ff, 1); sRim.position.set(.6, .5, -.8); sScene.add(sRim);
+const sGltf = {}, sLoading = {}, sCache = {};
+function sprite(file, frame = 0, frames = 1) {
+  const key = file + '|' + frame; if (sCache[key]) return sCache[key];
+  const g = sGltf[file];
+  if (!g) { if (!sLoading[file]) { sLoading[file] = 1; loader.load('items/glb/' + file + '.glb', x => { sGltf[file] = x; }, undefined, () => {}); } return null; }
+  const root = g.scene.clone(true); root.updateMatrixWorld(true);
+  const clip = g.animations[0];
+  if (clip) { const m = new THREE.AnimationMixer(root); m.clipAction(clip).play(); m.setTime(clip.duration * frame / frames); root.updateMatrixWorld(true); }
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  // felülnézet (+Y felől); a hosszú tengely jobbra mutat, ha a modell állva van (Y a leghosszabb), akkor eldönti, orral jobbra
+  const holder = new THREE.Group(); root.position.sub(c); holder.add(root);
+  const upright = sz.y > sz.x * 1.3 && sz.y > sz.z * 1.3;
+  if (upright) holder.rotation.z = -Math.PI / 2;
+  sScene.add(holder); holder.updateMatrixWorld(true);
+  const b2 = new THREE.Box3().setFromObject(holder), s2 = b2.getSize(new THREE.Vector3()), half = Math.max(s2.x, s2.z) / 2 * 1.08;
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4); cam.position.set(0, 1000, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);
+  sRenderer.render(sScene, cam); sScene.remove(holder);
+  const out = document.createElement('canvas'); out.width = out.height = SR; out.getContext('2d').drawImage(sCanvas, 0, 0);
+  out.len = s2.x / (half * 2); // a modell hossza a kép szélességéhez képest
+  return (sCache[key] = out);
+}
+window.loot3d = {draw, sprite, get count() { return Object.keys(models).length; }};
