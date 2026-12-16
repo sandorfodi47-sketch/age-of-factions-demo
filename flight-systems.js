@@ -885,6 +885,7 @@ const repairOptions = [
 const wrenchSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0 5 5L22 13.6a7 7 0 0 1-8.6 1.2L6 22.2a2.1 2.1 0 0 1-3-3l7.4-7.4A7 7 0 0 1 11.6 3.2l2.3 2.3z" fill="currentColor" stroke="#0b0f18" stroke-width="1"/><circle cx="4.6" cy="20.6" r="1" fill="#0b0f18"/></svg>';
 function openDefeat() {
   if (mode === 'defeat') return;
+  profile.resume = null; saveProfile(); // vereség után az anyahajónál kezdesz
   mode = 'defeat'; keys.clear(); heldBoost = false; transit = null; updateGatePanel(); autoFire = false; selected = null;
   const by = player.lastHitBy, unit = by && typeof by === 'object' ? by : null;
   const who = by === 'radiation' ? 'A térkép szélén a <b class="foe">sugárzás</b> felőrölte a ' + models[hull].name + ' páncélját.'
@@ -4317,6 +4318,15 @@ function buildSystems() {
         const row=document.createElement('div'); row.className='test-levels'; row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px';
         for (const [label,d] of [['−10',-10],['−1',-1],['+1',1],['+10',10]]) { const b=document.createElement('button'); b.type='button'; b.textContent=label+' szint'; b.disabled=(d<0&&lv<=1)||(d>0&&lv>=60); b.addEventListener('click',()=>set(lv+d)); row.append(b); }
         for (const n of [1,10,20,30,40,50,60]) { const b=document.createElement('button'); b.type='button'; b.textContent=n+'.'; b.disabled=lv===n; b.addEventListener('click',()=>set(n)); row.append(b); }
+        content.append(row); }
+      // bossok azonnal, a hajód közelében (Sanyi: teszteléshez)
+      { text(content,'h3','Boss hívása most (ingyen)');
+        const row=document.createElement('div'); row.className='test-levels'; row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px';
+        const near=u=>{ if (!u) return; const a=Math.random()*Math.PI*2, r=u.worldBoss||u.titan?650:450; u.x=clamp(player.x+Math.cos(a)*r,120,width-120); u.y=clamp(player.y+Math.sin(a)*r,120,height-120); if (u.home) u.home={x:u.x,y:u.y}; };
+        const ev=activeEvent(), list=[['Ősi Leviatán (világboss)',()=>{ if (worldBoss?.hp>0) { notify('Már kint van az Ősi Leviatán'); return worldBoss; } return worldBossSpawn(); }],['Titán',()=>titanSpawn()],['Szektorboss',()=>spawnRoamer(true)]];
+        if (ev && models['ev_'+ev.key+'4']) list.push([models['ev_'+ev.key+'4'].name+' (eseményboss)',()=>{ const sp=farSpot(400), u=makeMonster('ev_'+ev.key+'4',sp.x,sp.y,sectorLevel()); u.roamBoss=true; targets.push(u); return u; }]);
+        for (const [label,fn] of list) { const b=document.createElement('button'); b.type='button'; b.textContent=label; b.disabled=mode!=='play'&&mode!=='paused'&&!player;
+          b.addEventListener('click',()=>{ if (!player||maps[sector]?.bossMap&&label.startsWith('Ősi')) { notify('Előbb indulj el egy szektorba'); return; } const u=fn(); near(u); if (u) notify('Megjelent a közelben: '+(u.title||models[u.type]?.name||label)); }); row.append(b); }
         content.append(row); }
       // admin hajó: megkapod, és a dizájnja váltható
       const hasAdmin = profile.ships.includes('admin');

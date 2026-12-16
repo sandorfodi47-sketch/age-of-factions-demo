@@ -246,9 +246,12 @@ let viewWidth, viewHeight, player, targets, shots, drops, sparks, wave, score, o
 let heldBoost = false;
 
 function reset() {
-  sector = homeSector(); sectorStates = []; transit = null; guardCooldown = 0; pet.on = false;
+  // Sanyi: minden maradjon meg. Ahol abbahagytad (szektor, hely, élet), ott folytatod; vereség után az anyahajónál
+  const rs = profile.resume && maps[profile.resume.sector] && !maps[profile.resume.sector].bossMap ? profile.resume : null;
+  sector = rs ? rs.sector : homeSector(); sectorStates = []; transit = null; guardCooldown = 0; pet.on = false;
   skill = {time:0, cool:0, kind:null, charge:false};
   player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: maxHp(), shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
+  if (rs) { player.x = clamp(rs.x, 60, width - 60); player.y = clamp(rs.y, 60, height - 60); player.hp = Math.max(1, Math.min(maxHp(), rs.hp ?? maxHp())); player.shield = Math.max(0, Math.min(models[hull].shield, rs.shield ?? 0)); }
   centerCamera();
   targets = []; shots = []; drops = []; sparks = [];
   rocketGhosts = []; fireballs = []; repairFx.until = 0; repairFx.floats = []; // új játéknál a régi füstcsík/robbanás ne ragadjon a képen (az idő nulláról indul)
@@ -1400,6 +1403,11 @@ $('start').addEventListener('click', () => {
   if (mode !== 'pause') reset();
   setMode('play');
 });
+// önműködő mentés: 10 mp-enként és a lap elhagyásakor/bezárásakor (a hely és az élet is)
+function autoSave() { if (typeof player === 'undefined' || !player) return; if (mode !== 'defeat' && player.hp > 0) profile.resume = {sector, x:Math.round(player.x), y:Math.round(player.y), hp:Math.round(player.hp), shield:Math.round(player.shield || 0)}; if (pet.on && profile.pet) profile.pet.hp = pet.hp; saveProfile(); }
+setInterval(() => { if (mode === 'play') autoSave(); }, 10000);
+addEventListener('pagehide', autoSave);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSave(); });
 reset();resize();buildGallery();buildSystems();
 $('choose-faction').addEventListener('click', openFactionPicker);
 { const b = document.createElement('button'); b.type = 'button'; b.id = 'story-btn'; b.textContent = 'Történet'; b.addEventListener('click', () => playStory()); $('choose-faction').after(b); }
