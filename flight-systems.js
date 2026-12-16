@@ -1939,22 +1939,17 @@ const equipItems = [
   {key:'shield5', kind:'gen', name:'Pajzsgenerátor V', shield:15000, absorb:.88, crystals:10000, text:'15 000 pajzs · 88% elnyelés'},
   {key:'shield6', kind:'gen', name:'Pajzsgenerátor VI', shield:20000, absorb:.9, crystals:20000, text:'20 000 pajzs · 90% elnyelés'}
 ];
-// Fegyverek 6 fokozatban, mind külön vehető (a generátoroknál a római szám maga a fokozat).
-// Az 1. (szürke) a régi kulcs marad, a 2–6. kulcsa pl. laser1_f3.
-for (const base of equipItems.filter(e => e.kind === 'laser')) {
-  base.f = 1;
-  const make = (f, l) => ({...base, key:base.key + '_f' + f, base:base.key, f, name:base.name + ' · ' + tierNames[f - 1],
-    power:Math.round(base.power * tierMult[f - 1]), ...(base.pvp ? {pvp:Math.round(base.pvp * tierMult[f - 1])} : {}),
-    ...(base.price ? {price:Math.round(base.price * tierPrice[f - 1])} : {}), ...(base.crystals ? {crystals:Math.round(base.crystals * tierPrice[f - 1])} : {})});
-  for (let f = 2; f <= 6; f++) { const l = make(f); l.text = (l.pvp ? l.power + ' szörny ellen · ' + l.pvp + ' pilóta ellen' : l.power + ' sebzés') + (l.alien ? ' · szörnyek ellen +15%' : '') + (l.heal ? ' · Javító töltettel a csapattársat gyógyítja' : ''); equipItems.push(l); }
-}
+// Sanyi 2026-12-16: a lézerekből mindegyik 1 darab, a saját színével; a lézerek sora maga a fokozat
+// (Szikra I szürke → Tüske zöld → Vadászsugár I kék → Szikra II lila → Vadászsugár II piros → Szikra III arany), a Javító lézer külön, zöld.
+const laserTier = {laser1:1, needle:2, hunt1:3, laser2:4, hunt2:5, laser3:6, medlaser:2};
+for (const e of equipItems) if (laserTier[e.key]) e.f = laserTier[e.key];
 function itemTier(e) { return e.f || (equipTier[e.key] && e.kind === 'gen' ? equipTier[e.key][0] : 1); }
 const equipByKey = Object.fromEntries(equipItems.map(item => [item.key, item]));
 for (const [key, [t, max]] of Object.entries(equipTier)) {
   const item = equipItems.find(e => e.key === key);
   // generátor: a római szám a fokozat; fegyver: mind a 6 fokozat saját színnel
-  for (const v of item.kind === 'laser' ? equipItems.filter(e => e.key === key || e.base === key) : [item]) {
-    const q = qualityColors[(item.kind === 'laser' ? v.f : t) - 1];
+  for (const v of [item]) {
+    const q = qualityColors[(item.kind === 'laser' ? (laserTier[key] || 1) : t) - 1];
     const svg = item.kind === 'laser' ? laserTierIcon(q, item.heal ? '#4dff8a' : item.pvp ? '#ff4a8a' : '#ff6a5a', t) : item.shield ? shieldTierIcon(q, t) : engineTierIcon(q, t);
     icons['eq_' + v.key] = tierWrap(svg, t, max) + (item.heal ? '<rect x="15" y="2" width="8" height="8" rx="2" fill="#0d2a1a" stroke="' + q + '"/><path d="M19 3.6v4.8M16.6 6h4.8" stroke="#eafff0" stroke-width="1.6"/>' : '');
   }
@@ -1963,6 +1958,8 @@ icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" str
 const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 function gearStart() {
+  // a rövid ideig létezett lézer-színváltozatok (pl. laser1_f3) visszaolvadnak az alap lézerbe
+  for (const k of Object.keys(profile.items || {})) { const m = /^(.+)_f[2-6]$/.exec(k); if (m && equipByKey[m[1]]) { profile.items[m[1]] = (profile.items[m[1]] || 0) + profile.items[k]; delete profile.items[k]; } }
   if (profile.gearStart) return;
   profile.items = profile.items || {};
   for (const type of profile.ships) {
@@ -4263,7 +4260,7 @@ function buildSystems() {
       }
       // fokozatválasztó: a fegyverek (lézerek, vetők) 6 fokozatban kaphatók, a szín az erősség
       shopTier=shopTier||1;
-      { const bar=document.createElement('div'); bar.className='tier-bar'; const lab=document.createElement('span'); lab.textContent='Fegyverek fokozata:'; bar.append(lab);
+      { const bar=document.createElement('div'); bar.className='tier-bar'; const lab=document.createElement('span'); lab.textContent='Rakétavetők fokozata:'; bar.append(lab);
         tierNames.forEach((n,i)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=n; b.style.setProperty('--q',qualityColors[i]); if (shopTier===i+1) b.className='on'; b.title=(i+1)+'. fokozat · +'+Math.round((tierMult[i]-1)*100)+'% erő'; b.addEventListener('click',()=>{shopTier=i+1;redraw();}); bar.append(b); });
         content.append(bar); }
       const tn=shopTier>1?'_f'+shopTier:'', tq=' · '+tierNames[shopTier-1];
@@ -4282,11 +4279,11 @@ function buildSystems() {
           sell:()=>{notify(sellLauncher(i));redraw();},sellText:sellText(g/sellRate,c/sellRate),
           buy:()=>{ const old=[level,f]; profile.spareLaunchers.splice(i,1); swapLauncher(...old); saveProfile(); notify(launchers[level].name+' visszaszerelve'); redraw(); },single:true,action:'Felszerelés'});
       });
-      text(content,'h3','Lézerek'+tq);
+      text(content,'h3','Lézerek (a szín a fokozat)');
       grid=cardGrid(content);
       const equipCard=item=>itemCard(grid,{icon:'eq_'+item.key,name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:[['Fokozat',itemTier(item)+'. · '+tierNames[itemTier(item)-1]],...itemStats(item.key)],disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();},
         ...(freeItems(item.key)>0?{sell:()=>{notify(sellEquip(item));redraw();},sellText:sellText(item.price,item.crystals)}:{})});
-      for (const item of equipItems.filter(e=>e.kind==='laser'&&(e.f||1)===shopTier)) equipCard(item);
+      for (const item of equipItems.filter(e=>e.kind==='laser').sort((a,b)=>(laserTier[a.key]||0)-(laserTier[b.key]||0))) equipCard(item);
       text(content,'h3','Generátorok (a római szám a fokozat)');
       grid=cardGrid(content);
       for (const item of equipItems.filter(e=>e.kind==='gen')) equipCard(item);
