@@ -18,7 +18,7 @@ const partsReady = Promise.all([
 function equip(scene, file) {
   const T = THREE, body = scene.getObjectByName('body'); if (!body) return;
   const j = Math.max(0, rows.findIndex(r => r.id === file)), row = rows[j] || {}, admin = file.startsWith('admin_');
-  const count = ({swift:1, sail:2, forge:2, hawk:3, rover:3, wasp:4, maul:4, raven:6, colossus:10})[file] || 15;
+  const count = ({swift:1, sail:2, forge:2, hawk:3, rover:3, wasp:4, maul:4, raven:6, colossus:10})[file] || (typeof slotTable !== 'undefined' && slotTable[file]?.[0]) || 15;
   const cfg = {laser:admin || count < 6 ? 2 : 4, shield:1, drive:2, pod:1, tubes:3, beam:admin ? 2 : count < 5 ? 0 : count < 10 ? 1 : 2};
   const lasers = LASERS.map(k => parts['laser_' + k]); if (lasers.some(x => !x)) return;
   const sizes = lasers.map((l, i) => { const b = new T.Box3().setFromObject(l, true); return b.min.clone().negate().max(b.max).multiplyScalar(26 / LFIT[i]); });

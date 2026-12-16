@@ -1006,5 +1006,113 @@
     "turretCount": 0,
     "triangles": 1276,
     "bytes": 103236
+  },
+  {
+    "id": "nova_rozsdafark",
+    "name": "Rozsdafark",
+    "group": "NOVA / 08",
+    "role": "Könnyű vadász",
+    "color": "#ff8050",
+    "size": 0.87,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 1064,
+    "bytes": 88960
+  },
+  {
+    "id": "nova_sarlo",
+    "name": "Sarló",
+    "group": "NOVA / 01",
+    "role": "Felderítő",
+    "color": "#36dabb",
+    "size": 1,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 844,
+    "bytes": 71780
+  },
+  {
+    "id": "nova_deltaszel",
+    "name": "Deltaszél",
+    "group": "NOVA / 04",
+    "role": "Elfogó",
+    "color": "#ff526b",
+    "size": 1.14,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 880,
+    "bytes": 75236
+  },
+  {
+    "id": "nova_esthajnal",
+    "name": "Esthajnal",
+    "group": "NOVA / 05",
+    "role": "Futár",
+    "color": "#ba89ff",
+    "size": 1.13,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 960,
+    "bytes": 80784
+  },
+  {
+    "id": "nova_albatrosz",
+    "name": "Albatrosz",
+    "group": "NOVA / 02",
+    "role": "Kísérőhajó",
+    "color": "#58adff",
+    "size": 1.23,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 1150,
+    "bytes": 95212
+  },
+  {
+    "id": "nova_napsolyom",
+    "name": "Napsólyom",
+    "group": "NOVA / 03",
+    "role": "Távolsági járőr",
+    "color": "#ffb334",
+    "size": 1.17,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 1088,
+    "bytes": 90628
+  },
+  {
+    "id": "nova_jegvilla",
+    "name": "Jégvilla",
+    "group": "NOVA / 09",
+    "role": "Határjárőr",
+    "color": "#59e1ff",
+    "size": 1.32,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 1280,
+    "bytes": 104432
+  },
+  {
+    "id": "nova_smaragdiv",
+    "name": "Smaragdív",
+    "group": "NOVA / 07",
+    "role": "Őrhajó",
+    "color": "#57e3a9",
+    "size": 1.52,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 1228,
+    "bytes": 100412
+  },
+  {
+    "id": "nova_aranykarom",
+    "name": "Aranykarom",
+    "group": "NOVA / 06",
+    "role": "Nehéz cirkáló",
+    "color": "#ffca34",
+    "size": 1.58,
+    "engineCount": 2,
+    "turretCount": 0,
+    "triangles": 1380,
+    "bytes": 111736
   }
 ]

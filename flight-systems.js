@@ -1973,7 +1973,7 @@ for (const [key, [t, max]] of Object.entries(equipTier)) {
   }
 }
 icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" stroke="#4dff8a" stroke-width="1.4"/><path d="M12 8.4v7.2M8.4 12h7.2" stroke="#7dffb0" stroke-width="2.4" stroke-linecap="round"/>';
-const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10]};
+const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10], nova_rozsdafark:[4,4], nova_sarlo:[4,5], nova_deltaszel:[5,5], nova_esthajnal:[5,6], nova_albatrosz:[7,7], nova_napsolyom:[8,8], nova_jegvilla:[9,9], nova_smaragdiv:[10,10], nova_aranykarom:[12,12]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 function gearStart() {
   // a rövid ideig létezett lézer-színváltozatok (pl. laser1_f3) visszaolvadnak az alap lézerbe

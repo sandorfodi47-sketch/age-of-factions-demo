@@ -347,6 +347,18 @@ function setMode(state) {
 // Szektoronkénti ellenfélkínálat: [típus, súly, hányadik hullámtól]
 // [típus, súly, hányadik hullámtól]. A főellenségek (boss) minden 5. hullámban jönnek.
 for (const k of ['ollos','villa','porolyfej','gyurus','erod','korona','ikermotor','jegpenge','teherhordo']) models[k].shape = lookHull(shipLooks[k]);
+// Sanyi 2026-12-16: 9 új játékoshajó (Codex NOVA 09), G-ért a Hangárban, a 3–11. szint között
+Object.assign(models, {
+  nova_rozsdafark: {name:'Rozsdafark', role:'NOVA · Könnyű vadász', hp:160, shield:115, speed:310, cadence:0.13, damage:1.5, color:'#ff8050', price:60000, level:3, size:0.95, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_rozsdafark)},
+  nova_sarlo: {name:'Sarló', role:'NOVA · Felderítő', hp:150, shield:120, speed:335, cadence:0.13, damage:1.75, color:'#36dabb', price:90000, level:4, size:1, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_sarlo)},
+  nova_deltaszel: {name:'Deltaszél', role:'NOVA · Elfogó', hp:200, shield:150, speed:320, cadence:0.12, damage:2.25, color:'#ff526b', price:150000, level:5, size:1.05, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_deltaszel)},
+  nova_esthajnal: {name:'Esthajnal', role:'NOVA · Futár', hp:230, shield:190, speed:340, cadence:0.13, damage:2, color:'#ba89ff', price:220000, level:6, size:1.05, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_esthajnal)},
+  nova_albatrosz: {name:'Albatrosz', role:'NOVA · Kísérőhajó', hp:300, shield:220, speed:270, cadence:0.14, damage:2.75, color:'#58adff', price:320000, level:7, size:1.15, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_albatrosz)},
+  nova_napsolyom: {name:'Napsólyom', role:'NOVA · Távolsági járőr', hp:320, shield:240, speed:290, cadence:0.14, damage:3, color:'#ffb334', price:450000, level:8, size:1.15, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_napsolyom)},
+  nova_jegvilla: {name:'Jégvilla', role:'NOVA · Határjárőr', hp:380, shield:270, speed:270, cadence:0.15, damage:3.25, color:'#59e1ff', price:600000, level:9, size:1.25, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_jegvilla)},
+  nova_smaragdiv: {name:'Smaragdív', role:'NOVA · Őrhajó', hp:520, shield:330, speed:230, cadence:0.16, damage:3, color:'#57e3a9', price:800000, level:10, size:1.35, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_smaragdiv)},
+  nova_aranykarom: {name:'Aranykarom', role:'NOVA · Nehéz cirkáló', hp:600, shield:360, speed:215, cadence:0.18, damage:3.5, color:'#ffca34', price:1000000, level:11, size:1.4, canopy:'slim', nova:true, shape:lookHull(shipLooks.nova_aranykarom)},
+});
 const enemyRoster = [
   [['needle',5,1],['gnat',4,1],['slime',4,1],['ram',2,2],['blot',2,3],['scrap',1,4],['swampbeast',1,6],['hive',1,5],['slimequeen',1,10],['teherhordo',2,1],['ollos',2,3],['hamupok',3,1]],
   [['needle',3,1],['lance',3,1],['slime',2,1],['blot',3,1],['crystalspider',3,2],['whalet',2,3],['scrap',2,2],['ram',2,2],['marauder',2,4],['swampbeast',1,5],
