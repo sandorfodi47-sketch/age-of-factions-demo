@@ -803,6 +803,12 @@ function ship(unit, hostile, surface = ctx) {
       polygon([[ex, ey - 2.6], [tip, ey], [ex, ey + 2.6]], g, undefined, surface);
     }
   }
+  // 3D hajó (ship3d.js, Codex V14): a felülnézeti képet a 2D rajz hosszára méretezi; ha még nincs kész, marad a régi rajz
+  if (shipLooks[unit.type] && window.ship3d && hudSettings.ships3d !== false) {
+    const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type);
+    if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0, w = sp.span * len;
+      surface.drawImage(hostile ? sp.hostile : sp.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
+  }
   if (shipLooks[unit.type]) { drawLook(surface, shipLooks[unit.type], accent, hostile); surface.restore(); return; }
   polygon(model.shape, hostile ? '#492434' : '#294862', accent, surface);
   for (const [points, tone] of model.parts || []) polygon(points, tone === 'a' ? accent : '#b6d6e5', undefined, surface);
