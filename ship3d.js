@@ -60,7 +60,7 @@ function equip(scene, file) {
       // hajtómű-egységek a hajtóműpontoknál (alapból 2), felül középen 1 pajzsgenerátor
       const ports = body.children.filter(q => q.name.startsWith('engine_')).sort((a, b) => Math.abs(b.position.z) - Math.abs(a.position.z));
       if (ports.length >= cfg.drive) for (const {position:p} of ports.slice(0, cfg.drive)) { const z = p.z, x = p.x + 2.7, h = hit(x, z, 1); if (!h) continue;
-        const k = Math.min(.084, Math.abs(z) * .0363), g = new T.Group(); g.add(parts.drive.clone()); g.scale.setScalar(k); g.position.set(x, h.y + 8 * k, z); g.userData.kind = 'drive'; body.add(g); }
+        const k = Math.min(.084, Math.abs(z) * .0363) * .45, g = new T.Group(); g.add(parts.drive.clone()); /* Sanyi: a hajtómű-modul fele akkora (kicsit kevesebb) */ g.scale.setScalar(k); g.position.set(x, h.y + 8 * k, z); g.userData.kind = 'drive'; body.add(g); }
       add('shield', choose(true));
     } else {
       // alul középen a rakétavető
