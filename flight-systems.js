@@ -974,19 +974,31 @@ function laserTierIcon(q, beam, t) {
   g += '<circle cx="7" cy="13" r="' + (1.2 + t * .35) + '" fill="' + beam + '"' + (t >= 3 ? ' stroke="#fff" stroke-width=".5"' : '') + '/>';
   return g;
 }
+// Pajzsgenerátor (2026-12-16, Sanyi mintaképe alapján, saját rajz): álló fémhenger, felül izzó energiagyűrű,
+// középen a fokozat színes sávja, bordák; magasabb fokozaton több gyűrű és erősebb fény.
 function shieldTierIcon(q, t) {
-  let g = '<path d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="#123a5a" stroke="' + q + '" stroke-width="' + (1 + t * .2) + '"/>';
-  for (let i = 1; i < t; i++) { const k = 1 - i * .22; g += '<path transform="translate(' + 12 * (1 - k) + ' ' + 12 * (1 - k) + ') scale(' + k + ')" d="M12 2l8 3v6q0 7-8 11-8-4-8-11V5z" fill="' + q + '" opacity="' + (.18 + i * .12) + '"/>'; }
-  if (t >= 3) g += '<path d="M12 8l2 1.2v2.4L12 13l-2-1.4V9.2z" fill="none" stroke="#fff" stroke-width=".7" opacity=".8"/>';
-  if (t >= 4) g += '<circle cx="12" cy="10.5" r="1.4" fill="#fff"/>';
+  let g = '<ellipse cx="12" cy="20.6" rx="6" ry="1.4" fill="' + q + '" opacity=".25"/>';
+  for (let i = 0; i < Math.min(3, t); i++) g += '<ellipse cx="12" cy="' + (4.4 - i * .5) + '" rx="' + (6 + i * 1.4) + '" ry="' + (1.7 + i * .4) + '" fill="none" stroke="' + q + '" stroke-width=".7" opacity="' + (.75 - i * .2) + '"/>';
+  g += '<path d="M6.5 5.5v13.2a5.5 1.8 0 0 0 11 0V5.5z" fill="#3a4658" stroke="#c8d6ea" stroke-width=".9"/>'
+    + '<path d="M8.2 6.6v12.6" stroke="#8a9ab0" stroke-width="1.2" opacity=".8"/><path d="M15.6 6.6v12.6" stroke="#1a2230" stroke-width="1.1"/>'
+    + '<path d="M6.5 8.4a5.5 1.6 0 0 0 11 0M6.5 16.2a5.5 1.6 0 0 0 11 0" fill="none" stroke="#1a2230" stroke-width="1.2"/>'
+    + '<path d="M6.5 10.8a5.5 1.7 0 0 0 11 0v2.6a5.5 1.7 0 0 1-11 0z" fill="' + q + '"/><path d="M8 12.6h2.2M13.8 12.6H16" stroke="#fff" stroke-width=".6" opacity=".7"/>'
+    + '<ellipse cx="12" cy="5.5" rx="5.5" ry="1.8" fill="#55657c" stroke="#c8d6ea" stroke-width=".8"/><ellipse cx="12" cy="5.5" rx="3" ry=".9" fill="' + q + '" opacity="' + (.5 + t * .12) + '"/>';
+  if (t >= 4) g += '<circle cx="12" cy="5.5" r=".8" fill="#fff"/>';
   return g;
 }
+// Hajtómű (sebességgenerátor): kupolás páncélház, oldalt üzemanyagtartály, alul-hátul izzó kiáramlás a fokozat színében,
+// kémlelőnyílás; magasabb fokozaton több hűtőborda és hosszabb láng.
 function engineTierIcon(q, t) {
-  const nozzles = 1 + Math.floor((t - 1) / 2), flame = 2 + t * .9;
-  let g = '<rect x="2.5" y="' + (12 - 2 - nozzles * 1.3) + '" width="10" height="' + (4 + nozzles * 2.6) + '" rx="2" fill="#2a3446" stroke="' + q + '" stroke-width="1"/>';
-  if (t >= 4) g += '<path d="M4 ' + (11 - nozzles * 1.3) + 'l3-3h3l1 3" fill="' + q + '" opacity=".7"/><path d="M4 ' + (13 + nozzles * 1.3) + 'l3 3h3l1-3" fill="' + q + '" opacity=".7"/>';
-  for (let i = 0; i < nozzles; i++) { const y = 12 - (nozzles - 1) * 2.2 + i * 4.4; g += '<path d="M12.5 ' + (y - 1.6) + 'l2.5-.8v4.8l-2.5-.8z" fill="#5a6a80" stroke="#c8d6ea" stroke-width=".5"/><path d="M15 ' + (y - 1.2) + 'q' + flame + ' 1.2 0 2.4z" fill="' + (t >= 5 ? '#7fd0ff' : '#ffb566') + '"/>'; }
-  g += '<path d="M4.5 12h6" stroke="' + q + '" stroke-width="1.2"/>';
+  const flame = 2.2 + t * .55;
+  let g = '<path d="M5 17.5q-' + flame + ' 1.2-' + (flame + .5) + ' 3.2M7 18.5q-' + (flame * .7) + ' 1.6-' + (flame * .8) + ' 3.6" stroke="' + q + '" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".85"/>'
+    + '<path d="M3.5 18h15.5l-1.2 2.6H5z" fill="#2a3446" stroke="#9fb0c8" stroke-width=".7"/>'
+    + '<path d="M4.5 18V11a7 6.6 0 0 1 14 0v7z" fill="#3a4658" stroke="#c8d6ea" stroke-width="1"/>'
+    + '<path d="M6 10.5a5.5 5 0 0 1 11 0" fill="none" stroke="#8a9ab0" stroke-width=".9"/><path d="M11.5 4.4v4" stroke="#1a2230" stroke-width="1"/>'
+    + '<rect x="7" y="12" width="5" height="3.4" rx="1" fill="#141b28" stroke="#9fb0c8" stroke-width=".6"/><rect x="7.8" y="12.8" width="3.4" height="1.8" rx=".6" fill="' + q + '" opacity=".9"/>'
+    + '<rect x="17.2" y="10.5" width="3.6" height="7.5" rx="1.6" fill="#55657c" stroke="#c8d6ea" stroke-width=".8"/><path d="M17.2 12.6h3.6M17.2 15.8h3.6" stroke="#1a2230" stroke-width=".6"/>';
+  for (let i = 0; i < Math.min(4, Math.ceil(t / 1.5)); i++) g += '<path d="M13.6 ' + (11.6 + i * 1.6) + 'h2.4" stroke="#1a2230" stroke-width=".8"/>';
+  if (t >= 5) g += '<path d="M6 8.2l1.5-1.6M17 8.2l-1.5-1.6" stroke="' + q + '" stroke-width="1"/>';
   return g;
 }
 const droneSvgCache = {};
