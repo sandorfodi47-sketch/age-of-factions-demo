@@ -56,6 +56,7 @@ const gear = [
   {name:'Zavaró impulzus', icon:'Z', action:'emp'},
   {name:'Hazaugró', icon:'H', action:'homejump'},
   {name:'Álcázás', icon:'Á', action:'cpucloak'},
+  {name:'Villámpajzs', icon:'V', action:'instaShield'},
   {name:'Hatótáv-chip', icon:'C', action:'rangechip'},
   {name:'Kis tűzijáték', icon:'T', action:'fws'},
   {name:'Közepes tűzijáték', icon:'T', action:'fwm'},
@@ -669,7 +670,11 @@ const cpuList = [
   {key:'ammoBuy', name:'Lőszerpótló', text:'ha a használt lőszer 100 alá fogy, magától vesz 1000-et (Csillagszívért)', crystals:7500},
   {key:'mine1', name:'Turbóakna I', text:'aknák töltése −25%', price:2500000},
   {key:'mine2', name:'Turbóakna II', text:'aknák töltése −50%', crystals:12500},
-  {key:'cargo2', name:'Raktársűrítő', text:'kétszer annyi érc fér a raktérbe', price:1500000}
+  {key:'cargo2', name:'Raktársűrítő', text:'kétszer annyi érc fér a raktérbe', price:1500000},
+  // DarkOrbit-minta (Rocket CPU, Insta-Shield CPU, Drone Repair CPU), saját nevekkel, félárasan
+  {key:'rocketBuy', name:'Rakétapótló', text:'ha egy rakéta vagy sorozat 100 alá fogy, magától vesz 500-at (a bolti áron)', crystals:7500},
+  {key:'instaShield', name:'Villámpajzs', text:'a gyorssávról 3 mp-ig sebezhetetlenné tesz; használatonként 10 Aknát és 100 Xyriumot fogyaszt, 30 mp töltés', crystals:25000},
+  {key:'petRepair', name:'Szárnysegéd-javító', text:'ha lelövik a Szárnysegédet, magától megjavítja (a javítás árát kifizeti)', crystals:5000}
 ];
 // ===== Raktér: hajónként más méret (a páncél kétszerese, 50-re kerekítve); csak az ércek számítanak =====
 function cargoCap() { const model = models[hull] || models.sail; return Math.max(100, Math.round(model.hp * 2 / 50) * 50) * (cpuOn('cargo2') ? 2 : 1); }
@@ -700,6 +705,7 @@ function drawRangeChip(g) {
 }
 icons.homejump = '<path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z" fill="#5aa8ff" stroke="#dff2ff" stroke-width="1"/><path d="M2 21l4-4M5 22l3-3" stroke="#ffd23c" stroke-width="1.6"/>';
 icons.rangechip = '<rect x="6" y="6" width="12" height="12" rx="2" fill="#123a4a" stroke="#4ad8ff" stroke-width="1.5"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3" stroke="#4ad8ff" stroke-width="1.2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#ff9a3a" stroke-width="1.3"/><circle cx="12" cy="12" r="1" fill="#dff6ff"/>';
+icons.instaShield = '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#2a3446" stroke="#ffd23c" stroke-width="1.4"/><path d="M13 6l-4 7h3l-1 5 4-7h-3z" fill="#ffd23c"/>';
 icons.cpucloak = '<path d="M3 12q9-9 18 0-9 9-18 0z" fill="none" stroke="#b9a3ff" stroke-width="1.8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3" fill="#b9a3ff" opacity=".6"/><path d="M4 20L20 4" stroke="#fff" stroke-width="1.4"/>';
 function cpuOn(key) { return !!profile.cpu?.[key] && !profile.cpuOff?.[key]; }
 function cpuStep(dt) {
@@ -770,6 +776,20 @@ function drawRepairDrone(g) {
 }
 function rocketCoolMult() { return (cpuOn('rocketTurbo') ? .5 : 1) * formation().rocketCool; }
 function mineCoolMult() { return cpuOn('mine2') ? .5 : cpuOn('mine1') ? .75 : 1; }
+function refillRockets(key) {
+  if (!cpuOn('rocketBuy') || (profile.stock[key] || 0) >= 100) return;
+  const g = market.find(e => e[0] === key), c = crystalMarket.find(e => e[0] === key);
+  if (g) { const cost = g[2] * 500 / g[1]; if (profile.credits < cost) return; profile.credits -= cost; profile.stock[key] += 500; notify('+500 ' + (rocketTypes[key] || salvoTypes[key]).name + ' (Rakétapótló, ' + fmt(cost) + ' G)'); return; }
+  if (c) { const cost = c[2] * 500 / c[1]; if (profile.crystals < cost) return; profile.crystals -= cost; profile.stock[key] += 500; notify('+500 ' + c[3] + ' (Rakétapótló, ' + fmt(cost) + ' ' + crystalName + ')'); }
+}
+let instaReady = 0;
+function useInstaShield() {
+  if (!cpuOn('instaShield')) { notify('Ehhez Villámpajzs CPU kell (Bolt · CPU)'); return; }
+  if (instaReady > elapsed) { notify('A Villámpajzs még tölt · ' + Math.ceil(instaReady - elapsed) + ' mp'); return; }
+  if ((profile.stock.mine || 0) < 10 || (profile.xenit || 0) < 100) { notify('A Villámpajzshoz 10 Akna és 100 ' + rareOre + ' kell'); return; }
+  profile.stock.mine -= 10; profile.xenit -= 100; player.invuln = elapsed + 3; instaReady = elapsed + 30 * mineCoolMult();
+  burst(player.x, player.y, '#ffd23c', 26); notify('Villámpajzs · 3 mp sebezhetetlenség'); saveProfile(); refreshSlots();
+}
 function refillAmmo(ammo) {
   if (!cpuOn('ammoBuy') || ammo === 'laser' || profile.stock[ammo] >= 100) return;
   const offer = crystalMarket.find(entry => entry[0] === ammo);
@@ -1028,7 +1048,10 @@ function petHitTest(shot) {
   shot.life = 0; pet.hitAt = elapsed; pet.flash = .2;
   let dmg = shot.damage; const took = Math.min(pet.shield, dmg * petAbsorb()); pet.shield -= took; dmg -= took;
   pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
-  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; burst(pet.x, pet.y, '#ffb378', 26); notify('⚠ A Szárnysegédet lelőtték! Javítás: Szárnysegéd fül'); saveProfile(); }
+  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; burst(pet.x, pet.y, '#ffb378', 26);
+    if (cpuOn('petRepair') && profile.credits >= petRepairCost()) { profile.credits -= petRepairCost(); profile.pet.dead = false; profile.pet.hp = petMaxHp(); notify('A Szárnysegédet lelőtték · a Szárnysegéd-javító megjavította (' + fmt(petRepairCost()) + ' G)'); }
+    else notify('⚠ A Szárnysegédet lelőtték! Javítás: Szárnysegéd fül');
+    saveProfile(); }
   return true;
 }
 // saját kinézet, 15 fokozat: kerek kis gömbtestből szárnyas, ágyús vadászgép lesz (orr: +x irány)
@@ -1338,6 +1361,7 @@ function itemStats(key) {
     emp:[['Fajta', 'zavaró impulzus'], ['Hatás', 'a 600-on belüli ellenfelek elveszítik a célpontjukat, a feléd tartó lövések eltűnnek']],
     homejump:[['Fajta', 'ugrás'], ['Hatás', 'hazaugrasz a frakciód anyahajójához'], ['Csomag', '10 ugrás']],
     rangechip:[['Fajta', 'egyszer használható chip'], ['Hatás', rangeChipTime + ' mp-ig körök mutatják a hajód körül, meddig ér el a lézered (kék) és a rakétád (narancs)'], ['Csomag', '5 chip']],
+    instaShield:[['Fajta', 'CPU-képesség'], ['Hatás', '3 mp sebezhetetlenség'], ['Ára', '10 Akna és 100 ' + rareOre + ' használatonként'], ['Töltés', '30 mp'], ['Kell hozzá', 'Villámpajzs CPU']],
     cpucloak:[['Fajta', 'álcázás'], ['Hatás', 'láthatatlan vagy, amíg nem lősz'], ['Csomag', '10 álcázás']],
     fws:[['Fajta', 'tűzijáték'], ['Méret', 'kicsi']], fwm:[['Fajta', 'tűzijáték'], ['Méret', 'közepes']], fwl:[['Fajta', 'tűzijáték'], ['Méret', 'nagy']],
     xenit:[['Fajta', 'ritka érc'], ['Mire jó', 'fejlesztésekhez és gyártáshoz']],
@@ -2324,8 +2348,9 @@ function weaponAction(action) {
   // szabad helyre tett lőszer: csak betölti (ha épp tüzelsz, arra vált), nem indít tüzelést
   if (laserAmmo.includes(action)) { pickFromSlot('ammo', action); return; }
   if (action==='boost') { if (!player.boost) player.boost=5; return; }
+  if (action==='instaShield') { useInstaShield(); return; }
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
-  if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refreshSlots(); saveProfile(); } return; }
+  if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refillRockets(action); refreshSlots(); saveProfile(); } return; }
   if (action==='homejump') { if (homeJump()) { profile.stock.homejump--; saveProfile(); refreshSlots(); } return; }
   if (action==='rangechip') { profile.stock.rangechip--; rangeChipUntil = Math.max(rangeChipUntil, elapsed) + rangeChipTime; notify('Hatótáv-chip bekapcsolva · ' + Math.ceil(rangeChipUntil - elapsed) + ' mp'); saveProfile(); refreshSlots(); return; }
   if (action==='cpucloak') { if (playerCloak) { notify('Már álcázva vagy'); return; } profile.stock.cpucloak--; setCloak(true); saveProfile(); refreshSlots(); return; }
@@ -2414,7 +2439,7 @@ function laserShot(target) {
   const color = critical ? '#e8f6ff' : {laser: topLasers ? '#ff7a6a' : '#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b'}[ammo];
   fire(player,bearing(player,target),false,target,damage,color);
   const shot = shots[shots.length-1]; shot.ammo = ammo; shot.drain = drain;
-  if (cpuOn('autoRocket') && profile.lastRocket && profile.stock[profile.lastRocket] > 0 && target === selected && fireRocket(profile.lastRocket, true)) refreshSlots();
+  if (cpuOn('autoRocket') && profile.lastRocket && profile.stock[profile.lastRocket] > 0 && target === selected && fireRocket(profile.lastRocket, true)) { refillRockets(profile.lastRocket); refreshSlots(); }
 }
 // ===== Javító lézer: Javító töltettel a kijelölt csapattársat gyógyítja =====
 function medLasers() { return gearOf(hull).lasers.filter(key => equipByKey[key]?.heal).length; }
