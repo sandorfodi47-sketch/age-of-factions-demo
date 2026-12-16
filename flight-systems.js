@@ -710,12 +710,13 @@ icons.instaShield_old = '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" 
 icons.cpucloak = '<path d="M3 12q9-9 18 0-9 9-18 0z" fill="none" stroke="#b9a3ff" stroke-width="1.8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3" fill="#b9a3ff" opacity=".6"/><path d="M4 20L20 4" stroke="#fff" stroke-width="1.4"/>';
 // ===== Saját 2D ikonok (2026-12-16): rakétavetők (kilövő talppal, csövekkel, hátul tárfoglalat), javítórobotok, CPU-k =====
 function launcherIcon(ring, tubes, deco='') {
-  // kilövő: talp, forgó tartó, vastag ház színes gyűrűvel, elöl csőköteg, hátul tárfoglalat (ide kerül a tár)
-  const ys = tubes === 3 ? [8.2, 10.6, 13] : [7.4, 9.2, 11, 12.8, 14.6];
-  return '<ellipse cx="13" cy="20.6" rx="6.5" ry="1.6" fill="#2a3446" stroke="#9fb0c8" stroke-width=".8"/><path d="M11 17h4l1.5 3.4h-7z" fill="#3a4658" stroke="#9fb0c8" stroke-width=".7"/>'
-    + '<rect x="16.3" y="7.2" width="5.4" height="8.6" rx="1" fill="#3a4658" stroke="#c8d6ea" stroke-width="1"/><path d="M17.5 9h3M17.5 10.8h3M17.5 12.6h3M17.5 14.4h3" stroke="#1a2230" stroke-width=".7"/>'
-    + '<rect x="8" y="5.6" width="9" height="11.8" rx="2.4" fill="#2a3446" stroke="#c8d6ea" stroke-width="1.2"/>'
-    + '<rect x="12" y="5" width="2.4" height="13" rx=".8" fill="' + ring + '" stroke="#0f1520" stroke-width=".5"/>'
+  // kilövő: talp, forgó tartó, vastag ház színes gyűrűvel, elöl csőköteg; a tár FELÜLRŐL csúszik bele a ház tetején lévő foglalatba
+  const ys = tubes === 3 ? [10.2, 12.6, 15] : [9.4, 11.2, 13, 14.8, 16.6];
+  return '<ellipse cx="13" cy="21.6" rx="6.5" ry="1.4" fill="#2a3446" stroke="#9fb0c8" stroke-width=".8"/><path d="M11 18.8h4l1.5 2.6h-7z" fill="#3a4658" stroke="#9fb0c8" stroke-width=".7"/>'
+    + '<rect x="10.5" y="2" width="6" height="5.4" rx=".7" fill="#2a3446" stroke="#c8d6ea" stroke-width=".8"/><rect x="11.4" y="3" width="4.2" height=".9" fill="' + ring + '"/><path d="M13.5 1.2v-1M12.2 1.4l-.6-.8M14.8 1.4l.6-.8" stroke="' + ring + '" stroke-width=".5" opacity=".8"/>'
+    + '<rect x="9.6" y="6.6" width="7.8" height="1.4" rx=".4" fill="#0f1520" stroke="#9fb0c8" stroke-width=".5"/>'
+    + '<rect x="8" y="7.6" width="11" height="11.4" rx="2.4" fill="#2a3446" stroke="#c8d6ea" stroke-width="1.2"/><path d="M15.5 10h2.2M15.5 12h2.2M15.5 14h2.2M15.5 16h2.2" stroke="#0f1520" stroke-width=".7"/>'
+    + '<rect x="12" y="7.2" width="2.4" height="12.2" rx=".8" fill="' + ring + '" stroke="#0f1520" stroke-width=".5"/>'
     + ys.map(y => '<rect x="2.2" y="' + (y - 1) + '" width="6.4" height="2" rx=".6" fill="#55657c" stroke="#0f1520" stroke-width=".5"/><circle cx="2.4" cy="' + y + '" r=".75" fill="#0f1520" stroke="' + ring + '" stroke-width=".4"/>').join('')
     + '<rect x="1.6" y="' + (ys[0] - 1.5) + '" width="1.2" height="' + (ys[ys.length - 1] - ys[0] + 3) + '" rx=".4" fill="#8a9ab0"/>' + deco;
 }
@@ -727,8 +728,8 @@ function salvoMagIcon(c) {
 }
 icons.launcher1 = launcherIcon('#4aa8ff', 3);
 icons.launcher2 = launcherIcon('#ff5a4a', 5);
-icons.launcher3 = launcherIcon('#5ff6f0', 5, '<path d="M8.5 4.6h8l-1-1.6h-6z" fill="#5ff6f0" stroke="#0f1520" stroke-width=".4"/><circle cx="10" cy="14.6" r="1.1" fill="#5ff6f0"/><circle cx="15.5" cy="14.6" r="1.1" fill="#5ff6f0"/>');
-icons.launcher4 = launcherIcon('#ffc93c', 3, '<path d="M8.6 9.5l2.6-3M8.6 13l3.2-3.8M9 16.4l2.8-3.3" stroke="#ffc93c" stroke-width="1"/><path d="M15 6.2l1.8 2M15 16.8l1.8-2" stroke="#ffc93c" stroke-width="1"/>');
+icons.launcher3 = launcherIcon('#5ff6f0', 5, '<circle cx="10" cy="17" r="1.1" fill="#5ff6f0"/><circle cx="17" cy="17.6" r="1.1" fill="#5ff6f0"/><path d="M8.4 9h3.2" stroke="#5ff6f0" stroke-width="1"/>');
+icons.launcher4 = launcherIcon('#ffc93c', 3, '<path d="M8.6 11.5l2.6-3M8.6 15l3.2-3.8M9 18.4l2.8-3.3" stroke="#ffc93c" stroke-width="1"/>');
 function repairBotIcon(c, lv) {
   // ugyanaz a robot, mint a játékbeli Javítódrón: kerek fémtest, zöld szem, két csuklós kar zöld csipesszel, hátul kék hajtómű.
   // A fokozatot a perem színe és a pöttyök száma mutatja.
