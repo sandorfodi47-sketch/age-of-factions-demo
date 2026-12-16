@@ -921,7 +921,7 @@ function npc3d(unit, model, surface) {
     let d = unit.prevAngle === undefined ? 0 : va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); unit.prevAngle = va; unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2)); }
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, len = npcLen3d[unit.type] * variant;
   surface.save(); surface.translate(unit.x, unit.y); surface.rotate(va);
-  const t = elapsed + (unit.phase || 0) * 1.7, lv = surface === ctx && window.ship3d.live(file, '', (unit.bank || 0) * 26, t, false, elapsed);
+  const t = elapsed + (unit.phase || 0) * 1.7, lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(file, '', (unit.bank || 0) * 26, t, false, elapsed);
   const img = lv ? lv.img : sp.img, w = (lv ? lv.span : sp.span) * len;
   surface.drawImage(img, -w / 2, -w / 2, w, w); surface.restore(); return true;
 }
@@ -970,7 +970,7 @@ function ship(unit, hostile, surface = ctx) {
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
       const t = elapsed + (unit.phase || 0) * 1.7;
       // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
-      const lv = surface === ctx && window.ship3d.live(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide, unit.bank * 26, t, hostile, elapsed);
+      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide, unit.bank * 26, t, hostile, elapsed);
       if (lv) { const w = lv.span * len; surface.drawImage(lv.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
       const deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
       // két szomszédos dőlésképet átúsztat, így nem ugrál
@@ -1173,6 +1173,7 @@ function renderOwnPilot() {
   }
 }
 
+let liveUnits = new Set(); const liveMax = 14;
 function render() {
   const w = viewWidth, h = viewHeight;
   const scale = clamp(Math.min(w / 860, h / 560), .65, 1.55) / (hudSettings.zoom || 1);
@@ -1219,6 +1220,12 @@ function render() {
   for (let k = 1; k <= 4; k++) { const e = outerLimit * k / 4; ctx.fillStyle = 'rgba(255,40,40,.07)'; ctx.fillRect(-e, -e, width + 2 * e, e); ctx.fillRect(-e, height, width + 2 * e, e); ctx.fillRect(-e, 0, e, height); ctx.fillRect(width, 0, e, height); }
   ctx.strokeStyle = '#ff5a4a88'; ctx.lineWidth = 3; ctx.strokeRect(-outerLimit, -outerLimit, width + outerLimit * 2, height + outerLimit * 2); ctx.lineWidth = 1;
   const viewLeft = camera.x - 80, viewTop = camera.y - 80, viewRight = camera.x + viewWidth / camera.scale + 80, viewBottom = camera.y + viewHeight / camera.scale + 80;
+  // Sanyi: remegtek a hajók. Élő 3D animáció csak a képen látható hajóknak jár, és aki egyszer megkapta, megtartja
+  // (különben képkockánként váltogattak az élő és a kész kép között). A saját hajód mindig élő.
+  { const on = u => u.hp > 0 && u.x > viewLeft - 120 && u.x < viewRight + 120 && u.y > viewTop - 120 && u.y < viewBottom + 120;
+    const keep = new Set([player]); for (const u of liveUnits) if (u !== player && targets.includes(u) && on(u) && keep.size < liveMax) keep.add(u);
+    for (const u of targets) { if (keep.size >= liveMax) break; if (!keep.has(u) && on(u)) keep.add(u); }
+    liveUnits = keep; }
   rocks.forEach((rock, index) => {
     const moved = sector === 0 ? rock : {...rock, x:(rock.x + 169 * sector + index * 23) % width, y:(rock.y + 261 * sector) % height};
     if (moved.x < viewLeft || moved.x > viewRight || moved.y < viewTop || moved.y > viewBottom) return;

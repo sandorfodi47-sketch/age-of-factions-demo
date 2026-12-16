@@ -130,7 +130,7 @@ function sprite(file, hide = '') {
 }
 // Élő rajz a Codex saját Idle animációjával (4 mp: a test lebeg és billen, lámpák pulzálnak, hajtóművek izzanak),
 // pont úgy, mint a Hajótárban. Képkockánként legfeljebb LIVE_MAX hajó, a többi a kész képet kapja.
-const lives = {}, LIVE_MAX = 10; let liveFrame = -1, liveCount = 0;
+const lives = {}, LIVE_MAX = 16; let liveFrame = -1, liveCount = 0;
 const tintCanvas = document.createElement('canvas'); tintCanvas.width = tintCanvas.height = RES; const tintCtx = tintCanvas.getContext('2d');
 function liveSetup(file, hide) {
   const gltf = gltfs[file]; if (!gltf) return null;
