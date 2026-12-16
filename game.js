@@ -586,7 +586,6 @@ function hexShield(unit) {
   ctx.beginPath(); ctx.arc(unit.x, unit.y, r + h * .6, 0, tau); ctx.clip();
   for (let row = -Math.ceil(r / (h * 1.5)) - 1; row <= r / (h * 1.5) + 1; row++) for (let col = -Math.ceil(r / w) - 1; col <= r / w + 1; col++) {
     const cx = unit.x + col * w + (row & 1) * w / 2, cy = unit.y + row * h * 1.5, near = Math.hypot(cx - hx, cy - hy), fromC = Math.hypot(cx - unit.x, cy - unit.y);
-    if (fromC < r * .5) continue;
     const a = fade * Math.max(0, 1 - near / spot) ** 1.3; if (a < .04) continue;
     ctx.beginPath();
     for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * h * .9, cy + Math.sin(an) * h * .9); }
