@@ -2164,7 +2164,9 @@ function laserFactor(target) {
 function shieldGens() { const blue = 1 + drones().filter(d => d.skin === 'blue').length / Math.max(1, drones().length) * .15; return [...gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield), ...droneGear('shield').map(([g, k]) => ({...g, shield:g.shield * k * blue * shipSlots(hull)[1] / 15}))]; }
 function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield, 0); return .3 + .7 * Math.sqrt(sum / (1000 * shipSlots(hull)[1])); }
 function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return Math.max(.1, Math.min(.95, (sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5) + formation().absorb)); }
-function shipSpeed() { return (models[hull].speed * (1 + (gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300)) * formation().speed; }
+// Sanyi 2026-12-16: minden hajó lassabb (a játékosé 35%-kal, az ellenfeleké 15%-kal), mert túl gyorsan suhantak
+const shipPace = .65, foePace = .85;
+function shipSpeed() { return shipPace * (models[hull].speed * (1 + (gearOf(hull).gens.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300)) * formation().speed; }
 function canRefit() {
   if (mode !== 'play' && mode !== 'pause') return true;
   const base = maps[sector]?.base;
@@ -3069,7 +3071,7 @@ function huntStep(unit, dt) {
   if (unit.hunting && !can) unit.hunting = false;
   if (!unit.hunting && !unit.fleeing) return false;
   const goal = unit.fleeing ? unit.home : player, d = distance(unit, goal), aim = bearing(unit, goal);
-  let move = aim, speed = 132 * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  let move = aim, speed = 132 * foePace * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
   if (unit.fleeing) { if (d < 30) speed = 0; }
   else if (d < 170) move = aim + Math.PI * .75 * (unit.phase > 3 ? 1 : -1); // túl közel: hátrál és kerülget
   else if (d < 260) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .7; } // lőtávon: körbejár
@@ -3099,7 +3101,7 @@ function traderStep(unit, dt) {
   const aim = bearing(unit, dest); unit.angle = aim;
   if (unit.slowed > 0) unit.slowed -= dt;
   if (unit.blind > 0) unit.blind -= dt;
-  const speed = (flee ? 130 : 45) * (model.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  const speed = (flee ? 130 : 45) * foePace * (model.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
   unit.x = clamp(unit.x + Math.cos(aim) * speed * dt, 18, width - 18);
   unit.y = clamp(unit.y + Math.sin(aim) * speed * dt, 18, height - 18);
 }
@@ -3279,7 +3281,7 @@ function titanStep(unit, dt) {
   const rage = unit.stage === 3 ? 1.45 : unit.stage === 2 ? 1.2 : 1;
   const aim = bearing(unit, engaged ? player : unit.home);
   unit.angle = aim;
-  let move = aim, speed = 90 * (model.pace || 1) * (unit.slowed > 0 ? .85 : 1);
+  let move = aim, speed = 90 * foePace * (model.pace || 1) * (unit.slowed > 0 ? .85 : 1);
   if (unit.slowed > 0) unit.slowed -= dt;
   if (engaged) { if (d < 230) move = aim + Math.PI * .8; else if (d < 380) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .6; } }
   else if (distance(unit, unit.home) < 30) speed = 0;
@@ -3468,7 +3470,7 @@ function worldBossAi(unit, dt) {
   let tgt = unit.wbTarget;
   if (!tgt || tgt.hp <= 0 || (tgt !== boss && distance(unit, tgt) > 450)) tgt = unit.wbTarget = boss;
   const d = distance(unit, tgt), aim = bearing(unit, tgt), want = tgt === boss ? 250 + (unit.phase * 37 % 130) : 180;
-  let move = aim, speed = 125 * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  let move = aim, speed = 125 * foePace * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
   if (unit.slowed > 0) unit.slowed -= dt;
   if (unit.blind > 0) unit.blind -= dt;
   if (d < want) { move = aim + Math.PI / 2 * (unit.phase > 3 ? 1 : -1); speed *= .6; }
