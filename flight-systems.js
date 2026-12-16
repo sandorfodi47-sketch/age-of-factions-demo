@@ -1022,9 +1022,26 @@ function engineTierIcon(q, t) {
   if (t >= 5) g += '<path d="M7 9.4l1-1.4h8l1 1.4" fill="none" stroke="' + q + '" stroke-width=".9"/>';
   return g;
 }
+// Codex 3D drónok (Dronok-NOVA V3): 4 fajta × 10 szint, felülnézeti képek (orr felfelé), méret szintenként a Codex szerint
+const droneSize3d = {pille:[.329,.414,.517,.573,.639,.714,.808,.855,.902,.94], lampas:[.35,.44,.55,.61,.68,.76,.86,.91,.96,1], dongo:[.357,.449,.561,.622,.694,.775,.877,.928,.979,1.02], mennyko:[.364,.458,.572,.634,.707,.79,.894,.946,.998,1.04]};
+const droneImgs = {};
+function droneFile(type, level) { return 'items/drones/' + type + '-' + String(level).padStart(2, '0') + '.png'; }
+// burkolatnál a kép átfestve a burkolat színére (a világos részek színt kapnak)
+function droneImg(type, level, skin) {
+  if (hudSettings.icons3d === false || !droneSize3d[type]) return null;
+  const key = type + level + (skin || ''); let e = droneImgs[key];
+  if (!e) { e = droneImgs[key] = {ready:null}; const im = new Image(); im.onload = () => {
+      if (!skin || !droneSkins[skin]) { e.ready = im; return; }
+      const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d');
+      g.drawImage(im, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = droneSkins[skin].color; g.fillRect(0, 0, cv.width, cv.height);
+      g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); e.ready = cv; };
+    im.src = droneFile(type, level); }
+  return e.ready;
+}
 const droneSvgCache = {};
 function droneScale(level) { return .6 * (1 + (level - 1) * .1); } // 1. szint 100%, 10. szint 190%
 function droneSvg(type, level, skin) {
+  if (hudSettings.icons3d !== false && droneSize3d[type] && !skin) return '<image href="' + droneFile(type, level) + '" x="0" y="0" width="24" height="24"/>';
   const c = droneSkins[skin]?.color || droneTypes[type].color, key = type + level + c;
   if (!droneSvgCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); const k = 1.65 + level * .145;
     g.translate(36, 36); g.rotate(-Math.PI / 2); g.scale(k, k); drawDroneBody(g, type, level, c); droneSvgCache[key] = cv.toDataURL(); }
@@ -1346,6 +1363,8 @@ function drawDrones(unit, surface) {
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
     const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);
+    const im = droneImg(d.type, level, d.skin);
+    if (im) { const sz = 34 * droneSize3d[d.type][level - 1]; surface.save(); surface.translate(x, y); surface.rotate(turn + Math.PI / 2); surface.drawImage(im, -sz / 2, -sz / 2, sz, sz); surface.restore(); return; }
     surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
     surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56633'; surface.beginPath(); surface.ellipse(-12, 0, 4.5, 1.6, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
     drawDroneBody(surface, d.type, level, c);
