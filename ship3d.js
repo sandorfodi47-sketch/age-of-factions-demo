@@ -96,6 +96,9 @@ function render(gltf, hide = '') {
   root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const half = Math.max(s.x, s.z, s.y * 1.6) / 2 * 1.06;
+  // a hajtóművek (Codex engine_ pontjai) helye a felülnézeti képen, a modell hosszához mérve: a láng csak innen jön
+  const engines = []; root.updateMatrixWorld(true);
+  root.traverse(o => { if (/^engine_/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); engines.push([(v.x - c.x) / s.x, (v.z - c.z) / s.x]); } });
   // felülről nézünk le: képernyő jobbra = +X (orr), lefelé = +Z (jobb szárny)
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4);
   cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
@@ -111,7 +114,7 @@ function render(gltf, hide = '') {
   }
   const mid = ROLLS.indexOf(0);
   // a kép oldalhossza a modell hosszához képest (a game.js a 2D rajz hosszához igazítja)
-  return {img:frames[mid], hostile:red[mid], frames, red, span:half * 2 / s.x};
+  return {img:frames[mid], hostile:red[mid], frames, red, span:half * 2 / s.x, engines};
 }
 const ROLLS = [-28, -22, -17, -13, -10, -8, -6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6, 8, 10, 13, 17, 22, 28];
 // hide: a rejtett részek nevei (pl. 'laser,pod'); minden változat külön képként tárolódik

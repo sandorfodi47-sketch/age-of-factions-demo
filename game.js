@@ -486,7 +486,13 @@ function hexShield(unit) {
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
 function exhaust(unit, accent, level, k, hostile) {
   const c = Math.cos(unit.angle), s = Math.sin(unit.angle), look = shipLooks[unit.type];
-  for (const [ex, ey] of look ? lookEngines(look) : [[-15, -8], [-15, 8]]) {
+  // 3D hajónál a láng a modell valódi hajtóműveiből jön (Sanyi: csak ahol a hajtómű körei vannak)
+  let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
+  if (look && window.ship3d && hudSettings.ships3d !== false) {
+    const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, '');
+    if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0; pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
+  }
+  for (const [ex, ey] of pts) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
       const sp = random(60, 140) * (.5 + level), d = unit.angle + Math.PI + random(-.18, .18);
