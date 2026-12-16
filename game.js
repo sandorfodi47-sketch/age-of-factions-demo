@@ -655,6 +655,7 @@ function update(dt) {
       shot.life = 0; impact(shot, hit);
       if (shot.rocket) rocketHit(hit, shot);
       if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }
+      if (shot.leech && hit.shield > 0) { const taken = Math.min(hit.shield, shot.leech); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); }
       if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
       damageSource = shot.from || null; damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit); damageSource = null;
     }
