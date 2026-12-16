@@ -529,7 +529,7 @@ function fireRocket(action, quiet=false) {
   if (salvo && !profile.launcher) { say('Ehhez rakétavető kell (Bolt)'); return false; }
   const key = salvo ? 'salvo' : action;
   if ((rocketReady[key] || 0) > now) { say((salvo ? 'A rakétavető' : r.name) + ' még tölt · ' + Math.ceil(rocketReady[key] - now) + ' mp'); return false; }
-  if (!r?.cool && !salvo && weaponDelay > 0) return false;
+  if (!r?.cool && !salvo && rocketDelay > 0) return false;
   const boost = (1 + skillBonus('fusion')) * formation().rocket * (1 + launcherBonus('rdmg')) * tierMult[launcherTier() - 1], flame = skillMaxed('fusion');
   if (salvo) {
     const count = Math.min(launchers[profile.launcher].size, profile.stock[action]);
@@ -546,8 +546,8 @@ function fireRocket(action, quiet=false) {
     fire(player, bearing(player, selected), false, selected, r.dmg * boost, flame && !r.effect ? '#ff5a2a' : r.color);
     const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = action; shot.effect = r.effect; shot.pierce = r.pierce; rocketLaunch(shot, (rocketSide = -rocketSide), 0);
     if (r.cool) rocketReady[action] = now + r.cool * rocketCoolMult();
-    else if (--rocketMag <= 0) { rocketMag = rocketMagSize; weaponDelay = weaponDelayMax = rocketReloadTime * rocketCoolMult(); } // 3 rakéta, aztán újratöltés
-    else weaponDelay = weaponDelayMax = .65 * rocketCoolMult();
+    else if (--rocketMag <= 0) { rocketMag = rocketMagSize; rocketDelay = rocketDelayMax = rocketReloadTime * rocketCoolMult(); } // 3 rakéta, aztán újratöltés
+    else rocketDelay = rocketDelayMax = .65 * rocketCoolMult();
   }
   setCloak(false);
   return true;
@@ -2493,6 +2493,8 @@ function refreshSlots() {
   const page = document.getElementById('slot-page'); if (page) page.textContent = (slotPage+1) + '/2';
 }
 // töltődés: a fogyóeszközöknél a közös újratöltés, a hajtóműnél a saját ideje
+// csak ezek használják a közös újratöltést (bomba, akna, javító, tűzijáték, EMP és a többi fogyóeszköz); a hazaugrás, chipek, pajzs nem
+function sharedDelayItem(action) { return !['homejump', 'rangechip', 'cpucloak', 'instaShield', 'boost', 'x6'].includes(action) && !laserAmmo.includes(action) && profile.stock?.[action] !== undefined; }
 function slotCooldowns() {
   slotNodes.forEach(button => {
     let action = button.dataset.action;
@@ -2500,7 +2502,7 @@ function slotCooldowns() {
     if (action === 'ammoPick') action = laserMode;
     if (action === 'rocketPick') action = selectedRocket();
     const own = actionCooldown(action);
-    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : weaponDelay / weaponDelayMax;
+    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : (rocketTypes[action] || salvoTypes[action]) ? rocketDelay / rocketDelayMax : sharedDelayItem(action) ? weaponDelay / weaponDelayMax : 0;
     button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
@@ -2625,6 +2627,8 @@ function useSkill() {
 // ===== Tár és újratöltés (Sanyi videója alapján: minden ágyúnak és rakétavetőnek van újratöltése) =====
 const laserMagSize = 12, laserReloadTime = 1.5, laserBurstPace = .8, rocketMagSize = 3, rocketReloadTime = 3;
 let laserMag = laserMagSize, laserReload = 0, rocketMag = rocketMagSize, weaponDelayMax = .65;
+// Sanyi: a rakéták saját újratöltése (eddig a közös időt állították, és a gyorssávon minden gomb folyton töltött)
+let rocketDelay = 0, rocketDelayMax = .65;
 // a sorozat + újratöltés ideje alatt ugyanannyit sebezzen, mint régen folyamatos lövéssel
 function laserMagBoost() { const c = models[hull]?.cadence || .15; return (laserMagSize * c * laserBurstPace + laserReloadTime) / (laserMagSize * c); }
 // gépi pilóták és szörnyek: 6 lövés kicsit gyorsabban, aztán 2,5 mp újratöltés

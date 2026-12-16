@@ -256,7 +256,7 @@ function reset() {
   targets = []; shots = []; drops = []; sparks = [];
   rocketGhosts = []; fireballs = []; repairFx.until = 0; repairFx.floats = []; // új játéknál a régi füstcsík/robbanás ne ragadjon a képen (az idő nulláról indul)
   wave = 0; score = 0; ore = 0; nextWave = .9; selected = null; elapsed = 0;
-  autoFire=false;laserMode='laser';weaponDelay=0;laserMag=laserMagSize;laserReload=0;rocketMag=rocketMagSize;mines=[];rocketReady={};playerCloak=false;gateRun=null;gateHud();
+  autoFire=false;laserMode='laser';weaponDelay=0;rocketDelay=0;laserMag=laserMagSize;laserReload=0;rocketMag=rocketMagSize;mines=[];rocketReady={};playerCloak=false;gateRun=null;gateHud();
   seedSector();hud();updateGatePanel();refreshSlots();
 }
 
@@ -679,7 +679,7 @@ function update(dt) {
   bombFxStep(dt);
   elapsed += dt;
   panCamera(dt);
-  weaponDelay=Math.max(0,weaponDelay-dt);busTimeout=Math.max(0,busTimeout-dt);
+  weaponDelay=Math.max(0,weaponDelay-dt);rocketDelay=Math.max(0,rocketDelay-dt);busTimeout=Math.max(0,busTimeout-dt);
   // hullámok csak a bónuszkapukban; a nyílt térképen állandó, újraéledő népesség él (MMO)
   if (gateRun) {
     if (!targets.some(unit=>unit.hp>0 && unit.faction===undefined)) {
