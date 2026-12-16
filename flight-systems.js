@@ -417,7 +417,7 @@ const crystalMarket = [
 ];
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
 // A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
-const killRewards = {ollos:[500,1], villa:[900,2], porolyfej:[20000,12], erod:[80000,24], gyurus:[400000,48], korona:[800000,80], ikermotor:[700,1.5], jegpenge:[1200,2], teherhordo:[4000,2], hamupok:[3200,4], leviathanSpawn:[3000,3], gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
+const killRewards = {...Object.fromEntries(['tok','jeg','tojas','nap','arny','sziv','sakura','mely','denever','fenyo','csillag','skarabeusz'].flatMap(g => [[`ev_${g}1`,[3000,3]],[`ev_${g}2`,[12000,8]],[`ev_${g}3`,[60000,20]],[`ev_${g}4`,[400000,60]]])), ollos:[500,1], villa:[900,2], porolyfej:[20000,12], erod:[80000,24], gyurus:[400000,48], korona:[800000,80], ikermotor:[700,1.5], jegpenge:[1200,2], teherhordo:[4000,2], hamupok:[3200,4], leviathanSpawn:[3000,3], gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
   slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
   crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
   marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
@@ -649,6 +649,9 @@ function rocketHit(hit, shot) {
 }
 
 // ===== Aknák és tűzijáték (TERV 5/g) =====
+// a ledobott bomba 3D modellje egy pillanatig látszik, ahogy felrobban (game.js rajzolja, loot3d)
+const bombFx = [];
+function bombFxStep(dt) { for (const b of bombFx) b.life -= dt; for (let i = bombFx.length - 1; i >= 0; i--) if (bombFx[i].life <= 0) bombFx.splice(i, 1); }
 const mineTypes = {
   mine:{name:'Akna', color:'#ffbc64', text:'a célpont pajzsának és páncéljának 20%-a'},
   mpierce:{name:'Páncéltörő akna', color:'#ff4ad0', text:'a páncél 20%-a, a pajzson át'},
@@ -1898,7 +1901,7 @@ function saveProfile() {
 // ===== Felvétel: minden, amit egy zsákmány ad, egyetlen sorba kerül (Sanyi kérése) =====
 let pickupBatch = null;
 function pickupLootId(drop) {
-  return drop.event ? ({winter:'jeg', valentine:'sziv', spring:'tojas', summer:'nap', harvest:'tok'}[drop.event] || 'jeg') : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz')
+  return drop.event ? (({tok:'tok', jeg:'jeg', tojas:'tojas', nap:'nap', sziv:'sziv', fenyo:'jeg', csillag:'csillag'})[drop.event] || 'jeg') : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz')
     : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny' : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
 }
 // tételenként kis ikon a felvételi sorban: érc, Lidércfény a zsákmányrajzzal, a többi a saját ikonjával
@@ -2000,7 +2003,7 @@ for (const [key, [t, max]] of Object.entries(equipTier)) {
   }
 }
 icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" stroke="#4dff8a" stroke-width="1.4"/><path d="M12 8.4v7.2M8.4 12h7.2" stroke="#7dffb0" stroke-width="2.4" stroke-linecap="round"/>';
-const slotTable = {swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10], nova_rozsdafark:[4,4], nova_sarlo:[4,5], nova_deltaszel:[5,5], nova_esthajnal:[5,6], nova_albatrosz:[7,7], nova_napsolyom:[8,8], nova_jegvilla:[9,9], nova_smaragdiv:[10,10], nova_aranykarom:[12,12]};
+const slotTable = {...Object.fromEntries(['tok','jeg','tojas','nap','arny','sziv','sakura','mely','denever','fenyo','csillag','skarabeusz'].flatMap(g => [[`ev_${g}_a`,[6,6]],[`ev_${g}_b`,[9,9]]])), swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10], nova_rozsdafark:[4,4], nova_sarlo:[4,5], nova_deltaszel:[5,5], nova_esthajnal:[5,6], nova_albatrosz:[7,7], nova_napsolyom:[8,8], nova_jegvilla:[9,9], nova_smaragdiv:[10,10], nova_aranykarom:[12,12]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 function gearStart() {
   // a rövid ideig létezett lézer-színváltozatok (pl. laser1_f3) visszaolvadnak az alap lézerbe
@@ -2546,6 +2549,7 @@ function weaponAction(action) {
   profile.stock[action]--;
   weaponDelay=weaponDelayMax=.65;
   if (action==='bomb') {
+    bombFx.push({x:player.x, y:player.y, life:.7});
     burst(player.x,player.y,'#ffbb77',38);
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
@@ -2701,6 +2705,8 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     if (target.titan) { coins += 60000; star += 150; placeChest('star', target.x - 30, target.y); placeChest('star', target.x + 30, target.y + 20); titanBar(null); notify('🏆 Legyőzted a titánt: ' + target.title + '! Hatalmas zsákmány'); }
     if (target.elite) { coins += 25000; star += 60; placeChest('star', target.x-20, target.y); notify('Legyőzted: ' + target.name + '! Óriási zsákmány'); }
     if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
+    const relicText = models[target.type]?.eventBeast ? gainRelic(models[target.type].eventBeast, [0,1,2,5,25][models[target.type].eventRank]) : '';
+    if (relicText) notify(relicText + ' · ' + (models[target.type]?.name || ''));
     dropLogbook(enemyPilot ? .10 : target.faction===undefined ? .03 : 0);
     const matText = target.faction===undefined ? ' · '+dropMonsterMats(target) : '';
     const stars = star>=1 ? star : Math.random()<star ? 1 : 0;
@@ -2741,12 +2747,35 @@ const chestKinds = {
 };
 // Évszakos események dátum szerint (hónap, nap). Ilyenkor eseményládák lebegnek minden szektorban, kulcs nélkül nyithatók.
 const seasonalEvents = [
-  {key:'winter', name:'Téli Ünnep', from:[12,1], to:[1,6], box:'Jégláda', color:'#9fe8ff', glyph:'❄', text:'Hópelyhes Jégládák lebegnek minden szektorban.'},
-  {key:'valentine', name:'Szívek Napja', from:[2,7], to:[2,21], box:'Szívláda', color:'#ff7fb0', glyph:'♥', text:'Szívládák a szektorokban, dupla Csillagszív-esély.'},
-  {key:'spring', name:'Tavaszi Ébredés', from:[3,20], to:[4,25], box:'Tojásláda', color:'#9dff8a', glyph:'✿', text:'Tojásládák a szektorokban.'},
-  {key:'summer', name:'Napforduló', from:[6,15], to:[7,15], box:'Napláda', color:'#ffd23c', glyph:'☀', text:'Izzó Napládák a szektorokban.'},
-  {key:'harvest', name:'Tökös Éjszakák', from:[10,20], to:[11,5], box:'Tökláda', color:'#ff9a3c', glyph:'◆', text:'Tökládák a szektorokban.'}
+  // Codex Esemenyek-12-V2: mindegyikhez saját láda, ereklye, 4 szörny (Kicsi, Nagy, Óriás, Boss), két hajó és drónkinézet
+  {key:'fenyo', name:'Karácsony', from:[12,1], to:[1,6], box:'Karácsonyi láda', relic:'Csillagajándék', color:'#54e59a', glyph:'★', text:'Karácsonyi ládák és Fagyagancsok a szektorokban. Gyűjts Csillagajándékot!'},
+  {key:'jeg', name:'Téli Ünnep', from:[1,7], to:[1,31], box:'Jégszilánk láda', relic:'Dérpehely', color:'#6aeaff', glyph:'❄', text:'Jégszilánk ládák és Dérpókok a szektorokban. Gyűjts Dérpehelyt!'},
+  {key:'sziv', name:'Szívek Napja', from:[2,7], to:[2,21], box:'Szívláda', relic:'Rubinszív', color:'#ff537b', glyph:'♥', text:'Szívládák és Szívrablók, dupla Csillagszív-esély. Gyűjts Rubinszívet!'},
+  {key:'sakura', name:'Tavaszünnep', from:[3,1], to:[3,19], box:'Cseresznyevirág láda', relic:'Cseresznyeág', color:'#ffafdb', glyph:'✿', text:'Virágládák és Sziromkirálynők. Gyűjts Cseresznyeágat!'},
+  {key:'tojas', name:'Húsvét', from:[3,20], to:[4,25], box:'Tojásláda', relic:'Szalagos tojás', color:'#ff91bc', glyph:'◎', text:'Tojásládák és Héjmarók a szektorokban. Gyűjts Szalagos tojást!'},
+  {key:'arny', name:'Fogyatkozás', from:[5,1], to:[5,31], box:'Sötétanyag láda', relic:'Sötétanyag', color:'#c58bff', glyph:'●', text:'Sötétanyag ládák és Üregjárók. Gyűjts Sötétanyagot!'},
+  {key:'nap', name:'Napforduló', from:[6,15], to:[7,15], box:'Napláda', relic:'Napmag', color:'#ffc939', glyph:'☀', text:'Izzó Napládák és Napfalók. Gyűjts Napmagot!'},
+  {key:'mely', name:'Óceánünnep', from:[7,16], to:[8,10], box:'Mélységi láda', relic:'Árapálygyöngy', color:'#42efdb', glyph:'≈', text:'Mélységi ládák és Ároklakók. Gyűjts Árapálygyöngyöt!'},
+  {key:'csillag', name:'Csillaghullás', from:[8,11], to:[8,31], box:'Üstökösláda', relic:'Üstököskő', color:'#8ebcff', glyph:'✦', text:'Üstökösládák és Csillagráják. Gyűjts Üstököskövet!'},
+  {key:'skarabeusz', name:'Sivatagi Napéj', from:[9,1], to:[9,30], box:'Skarabeuszláda', relic:'Ankh', color:'#ffca62', glyph:'☥', text:'Skarabeuszládák és a Sírok őrei. Gyűjts Ankh-ot!'},
+  {key:'denever', name:'Vérhold', from:[10,1], to:[10,19], box:'Vérhold láda', relic:'Vérholdagyar', color:'#ff395e', glyph:'☾', text:'Vérhold ládák és Vérszárnyak. Gyűjts Vérholdagyart!'},
+  {key:'tok', name:'Tökös Éjszakák', from:[10,20], to:[11,5], box:'Tökláda', relic:'Lidérclámpás', color:'#ff8532', glyph:'◆', text:'Tökládák és Tökfalók a szektorokban. Gyűjts Lidérclámpást!'}
 ];
+// Ereklyék: az esemény szörnyeiből és ládáiból; a Boltban hajóra és drónkinézetre válthatók (az esemény után is megmaradnak)
+const relicPrices = {a:300, b:800, look:120};
+function relics() { return profile.relics ||= {}; }
+function gainRelic(key, n) { if (!n) return ''; relics()[key] = (relics()[key] || 0) + n; const ev = seasonalEvents.find(e => e.key === key); return '+' + n + ' ' + (ev ? ev.relic : 'ereklye'); }
+// Eseményszörny választása: esemény idején a sima szörnyek egy része az esemény saját szörnye (Boss csak boss helyett)
+function eventBeast(boss) {
+  const ev = activeEvent(); if (!ev || !models['ev_' + ev.key + '1']) return '';
+  if (boss) return Math.random() < .4 ? 'ev_' + ev.key + '4' : '';
+  if (Math.random() > .25) return '';
+  const d = typeof danger === 'function' ? danger() : 1, roll = Math.random();
+  return 'ev_' + ev.key + (roll < .5 || d < 1 ? 1 : roll < .85 || d < 2 ? 2 : 3);
+}
+const eventImgs = {};
+function eventImg(name) { const im = eventImgs[name] ||= Object.assign(new Image(), {src:'items/events/' + name + '.png'}); return im.complete && im.naturalWidth ? im : null; }
+function eventCrateImg(key) { return eventImg(key + '-crate'); }
 function activeEvent(date = new Date()) {
   const md = (date.getMonth()+1)*100 + date.getDate();
   return seasonalEvents.find(e => {
@@ -2758,7 +2787,8 @@ function openEventBox() {
   const ev = activeEvent() || seasonalEvents[0];
   const got = [];
   const coins = 500+Math.round(Math.random()*1500); profile.credits+=coins; got.push('+'+fmt(coins)+' G');
-  const starChance = ev.key==='valentine' ? .9 : .5;
+  const starChance = ev.key==='sziv' ? .9 : .5;
+  got.push(gainRelic(ev.key, 2 + Math.floor(Math.random() * 3)));
   if (Math.random()<starChance) { const n=25+Math.round(Math.random()*75); profile.crystals+=n; got.push('+'+n+' '+crystalName); }
   if (Math.random()<.5) { const a=randomAmmo(), n=20+Math.round(Math.random()*30); profile.stock[a]+=n; got.push('+'+n+' '+gear.find(item=>item.action===a).name); }
   if (Math.random()<.1) { profile.keys.pirateKey++; got.push('+1 Kalózkulcs'); }
@@ -2870,6 +2900,7 @@ function spawnRoamer(boss) {
   let type;
   if (boss) { const list = sectorBosses(); if (!list.length) return; type = list[Math.floor(Math.random() * list.length)]; }
   else { const pool = sectorPool(); let roll = Math.random() * pool.reduce((sum, [, w]) => sum + w, 0); type = pool[0][0]; for (const [t, w] of pool) if ((roll -= w) <= 0) { type = t; break; } }
+  type = eventBeast(boss) || type;
   const spot = farSpot(boss ? 900 : 650), unit = makeMonster(type, spot.x, spot.y, sectorLevel());
   if (boss) unit.roamBoss = true;
   targets.push(unit);
@@ -4301,6 +4332,22 @@ function buildSystems() {
       for (const [skin,sk] of Object.entries(droneSkins)) { const need=drones().filter(d=>d.skin!==skin).length, cost=need*sk.crystals;
         itemCard(grid,{single:true,icon:droneIcon('lampas',4,skin),name:sk.name,have:drones().filter(d=>d.skin===skin).length+' drónon',crystals:cost||sk.crystals,info:[['Hatás',sk.text],['Ár',fmt(sk.crystals)+' '+crystalName+' drónonként'],['Vétel','az összes drónodra egyszerre']],action:'Minden drónra',
           disabled:!need||profile.crystals<cost,buy:()=>{ if (!need||profile.crystals<cost) return; profile.crystals-=cost; for (const d of drones()) d.skin=skin; saveProfile(); notify(sk.name+' minden drónon'); redraw(); }});
+      }
+      { const now=activeEvent(), list=seasonalEvents.filter(e=>e===now||(relics()[e.key]||0)>0);
+        text(content,'h3',now?'Esemény most: '+now.name+' · '+now.relic+': '+fmt(relics()[now.key]||0):'Események');
+        text(content,'p',(now?now.text+' ':'Most nincs esemény. ')+'A szörnyeiből és ládáiból ereklye esik, ezekért kapod az esemény hajóit és drónkinézetét. Az ereklyék az esemény után is megmaradnak.').className='skill-tip';
+        if (!now) { const nx=seasonalEvents.map(e=>{ const d=new Date(), y=d.getFullYear(); let t=new Date(y,e.from[0]-1,e.from[1]); if (t<d) t=new Date(y+1,e.from[0]-1,e.from[1]); return [t,e]; }).sort((a,b)=>a[0]-b[0])[0]; text(content,'p','Következő: '+nx[1].name+' · '+nx[0].toLocaleDateString('hu-HU')).className='skill-tip'; }
+        grid=cardGrid(content);
+        for (const e of list) { const have=relics()[e.key]||0;
+          for (const v of ['a','b']) { const type='ev_'+e.key+'_'+v, m=models[type], cost=relicPrices[v], owned=profile.ships.includes(type);
+            icons['evs_'+type] ||= '<image href="items/events/'+e.key+(v==='a'?'-small':'-large')+'.png" x="0" y="0" width="24" height="24"/>';
+            itemCard(grid,{single:true,icon:'evs_'+type,name:m.name+' · '+(v==='a'?'kis':'nagy')+' hajó',have:owned?'megvan · a Hangárban':fmt(cost)+' '+e.relic,info:[['Esemény',e.name],['Szint',m.level+'.'],['Élet / pajzs',m.hp+' / '+m.shield],['Helyek',shipSlots(type).join(' + ')],['Ár',fmt(cost)+' '+e.relic+' (neked: '+fmt(have)+')']],
+              disabled:owned||have<cost,buy:()=>{ if (owned||(relics()[e.key]||0)<cost) return; relics()[e.key]-=cost; profile.ships.push(type); saveProfile(); notify('Új hajó a Hangárban · '+m.name); redraw(); }}); }
+          const lk=e.key, look=droneLooks[lk], lo=(profile.ownLooks||[]).includes(lk);
+          if (look) { icons['look_'+lk] ||= '<image href="items/drones/look-'+lk+'.png" x="0" y="0" width="24" height="24"/>';
+            itemCard(grid,{single:true,icon:'look_'+lk,name:look[0]+' drónkinézet',have:lo?'megvan':fmt(relicPrices.look)+' '+e.relic,info:[['Esemény',e.name],['Hatás','csak kinézet, minden drónodon'],['Ár',fmt(relicPrices.look)+' '+e.relic+' (neked: '+fmt(have)+')']],
+              disabled:lo||have<relicPrices.look,buy:()=>{ if (lo||(relics()[e.key]||0)<relicPrices.look) return; relics()[e.key]-=relicPrices.look; (profile.ownLooks||=[]).push(lk); profile.droneLook=lk; saveProfile(); notify(look[0]+' minden drónodon'); redraw(); }}); }
+        }
       }
       text(content,'h3','Drónkinézetek (csak kinézet, minden drónodra)');
       grid=cardGrid(content);

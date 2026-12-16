@@ -6,7 +6,13 @@ import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
 
 const files = {ferron:'ferron', nebulit:'nebulit', pyrion:'pyrion', xyrium:'xyrium', lidercfeny:'lidercfeny',
   roncs:'roncslada', feny:'fenylada', vadasz:'vadaszlada', kaloz:'kalozlada', csillag:'csillaglada',
-  jeg:'jeglada', sziv:'szivlada', tojas:'tojaslada', nap:'naplada', tok:'toklada'};
+  jeg:'jeglada', sziv:'szivlada', tojas:'tojaslada', nap:'naplada', tok:'toklada',
+  // lerakott aknák és a bomba (Sanyi: amit lerak, az is 3D legyen)
+  m_mine:'akna', m_mpierce:'panceltoro-akna', m_mshield:'pajzsbonto-akna', m_mslow:'lassito-akna', m_mreveal:'felfedo-akna', m_bomb:'bomba'};
+// Codex Esemenyek-12-V2 eseményládái (méret és szín nincs az items.json-ban)
+const extra = {tok:'#ff8532', jeg:'#6aeaff', tojas:'#ff91bc', nap:'#ffc939', arny:'#c58bff', sziv:'#ff537b', sakura:'#ffafdb', mely:'#42efdb', denever:'#ff395e', fenyo:'#54e59a', csillag:'#8ebcff', skarabeusz:'#ffca62'};
+for (const [g, c] of Object.entries(extra)) { files['ev_' + g] = 'ev-' + g + '-lada'; }
+const own = Object.fromEntries(Object.entries(extra).map(([g, c]) => ['ev-' + g + '-lada', {size:29, color:c}]));
 const models = {}, info = {};
 const canvas = document.createElement('canvas');
 const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
@@ -29,7 +35,7 @@ function instance(drop, id) {
   const gltf = models[id], root = gltf.scene.clone(true), holder = new THREE.Group(); holder.add(root);
   const mixer = new THREE.AnimationMixer(root);
   if (gltf.animations[0]) { const a = mixer.clipAction(gltf.animations[0]); a.play(); a.time = Math.random() * 12; }
-  const crate = /lada$/.test(files[id]); // a ládák lassabban forognak (Sanyi kérése)
+  const crate = /lada$/.test(files[id]) || /^m_/.test(id); // a ládák lassabban forognak (Sanyi kérése)
   inst = {id, holder, mixer, phase:Math.random() * 6.28, spin:crate ? .3 + Math.random() * .15 : .6 + Math.random() * .5};
   instances.set(drop, inst); return inst;
 }
@@ -44,7 +50,7 @@ function draw(ctx, list, view) {
   cam.left = view.x; cam.right = view.x + view.w; cam.top = -view.y; cam.bottom = -(view.y + view.h); cam.updateProjectionMatrix();
   for (const child of [...scene.children]) if (child.isGroup) scene.remove(child);
   for (const e of todo) {
-    const inst = instance(e.drop, e.id), size = info[files[e.id]]?.size || 16, want = e.size * .68; // Sanyi: a 3D modell fele akkora
+    const inst = instance(e.drop, e.id), size = (info[files[e.id]] || own[files[e.id]])?.size || 16, want = e.size * .68; // Sanyi: a 3D modell fele akkora
     inst.holder.scale.setScalar(want / size);
     inst.holder.position.set(e.x, -e.y, 0);
     inst.phase += dt * inst.spin;
@@ -56,7 +62,7 @@ function draw(ctx, list, view) {
   // erős, lüktető fényudvar a tárgy színében, hogy messziről is látszódjon (Sanyi kérése)
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const e of todo) {
-    const c = info[files[e.id]]?.color || '#9fd4ff', pulse = .85 + .15 * Math.sin(now / 420 + e.x * .01), r = e.size * 1.5 * pulse;
+    const c = (info[files[e.id]] || own[files[e.id]])?.color || '#9fd4ff', pulse = .85 + .15 * Math.sin(now / 420 + e.x * .01), r = e.size * 1.5 * pulse;
     const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
     g.addColorStop(0, c + 'cc'); g.addColorStop(.25, c + '77'); g.addColorStop(.6, c + '26'); g.addColorStop(1, c + '00');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, Math.PI * 2); ctx.fill();
