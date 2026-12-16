@@ -818,7 +818,11 @@ function ship(unit, hostile, surface = ctx) {
       if (unit.prevAngle !== undefined) { d = va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); }
       unit.prevAngle = va;
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
-      const t = elapsed + (unit.phase || 0) * 1.7, deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
+      const t = elapsed + (unit.phase || 0) * 1.7;
+      // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
+      const lv = surface === ctx && window.ship3d.live(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide, unit.bank * 26, t, hostile, elapsed);
+      if (lv) { const w = lv.span * len; surface.drawImage(lv.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
+      const deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
       // két szomszédos dőlésképet átúsztat, így nem ugrál
       const rolls = window.ship3d.ROLLS, dc = Math.max(rolls[0], Math.min(rolls[rolls.length - 1], deg)); let fi = 0; while (fi < rolls.length - 2 && rolls[fi + 1] <= dc) fi++;
       const mix = (dc - rolls[fi]) / (rolls[fi + 1] - rolls[fi]), set = hostile ? sp.red : sp.frames;

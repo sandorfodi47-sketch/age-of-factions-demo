@@ -124,4 +124,38 @@ function sprite(file, hide = '') {
   if (gltfs[file] === null) sprites[key] = null;
   return null;
 }
-window.ship3d = {sprite, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+// Élő rajz a Codex saját Idle animációjával (4 mp: a test lebeg és billen, lámpák pulzálnak, hajtóművek izzanak),
+// pont úgy, mint a Hajótárban. Képkockánként legfeljebb LIVE_MAX hajó, a többi a kész képet kapja.
+const lives = {}, LIVE_MAX = 10; let liveFrame = -1, liveCount = 0;
+const tintCanvas = document.createElement('canvas'); tintCanvas.width = tintCanvas.height = RES; const tintCtx = tintCanvas.getContext('2d');
+function liveSetup(file, hide) {
+  const gltf = gltfs[file]; if (!gltf) return null;
+  const scene = new THREE.Scene();
+  scene.add(new THREE.AmbientLight(0xffffff, .85));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
+  const root = gltf.scene.clone(true); root.updateMatrixWorld(true); equip(root, file);
+  root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
+  const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  const half = Math.max(sz.x, sz.z, sz.y * 1.6) / 2 * 1.06;
+  const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4); cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
+  const pivot = new THREE.Group(); pivot.position.copy(c); scene.add(pivot); root.position.sub(c); pivot.add(root);
+  const mixer = new THREE.AnimationMixer(root), clip = gltf.animations[0]; if (clip) mixer.clipAction(clip).play();
+  return {scene, cam, pivot, mixer, dur:clip ? clip.duration : 4, span:half * 2 / sz.x};
+}
+function live(file, hide, rollDeg, t, hostile, frame) {
+  if (frame !== liveFrame) { liveFrame = frame; liveCount = 0; }
+  if (liveCount >= LIVE_MAX || !gltfs[file]) return null;
+  const key = file + '|' + hide; let L = lives[key];
+  if (L === undefined) { try { L = lives[key] = liveSetup(file, hide); } catch (e) { L = lives[key] = null; } }
+  if (!L) return null;
+  liveCount++;
+  L.mixer.setTime(((t % L.dur) + L.dur) % L.dur);
+  L.pivot.rotation.x = rollDeg * Math.PI / 180; L.pivot.updateMatrixWorld(true);
+  renderer.render(L.scene, L.cam);
+  if (!hostile) return {img:canvas, span:L.span};
+  tintCtx.globalCompositeOperation = 'copy'; tintCtx.drawImage(canvas, 0, 0);
+  tintCtx.globalCompositeOperation = 'source-atop'; tintCtx.fillStyle = 'rgba(255,50,70,.28)'; tintCtx.fillRect(0, 0, RES, RES);
+  return {img:tintCanvas, span:L.span};
+}
+window.ship3d = {sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
