@@ -807,7 +807,8 @@ function ship(unit, hostile, surface = ctx) {
   const pace = Math.min(1, moved * 60 / 150); // a lassított tempóhoz mérve (shipPace), hogy teljes gáznál teljes láng legyen
   unit.thrustLevel = (unit.thrustLevel ?? 0) * .85 + (moved > .15 ? pace * .15 : 0);
   if (surface === ctx && unit.thrustLevel > .03) { surface.restore(); exhaust(unit, accent, unit.thrustLevel, (model.size || 1) * variant, hostile); surface.save(); surface.translate(unit.x, unit.y); surface.rotate(va); if (model.size || variant > 1) { const k = (model.size || 1) * variant; surface.scale(k, k); } }
-  if (unit.thrustLevel > .03) {
+  // Sanyi 2026-12-16: a háromszög alakú lángcsóva nem kell, csak a szikrás kiáramlás marad
+  if (false && unit.thrustLevel > .03) {
     const thrust = (hostile ? 11 : unit.boost > 4.35 ? 63 : 27) * unit.thrustLevel;
     const glow = surface.createLinearGradient(-thrust - 10, 0, -10, 0);
     glow.addColorStop(0, 'transparent'); glow.addColorStop(1, accent);
