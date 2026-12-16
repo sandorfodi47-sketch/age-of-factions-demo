@@ -443,7 +443,7 @@ function burst(x, y, color, count) {
 }
 
 // ===== Látványeffektek: hajtóműcsóva, becsapódási szikrák, hatszöges pajzsburok =====
-function glowSpark(x, y, vx, vy, color, life, size, drag = 2.5) { if (sparks.length < 900) sparks.push({x, y, vx, vy, color, life, max:life, size, glow:true, drag}); }
+function glowSpark(x, y, vx, vy, color, life, size, drag = 2.5, force = false) { if (sparks.length < 900 || (force && sparks.length < 1300)) sparks.push({x, y, vx, vy, color, life, max:life, size, glow:true, drag}); }
 // becsapódás: fehér villanás, a lövés irányával szemben szétfröccsenő szikrák; pajzsos célnál a burok felvillan
 function shieldRadius(unit) { const model = models[unit.type] || {}; return 30 * (model.size || 1) * (unit.faction === undefined && unit.rank >= 4 ? 1.3 : 1) + (model.creature ? 6 : 0); }
 // a pajzs csak akkor fogja meg a lövést, ha látható is: legalább a teljes 3%-a (a visszatöltés első morzsája még nem burok)
@@ -485,6 +485,9 @@ function hexShield(unit) {
 }
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
 function exhaust(unit, accent, level, k, hostile) {
+  // a képen kívüli hajók nem gyártanak szikrát (különben elfogy a keret, és a saját hajód lángja nem fér be)
+  const cs = camera.scale || 1, cx = camera.centerX ?? player.x, cy = camera.centerY ?? player.y;
+  if (unit !== player && (Math.abs(unit.x - cx) > innerWidth / cs * .6 + 120 || Math.abs(unit.y - cy) > innerHeight / cs * .6 + 120)) return;
   const c = Math.cos(unit.angle), s = Math.sin(unit.angle), look = shipLooks[unit.type];
   // 3D hajónál a láng a modell valódi hajtóműveiből jön (Sanyi: csak ahol a hajtómű körei vannak)
   let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
@@ -496,7 +499,7 @@ function exhaust(unit, accent, level, k, hostile) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
       const sp = random(60, 140) * (.5 + level), d = unit.angle + Math.PI + random(-.18, .18);
-      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level), random(1.6, 3.4) * k, 3);
+      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level), random(1.6, 3.4) * k, 3, unit === player);
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, (7 + level * 9) * k);
