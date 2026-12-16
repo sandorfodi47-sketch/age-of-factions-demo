@@ -1025,11 +1025,19 @@ function engineTierIcon(q, t) {
 // Codex 3D drónok (Dronok-NOVA V3): 4 fajta × 10 szint, felülnézeti képek (orr felfelé), méret szintenként a Codex szerint
 const droneSize3d = {pille:[.329,.414,.517,.573,.639,.714,.808,.855,.902,.94], lampas:[.35,.44,.55,.61,.68,.76,.86,.91,.96,1], dongo:[.357,.449,.561,.622,.694,.775,.877,.928,.979,1.02], mennyko:[.364,.458,.572,.634,.707,.79,.894,.946,.998,1.04]};
 const droneImgs = {};
-function droneFile(type, level) { return 'items/drones/' + type + '-' + String(level).padStart(2, '0') + '.png'; }
+function droneFile(type, level, plain) {
+  if (!plain && typeof profile !== 'undefined') {
+    if (profile.droneLook && droneLooks[profile.droneLook]) return 'items/drones/look-' + profile.droneLook + '.png';
+    if (level >= 10 && profile.droneEvent && droneEvents[profile.droneEvent]) return 'items/drones/' + type + '-10-' + profile.droneEvent + '.png';
+  }
+  return 'items/drones/' + type + '-' + String(level).padStart(2, '0') + '.png';
+}
 // burkolatnál a kép átfestve a burkolat színére (a világos részek színt kapnak)
 function droneImg(type, level, skin) {
   if (hudSettings.icons3d === false || !droneSize3d[type]) return null;
-  const key = type + level + (skin || ''); let e = droneImgs[key];
+  const special = typeof profile !== 'undefined' && (profile.droneLook || (level >= 10 && profile.droneEvent));
+  if (special) skin = '';
+  const key = droneFile(type, level) + (skin || ''); let e = droneImgs[key];
   if (!e) { e = droneImgs[key] = {ready:null}; const im = new Image(); im.onload = () => {
       if (!skin || !droneSkins[skin]) { e.ready = im; return; }
       const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d');
@@ -1041,7 +1049,7 @@ function droneImg(type, level, skin) {
 const droneSvgCache = {};
 function droneScale(level) { return .6 * (1 + (level - 1) * .1); } // 1. szint 100%, 10. szint 190%
 function droneSvg(type, level, skin) {
-  if (hudSettings.icons3d !== false && droneSize3d[type] && !skin) return '<image href="' + droneFile(type, level) + '" x="0" y="0" width="24" height="24"/>';
+  if (hudSettings.icons3d !== false && droneSize3d[type] && !skin) return '<image href="' + droneFile(type, level, true) + '" x="0" y="0" width="24" height="24"/>';
   const c = droneSkins[skin]?.color || droneTypes[type].color, key = type + level + c;
   if (!droneSvgCache[key]) { const cv = document.createElement('canvas'); cv.width = cv.height = 72; const g = cv.getContext('2d'); const k = 1.65 + level * .145;
     g.translate(36, 36); g.rotate(-Math.PI / 2); g.scale(k, k); drawDroneBody(g, type, level, c); droneSvgCache[key] = cv.toDataURL(); }
@@ -2051,6 +2059,11 @@ const droneSkins = {
   red:{name:'Vérvörös burkolat', color:'#ff4a4a', crystals:5000, text:'ha minden drónodon ez van: +10% lézersebzés'},
   blue:{name:'Mélykék burkolat', color:'#4a8aff', crystals:5000, text:'+15% pajzs a drónokba tett generátorokból'}
 };
+// Codex drónkinézetek (2026-12-16): 12 közös ünnepi kinézet (Dron-12-Kinezet-V4) és a 10. szintű drónok 4 ünnepi burkolata (Dronok-Event-10).
+// Csak kinézet, nincs hatásuk; minden drónodra egyszerre kerülnek, a Boltban vehetők, és bármikor visszaállíthatók.
+const droneLooks = {tok:['Töklámpás','Halloween'], jeg:['Jégszilánk','Téli ünnep'], tojas:['Hímes tojás','Húsvét'], nap:['Napkorona','Napforduló'], arny:['Sötétanyag','Fogyatkozás'], sziv:['Szívzár','Szívek napja'], sakura:['Cseresznyevirág','Tavaszünnep'], mely:['Mélységi medúza','Óceánünnep'], denever:['Vérhold','Halloween'], fenyo:['Csillagfenyő','Karácsony'], csillag:['Üstökös','Csillaghullás'], skarabeusz:['Skarabeusz','Sivatagi napéj']};
+const droneEvents = {halloween:'Tökös éjszaka (Halloween)', tel:'Jégvirág (Téli ünnep)', husvet:'Tavaszi ébredés (Húsvét)', nap:'Napkorona (Napforduló)'};
+const droneLookPrice = 15000, droneEventPrice = 10000;
 function drones() { return profile.drones ||= []; }
 // Drónalakzatok (TERV 5/e): egyszerre egy, mindegyiknek előnye és hátránya van; a drónok is úgy állnak be
 const droneFormations = {
@@ -4288,6 +4301,22 @@ function buildSystems() {
       for (const [skin,sk] of Object.entries(droneSkins)) { const need=drones().filter(d=>d.skin!==skin).length, cost=need*sk.crystals;
         itemCard(grid,{single:true,icon:droneIcon('lampas',4,skin),name:sk.name,have:drones().filter(d=>d.skin===skin).length+' drónon',crystals:cost||sk.crystals,info:[['Hatás',sk.text],['Ár',fmt(sk.crystals)+' '+crystalName+' drónonként'],['Vétel','az összes drónodra egyszerre']],action:'Minden drónra',
           disabled:!need||profile.crystals<cost,buy:()=>{ if (!need||profile.crystals<cost) return; profile.crystals-=cost; for (const d of drones()) d.skin=skin; saveProfile(); notify(sk.name+' minden drónon'); redraw(); }});
+      }
+      text(content,'h3','Drónkinézetek (csak kinézet, minden drónodra)');
+      grid=cardGrid(content);
+      { const any=drones().length>0;
+        itemCard(grid,{single:true,icon:droneIcon('pille',10),name:'Alap kinézet',have:!profile.droneLook&&!profile.droneEvent?'ezt viseled':'',info:[['Hatás','visszaáll a drónok saját, szint szerinti kinézete']],
+          disabled:!profile.droneLook&&!profile.droneEvent,buy:()=>{ profile.droneLook=''; profile.droneEvent=''; saveProfile(); notify('Drónok: alap kinézet'); redraw(); }});
+        for (const [key,[name,ev]] of Object.entries(droneLooks)) { const owned=(profile.ownLooks||[]).includes(key), on=profile.droneLook===key;
+          if (!icons['look_'+key]) icons['look_'+key]='<image href="items/drones/look-'+key+'.png" x="0" y="0" width="24" height="24"/>';
+          itemCard(grid,{single:true,icon:'look_'+key,name,have:on?'ezt viseled':owned?'megvan':'',crystals:owned?undefined:droneLookPrice,info:[['Esemény',ev],['Hatás','csak kinézet, minden drónodon'],['Ár',owned?'megvan, ingyen felveheted':fmt(droneLookPrice)+' '+crystalName]],
+            disabled:on||!any||(!owned&&profile.crystals<droneLookPrice),buy:()=>{ if (on||!any) return; if (!owned) { if (profile.crystals<droneLookPrice) return; profile.crystals-=droneLookPrice; (profile.ownLooks||=[]).push(key); }
+              profile.droneLook=key; saveProfile(); notify(name+' minden drónodon'); redraw(); }}); }
+        for (const [key,name] of Object.entries(droneEvents)) { const owned=(profile.ownEvents||[]).includes(key), on=profile.droneEvent===key&&!profile.droneLook;
+          if (!icons['ev_'+key]) icons['ev_'+key]='<image href="items/drones/pille-10-'+key+'.png" x="0" y="0" width="24" height="24"/>';
+          itemCard(grid,{single:true,icon:'ev_'+key,name:'10. szint · '+name,have:on?'ezt viseled':owned?'megvan':'',crystals:owned?undefined:droneEventPrice,info:[['Kinek','a 10. szintű drónjaidnak'],['Hatás','csak kinézet'],['Ár',owned?'megvan, ingyen felveheted':fmt(droneEventPrice)+' '+crystalName]],
+            disabled:on||!any||(!owned&&profile.crystals<droneEventPrice),buy:()=>{ if (on||!any) return; if (!owned) { if (profile.crystals<droneEventPrice) return; profile.crystals-=droneEventPrice; (profile.ownEvents||=[]).push(key); }
+              profile.droneEvent=key; profile.droneLook=''; saveProfile(); notify('10. szintű drónok: '+name); redraw(); }}); }
       }
       text(content,'h3','Drónalakzatok');
       grid=cardGrid(content);
