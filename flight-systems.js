@@ -1095,8 +1095,10 @@ function petShotDamage(target, ammo) {
 function petFuelUse() { return .5 + petLevel() * .08; }             // üzemanyag másodpercenként
 function petRepairCost() { return 1000 + petLevel() * 1500; }
 // mit csináljon: pipával állítható (Szárnysegéd fül)
-const petOptLabels = [['fight','Harcoljon (a célpontodra lő)'], ['loot','Érceket és zsákmányt szedjen'], ['bonus','Fényládákat szedjen'], ['wisp','Lidércfényeket szedjen'], ['chest','Kincsesládákat nyisson (ha van kulcs)']];
+const petOptLabels = [['fight','Harcoljon (a célpontodra lő)'], ['guard','Védjen (arra lő, aki rád lő, ha nincs célpontod)'], ['heal','Gyógyítson (Javító lézerrel tölti az életedet)'], ['loot','Érceket és zsákmányt szedjen'], ['bonus','Fényládákat szedjen'], ['wisp','Lidércfényeket szedjen'], ['chest','Kincsesládákat nyisson (ha van kulcs)']];
 function petOpts() { const d = profile.pet; d.opts ||= {}; for (const [k] of petOptLabels) d.opts[k] ??= true; return d.opts; }
+// Sanyi: a Szárnysegédbe tett Javító lézerek a te életedet töltik (legfeljebb 4 számít, másodpercenként kb. 0,8% lézerenként)
+function petMeds() { return profile.pet ? Math.min(4, petGear().lasers.filter(k => k === 'medlaser').length) : 0; }
 function petWants(drop) {
   const o = petOpts();
   if (drop.chest) return o.chest && canOpenChest(drop);
@@ -1128,8 +1130,9 @@ function petStep(dt) {
   if (!pet.on) { if (!d.dead && d.hp !== undefined) d.hp = Math.min(petMaxHp(), d.hp + petMaxHp() * .02 * dt); return; } // hangárban lassan gyógyul
   if (player.hp <= 0) { pet.on = false; d.hp = pet.hp; return; }
   const opts = petOpts();
-  const target = opts.fight && selected?.hp > 0 && !isAlly(selected) && distance(player, selected) < 700 ? selected : null;
-  const firing = target && (autoFire || selected.combatTarget === player);
+  let target = opts.fight && selected?.hp > 0 && !isAlly(selected) && distance(player, selected) < 700 ? selected : null;
+  let firing = target && (autoFire || selected.combatTarget === player);
+  if (!firing && opts.guard) { const foe = targets.filter(u => u.hp > 0 && !isAlly(u) && u.combatTarget === player && distance(u, player) < 650).sort((a, b) => distance(a, pet) - distance(b, pet))[0]; if (foe) { target = foe; firing = true; } }
   // gyűjtés: ha nem harcol, a hajó közelében (600) a legközelebbi kívánt dolgot felszedi
   if (!firing && (!pet.grab || !drops.includes(pet.grab) || distance(pet.grab, player) > 700)) pet.grab = drops.filter(dr => distance(dr, player) < 600 && petWants(dr)).sort((a, b) => distance(a, pet) - distance(b, pet))[0] || null;
   if (firing) pet.grab = null;
@@ -1150,6 +1153,12 @@ function petStep(dt) {
   let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
   if (elapsed - pet.hitAt > 4) pet.shield = Math.min(petMaxShield(), pet.shield + petMaxShield() * .08 * dt);
   pet.flash = Math.max(0, pet.flash - dt);
+  pet.healBeam = Math.max(0, (pet.healBeam || 0) - dt); pet.healCool = (pet.healCool || 0) - dt;
+  if (opts.heal && petMeds() && pet.healCool <= 0 && player.hp > 0 && player.hp < maxHp() && distance(pet, player) < 420) {
+    const amount = Math.min(maxHp() - player.hp, petMeds() * Math.max(2, maxHp() * .004));
+    player.hp += amount; pet.healCool = .5; pet.healBeam = .25; repairNote?.(amount);
+    for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2; glowSpark(player.x + Math.cos(a) * 10, player.y + Math.sin(a) * 10, Math.cos(a) * 30, Math.sin(a) * 30 - 20, '#4dff8a', .5, 2.5, .7); }
+  }
   pet.cool -= dt;
   if (firing && pet.cool <= 0 && petLasers() && distance(pet, target) < 650) {
     // a te épp betöltött lőszeredet használja és fogyasztja; ha elfogy vagy gyógyító, alaplövést ad
@@ -1216,6 +1225,7 @@ function petShape(g, level, color, scale) {
 function drawPet(g) {
   if (!pet.on || !profile.pet) return;
   const lvl = petLevel(), scale = 1.15 + lvl * .05;
+  if (pet.healBeam > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pet.healBeam * 3; g.strokeStyle = '#4dff8a'; g.lineWidth = 2.5; g.shadowColor = '#4dff8a'; g.shadowBlur = 10; g.beginPath(); g.moveTo(pet.x, pet.y); g.lineTo(player.x, player.y); g.stroke(); g.restore(); }
   g.save(); g.translate(pet.x, pet.y); g.rotate(pet.angle);
   const thrust = Math.min(1, (pet.v || 0) / 120); // csak mozgás közben ég a láng, a sebességgel arányosan
   if (thrust > .05) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = (.45 + Math.random() * .3) * thrust;
