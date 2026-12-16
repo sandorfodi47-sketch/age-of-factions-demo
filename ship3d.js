@@ -16,6 +16,7 @@ const partsReady = Promise.all([
   ...LASERS.map(k => ['laser_' + k, 'items/glb/' + k + '.glb']), ['drive', 'items/glb/hajtomu-vi.glb'], ['shield', 'items/glb/pajzsgenerator-vi.glb'], ['pod', 'items/glb/raketaveto-i-3.glb']
 ].map(([k, f]) => loader.loadAsync(f).then(g => { parts[k] = g.scene; }).catch(() => {})).concat(fetch('ships3d/ships.json').then(r => r.json()).then(r => { rows = r; }).catch(() => {})));
 function equip(scene, file) {
+  if (file.startsWith('npc_')) return; // a szörnyekre és NPC-kre nem kerül felszerelés
   const T = THREE, body = scene.getObjectByName('body'); if (!body) return;
   const j = Math.max(0, rows.findIndex(r => r.id === file)), row = rows[j] || {}, admin = file.startsWith('admin_');
   const count = ({swift:1, sail:2, forge:2, hawk:3, rover:3, wasp:4, maul:4, raven:6, colossus:10})[file] || (typeof slotTable !== 'undefined' && slotTable[file]?.[0]) || 15;

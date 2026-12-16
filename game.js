@@ -798,8 +798,23 @@ function creature(unit, model, surface = ctx) {
   surface.restore();
 }
 
+// Codex NPC-32 3D (V4): a 32 szörny/kalóz/NPC felülnézetből, a régi 2D rajz hosszára méretezve (a hossz a régi rajzról mérve)
+const npcLen3d = {"needle":36,"ram":45,"lance":53,"slime":31,"blot":35,"swampbeast":59,"leech":49,"whalet":43,"spacewhale":91,"slimequeen":75,"crystalspider":36,"crystalmother":82,"hivewarden":29,"cubehive":75,"marauder":47,"raider":61,"plunderer":68,"annihilator":84,"warlord":116,"hamupok":82,"gnat":25,"scrap":53,"hive":71,"ember":47,"wraith":51,"ravager":100,"leviathanSpawn":31,"leviathan":365,"ironcolossus":193,"ashbringer":192,"stareater":186,"guard":43};
+function npc3d(unit, model, surface) {
+  if (!npcLen3d[unit.type] || !window.ship3d || hudSettings.ships3d === false) return false;
+  const file = 'npc_' + unit.type, sp = window.ship3d.sprite(file, ''); if (!sp) return false;
+  let va = unit.angle;
+  if (surface === ctx) { if (unit.viewAngle === undefined) unit.viewAngle = unit.angle; let dv = unit.angle - unit.viewAngle; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); unit.viewAngle += dv * .2; va = unit.viewAngle;
+    let d = unit.prevAngle === undefined ? 0 : va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); unit.prevAngle = va; unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2)); }
+  const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, len = npcLen3d[unit.type] * variant;
+  surface.save(); surface.translate(unit.x, unit.y); surface.rotate(va);
+  const t = elapsed + (unit.phase || 0) * 1.7, lv = surface === ctx && window.ship3d.live(file, '', (unit.bank || 0) * 26, t, false, elapsed);
+  const img = lv ? lv.img : sp.img, w = (lv ? lv.span : sp.span) * len;
+  surface.drawImage(img, -w / 2, -w / 2, w, w); surface.restore(); return true;
+}
 function ship(unit, hostile, surface = ctx) {
   const model = models[unit.type];
+  if (npc3d(unit, model, surface)) return;
   if (model.creature) return creature(unit, model, surface);
   // a látott irány simán követi a valódit (a játék egy pillanat alatt fordít, ettől volt darabos); csak élő rajzolásnál
   let va = unit.angle;
