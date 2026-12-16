@@ -488,23 +488,14 @@ function exhaust(unit, accent, level, k, hostile) {
   const c = Math.cos(unit.angle), s = Math.sin(unit.angle), look = shipLooks[unit.type];
   for (const [ex, ey] of look ? lookEngines(look) : [[-15, -8], [-15, 8]]) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
-    // Sanyi 2026-12-16: a kiáramlás ne darabos pöttyökből álljon: folyamatos, elvékonyodó láng + sűrű, apró, gyorsan halványuló szikrák
-    const len = (8 + level * 34) * k, wide = (2.2 + level * 1.6) * k, back = unit.angle + Math.PI;
-    const flick = 1 + Math.sin(elapsed * 37 + ex + ey) * .08 + Math.sin(elapsed * 23 + ey) * .06;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(nx, ny); ctx.rotate(back);
-    for (const [w, l, a] of [[wide * 1.9, len * 1.15 * flick, '55'], [wide, len * flick, 'cc'], [wide * .45, len * .55 * flick, 'ff']]) {
-      const fl = ctx.createLinearGradient(0, 0, l, 0); fl.addColorStop(0, a === 'ff' ? '#ffffff' : accent + a); fl.addColorStop(.55, accent + (a === '55' ? '22' : '66')); fl.addColorStop(1, accent + '00');
-      ctx.fillStyle = fl; ctx.beginPath(); ctx.moveTo(0, -w); ctx.quadraticCurveTo(l * .35, -w * .9, l, 0); ctx.quadraticCurveTo(l * .35, w * .9, 0, w); ctx.closePath(); ctx.fill();
-    }
-    ctx.restore();
-    for (let n = level > .05 ? 1 + (Math.random() < level) : 0; n > 0; n--) {
-      const sp = random(90, 170) * (.5 + level), d = back + random(-.07, .07);
-      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .2 ? '#ffffff' : accent, random(.1, .22) * (.6 + level), random(.8, 1.6) * k, 3);
+    for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
+      const sp = random(60, 140) * (.5 + level), d = unit.angle + Math.PI + random(-.18, .18);
+      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level), random(1.6, 3.4) * k, 3);
     }
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, (5 + level * 6) * k);
-    g.addColorStop(0, '#ffffffaa'); g.addColorStop(.35, accent + '77'); g.addColorStop(1, accent + '00');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, (5 + level * 6) * k, 0, tau); ctx.fill(); ctx.restore();
+    const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, (7 + level * 9) * k);
+    g.addColorStop(0, '#ffffffcc'); g.addColorStop(.35, accent + '99'); g.addColorStop(1, accent + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, (7 + level * 9) * k, 0, tau); ctx.fill(); ctx.restore();
   }
 }
 
