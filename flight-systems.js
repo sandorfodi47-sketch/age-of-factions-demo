@@ -491,6 +491,7 @@ const rocketIcon = fin => icons.rocket.split('#ff7a4a').join(fin);
 const salvoIcon = fin => '<g transform="translate(-4 4) scale(.66)">' + rocketIcon(fin) + '</g><g transform="translate(8 4) scale(.66)">' + rocketIcon(fin) + '</g><g transform="translate(2 -2) scale(.66)">' + rocketIcon(fin) + '</g>';
 for (const [key, r] of Object.entries(rocketTypes)) if (key !== 'rocket') icons[key] = rocketIcon(r.color);
 for (const [key, r] of Object.entries(salvoTypes)) icons[key] = salvoIcon(r.color);
+// a tárikon (salvoMagIcon) később van megadva; amint létezik, felülírja ezt
 function ensureSlot(action) {
   if (profile.slots.includes(action)) return;
   const free = profile.slots.indexOf('');
@@ -705,8 +706,61 @@ function drawRangeChip(g) {
 }
 icons.homejump = '<path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z" fill="#5aa8ff" stroke="#dff2ff" stroke-width="1"/><path d="M2 21l4-4M5 22l3-3" stroke="#ffd23c" stroke-width="1.6"/>';
 icons.rangechip = '<rect x="6" y="6" width="12" height="12" rx="2" fill="#123a4a" stroke="#4ad8ff" stroke-width="1.5"/><path d="M9 3v3M12 3v3M15 3v3M9 18v3M12 18v3M15 18v3M3 9h3M3 12h3M3 15h3M18 9h3M18 12h3M18 15h3" stroke="#4ad8ff" stroke-width="1.2"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="#ff9a3a" stroke-width="1.3"/><circle cx="12" cy="12" r="1" fill="#dff6ff"/>';
-icons.instaShield = '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#2a3446" stroke="#ffd23c" stroke-width="1.4"/><path d="M13 6l-4 7h3l-1 5 4-7h-3z" fill="#ffd23c"/>';
+icons.instaShield_old = '<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#2a3446" stroke="#ffd23c" stroke-width="1.4"/><path d="M13 6l-4 7h3l-1 5 4-7h-3z" fill="#ffd23c"/>';
 icons.cpucloak = '<path d="M3 12q9-9 18 0-9 9-18 0z" fill="none" stroke="#b9a3ff" stroke-width="1.8" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="3" fill="#b9a3ff" opacity=".6"/><path d="M4 20L20 4" stroke="#fff" stroke-width="1.4"/>';
+// ===== Saját 2D ikonok (2026-12-16): rakétavetők (kilövő talppal, csövekkel, hátul tárfoglalat), javítórobotok, CPU-k =====
+function launcherIcon(ring, tubes, deco='') {
+  // kilövő: talp, forgó tartó, vastag ház színes gyűrűvel, elöl csőköteg, hátul tárfoglalat (ide kerül a tár)
+  const ys = tubes === 3 ? [8.2, 10.6, 13] : [7.4, 9.2, 11, 12.8, 14.6];
+  return '<ellipse cx="13" cy="20.6" rx="6.5" ry="1.6" fill="#2a3446" stroke="#9fb0c8" stroke-width=".8"/><path d="M11 17h4l1.5 3.4h-7z" fill="#3a4658" stroke="#9fb0c8" stroke-width=".7"/>'
+    + '<rect x="16.3" y="7.2" width="5.4" height="8.6" rx="1" fill="#3a4658" stroke="#c8d6ea" stroke-width="1"/><path d="M17.5 9h3M17.5 10.8h3M17.5 12.6h3M17.5 14.4h3" stroke="#1a2230" stroke-width=".7"/>'
+    + '<rect x="8" y="5.6" width="9" height="11.8" rx="2.4" fill="#2a3446" stroke="#c8d6ea" stroke-width="1.2"/>'
+    + '<rect x="12" y="5" width="2.4" height="13" rx=".8" fill="' + ring + '" stroke="#0f1520" stroke-width=".5"/>'
+    + ys.map(y => '<rect x="2.2" y="' + (y - 1) + '" width="6.4" height="2" rx=".6" fill="#55657c" stroke="#0f1520" stroke-width=".5"/><circle cx="2.4" cy="' + y + '" r=".75" fill="#0f1520" stroke="' + ring + '" stroke-width=".4"/>').join('')
+    + '<rect x="1.6" y="' + (ys[0] - 1.5) + '" width="1.2" height="' + (ys[ys.length - 1] - ys[0] + 3) + '" rx=".4" fill="#8a9ab0"/>' + deco;
+}
+// sorozatrakéta-tár: doboz, elöl a csőnyílások a tár színében (ezt töltöd a vetőbe)
+function salvoMagIcon(c) {
+  return '<path d="M4 7l2-2h12l2 2v11l-2 2H6l-2-2z" fill="#2a3446" stroke="#c8d6ea" stroke-width="1.1"/><rect x="15" y="6.2" width="4" height="12.6" rx=".8" fill="#141b28" stroke="' + c + '" stroke-width=".6"/>'
+    + [8.4, 12.5, 16.6].map(y => '<circle cx="17" cy="' + y + '" r="1.35" fill="#0f1520" stroke="' + c + '" stroke-width=".9"/>').join('')
+    + '<rect x="6" y="8.5" width="7.5" height="1.2" fill="' + c + '"/><path d="M6.5 11.5l1 3M8.5 11.5l1 3M10.5 11.5l1 3" stroke="#9fb0c8" stroke-width=".8"/><rect x="6.5" y="16" width="5" height="1.5" fill="' + c + '" opacity=".7"/>';
+}
+icons.launcher1 = launcherIcon('#4aa8ff', 3);
+icons.launcher2 = launcherIcon('#ff5a4a', 5);
+icons.launcher3 = launcherIcon('#5ff6f0', 5, '<path d="M8.5 4.6h8l-1-1.6h-6z" fill="#5ff6f0" stroke="#0f1520" stroke-width=".4"/><circle cx="10" cy="14.6" r="1.1" fill="#5ff6f0"/><circle cx="15.5" cy="14.6" r="1.1" fill="#5ff6f0"/>');
+icons.launcher4 = launcherIcon('#ffc93c', 3, '<path d="M8.6 9.5l2.6-3M8.6 13l3.2-3.8M9 16.4l2.8-3.3" stroke="#ffc93c" stroke-width="1"/><path d="M15 6.2l1.8 2M15 16.8l1.8-2" stroke="#ffc93c" stroke-width="1"/>');
+function repairBotIcon(c, lv) {
+  // ugyanaz a robot, mint a játékbeli Javítódrón: kerek fémtest, zöld szem, két csuklós kar zöld csipesszel, hátul kék hajtómű.
+  // A fokozatot a perem színe és a pöttyök száma mutatja.
+  const id = 'rb' + lv;
+  const pips = Array.from({length:lv}, (_, i) => '<circle cx="' + (9.2 + i * 1.9) + '" cy="20.6" r=".75" fill="' + c + '"/>').join('');
+  const arm = sd => { const y = 12 + sd * 2.6, ey = 12 + sd * 6.2, hy = 12 + sd * 4.6;
+    return '<path d="M13 ' + y + 'L17 ' + ey + 'L21 ' + hy + '" fill="none" stroke="#2a3340" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<path d="M13 ' + y + 'L17 ' + ey + 'L21 ' + hy + '" fill="none" stroke="#a8b4c4" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/>'
+      + '<circle cx="17" cy="' + ey + '" r=".9" fill="#e0e8f0"/><path d="M21 ' + hy + 'l1.8 -1.2M21 ' + hy + 'l1.8 1.2" stroke="#7dffb0" stroke-width=".9" stroke-linecap="round"/>'; };
+  return '<defs><radialGradient id="' + id + '" cx=".35" cy=".35" r=".75"><stop offset="0" stop-color="#e8eef6"/><stop offset=".6" stop-color="#7a889a"/><stop offset="1" stop-color="#2a3340"/></radialGradient></defs>'
+    + arm(-1) + arm(1)
+    + '<circle cx="3.2" cy="12" r="1.6" fill="#8cdcff" opacity=".85"/>'
+    + '<ellipse cx="9.5" cy="12" rx="6.4" ry="5.4" fill="url(#' + id + ')" stroke="' + c + '" stroke-width="1"/>'
+    + '<circle cx="11.4" cy="12" r="2.6" fill="#123a2a"/><circle cx="11.8" cy="11.6" r="1.3" fill="#7dffb0"/>'
+    + (lv >= 3 ? '<path d="M5.5 8.3q4-2.4 8 0" fill="none" stroke="' + c + '" stroke-width=".8"/>' : '') + (lv >= 4 ? '<path d="M5.5 15.7q4 2.4 8 0" fill="none" stroke="' + c + '" stroke-width=".8"/>' : '') + pips;
+}
+['#8dffb0', '#5dff7a', '#4aa8ff', '#ffc93c'].forEach((c, i) => { icons['repbot' + (i + 1)] = repairBotIcon(c, i + 1); });
+for (const [key, r] of Object.entries(salvoTypes)) icons[key] = salvoMagIcon(r.color);
+function cpuIcon(c, sym) {
+  const legs = [7, 10, 13, 16].map(v => '<path d="M' + v + ' 2.5v2.5M' + v + ' 19v2.5M2.5 ' + v + 'h2.5M19 ' + v + 'h2.5" stroke="#9fb0c8" stroke-width="1.1"/>').join('');
+  return legs + '<rect x="4.5" y="4.5" width="15" height="15" rx="2.2" fill="#1d2636" stroke="' + c + '" stroke-width="1.3"/><rect x="6" y="17" width="12" height="1" rx=".5" fill="' + c + '" opacity=".7"/><g fill="none" stroke="' + c + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">' + sym + '</g>';
+}
+const rocketSym = '<path d="M9 15l5-5m-3-1l4-2-2 4M9.3 12.7l2 2M8 16l1-1" />';
+icons.cpu_rocketTurbo = cpuIcon('#ff9a3a', rocketSym + '<path d="M7 9.5h2.5M7 11.5h1.8"/>');
+icons.cpu_autoRocket = cpuIcon('#ff5a4a', '<circle cx="12" cy="11" r="4"/><path d="M12 5.8v2M12 14v2M6.8 11h2M15 11h2"/><circle cx="12" cy="11" r=".6" fill="#ff5a4a"/>');
+icons.cpu_ammoBuy = cpuIcon('#4ad8ff', '<rect x="9.5" y="7.5" width="3" height="7" rx="1"/><path d="M15.5 8.5a4 4 0 1 1-1-1.8M15.6 6.4v2.2h-2.2"/>');
+icons.cpu_rocketBuy = cpuIcon('#ffb566', '<path d="M8.5 14.5l3.5-3.5m-2-.8l3-1.6-1.5 3"/><path d="M16 9a4.3 4.3 0 1 1-1.2-2M15.2 5v2.3H13"/>');
+icons.cpu_mine1 = cpuIcon('#ffbc64', '<circle cx="10.5" cy="12" r="3"/><path d="M10.5 7.8v1.2M10.5 15v1.2M6.3 12h1.2M13.5 12h1.2"/><path d="M16.5 6.5l-1.5 3h2l-1.5 3"/>');
+icons.cpu_mine2 = cpuIcon('#ffd23c', '<circle cx="9.5" cy="12" r="3"/><path d="M9.5 7.8v1.2M9.5 15v1.2M5.8 12h1M12.5 12h1"/><path d="M15.5 6l-1.3 2.6h1.8l-1.3 2.6M17.5 9l-1.3 2.6h1.8l-1.3 2.6"/>');
+icons.cpu_cargo2 = cpuIcon('#8fd8ff', '<path d="M8 10l4-2 4 2v4l-4 2-4-2z M8 10l4 2 4-2M12 12v4"/><path d="M6.5 8.5l1.2 1.2M17.5 8.5l-1.2 1.2M6.5 15.5l1.2-1.2M17.5 15.5l-1.2-1.2"/>');
+icons.cpu_instaShield = icons.instaShield = cpuIcon('#ffd23c', '<path d="M12 6.5l4.5 1.7v3.3c0 2.6-2 4.4-4.5 5.4-2.5-1-4.5-2.8-4.5-5.4V8.2z"/><path d="M12.6 8.8l-2 3.2h1.8l-.8 2.7 2.2-3.4h-1.8z" fill="#ffd23c"/>');
+icons.cpu_petRepair = cpuIcon('#8dffb0', '<path d="M7 12l3-2.5v1.5h3v2h-3v1.5z"/><path d="M14 15l2.6-2.6M17.4 11.6a1.3 1.3 0 1 1-1.6 1.6"/>');
 function cpuOn(key) { return !!profile.cpu?.[key] && !profile.cpuOff?.[key]; }
 function cpuStep(dt) {
   const bot = repairBots[profile.cpu?.repair || 0];
@@ -1373,14 +1427,14 @@ function buildCpuShop(content, text, button, redraw) {
   text(content, 'h3', 'Hajóprocesszorok');
   const grid = cardGrid(content);
   const level = profile.cpu?.repair || 0, next = repairBots[level + 1];
-  if (next) itemCard(grid, {icon:'cpu', name:next.name, price:next.price || 0, crystals:next.crystals || 0, have:repairBots[level]?.name || '', info:[['Hatás', 'ha 3 mp-ig nem ér találat, magától javítja a páncélt'], ['Teljes javítás', next.time + ' mp alatt'], ['Most', repairBots[level]?.name || 'nincs']],
+  if (next) itemCard(grid, {icon:'repbot' + (level + 1), name:next.name, price:next.price || 0, crystals:next.crystals || 0, have:repairBots[level]?.name || '', info:[['Hatás', 'ha 3 mp-ig nem ér találat, magától javítja a páncélt'], ['Teljes javítás', next.time + ' mp alatt'], ['Most', repairBots[level]?.name || 'nincs']],
     disabled:profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0), buy:() => {
     if (profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0)) return;
     profile.credits -= next.price || 0; profile.crystals -= next.crystals || 0; profile.cpu = {...profile.cpu, repair: level + 1}; saveProfile(); redraw();
   }});
   for (const c of cpuList) {
     const owned = !!profile.cpu?.[c.key];
-    itemCard(grid, {icon:'cpu', name:c.name, price:c.price || 0, crystals:c.crystals || 0, have:owned ? 'megvan' : '', info:[['Hatás', c.text], ['Ki- és bekapcsolás', 'a Felszerelés lapon']],
+    itemCard(grid, {icon:'cpu_' + c.key, name:c.name, price:c.price || 0, crystals:c.crystals || 0, have:owned ? 'megvan' : '', info:[['Hatás', c.text], ['Ki- és bekapcsolás', 'a Felszerelés lapon']],
       disabled:owned || profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0), buy:() => {
       if (owned || profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0)) return;
       profile.credits -= c.price || 0; profile.crystals -= c.crystals || 0; profile.cpu = {...profile.cpu, [c.key]: true}; saveProfile(); notify(c.name + ' beszerelve'); redraw();
@@ -1455,7 +1509,7 @@ function buildAssembly(content, text, button, redraw) {
   const grid = cardGrid(content);
   for (const r of assemblyRecipes) {
     const ok = Object.entries(r.need).every(([k, n]) => haveMat(k) >= n) && profile.credits >= r.credits && (!r.can || r.can());
-    const icon = r.icon?.startsWith('form_') ? r.icon : r.icon ? droneIcon(r.icon.slice(6)) : r.launcher || r.name.startsWith('Rakétavető') ? 'launcher' : r.name.includes('lézer') ? 'eq_laser3' : r.name.includes('Pajzs') ? 'eq_shield4' : 'cpu';
+    const icon = r.icon?.startsWith('form_') ? r.icon : r.icon ? droneIcon(r.icon.slice(6)) : r.launcher ? 'launcher' + r.launcher : r.name.startsWith('Rakétavető') ? 'launcher2' : r.name.startsWith('Javítórobot') ? 'repbot4' : r.name.includes('lézer') ? 'eq_laser3' : r.name.includes('Pajzs') ? 'eq_shield4' : 'cpu';
     itemCard(grid, {icon, name:r.name, need:Object.entries(r.need).map(([k, n]) => [k, n, haveMat(k)]), price:r.credits || undefined,
       info:[['Kell', Object.entries(r.need).map(([k, n]) => n + ' ' + matName(k)).join(', ') + (r.credits ? ' + ' + fmt(r.credits) + ' G' : '')], ['Kapsz', r.name]], action:'Összerakás', disabled:!ok, buy:() => {
       if (!ok) return;
@@ -4123,11 +4177,11 @@ function buildSystems() {
       text(content,'h3','Rakétavető');
       grid=cardGrid(content);
       for (const level of [1,2]) { const l=launchers[level];
-        itemCard(grid,{icon:'launcher',name:l.name,price:l.price||0,crystals:l.crystals||0,have:profile.launcher>=level?'megvan':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés',(level===2?'4':'5')+' mp'],['Mit lő','sorozatrakétákat (Sorozatrakéta, Jégeső, Szörnyirtó, Pajzsszívó, Pilótavadász, Viharszívó)'],['Most',launchers[profile.launcher]?.name||'nincs']],
+        itemCard(grid,{icon:'launcher'+level,name:l.name,price:l.price||0,crystals:l.crystals||0,have:profile.launcher>=level?'megvan':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés',(level===2?'4':'5')+' mp'],['Mit lő','sorozatrakétákat (Sorozatrakéta, Jégeső, Szörnyirtó, Pajzsszívó, Pilótavadász, Viharszívó)'],['Most',launchers[profile.launcher]?.name||'nincs']],
           disabled:profile.launcher>=level||profile.credits<(l.price||0)||profile.crystals<(l.crystals||0),buy:()=>{ if (profile.launcher>=level||profile.credits<(l.price||0)||profile.crystals<(l.crystals||0)) return; profile.credits-=l.price||0; profile.crystals-=l.crystals||0; profile.launcher=level; saveProfile(); notify(l.name+' felszerelve'); redraw(); }});
       }
       for (let level = 3; level < launchers.length; level++) { const l=launchers[level];
-        itemCard(grid,{icon:'launcher',name:l.name,have:profile.launcher===level?'felszerelve':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés','4 mp'],['Bónusz',launcherText(l)],['Honnan','összeszerelés (Műhely), Rakétavető II kell hozzá'],['Most',launchers[profile.launcher]?.name||'nincs']],disabled:true});
+        itemCard(grid,{icon:'launcher'+(level===3?3:4),name:l.name,have:profile.launcher===level?'felszerelve':'',info:[['Egyszerre',l.size+' rakéta'],['Töltés','4 mp'],['Bónusz',launcherText(l)],['Honnan','összeszerelés (Műhely), Rakétavető II kell hozzá'],['Most',launchers[profile.launcher]?.name||'nincs']],disabled:true});
       }
       text(content,'h3','Lézerek és generátorok');
       grid=cardGrid(content);
