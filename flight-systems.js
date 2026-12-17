@@ -3970,10 +3970,30 @@ function buildRefineGuide(container) {
   container.append(box);
 }
 
+let galaxyBtn0 = null;
+function openGalaxy(e) {
+  galaxyBtn0 = e?.currentTarget || null;
+  if (document.getElementById('galaxy-view')) return;
+  const box = document.createElement('div'); box.id = 'galaxy-view'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Galaxistérkép');
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'galaxy-close'; close.textContent = '✕ Bezárás'; close.title = 'Bezárás (Esc)';
+  const frame = document.createElement('iframe'); frame.src = 'galaxis.html#galaxis'; frame.title = 'Galaxistérkép';
+  const shut = () => { box.remove(); removeEventListener('keydown', esc, true); };
+  const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } };
+  close.onclick = shut; addEventListener('keydown', esc, true);
+  frame.onload = () => { try { frame.contentWindow.addEventListener('keydown', esc, true); } catch {} };
+  box.append(frame, close); (galaxyBtn0?.closest('dialog[open]') || document.querySelector('dialog[open]') || document.body).append(box); close.focus();
+}
+
 function buildSectorMap(container, text) {
   const panel = document.createElement('section');
   panel.className = 'starmap';
   container.append(panel);
+  // Galaxistérkép: a teljes univerzum (4 kvadráns, 40 szektor, a közepén a Csillagszív) saját ablakban
+  const galaxyBtn = document.createElement('button');
+  galaxyBtn.type = 'button'; galaxyBtn.className = 'galaxy-open';
+  galaxyBtn.innerHTML = '<b>Galaxistérkép</b><small>4 kvadráns · 40 szektor · Csillagszív</small>';
+  galaxyBtn.onclick = openGalaxy;
+  panel.append(galaxyBtn);
   // Csillagtérkép: minden szektor egy kártya, a vonalak mutatják, melyik kapu hova visz.
   // Folytonos vonal = meglévő ugrókapu, szaggatott = tervezett. A még meg nem épült szektorok halványak.
   const route = document.createElement('div');
