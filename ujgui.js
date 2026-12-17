@@ -34,6 +34,19 @@
       const box = make('div', {id: 'ug-pagebox'}, qb);
       if (gearBtn) { gearBtn.id = 'ug-gear'; gearBtn.innerHTML = `<img src="${UI}ikon/sav.png" alt="">`; box.append(gearBtn); }
       box.append(page);
+      // Sanyi: a kamera-középre és a konfiguráció is ide, a gyorssáv végére, négyes hatszögcsoportba
+      const cam = $id('center-camera'), cfgBtn = $id('config-current');
+      if (cam) box.append(cam);
+      if (cfgBtn) {
+        box.append(cfgBtn);
+        // a konfigurációs lista lent fölfelé nyíljon, ne lógjon ki a képernyőből
+        cfgBtn.addEventListener('click', () => requestAnimationFrame(() => {
+          const m = $id('config-menu'); if (!m) return;
+          const r = cfgBtn.getBoundingClientRect();
+          m.style.top = Math.max(4, Math.round(r.top - m.offsetHeight - 6)) + 'px';
+          m.style.left = Math.round(Math.max(4, Math.min(innerWidth - m.offsetWidth - 4, r.left + r.width / 2 - m.offsetWidth / 2))) + 'px';
+        }));
+      }
     }
     const info = make('div', {id: 'ug-slotinfo', innerHTML: '<b></b><div><span></span></div>'}, main); info.style.opacity = 0;
 
@@ -82,8 +95,6 @@
       const map = $id('open-starmap'); if (map) { map.innerHTML = `<img src="${UI}ikon/terkep.png" alt="">`; map.title = 'Térképek'; btns.append(map); }
       wrap.append(rc); const co = $id('radar-coords'); if (co) wrap.append(co);
       const mini = make('div', {className: 'ug-mini'}, wrap);
-      const cc = $id('center-camera'); if (cc) mini.append(cc);
-      const cfg = document.querySelector('.config-switch'); if (cfg) mini.append(cfg);
     }
 
     // ---------- a pilótaengedélybe (szünet és profil) a térkép, a tapasztalat és a becsület is bekerül ----------

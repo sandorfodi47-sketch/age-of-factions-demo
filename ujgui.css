@@ -121,3 +121,16 @@ body.ujgui #weapon-slots button,body.ujgui #weapon-slots button.armed,body.ujgui
 body.ujgui #wb-bar{top:10px!important;bottom:auto!important}
 /* a hatszög-képek eredeti arányban (nem nyújtva) */
 body.ujgui #weapon-slots button,body.ujgui #slot-page,body.ujgui #ug-gear{background-size:contain!important;background-position:center!important}
+
+/* négyes hatszögcsoport a gyorssáv végén: Sáv, 1/2, kamera középre, konfiguráció (ugyanúgy cikcakkban, mint a többi) */
+body.ujgui #ug-pagebox{flex-direction:row!important;align-items:flex-start!important;gap:0!important;margin-left:10px}
+body.ujgui #ug-pagebox>button{position:relative;flex:none;width:var(--hx,56px)!important;height:calc(var(--hx,56px)*256/220)!important;min-width:0!important;margin:0 calc(var(--hx,56px)*-.5 + 3px) 0 0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:url(icons/ui/alap/normal.png) center/contain no-repeat transparent!important;font:900 15px system-ui!important;color:#e6f3ff!important;text-shadow:0 1px 3px #000;cursor:pointer}
+body.ujgui #ug-pagebox>button:nth-child(even){margin-top:calc(var(--hx,56px)*1.1547*.75 + 3px)!important}
+body.ujgui #ug-pagebox>button:last-child{margin-right:0!important}
+body.ujgui #ug-pagebox>button:hover{background-image:url(icons/ui/alap/aktiv.png)!important}
+body.ujgui #ug-pagebox>button::before{display:none!important}
+body.ujgui #center-camera{font-size:22px!important}
+body.ujgui .config-switch{display:none!important}
+#ug-radar-wrap .ug-mini{display:none!important}
+/* koordináták jól láthatóan */
+body.ujgui #radar-coords{margin-top:6px!important;font:800 14px ui-monospace,Consolas,monospace!important;color:#ffffff!important;letter-spacing:.03em;text-shadow:0 0 4px #000,0 1px 3px #000,0 0 8px #000c!important;opacity:1!important}
