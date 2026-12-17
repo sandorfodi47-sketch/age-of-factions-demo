@@ -134,3 +134,11 @@ body.ujgui .config-switch{display:none!important}
 #ug-radar-wrap .ug-mini{display:none!important}
 /* koordináták jól láthatóan */
 body.ujgui #radar-coords{margin-top:6px!important;font:800 14px ui-monospace,Consolas,monospace!important;color:#ffffff!important;letter-spacing:.03em;text-shadow:0 0 4px #000,0 1px 3px #000,0 0 8px #000c!important;opacity:1!important}
+/* Sanyi: tömörebb méhsejt — a hatszögek (a kép látható része) szinte összeérnek */
+body.ujgui #weapon-slots button,body.ujgui #ug-pagebox>button{margin-right:calc(var(--hx,56px)*-0.57 + 2px)!important}
+body.ujgui #weapon-slots button:nth-child(even),body.ujgui #ug-pagebox>button:nth-child(even){margin-top:calc(var(--hx,56px)*0.75 + 2px)!important}
+body.ujgui #weapon-slots button:last-child,body.ujgui #ug-pagebox>button:last-child{margin-right:0!important}
+body.ujgui #ug-pagebox{margin-left:2px!important}
+body.ujgui .quickbar{gap:0!important}
+body.ujgui #ug-pagebox{margin-left:calc(var(--hx,56px)*-0.57 + 2px)!important}
+body.ujgui #skill{margin-right:4px!important}
