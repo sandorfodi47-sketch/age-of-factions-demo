@@ -87,3 +87,6 @@ body.ujgui header .hud-actions{display:none}
 
 /* nagyítás: jobb oldalra, a menü elől */
 body.ujgui #zoom-bar{left:auto!important;right:12px!important;bottom:14px!important;top:auto!important}
+
+/* a célpont a középre tett menü mellé kerül, hogy ne takarják egymást */
+body.ujgui #target-panel{left:116px!important}

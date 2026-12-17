@@ -55,12 +55,13 @@
     const tab = make('button', {id: 'ug-menu-tab', type: 'button'}, main);
     let closed = localStorage.getItem('ujgui-menu') === 'zarva';
     function layoutMenu() {
-      // a célpontpanel (bal fent) és a sávok (bal lent) közé kerül
-      const head = document.querySelector('header')?.getBoundingClientRect(), top = (head ? head.bottom : 60) + 112;
-      const vt = $id('ug-vitals')?.getBoundingClientRect(), bottom = vt && vt.height ? vt.top - 12 : innerHeight - 110;
-      const n = items.length, MS = Math.max(34, Math.min(62, (bottom - top) / (n * .75 + .25)));
+      // pontosan a képernyő függőleges közepén; akkora, hogy se a felső sávba, se a bal alsó sávokba ne lógjon
+      const head = document.querySelector('header')?.getBoundingClientRect(), top = (head ? head.bottom : 60) + 8;
+      const vt = $id('ug-vitals')?.getBoundingClientRect(), bottom = vt && vt.height ? vt.top - 10 : innerHeight - 110;
+      const mid = innerHeight / 2, half = Math.max(80, Math.min(mid - top, bottom - mid));
+      const n = items.length, MS = Math.max(30, Math.min(62, half * 2 / (n * .75 + .25)));
       const mw = MS * 220 / 256, dx = mw / 2 + 1, dy = MS * .75 + 1;
-      menu.style.top = Math.max(top, (top + bottom) / 2 - ((n - 1) * dy + MS) / 2) + 'px';
+      menu.style.top = (mid - ((n - 1) * dy + MS) / 2) + 'px';
       menu.style.width = (dx + MS) + 'px'; menu.style.height = ((n - 1) * dy + MS) + 'px';
       [...menu.children].forEach((b, i) => { b.style.cssText = `left:${(i & 1) * dx}px;top:${i * dy}px;width:${MS}px;height:${MS}px`; });
       menu.classList.toggle('closed', closed);
