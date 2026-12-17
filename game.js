@@ -1500,11 +1500,20 @@ $('pilot-name').textContent=playerCallsign;
 $('own-callsign').textContent=playerCallsign;
 $('own-marker').style.backgroundColor=ownMarkerColor;
 let last = performance.now();
+const warpReduced = matchMedia('(prefers-reduced-motion: reduce)');
+let warpFailed=false;
 function frame(now) {
   const dt = Math.min(.035, (now - last) / 1000);
   last = now;
   if (mode === 'play' && !portraitPhone.matches && !$('systems').open) update(dt);
   render();
+  if(transit && mode==='play' && !portraitPhone.matches && !$('systems').open && hudSettings.ships3d!==false && !warpReduced.matches && !warpFailed && window.ship3d?.warp){
+    try{
+    let hide = typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
+    if (typeof shipArmor === 'function' && shipArmor(player.type).mod) hide += (hide ? ',' : '') + 'acel'; // páncélmodullal látszanak a lemezek
+    window.ship3d.warp(ctx,viewWidth,viewHeight,player.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : player.type, hide,1-transit.left/3,maps[sector].name,maps[transit.gate.to].name);
+    }catch(error){warpFailed=true;console.warn('Ugrásnézet',error)}
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

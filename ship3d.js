@@ -1,3 +1,4 @@
+import {createWarp} from './warp.js';
 // 3D hajók (Codex V14 Hajótár, Three.js): minden hajómodellt egyszer, felülnézetből lerajzol egy képre,
 // a game.js ship() pedig ezt a képet forgatja a régi 2D rajz helyett. Amíg a modell nem töltődött be, marad a régi rajz.
 import * as THREE from 'three';
@@ -178,4 +179,4 @@ function live(file, hide, rollDeg, t, hostile, frame) {
   tintCtx.globalCompositeOperation = 'source-atop'; tintCtx.fillStyle = 'rgba(255,50,70,.28)'; tintCtx.fillRect(0, 0, RES, RES);
   return {img:tintCanvas, span:L.span};
 }
-window.ship3d = {sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
