@@ -158,3 +158,5 @@ body.ujgui #ug-menu .mh.ev{background-image:url(icons/ui/alap/kijelolt.png)!impo
 body.ujgui #ug-menu .mh:hover,body.ujgui #ug-menu .mh.active-tab,body.ujgui #ug-menu .mh:focus-visible{background-image:url(icons/ui/alap/aktiv.png)!important}
 /* rakétalista: sebzés NPC és pilóta ellen a név alatt */
 #slot-picker span em{display:block;font:600 11px system-ui;font-style:normal;color:#9fb6cc;margin-top:1px;white-space:nowrap}
+/* világboss-sáv: halvány szürkés háttér és keret, hogy a szöveg olvasható legyen a világos háttér előtt is */
+body.ujgui #wb-bar{background:rgba(10,16,28,.72);border:1px solid #9fb6cc44;border-radius:10px;padding:6px 12px 7px;box-shadow:0 4px 18px #0008;backdrop-filter:blur(2px)}
