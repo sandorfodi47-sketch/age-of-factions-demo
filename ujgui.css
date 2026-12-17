@@ -29,8 +29,6 @@ body.ujgui #weapon-slots button>*,body.ujgui #slot-page>*,body.ujgui #ug-gear>*{
 body.ujgui #weapon-slots button{width:var(--hx)!important;height:calc(var(--hx)*1.1547)!important;margin-right:calc(var(--hx)*-.5 + 3px)}
 body.ujgui #weapon-slots button:nth-child(even){margin-top:calc(var(--hx)*1.1547*.75 + 3px)}
 body.ujgui #weapon-slots button:last-child{margin-right:0}
-body.ujgui #weapon-slots button:hover,body.ujgui #slot-page:hover,body.ujgui #ug-gear:hover{background:#8fd0ff!important}
-body.ujgui #weapon-slots button.armed{background:#8dffb0!important;filter:drop-shadow(0 0 10px #2fcf72)}
 body.ujgui #weapon-slots button.out{opacity:.55}
 body.ujgui #weapon-slots i{width:26px!important;height:26px!important}
 body.ujgui #weapon-slots kbd{position:absolute!important;left:0!important;right:0;top:8px!important;text-align:center;font:700 10px system-ui!important;color:#9fc4e6!important}
