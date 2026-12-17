@@ -568,3 +568,11 @@ h2{font-size:var(--fs3)}
 /* Hol vagy: a valuták mellett */
 .where-am-i{display:flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid #ffe08a55;border-radius:14px;background:#0a1626b3;color:#c9d6e3;font:600 var(--fs1,13px) ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap;text-shadow:0 1px 3px #000}
 .where-am-i i{font-style:normal}.where-am-i em{font-style:normal;color:#7795af}.where-am-i b{color:#ffe9a8}
+
+/* galaxistérkép a Térkép fülön */
+.galaxy-embed{position:relative;height:min(600px,70vh);margin:0 0 10px;border:1px solid #ffe08a66;border-radius:10px;overflow:hidden;background:#020611}
+.galaxy-embed iframe{width:100%;height:100%;border:0;display:block}
+.galaxy-bar{display:flex;align-items:baseline;gap:10px;margin:0 0 6px;color:#ffe9a8}.galaxy-bar b{font-size:15px;letter-spacing:1px}.galaxy-bar small{color:#c9b98a}
+.galaxy-full{margin-left:auto;padding:5px 10px;border:1px solid #ffe08a99;border-radius:6px;background:#0a1626e6;color:#ffe9a8;font-weight:600;cursor:pointer}
+.galaxy-cards{margin:0 0 10px}.galaxy-cards>summary{cursor:pointer;padding:8px 12px;border:1px solid #2c4a63;border-radius:8px;background:#0a1626;color:#cfe3f3;font-weight:600}
+.galaxy-cards[open]>summary{margin-bottom:10px}

@@ -3989,17 +3989,21 @@ function buildSectorMap(container, text) {
   panel.className = 'starmap';
   container.append(panel);
   // Galaxistérkép: a teljes univerzum (4 kvadráns, 40 szektor, a közepén a Csillagszív) saját ablakban
-  const galaxyBtn = document.createElement('button');
-  galaxyBtn.type = 'button'; galaxyBtn.className = 'galaxy-open';
-  galaxyBtn.innerHTML = '<b>Galaxistérkép</b><small>4 kvadráns · 40 szektor · Csillagszív</small>';
-  galaxyBtn.onclick = openGalaxy;
-  panel.append(galaxyBtn);
+  // a galaxistérkép közvetlenül itt, a fülön látszik; nagyítva teljes képernyőn is megnyitható
+  const galaxy = document.createElement('div'); galaxy.className = 'galaxy-embed';
+  const galaxyFrame = document.createElement('iframe'); galaxyFrame.src = 'galaxis.html#galaxis'; galaxyFrame.title = 'Galaxistérkép'; galaxyFrame.loading = 'lazy';
+  const galaxyBtn = document.createElement('button'); galaxyBtn.type = 'button'; galaxyBtn.className = 'galaxy-full'; galaxyBtn.textContent = '⛶ Teljes képernyő'; galaxyBtn.onclick = openGalaxy;
+  const galaxyBar = document.createElement('div'); galaxyBar.className = 'galaxy-bar'; galaxyBar.innerHTML = '<b>Galaxistérkép</b><small>4 kvadráns · 40 szektor · Csillagszív</small>'; galaxyBar.append(galaxyBtn);
+  galaxy.append(galaxyFrame); panel.append(galaxyBar, galaxy);
+  // a Viharfal szektor 19 pályája kártyákon (a korábbi térkép), lenyitható
+  const cards = document.createElement('details'); cards.className = 'galaxy-cards';
+  const cardsTitle = document.createElement('summary'); cardsTitle.textContent = 'Viharfal szektor · a 19 pálya kártyákon'; cards.append(cardsTitle); panel.append(cards);
   // Csillagtérkép: minden szektor egy kártya, a vonalak mutatják, melyik kapu hova visz.
   // Folytonos vonal = meglévő ugrókapu, szaggatott = tervezett. A még meg nem épült szektorok halványak.
   const route = document.createElement('div');
   route.className = 'starmap-atlas';
   route.setAttribute('aria-label', 'Csillagtérkép');
-  panel.append(route);
+  cards.append(route);
   const links = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   links.setAttribute('viewBox', '0 0 100 100'); links.setAttribute('preserveAspectRatio', 'none');
   links.setAttribute('aria-hidden', 'true');
@@ -4023,7 +4027,7 @@ function buildSectorMap(container, text) {
   }
   const detail = document.createElement('section');
   detail.className = 'starmap-detail';
-  panel.append(detail);
+  cards.append(detail);
 
   function marker(plot, className, x, y, label) {
     const point = document.createElement('span');
