@@ -121,3 +121,5 @@ body.ujgui #weapon-slots .cd{inset:8%!important}
 body.ujgui #weapon-slots button,body.ujgui #weapon-slots button.armed,body.ujgui #slot-page,body.ujgui #ug-gear{background-color:transparent!important}
 /* Sanyi: a boss-kör sávja felülre, középre (ne a gyorssávra) */
 body.ujgui #wb-bar{top:10px!important;bottom:auto!important}
+/* a hatszög-képek eredeti arányban (nem nyújtva) */
+body.ujgui #weapon-slots button,body.ujgui #slot-page,body.ujgui #ug-gear{background-size:contain!important;background-position:center!important}
