@@ -264,7 +264,7 @@ function hud() {
   configButtons();
   $('sector').textContent = maps[sector].name;
   // Hol vagy: kvadráns › szektor › pálya (minden mostani pálya a Viharperem kvadráns Viharfal szektorában van)
-  { const w = $('hud-where'), t = 'I. Viharperem|Viharfal|' + maps[sector].name; if (w && w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = '<i>📍</i><span>I. Viharperem</span><em>›</em><span>Viharfal</span><em>›</em><b></b>'; w.querySelector('b').textContent = maps[sector].name; } }
+  { const w = $('hud-where'), t = 'I. Viharperem|Viharfal|' + maps[sector].name; if (w && w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = '<span class="wa-top">I. Viharperem<em>›</em>Viharfal</span><span class="wa-map"><i>📍</i><b></b></span>'; w.querySelector('b').textContent = maps[sector].name; } }
   const rank = rankInfo(), level = pilotLevel();
   const pilotLine = playerCallsign + ' · ' + rank.name;
   if ($('pilot-name').textContent !== pilotLine) {

@@ -95,6 +95,7 @@
       for (const id of ['settings-btn', 'pause']) { const b = $id(id); if (b) btns.append(b); }
       const map = $id('open-starmap'); if (map) { map.innerHTML = `<img src="${UI}ikon/terkep.png" alt="">`; map.title = 'Térképek'; btns.append(map); }
       wrap.append(rc); const co = $id('radar-coords'); if (co) wrap.append(co);
+      const hw = $id('hud-where'); if (hw) wrap.append(hw); // hol vagy: a radar alatt
       const mini = make('div', {className: 'ug-mini'}, wrap);
     }
 
