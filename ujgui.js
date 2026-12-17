@@ -140,6 +140,11 @@
 
     function frame() {
       requestAnimationFrame(frame);
+      // töltés nélkül a körbefutó árnyék ne hagyjon vékony fekete vonalat a hatszög tetején
+      for (const c of document.querySelectorAll('#weapon-slots .cd,#skill .cd')) {
+        const v = parseFloat(c.parentElement.style.getPropertyValue('--cd')) || 0, vis = v > .002 ? '' : 'hidden';
+        if (c.style.visibility !== vis) c.style.visibility = vis;
+      }
       // a kapu (teleport) panelje a gyorssáv és a fölötte lévő név/töltés fölé kerül, ne mögé
       const gp = $id('gate-panel');
       if (gp && !gp.hidden) {
