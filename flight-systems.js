@@ -3672,14 +3672,18 @@ function formationBadge(x, y) {
   ctx.fillStyle = have ? '#7fd0ff' : '#7fd0ffaa'; for (const [a, b] of spots) { ctx.beginPath(); ctx.arc(x + b * k, y - a * k, 1.05, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
-function unitBars(x, y, hp, maxHp, shield, maxShield, width=46) {
-  // felül kék pajzs, alatta zöld élet
-  const left = x - width/2, hpY = maxShield ? y+4 : y;
+function unitBars(x, y, hp, maxHp, shield, maxShield, width=46, armor=0, maxArmor=0) {
+  // felül kék pajzs, alatta sárga páncél (ha van), legalul zöld élet
+  const left = x - width/2, armY = maxShield ? y+4 : y, hpY = armY + (maxArmor ? 4 : 0);
   ctx.save();
-  ctx.fillStyle='#050910cc'; ctx.fillRect(left-1, y-1, width+2, maxShield ? 9 : 5);
+  ctx.fillStyle='#050910cc'; ctx.fillRect(left-1, y-1, width+2, hpY - y + 5);
   if (maxShield) {
     ctx.fillStyle='#16233a'; ctx.fillRect(left, y, width, 3);
     ctx.fillStyle='#5aa8ff'; ctx.fillRect(left, y, width*Math.max(0,Math.min(1,shield/maxShield)), 3);
+  }
+  if (maxArmor) {
+    ctx.fillStyle='#2e2612'; ctx.fillRect(left, armY, width, 3);
+    ctx.fillStyle='#ffc552'; ctx.fillRect(left, armY, width*Math.max(0,Math.min(1,armor/maxArmor)), 3);
   }
   ctx.fillStyle='#1a2b1f'; ctx.fillRect(left, hpY, width, 3);
   ctx.fillStyle = hp/maxHp > .5 ? '#5dff7a' : hp/maxHp > .25 ? '#ffd23c' : '#ff5a4a';

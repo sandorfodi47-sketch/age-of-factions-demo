@@ -1340,7 +1340,7 @@ function render() {
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
     hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
-    unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50);
+    unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50, armorPoints(), platesOn() ? armorMax() : 0);
     formationBadge(player.x - 36, player.y + 22 + 34 / camera.scale + 4); // alakzatjel a csík előtt
 
   }
