@@ -564,3 +564,7 @@ h2{font-size:var(--fs3)}
 .tier-bar button{border:1px solid var(--q);background:#101826;color:var(--q);border-radius:8px;padding:5px 12px;font-weight:700;cursor:pointer}
 .tier-bar button.on{background:var(--q);color:#0a1220;box-shadow:0 0 10px var(--q)}
 .item-card .sell-btn{background:#2a2410;border-color:#c9a23a;color:#ffd77a;margin-top:4px}
+
+/* Hol vagy: a valuták mellett */
+.where-am-i{display:flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid #ffe08a55;border-radius:14px;background:#0a1626b3;color:#c9d6e3;font:600 var(--fs1,13px) ui-monospace,monospace;letter-spacing:.04em;white-space:nowrap;text-shadow:0 1px 3px #000}
+.where-am-i i{font-style:normal}.where-am-i em{font-style:normal;color:#7795af}.where-am-i b{color:#ffe9a8}
