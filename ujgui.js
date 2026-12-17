@@ -126,6 +126,15 @@
 
     function frame() {
       requestAnimationFrame(frame);
+      // a kapu (teleport) panelje a gyorssáv és a fölötte lévő név/töltés fölé kerül, ne mögé
+      const gp = $id('gate-panel');
+      if (gp && !gp.hidden) {
+        let top = innerHeight;
+        for (const el of [$id('weapon-slots'), $id('ug-slotinfo'), $id('ug-pagebox'), $id('skill')]) {
+          if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top);
+        }
+        gp.style.setProperty('bottom', Math.round(innerHeight - top + 10) + 'px', 'important');
+      }
       let p; try { p = player; } catch (e) { return; }
       if (!p) return;
       // sávok
