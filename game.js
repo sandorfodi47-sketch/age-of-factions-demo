@@ -966,7 +966,8 @@ function ship(unit, hostile, surface = ctx) {
   // 3D hajó (ship3d.js, Codex V14): a felülnézeti képet a 2D rajz hosszára méretezi; ha még nincs kész, marad a régi rajz
   if (shipLooks[unit.type] && window.ship3d && hudSettings.ships3d !== false) {
     // a saját hajódon a Felszerelés lapon beállított kinézet (mi látszódjon)
-    const hide = unit === player && typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
+    let hide = unit === player && typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
+    if (unit === player && typeof shipArmor === 'function' && shipArmor(unit.type).mod) hide += (hide ? ',' : '') + 'acel'; // páncélmodullal látszanak a lemezek
     const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide);
     if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0;
       // Sanyi: kanyarban kicsit bedől, egyenesen finoman billeg és lebeg (nem merev felülnézet)

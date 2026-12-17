@@ -95,6 +95,7 @@ function render(gltf, hide = '') {
   const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
   const root = gltf.scene.clone(true); scene.add(root); root.updateMatrixWorld(true); equip(root, gltf.file);
   root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
+  addShell(root, gltf.file, hide);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
   const half = Math.max(s.x, s.z, s.y * 1.6) / 2 * 1.06;
   // a hajtóművek (Codex engine_ pontjai) helye a felülnézeti képen, a modell hosszához mérve: a láng csak innen jön
@@ -120,7 +121,20 @@ function render(gltf, hide = '') {
 const ROLLS = [-28, -22, -17, -13, -10, -8, -6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6, 8, 10, 13, 17, 22, 28];
 // hide: a rejtett részek nevei (pl. 'laser,pod'); minden változat külön képként tárolódik
 const gltfs = {};
+// Sanyi 2026-12-17: páncélmodullal a hajón látszanak az acéllemezek (Acélflotta-V5 héjak, ships3d/acel/<hajó>.glb)
+const shells = {};
+function shellReady(file, hide) {
+  if (!hide.includes('acel')) return true;
+  if (shells[file] === undefined) { shells[file] = 0; loader.load('ships3d/acel/' + file + '.glb', g => { shells[file] = g.scene; }, undefined, () => { shells[file] = null; }); }
+  return shells[file] !== 0;
+}
+function addShell(root, file, hide) {
+  const sh = hide.includes('acel') && shells[file]; if (!sh) return;
+  const c = sh.clone(true), body = root.getObjectByName('body') || root;
+  root.add(c); root.updateMatrixWorld(true); body.attach(c);
+}
 function sprite(file, hide = '') {
+  if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
   const key = file + '|' + hide;
   if (sprites[key] !== undefined) return sprites[key];
   if (gltfs[file]) { try { sprites[key] = render(gltfs[file], hide); } catch (e) { sprites[key] = null; } return sprites[key]; }
@@ -140,6 +154,7 @@ function liveSetup(file, hide) {
   const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
   const root = gltf.scene.clone(true); root.updateMatrixWorld(true); equip(root, file);
   root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
+  addShell(root, file, hide);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   const half = Math.max(sz.x, sz.z, sz.y * 1.6) / 2 * 1.06;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4); cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
@@ -148,6 +163,7 @@ function liveSetup(file, hide) {
   return {scene, cam, pivot, mixer, dur:clip ? clip.duration : 4, span:half * 2 / sz.x};
 }
 function live(file, hide, rollDeg, t, hostile, frame) {
+  if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
   if (frame !== liveFrame) { liveFrame = frame; liveCount = 0; }
   if (liveCount >= LIVE_MAX || !gltfs[file]) return null;
   const key = file + '|' + hide; let L = lives[key];
