@@ -1875,6 +1875,7 @@ function radiationStep(dt) {
   // másodpercenként a teljes (pajzs + HP) 4%-a a határon, legkijjebb 40%-a
   let dmg = (maxHp() + shieldCapacity()) * (.04 + level * .36) * dt;
   const fromShield = Math.min(p.shield, dmg); p.shield -= fromShield; dmg -= fromShield;
+  if (dmg > 0) dmg = armorHit(dmg); // pajzs → páncél → élet
   if (dmg > 0) { p.hp = Math.max(0, p.hp - dmg); p.lastHitBy = 'radiation'; }
   p.hitAt = elapsed;
   node.hidden = false; node.textContent = '☢ SUGÁRZÁS · ' + Math.round(level * 100) + '% · fordulj vissza!';
@@ -4449,6 +4450,7 @@ function buildSystems() {
       text(content,'h3','Generátorok (a római szám a fokozat)');
       grid=cardGrid(content);
       for (const item of equipItems.filter(e=>e.kind==='gen')) equipCard(item);
+      armorShop(content,text,cardGrid,redraw);
       text(content,'h3','Kristálybolt');
       text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár.');
       grid=cardGrid(content);

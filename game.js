@@ -782,8 +782,9 @@ function update(dt) {
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
       if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
+      shot.damage *= 1 - armorReduce(); // páncélmodul: %-os sebzéscsökkentés, amíg van páncél
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
-      p.shield -= absorbed; p.hp = Math.max(0, p.hp - (shot.damage - absorbed)); p.hitAt = elapsed; p.lastHitBy = shot.attacker || p.lastHitBy;
+      p.shield -= absorbed; p.hp = Math.max(0, p.hp - armorHit(shot.damage - absorbed)); // pajzs → páncél → élet p.hitAt = elapsed; p.lastHitBy = shot.attacker || p.lastHitBy;
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }

@@ -174,7 +174,7 @@
         r.fills.forEach((b, i) => { b.style.width = Math.max(0, Math.min(1, f - i)) * 100 + '%'; });
         r.num.textContent = fmtN(Math.ceil(cur)) + ' / ' + fmtN(Math.round(max));
       };
-      try { set(rows.shield, p.shield, shieldCapacity()); set(rows.hp, p.hp, maxHp()); set(rows.armor, p.armor || 0, p.maxArmor || 0); } catch (e) {}
+      try { set(rows.shield, p.shield, shieldCapacity()); set(rows.hp, p.hp, maxHp()); set(rows.armor, armorPoints(), armorMax()); } catch (e) {}
       try { set(rows.cargo, cargoLoad(), cargoCap()); } catch (e) {}
       // gyorssáv-infó: amelyik gomb épp tölteni kezdett, vagy amire rányomtál
       document.querySelectorAll('#weapon-slots button').forEach(b => {
