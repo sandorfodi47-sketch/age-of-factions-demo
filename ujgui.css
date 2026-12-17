@@ -105,5 +105,5 @@ body.ujgui #hud-faction:hover{background:#8fd0ff!important}
 body.ujgui .pilot-text{display:none!important}
 #ug-profile .ug-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;padding:3px 0;border-top:1px solid #ffffff12}
 #ug-profile .ug-row span{color:#9fb6cc}
-#ug-profile .ug-xp{height:5px;margin-top:8px;border-radius:3px;background:#ffffff18;overflow:hidden}
-#ug-profile .ug-xp span{display:block;height:100%;background:linear-gradient(90deg,#b06cff,#ff6fc8)}
+#license-body .ug-xp,#ug-profile .ug-xp{height:5px;margin-top:8px;border-radius:3px;background:#ffffff18;overflow:hidden}
+#license-body .ug-xp span,#ug-profile .ug-xp span{display:block;height:100%;background:linear-gradient(90deg,#b06cff,#ff6fc8)}
