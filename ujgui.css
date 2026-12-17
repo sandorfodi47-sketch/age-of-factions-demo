@@ -22,21 +22,28 @@ body.ujgui .system-buttons{display:none!important}
 /* méhsejtes gyorssáv, lent középen */
 body.ujgui .quickbar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;z-index:3;background:none!important;border:0!important}
 body.ujgui #weapon-slots{display:flex!important;gap:0!important;height:calc(var(--hx)*1.1547*1.75 + 3px);align-items:flex-start;--hx:56px}
-body.ujgui #weapon-slots button{width:var(--hx)!important;height:calc(var(--hx)*1.1547)!important;margin-right:calc(var(--hx)*-.5 + 3px);flex:none;background:url(icons/ui/alap/normal.png) center/100% 100% no-repeat!important;border:0!important;box-shadow:none!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);overflow:hidden;padding:0!important}
+/* hatszögek pontosan a vázlat szerint: élénkkék keret, sötétkék belső */
+body.ujgui #weapon-slots button,body.ujgui #slot-page,body.ujgui #ug-gear{position:relative;flex:none;padding:0!important;border:0!important;box-shadow:none!important;background:#4a9cff!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);overflow:hidden}
+body.ujgui #weapon-slots button::before,body.ujgui #slot-page::before,body.ujgui #ug-gear::before{content:"";position:absolute;inset:2.5px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 35%,#16304d,#0a1424);z-index:0}
+body.ujgui #weapon-slots button>*,body.ujgui #slot-page>*,body.ujgui #ug-gear>*{position:relative;z-index:1}
+body.ujgui #weapon-slots button{width:var(--hx)!important;height:calc(var(--hx)*1.1547)!important;margin-right:calc(var(--hx)*-.5 + 3px)}
 body.ujgui #weapon-slots button:nth-child(even){margin-top:calc(var(--hx)*1.1547*.75 + 3px)}
 body.ujgui #weapon-slots button:last-child{margin-right:0}
-body.ujgui #weapon-slots button:hover{background-image:url(icons/ui/alap/aktiv.png)!important}
-body.ujgui #weapon-slots button.armed{background-image:url(icons/ui/alap/aktiv.png)!important;filter:drop-shadow(0 0 8px #4cf5d0)}
+body.ujgui #weapon-slots button:hover,body.ujgui #slot-page:hover,body.ujgui #ug-gear:hover{background:#8fd0ff!important}
+body.ujgui #weapon-slots button.armed{background:#8dffb0!important;filter:drop-shadow(0 0 10px #2fcf72)}
+body.ujgui #weapon-slots button.out{opacity:.55}
 body.ujgui #weapon-slots i{width:26px!important;height:26px!important}
-body.ujgui #weapon-slots kbd{left:0!important;right:0;top:7px!important;text-align:center;font-size:10px!important}
-body.ujgui #weapon-slots small{left:0!important;right:0!important;bottom:8px!important;text-align:center;font-size:10px!important}
-body.ujgui #weapon-slots button[data-tag]:not([data-tag=""])::after{top:16px!important;right:8px!important;font-size:9px!important}
-body.ujgui #weapon-slots .cd{clip-path:inherit}
-body.ujgui #slot-page,body.ujgui #ug-gear{width:46px!important;height:53px!important;padding:0!important;border:0!important;background:url(icons/ui/alap/normal.png) center/100% 100% no-repeat!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font:900 14px system-ui!important;color:#cfe6ff;box-shadow:none!important}
-body.ujgui #slot-page:hover,body.ujgui #ug-gear:hover{background-image:url(icons/ui/alap/aktiv.png)!important}
+body.ujgui #weapon-slots kbd{position:absolute!important;left:0!important;right:0;top:8px!important;text-align:center;font:700 10px system-ui!important;color:#9fc4e6!important}
+body.ujgui #weapon-slots small{position:absolute!important;left:0!important;right:0!important;bottom:9px!important;text-align:center;font:800 10px system-ui!important;color:#fff!important}
+body.ujgui #weapon-slots button[data-tag]:not([data-tag=""])::after{top:17px!important;right:9px!important;font-size:9px!important;z-index:1}
+body.ujgui #weapon-slots .cd{position:absolute!important;inset:2.5px!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);z-index:2!important}
+body.ujgui #slot-page,body.ujgui #ug-gear{width:46px!important;height:53px!important;font:900 14px system-ui!important;color:#cfe6ff}
 body.ujgui #ug-gear img{width:26px;height:26px;display:block;margin:auto}
 #ug-pagebox{display:flex;flex-direction:column;gap:3px;align-items:center}
-body.ujgui #skill{border-radius:10px}
+body.ujgui #skill{width:64px!important;height:74px!important;padding:0 6px!important;border:0!important;box-shadow:none!important;background:#ffc93c!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);font:800 10px system-ui!important;color:#fff;align-content:center}
+body.ujgui #skill::before{content:"";position:absolute;inset:2.5px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 35%,#16304d,#0a1424);z-index:0}
+body.ujgui #skill>*{position:relative;z-index:1}
+body.ujgui #skill.active{filter:drop-shadow(0 0 10px #ffd23c)}
 
 /* kiválasztott eszköz neve és töltése a gyorssáv fölött */
 #ug-slotinfo{position:fixed;left:50%;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none;transition:opacity .4s}
