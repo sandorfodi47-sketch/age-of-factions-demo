@@ -15,7 +15,8 @@
     const kinds = [
       ['shield', 'PAJZS', '#5fb2ff', 'linear-gradient(#bfe4ff,#5fb2ff 45%,#2f7fdc 55%,#5fb2ff)', `<img src="${UI}pajzs.png" alt="">`],
       ['armor', 'PÁNCÉL', '#ffc552', 'linear-gradient(#ffe6a8,#ffc552 45%,#e29a1e 55%,#ffc552)', '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11V2z" fill="#ffd27a"/><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11z" fill="#e39a2a"/></svg>'],
-      ['hp', 'ÉLET', '#5fe08e', 'linear-gradient(#c6ffdb,#5fe08e 45%,#22a85a 55%,#5fe08e)', '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#5fe08e"/></svg>']
+      ['hp', 'ÉLET', '#5fe08e', 'linear-gradient(#c6ffdb,#5fe08e 45%,#22a85a 55%,#5fe08e)', '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#5fe08e"/></svg>'],
+      ['cargo', 'RAKTÁR', '#d2a878', 'linear-gradient(#f3dcc0,#d2a878 45%,#9a6c3e 55%,#d2a878)', `<img src="${UI}ikon/raktar.png" alt="">`]
     ];
     for (const [key, tip, c, g, icon] of kinds) {
       const ic = make('span', {className: 'ic', innerHTML: icon}, vit); ic.dataset.tip = tip; ic.style.setProperty('--c', c);
@@ -174,6 +175,7 @@
         r.num.textContent = fmtN(Math.ceil(cur)) + ' / ' + fmtN(Math.round(max));
       };
       try { set(rows.shield, p.shield, shieldCapacity()); set(rows.hp, p.hp, maxHp()); set(rows.armor, p.armor || 0, p.maxArmor || 0); } catch (e) {}
+      try { set(rows.cargo, cargoLoad(), cargoCap()); } catch (e) {}
       // gyorssáv-infó: amelyik gomb épp tölteni kezdett, vagy amire rányomtál
       document.querySelectorAll('#weapon-slots button').forEach(b => {
         const cd = parseFloat(b.style.getPropertyValue('--cd')) || 0, prev = lastCd.get(b) || 0;
