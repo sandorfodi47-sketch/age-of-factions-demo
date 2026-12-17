@@ -1377,23 +1377,35 @@ function render() {
   radar.strokeStyle = '#9dcfff24';
   if (!roundRadar) radar.strokeRect(2, 2, 156, 96);
   radar.strokeRect(camera.x / width * 154 + 3, camera.y / height * 94 + 3, sceneWidth / width * 154, sceneHeight / height * 94);
-  for (const [units, color, size] of [[drops, null, 2], [maps[sector].gates, '#95ffbd', 5]]) {
-    radar.fillStyle = color || '#8bffa8';
-    for (const unit of units) { if (!color) radar.fillStyle = dropColor(unit); radar.fillRect(3 + unit.x / width * 154 - size / 2, 3 + unit.y / height * 94 - size / 2, size, size); }
+  // Sanyi radarjelei (vázlat: docs/gui-vazlatok/radar-jelek-terv.png)
+  const RX = u => 3 + u.x / width * 154, RY = u => 3 + u.y / height * 94;
+  const rTri = (u, r, c, ang) => { const x = RX(u), y = RY(u); radar.beginPath();
+    for (const [a, k] of [[0, 1], [2.44, .75], [3.84, .75]]) radar.lineTo(x + Math.cos(ang + a) * r * k, y + Math.sin(ang + a) * r * k);
+    radar.closePath(); radar.fillStyle = c; radar.fill(); radar.lineWidth = .35; radar.strokeStyle = '#000'; radar.stroke(); };
+  const rDot = (u, r, c) => { radar.fillStyle = c; radar.beginPath(); radar.arc(RX(u), RY(u), r, 0, tau); radar.fill(); };
+  const rX = (u, r, c) => { const x = RX(u), y = RY(u); radar.strokeStyle = c; radar.lineWidth = .7; radar.beginPath(); radar.moveTo(x - r, y - r); radar.lineTo(x + r, y + r); radar.moveTo(x - r, y + r); radar.lineTo(x + r, y - r); radar.stroke(); };
+  const rPlus = (u, r, c) => { const x = RX(u), y = RY(u); radar.strokeStyle = c; radar.lineWidth = .7; radar.beginPath(); radar.moveTo(x - r, y); radar.lineTo(x + r, y); radar.moveTo(x, y - r); radar.lineTo(x, y + r); radar.stroke(); };
+  const rStar = (u, r, c) => { const x = RX(u), y = RY(u); radar.beginPath();
+    for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .45 : r; radar.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+    radar.closePath(); radar.fillStyle = c; radar.fill(); };
+  for (const d of drops) {
+    if (d.wisp) rPlus(d, 1.5, '#c79bff');                       // Lidércfény: lila kereszt
+    else if (d.event) { radar.fillStyle = '#fff200'; radar.fillRect(RX(d) - 1.3, RY(d) - 1.3, 2.6, 2.6); } // eseménydoboz: citromsárga kocka
+    else if (d.chest) rStar(d, 2, '#ffd23c');                   // láda: sárga csillag
+    else if (d.box || d.bonus || d.hunter) rX(d, 1.2, '#ff5a6a'); // bármilyen zsákmány: piros X
+    else rDot(d, .8, '#9fb6cc');                                // bármilyen lebegő érc: szürkéskék pötty
   }
+  for (const g of maps[sector].gates) { radar.strokeStyle = '#6dffe0'; radar.lineWidth = .8; radar.beginPath(); radar.arc(RX(g), RY(g), 2.6, 0, tau); radar.stroke(); }
   const base = maps[sector].base;
-  if (base) { radar.fillStyle = factions[base.faction].color; radar.fillRect(3 + base.x / width * 154 - 6, 3 + base.y / height * 94 - 3, 12, 6); }
+  if (base) { const c = factions[base.faction].color, x = RX(base), y = RY(base); radar.strokeStyle = c; radar.lineWidth = .8; radar.strokeRect(x - 2.6, y - 2.6, 5.2, 5.2); radar.fillStyle = c; radar.fillRect(x - 1, y - 1, 2, 2); }
   for (const unit of targets) {
-    radarPilotMarker(unit, factions[unit.faction]?.color ?? '#a6aebf', 1.8);
+    if (!(unit.hp > 0)) continue;
+    if (unit.worldBoss || models[unit.type]?.boss) { // boss: nagy piros kör fehér szegéllyel, villog
+      if (Math.sin(elapsed * 6) > -.3) { rDot(unit, 2.8, '#ff2a5a'); radar.strokeStyle = '#fff'; radar.lineWidth = .5; radar.stroke(); }
+    } else if (factions[unit.faction]) rTri(unit, 2.4, unit.faction === profile.faction ? '#4aa8ff' : '#ff4a4a', unit.angle || 0); // pilóták: kék szövetséges, piros ellenség
+    else rDot(unit, 1.2, '#ffa040');                            // kalóz, lény, drón: narancs kör
   }
-  if (player.hp > 0) radarPilotMarker(player, ownMarkerColor, 2.5);
-}
-
-function radarPilotMarker(unit, color, radius) {
-  radar.fillStyle = color;
-  radar.beginPath();
-  radar.arc(3 + unit.x / width * 154, 3 + unit.y / height * 94, radius, 0, tau);
-  radar.fill();
+  if (player.hp > 0) rTri(player, 3, '#4dff88', player.angle || 0); // te: zöld nyíl
 }
 
 function resize() {
