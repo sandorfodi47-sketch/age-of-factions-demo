@@ -2509,6 +2509,18 @@ function slotCooldowns() {
 }
 let slotPicker = null;
 function closeSlotPicker() { slotPicker?.remove(); slotPicker = null; }
+// Sanyi 2026-12-17: a rakétalistában látszódjon, mennyit sebez és mi ellen (szörny/NPC vagy pilóta), a mostani erősítésekkel
+function rocketDamageLine(action) {
+  const n = v => (Math.round(v * 10) / 10).toLocaleString('hu-HU');
+  let boost = 1; try { boost = (1 + skillBonus('fusion')) * formation().rocket * (1 + launcherBonus('rdmg')) * tierMult[launcherTier() - 1]; } catch (e) {}
+  const r = rocketTypes[action], v = salvoTypes[action];
+  if (r) return (r.effect || r.pierce ? n(r.dmg * boost) + ' sebzés · ' + (r.text || '') : 'NPC ' + n(r.dmg * boost) + ' · pilóta ' + n(r.dmg * boost));
+  if (!v) return '';
+  const size = profile.launcher ? launchers[profile.launcher].size : 0, per = size ? ' · ' + size + ' rakéta egyszerre' : ' · rakétavető kell';
+  if (v.drain) return 'pajzsot szív: ' + n(v.drain * boost) + ' / rakéta' + per;
+  const alienB = launcherBonus('alien') || 1;
+  return 'NPC ' + n((v.alien || v.dmg) * boost * alienB) + ' · pilóta ' + n((v.pvp || v.dmg) * boost) + ' / rakéta' + (v.hit ? ' · ' + Math.round(v.hit * 100) + '% talál' : '') + (v.leech ? ' · +pajzsszívás' : '') + per;
+}
 function openSlotPicker(kind) {
   if (slotPicker?.dataset.kind === kind) { closeSlotPicker(); return; }
   closeSlotPicker();
@@ -2523,7 +2535,7 @@ function openSlotPicker(kind) {
     const amount = action === 'laser' ? '∞' : profile.stock[action] ?? 0;
     const row = document.createElement('button'); row.type = 'button'; row.setAttribute('role', 'option');
     row.className = (action === current ? 'on' : '') + (amount === 0 ? ' out' : '');
-    row.innerHTML = '<kbd>' + (i < 9 ? i + 1 : '') + '</kbd><i>' + svgIcon(action) + '</i><span>' + (kind === 'ammo' && ammoTags[action] ? ammoTags[action] + ' · ' : '') + item.name + '</span><small>' + (typeof amount === 'number' ? fmt(amount) : amount) + '</small>';
+    row.innerHTML = '<kbd>' + (i < 9 ? i + 1 : '') + '</kbd><i>' + svgIcon(action) + '</i><span>' + (kind === 'ammo' && ammoTags[action] ? ammoTags[action] + ' · ' : '') + item.name + (kind === 'ammo' ? '' : '<em>' + rocketDamageLine(action) + '</em>') + '</span><small>' + (typeof amount === 'number' ? fmt(amount) : amount) + '</small>';
     row.addEventListener('click', event => { event.stopPropagation(); pickFromSlot(kind, action); });
     box.append(row);
   });

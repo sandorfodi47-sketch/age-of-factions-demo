@@ -156,3 +156,5 @@ body.ujgui #skill{margin-right:4px!important}
 body.ujgui #ug-menu .mh{background-color:transparent!important;background-image:url(icons/ui/alap/normal.png)!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;box-shadow:none!important;border:0!important;outline:0;clip-path:none!important;border-radius:0!important}
 body.ujgui #ug-menu .mh.ev{background-image:url(icons/ui/alap/kijelolt.png)!important}
 body.ujgui #ug-menu .mh:hover,body.ujgui #ug-menu .mh.active-tab,body.ujgui #ug-menu .mh:focus-visible{background-image:url(icons/ui/alap/aktiv.png)!important}
+/* rakétalista: sebzés NPC és pilóta ellen a név alatt */
+#slot-picker span em{display:block;font:600 11px system-ui;font-style:normal;color:#9fb6cc;margin-top:1px;white-space:nowrap}
