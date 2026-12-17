@@ -284,7 +284,7 @@ function fxSector(s,t){
 
 // ---- élő, folyamatosan áramló köd (WebGL): minden képkockán újraszámolva, nagyítva végtelen részlet ----
 let GLS={mode:0,k:0,seed:[0,0]},GLr=null
-;(()=>{const cv=$('gl'),gl=cv.getContext('webgl',{premultipliedAlpha:false,alpha:true});if(!gl)return
+;(()=>{const cv=$('gl'),gl=cv.getContext('webgl',{premultipliedAlpha:true,alpha:true});if(!gl)return
  const vs='attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'
  const fs=`precision highp float;uniform vec2 res,pan,seed;uniform float t,zm,mode,kq;
  float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -310,7 +310,7 @@ let GLS={mode:0,k:0,seed:[0,0]},GLr=null
   float k=kq,k2=kq,bl=0.;
   if(mode<.5){float a=ang+2.35619449;float f=a/1.5707963;k=mod(floor(f+.5),4.);float qc=k*1.5707963-2.35619449;float off=atan(sin(ang-qc),cos(ang-qc));k2=mod(k+(off>0.?1.:3.),4.);bl=.5*smoothstep(.45,1.,abs(off)/.785398);}
   float cv=min(1.,v*1.2+fil*.4);vec3 col=mix(pal(k,cv),pal(k2,cv),bl);
-  float al=min(.85,v*.95)*(mode<.5?1.:.42*smoothstep(.25,.75,v));gl_FragColor=vec4(col,al);}`
+  float al=min(.85,v*.95)*(mode<.5?1.:.42*smoothstep(.25,.75,v));gl_FragColor=vec4(col*al,al);}`
  const sh=(ty,src)=>{let o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(o));return o}
  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr)
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW)
