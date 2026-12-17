@@ -152,3 +152,7 @@ body.ujgui #skill{margin-right:4px!important}
 #ug-vitals .segs i{width:clamp(11px,1.25vw,20px)!important;height:8px!important;border-radius:2px!important}
 #ug-vitals .num{font-size:12px!important}
 #ug-vitals .ic:hover::after{font-size:12px!important}
+/* oldalmenü: a régi gombstílusok (világoskék háttér rámenéskor/kijelöléskor) ne látsszanak, csak a hatszögkép */
+body.ujgui #ug-menu .mh{background-color:transparent!important;background-image:url(icons/ui/alap/normal.png)!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;box-shadow:none!important;border:0!important;outline:0;clip-path:none!important;border-radius:0!important}
+body.ujgui #ug-menu .mh.ev{background-image:url(icons/ui/alap/kijelolt.png)!important}
+body.ujgui #ug-menu .mh:hover,body.ujgui #ug-menu .mh.active-tab,body.ujgui #ug-menu .mh:focus-visible{background-image:url(icons/ui/alap/aktiv.png)!important}
