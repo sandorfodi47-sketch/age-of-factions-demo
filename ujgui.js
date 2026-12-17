@@ -86,6 +86,24 @@
       const cfg = document.querySelector('.config-switch'); if (cfg) mini.append(cfg);
     }
 
+    // ---------- profil-hatszög bal fent (a név és a rang a hajó alatt úgyis látszik) ----------
+    const badge = $id('hud-faction');
+    const prof = make('div', {id: 'ug-profile', hidden: true}, main);
+    if (badge) {
+      badge.title = 'Profil (pilótaengedély)'; badge.setAttribute('role', 'button'); badge.tabIndex = 0;
+      const open = () => {
+        if (!prof.hidden) { prof.hidden = true; return; }
+        try { refreshLobby(); } catch (e) {}
+        const src = $id('license-body');
+        prof.innerHTML = '<h3>Pilótaengedély</h3>'; if (src) prof.append(...[...src.children].map(n => n.cloneNode(true)));
+        const r = badge.getBoundingClientRect(); prof.style.left = Math.round(r.left) + 'px'; prof.style.top = Math.round(r.bottom + 8) + 'px';
+        prof.hidden = false;
+      };
+      badge.addEventListener('click', e => { e.stopPropagation(); open(); });
+      badge.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+      document.addEventListener('pointerdown', e => { if (!prof.hidden && !prof.contains(e.target) && e.target !== badge) prof.hidden = true; }, true);
+    }
+
     // ---------- Megtámadtak! ----------
     const alarm = make('div', {id: 'ug-attacked', hidden: true, innerHTML: '<b>⚠ MEGTÁMADTAK!</b><small></small>'}, main);
     let attacker = null;

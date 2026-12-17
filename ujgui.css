@@ -90,3 +90,13 @@ body.ujgui #zoom-bar{left:auto!important;right:12px!important;bottom:14px!import
 
 /* a célpont a középre tett menü mellé kerül, hogy ne takarják egymást */
 body.ujgui #target-panel{left:116px!important}
+
+/* bal fent: név és rang helyett profil-hatszög (kattintásra a pilótaengedély) */
+body.ujgui .pilot-line{display:none!important}
+body.ujgui #hud-faction{width:52px!important;height:60px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#4a9cff!important;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);position:relative;cursor:pointer;font-size:18px!important}
+body.ujgui #hud-faction::before{content:"";position:absolute;inset:2.5px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(circle at 50% 35%,#16304d,#0a1424);z-index:-1}
+body.ujgui #hud-faction{isolation:isolate}
+body.ujgui #hud-faction:hover{background:#8fd0ff!important}
+#ug-profile{position:fixed;z-index:6;min-width:280px;padding:12px 14px;background:rgba(8,14,26,.94);border:1px solid #4a9cff66;border-radius:12px;box-shadow:0 10px 30px #000a}
+#ug-profile[hidden]{display:none}
+#ug-profile h3{margin:0 0 8px;font:800 13px system-ui;letter-spacing:.15em;color:#8fd0ff;text-transform:uppercase}
