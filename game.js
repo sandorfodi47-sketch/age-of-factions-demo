@@ -1007,20 +1007,54 @@ function drawGate(gate) {
   ctx.setLineDash([5, 6]);
   ring(gate.x, gate.y, jumpRadius, inRange ? '#81ffd6a9' : '#81ffd645');
   ctx.setLineDash([]);
-  const portal = ctx.createRadialGradient(gate.x, gate.y, 0, gate.x, gate.y, 46);
-  portal.addColorStop(0, active ? '#d5fff3' : '#66ffca77');
+  // Sanyi: nagyobb, jól látható kapu; teleportáláskor nagy, forgó örvény, ami az ugrásig egyre nő
+  const prog = active ? Math.min(1, (3 - transit.left) / 3) : 0;
+  const R = 62 + prog * 58, t = elapsed;
+  const portal = ctx.createRadialGradient(gate.x, gate.y, 0, gate.x, gate.y, R * 1.25);
+  portal.addColorStop(0, active ? '#ffffff' : '#9affde99');
+  portal.addColorStop(.45, active ? '#7dfff0cc' : '#3fe0c444');
   portal.addColorStop(1, '#158a9700');
   ctx.fillStyle = portal;
-  ctx.fillRect(gate.x-46, gate.y-46, 92, 92);
-  ctx.lineWidth = 3;
-  ring(gate.x, gate.y, 37, active ? '#e5fff7' : '#77ffd1');
-  ctx.lineWidth = 1;
-  ring(gate.x, gate.y, 46, '#6dd9ef9c');
-  for (let i = 0; i < 3; i++) {
-    const angle = elapsed * (active ? 3.7 : .45) + i * tau / 3;
-    ctx.beginPath(); ctx.arc(gate.x, gate.y, 46, angle, angle + .35);
-    ctx.strokeStyle = '#acfff0'; ctx.stroke();
+  ctx.fillRect(gate.x - R * 1.25, gate.y - R * 1.25, R * 2.5, R * 2.5);
+  ctx.save(); ctx.translate(gate.x, gate.y);
+  // forgó spirálkarok (alapból lassan, ugráskor gyorsan)
+  const arms = active ? 6 : 4, spin = t * (active ? 2.2 + prog * 5 : .5);
+  ctx.lineCap = 'round';
+  for (let k = 0; k < arms; k++) {
+    ctx.beginPath();
+    for (let j = 0; j <= 24; j++) {
+      const f = j / 24, ang = spin + k * tau / arms + f * 2.6, r = R * (.12 + f * .88);
+      const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
+      j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.strokeStyle = active ? '#c9fff5' + (k % 2 ? 'b0' : 'e0') : '#8bffe0' + (k % 2 ? '55' : '88');
+    ctx.lineWidth = active ? 3 : 2; ctx.stroke();
   }
+  // vastag külső gyűrű + ellentétesen forgó, szaggatott belső gyűrű
+  ctx.lineWidth = active ? 5 : 3.5;
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, tau); ctx.strokeStyle = active ? '#eafffa' : '#77ffd1'; ctx.stroke();
+  ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * (active ? 90 : 20);
+  ctx.beginPath(); ctx.arc(0, 0, R * .72, 0, tau); ctx.strokeStyle = active ? '#ffffffcc' : '#9fffe788'; ctx.stroke();
+  ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  // forgó ívek a külső gyűrűn kívül
+  ctx.lineWidth = active ? 4 : 2.5;
+  for (let i = 0; i < 3; i++) {
+    const angle = t * (active ? 4 + prog * 4 : .6) + i * tau / 3;
+    ctx.beginPath(); ctx.arc(0, 0, R + 10, angle, angle + .7); ctx.strokeStyle = '#acfff0'; ctx.stroke();
+  }
+  if (active) {
+    // az ugrás állapota: körbefutó fényes ív
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, R + 20, -Math.PI / 2, -Math.PI / 2 + prog * tau);
+    ctx.strokeStyle = '#ffffff'; ctx.shadowColor = '#7dfff0'; ctx.shadowBlur = 18; ctx.stroke(); ctx.shadowBlur = 0;
+    // befelé áramló fénypöttyök
+    for (let i = 0; i < 18; i++) {
+      const ang = i * 2.399 + t * .7, f = 1 - ((t * 1.3 + i * .37) % 1), r = R * (.15 + f * 1.1);
+      ctx.fillStyle = '#e9fffb' + (f > .8 ? '66' : 'dd');
+      ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 2.2, 0, tau); ctx.fill();
+    }
+  }
+  ctx.lineCap = 'butt'; ctx.lineWidth = 1;
+  ctx.restore();
   for (const guard of gateGuards(gate)) {
     const attacker = active && targets.find(enemy => enemy.attacker);
     if (attacker) guard.angle = bearing(guard, attacker);
@@ -1029,7 +1063,7 @@ function drawGate(gate) {
   ctx.fillStyle = '#dcfff5';
   ctx.textAlign = 'center';
   ctx.font = 'bold 14px system-ui';
-  ctx.fillText(maps[gate.to].name + (maps[gate.to].bossMap ? ' · Bosskulcs' : ''), gate.x, gate.y - 56);
+  ctx.fillText(maps[gate.to].name + (maps[gate.to].bossMap ? ' · Bosskulcs' : ''), gate.x, gate.y - R - 30);
 }
 
 const galleryPortraits = [];
