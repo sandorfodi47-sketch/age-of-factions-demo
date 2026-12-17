@@ -147,7 +147,7 @@
         for (const el of [$id('weapon-slots'), $id('ug-slotinfo'), $id('ug-pagebox'), $id('skill')]) {
           if (!el || el.hidden) continue; const r = el.getBoundingClientRect(); if (r.height) top = Math.min(top, r.top);
         }
-        gp.style.setProperty('bottom', Math.round(innerHeight - top + 10) + 'px', 'important');
+        document.body.style.setProperty('--ug-gate-bottom', Math.round(innerHeight - top + 10) + 'px');
       }
       let p; try { p = player; } catch (e) { return; }
       if (!p) return;

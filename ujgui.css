@@ -107,3 +107,6 @@ body.ujgui .pilot-text{display:none!important}
 #ug-profile .ug-row span{color:#9fb6cc}
 #license-body .ug-xp,#ug-profile .ug-xp{height:5px;margin-top:8px;border-radius:3px;background:#ffffff18;overflow:hidden}
 #license-body .ug-xp span,#ug-profile .ug-xp span{display:block;height:100%;background:linear-gradient(90deg,#b06cff,#ff6fc8)}
+
+/* a kapu (teleport) panelje mindig a gyorssáv fölött (a játék saját beállítását felülírja) */
+body.ujgui #gate-panel{bottom:var(--ug-gate-bottom,150px)!important}
