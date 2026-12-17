@@ -96,6 +96,10 @@
         try { refreshLobby(); } catch (e) {}
         const src = $id('license-body');
         prof.innerHTML = '<h3>Pilótaengedély</h3>'; if (src) prof.append(...[...src.children].map(n => n.cloneNode(true)));
+        // ami kintről lekerült: térkép, tapasztalat, becsület
+        const row = (k, v) => { const d = make('div', {className: 'license-row ug-row'}, prof); make('span', {textContent: k}, d); make('b', {textContent: v}, d); };
+        row('Térkép', $id('sector')?.textContent || ''); row('Tapasztalat', ($id('xp-text')?.textContent || '').replace(/^.*?·\s*/, '')); row('Becsület', $id('honor')?.textContent || '');
+        const xb = make('div', {className: 'ug-xp'}, prof); make('span', {}, xb).style.width = $id('xp-fill')?.style.width || '0';
         const r = badge.getBoundingClientRect(); prof.style.left = Math.round(r.left) + 'px'; prof.style.top = Math.round(r.bottom + 8) + 'px';
         prof.hidden = false;
       };
