@@ -110,3 +110,14 @@ body.ujgui .pilot-text{display:none!important}
 
 /* a kapu (teleport) panelje mindig a gyorssáv fölött (a játék saját beállítását felülírja) */
 body.ujgui #gate-panel{bottom:var(--ug-gate-bottom,150px)!important}
+
+/* Sanyi: a gyorssáv hatszögei is ugyanazok a Codex-féle hatszögek, mint az oldalmenüben */
+body.ujgui #weapon-slots button,body.ujgui #slot-page,body.ujgui #ug-gear{background:url(icons/ui/alap/normal.png) center/100% 100% no-repeat!important;clip-path:none!important;overflow:visible}
+body.ujgui #weapon-slots button::before,body.ujgui #slot-page::before,body.ujgui #ug-gear::before{display:none!important}
+body.ujgui #weapon-slots button{height:calc(var(--hx)*256/220)!important}
+body.ujgui #weapon-slots button:hover,body.ujgui #slot-page:hover,body.ujgui #ug-gear:hover{background-image:url(icons/ui/alap/aktiv.png)!important}
+body.ujgui #weapon-slots button.armed{background-image:url(icons/ui/alap/kijelolt.png)!important;filter:none}
+body.ujgui #weapon-slots .cd{inset:8%!important}
+body.ujgui #weapon-slots button,body.ujgui #weapon-slots button.armed,body.ujgui #slot-page,body.ujgui #ug-gear{background-color:transparent!important}
+/* Sanyi: a boss-kör sávja felülre, középre (ne a gyorssávra) */
+body.ujgui #wb-bar{top:10px!important;bottom:auto!important}

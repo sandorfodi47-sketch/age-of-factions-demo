@@ -182,7 +182,7 @@
         attacker = by; alarm.hidden = false;
         let n = by.name || by.title || ''; try { if (!n) n = models[by.type]?.name || ''; } catch (e) {}
         alarm.querySelector('small').textContent = n;
-        const h = document.querySelector('header')?.getBoundingClientRect(); alarm.style.top = ((h ? h.bottom : 60) + 6) + 'px';
+        const h = document.querySelector('header')?.getBoundingClientRect(), wb = $id('wb-bar'), wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null; alarm.style.top = (Math.max(h ? h.bottom : 60, wr && wr.height ? wr.bottom : 0) + 6) + 'px';
       } else alarm.hidden = true;
     }
     const fmtN = v => { try { return fmt(v); } catch (e) { return String(v); } };
