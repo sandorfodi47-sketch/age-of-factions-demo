@@ -1367,10 +1367,17 @@ function render() {
 
   { // kerek radar (új felület): a 160×100-as térképet a kör közepére méretezi
     const rw = radar.canvas.width, rh = radar.canvas.height; radar.setTransform(1, 0, 0, 1, 0, 0); radar.clearRect(0, 0, rw, rh);
-    if (rw === rh && rw !== 160) { const s = rw * .84 / 160; radar.setTransform(s, 0, 0, s, (rw - 160 * s) / 2, (rh - 100 * s) / 2); } }
+    var roundRadar = rw === rh && rw !== 160;
+    if (roundRadar) {
+      // Sanyi: az egész kör a radar, nincs benne a régi téglalap keret. A hajó van középen, a kör átmérője a térkép magasságát fedi
+      const s = rw / 100, px = 3 + player.x / width * 154, py = 3 + player.y / height * 94;
+      radar.beginPath(); radar.arc(rw / 2, rh / 2, rw / 2, 0, tau); radar.clip();
+      radar.setTransform(s, 0, 0, s, rw / 2 - px * s, rh / 2 - py * s);
+    } }
   radar.strokeStyle = '#9dcfff24';
-  radar.strokeRect(2, 2, 156, 96); radar.strokeRect(camera.x / width * 154 + 3, camera.y / height * 94 + 3, sceneWidth / width * 154, sceneHeight / height * 94);
-  for (const [units, color, size] of [[rocks, '#72748c', 1], [drops, null, 2], [maps[sector].gates, '#95ffbd', 5]]) {
+  if (!roundRadar) radar.strokeRect(2, 2, 156, 96);
+  radar.strokeRect(camera.x / width * 154 + 3, camera.y / height * 94 + 3, sceneWidth / width * 154, sceneHeight / height * 94);
+  for (const [units, color, size] of [[drops, null, 2], [maps[sector].gates, '#95ffbd', 5]]) {
     radar.fillStyle = color || '#8bffa8';
     for (const unit of units) { if (!color) radar.fillStyle = dropColor(unit); radar.fillRect(3 + unit.x / width * 154 - size / 2, 3 + unit.y / height * 94 - size / 2, size, size); }
   }
