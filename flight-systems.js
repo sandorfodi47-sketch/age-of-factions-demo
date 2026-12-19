@@ -2144,8 +2144,59 @@ function balancedSpots(all, n) {
   }
   return pick;
 }
-function formationSpots(key, n, r, time = 0) {
-  if (fixedFormations.includes(key) && n < 10) return balancedSpots(formationSpots(key, 10, r, time), n);
+// Sanyi szabálya: páros drónszámnál az alakzat tükrös (10-nél 5–5), páratlannál tükrös párok + 1 drón a tengelyen (a hajó előtt vagy mögött)
+function mirrorOk(p, n, r) {
+  if (p.length !== n) return false;
+  const e = r * .02, used = p.map(() => false); let axis = 0;
+  for (let i = 0; i < p.length; i++) { if (used[i]) continue; used[i] = true;
+    if (Math.abs(p[i][1]) < e) { axis++; continue; }
+    const j = p.findIndex((q, k) => !used[k] && Math.abs(q[0] - p[i][0]) < e && Math.abs(q[1] + p[i][1]) < e);
+    if (j < 0) return false; used[j] = true; }
+  return axis % 2 === n % 2;
+}
+// Sanyi: a drónok egy (láthatatlan) körön belül maradjanak a hajó körül, bármilyen alakzatban.
+// Ami kilógna, azt az alakzat arányos kicsinyítésével behúzzuk; ami így a hajóra kerülne, a hajó szélére megy;
+// az egymáshoz túl közel került drónokat a hajó és a kör közti sávban széttoljuk – a tükrösség megmarad.
+const formationReach = 1.45, formationInner = .95, formationGap = .3;
+function compactSpots(p, r) {
+  if (!p.length) return p;
+  const d = p.map(([x, y]) => Math.hypot(x, y)), max = Math.max(...d), C = r * formationReach, IN = r * formationInner, G = r * formationGap;
+  let gap = Infinity; for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) gap = Math.min(gap, Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]));
+  if (max <= C && gap >= G * .8) return p; // belefér a körbe, és a drónok sem állnak egymáson
+  const e = r * .02, mate = p.map(() => -1); // minden drónnak pontosan egy tükörpárja (vagy -2: a tengelyen áll)
+  p.forEach((a, i) => { if (mate[i] !== -1) return; if (Math.abs(a[1]) < e) { mate[i] = -2; return; }
+    const j = p.findIndex((b, k) => k !== i && mate[k] === -1 && Math.abs(b[0] - a[0]) < e && Math.abs(b[1] + a[1]) < e); if (j >= 0) { mate[i] = j; mate[j] = i; } });
+  const clamp = q => { const l = Math.hypot(q[0], q[1]) || 1, nl = Math.max(IN, Math.min(C, l)); q[0] *= nl / l; q[1] *= nl / l; };
+  const q = p.map(([x, y], i) => { const k = Math.min(1, C / max), a = [x * k, y * k]; if (!(d[i] > .001)) { a[0] = -IN; a[1] = 0; } clamp(a); return a; });
+  // ha két drón pontosan egymáson áll, a későbbit (és a tükörpárját) kijjebb tesszük, hogy legyen merre széttolni
+  q.forEach((a, i) => { if (q.some((b, j) => j < i && Math.hypot(a[0] - b[0], a[1] - b[1]) < .01)) { const l = Math.hypot(a[0], a[1]) || 1, k = (l + G) / l; a[0] *= k; a[1] *= k; clamp(a); const m = mate[i]; if (m >= 0 && m > i) { q[m][0] = a[0]; q[m][1] = -a[1]; } } });
+  for (let it = 0; it < 80; it++) {
+    const mv = q.map(() => [0, 0]); let any = false;
+    for (let i = 0; i < q.length; i++) for (let j = i + 1; j < q.length; j++) {
+      let dx = q[i][0] - q[j][0], dy = q[i][1] - q[j][1], l = Math.hypot(dx, dy);
+      if (l >= G) continue; any = true; if (l < .001) { dx = 0; dy = i < j ? -1 : 1; l = 1; }
+      const s = (G - l) / 2 / l; mv[i][0] += dx * s; mv[i][1] += dy * s; mv[j][0] -= dx * s; mv[j][1] -= dy * s;
+    }
+    if (!any) break;
+    q.forEach((a, i) => { a[0] += mv[i][0]; a[1] += mv[i][1]; if (mate[i] === -2) a[1] = 0; clamp(a); });
+    q.forEach((a, i) => { const j = mate[i]; if (j > i) { const x = (a[0] + q[j][0]) / 2, y = (Math.abs(a[1]) + Math.abs(q[j][1])) / 2 * (p[i][1] >= 0 ? 1 : -1); a[0] = x; a[1] = y; q[j][0] = x; q[j][1] = -y; } });
+  }
+  return q;
+}
+function formationSpots(key, n, r, time = 0) { return compactSpots(formationSpotsMirror(key, n, r, time), r); }
+function formationSpotsMirror(key, n, r, time = 0) {
+  const p = formationSpotsRaw(key, n, r, time);
+  if (n % 2 === 0 || mirrorOk(time ? formationSpotsRaw(key, n, r, 0) : p, n, r)) return p; // mozgó alakzatnál az álló helyzet dönt
+  const even = n > 1 ? formationSpotsRaw(key, n - 1, r, time) : [];
+  // a páratlan drón a tengelyre kerül: oda, ahol az alakzat összefut (a tengelyhez legközelebbi pár vonalában), kifelé, de a hajón kívül
+  let x = -r;
+  if (even.length) { const near = even.reduce((a, q) => Math.abs(q[1]) < Math.abs(a[1]) ? q : a), xs = even.map(q => q[0]);
+    x = near[0] >= 0 ? Math.max(...xs) + r * .35 : Math.min(...xs) - r * .35; }
+  x = Math.sign(x || -1) * Math.max(Math.abs(x), r);
+  return [...even, [x, 0]];
+}
+function formationSpotsRaw(key, n, r, time = 0) {
+  if (fixedFormations.includes(key) && n < 10) return balancedSpots(formationSpotsRaw(key, 10, r, time), n);
   const out = [];
   for (let i = 0; i < n; i++) {
     const t = n > 1 ? i / (n - 1) : .5, side = i % 2 ? 1 : -1, step = Math.floor(i / 2) + 1, a = i / n * Math.PI * 2;
@@ -2157,7 +2208,7 @@ function formationSpots(key, n, r, time = 0) {
     if (key === 'zapor') { const b = (t - .5) * 1.5; const rr = r * 1.3 + (Math.round(Math.abs(i - (n - 1) / 2) - .5) % 2) * 10; out.push([Math.cos(b) * rr, Math.sin(b) * rr]); continue; }
     if (key === 'denever') { const k = Math.floor(i / 2); out.push([-k * 6 + Math.sin(k) * 4, side * (r * .5 + k * 10)]); continue; }
     if (key === 'vedoburok') { out.push([Math.cos(a) * r * 1.35, Math.sin(a) * r * 1.35]); continue; }
-    if (key === 'furo') { const k = Math.floor(i / 2), m = Math.ceil(n / 2), w = r * .75 * (1 - k / m) + 3; out.push([r * 1.0 + k * 13, side * w * (.75 + .25 * Math.cos(time * 5 - k * .9))]); continue; } // tükrös kúp előre, csúccsal előre, forgást utánozva
+    if (key === 'furo') { const k = Math.floor(i / 2), m = Math.ceil(n / 2), w = r * .75 * (1 - k / m) + 3; out.push([r * 1.0 + k * r * .25, side * w * (.75 + .25 * Math.cos(time * 5 - k * .9))]); continue; } // tükrös kúp előre, csúccsal előre, forgást utánozva
     if (key === 'veteran') { out.push([-r * .35 - step * 10, side * (r * .7 + step * 9)]); continue; } // V a hajó mögött, a hajó a csúcsa
     if (key === 'kupola') { const b = -Math.PI / 2 + t * Math.PI; out.push([Math.cos(b) * r * 1.1, Math.sin(b) * r * 1.1]); continue; }
     if (key === 'forgokerek') { const b = a + time * 1.5; out.push([Math.cos(b) * r, Math.sin(b) * r]); continue; }

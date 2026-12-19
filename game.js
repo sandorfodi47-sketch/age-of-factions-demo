@@ -607,23 +607,31 @@ function exhaust(unit, accent, level, k, hostile) {
   // a képen kívüli hajók nem gyártanak szikrát (különben elfogy a keret, és a saját hajód lángja nem fér be)
   const cs = camera.scale || 1, cx = camera.centerX ?? player.x, cy = camera.centerY ?? player.y;
   if (unit !== player && (Math.abs(unit.x - cx) > innerWidth / cs * .6 + 120 || Math.abs(unit.y - cy) > innerHeight / cs * .6 + 120)) return;
-  const c = Math.cos(unit.angle), s = Math.sin(unit.angle), look = shipLooks[unit.type];
+  // a láng a rajzolt (finoman forduló) irányt követi, nem az azonnalit: kanyarban így nem szakad le a fúvókáról
+  const va = unit.viewAngle ?? unit.angle, c = Math.cos(va), s = Math.sin(va), look = shipLooks[unit.type];
   // 3D hajónál a láng a modell valódi hajtóműveiből jön (Sanyi: csak ahol a hajtómű körei vannak)
   let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
   if (look && window.ship3d && hudSettings.ships3d !== false) {
     const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, '');
     if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0; pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
   }
+  // Sanyi (2026-12-19): ugyanez a láng, csak kicsiben: rövid szikracsóva
   for (const [ex, ey] of pts) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
-      const sp = random(60, 140) * (.5 + level), d = unit.angle + Math.PI + random(-.18, .18);
-      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level), random(1.6, 3.4) * k, 3, unit === player);
+      const sp = random(60, 140) * (.5 + level) * .25, d = va + Math.PI + random(-.18, .18);
+      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level) * .4, random(1.6, 3.4) * k * .55, 3, unit === player);
     }
+    // kerek izzás helyett kis, hegyes lángnyelv fúvókánként (Sanyi mintája, 2026-12-19): a kerek foltok egy nagy felhővé olvadtak
+    const fl = (4 + level * 7) * k * (.85 + Math.random() * .3), fw = 2.3 * k, bx = -c, by = -s;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(nx, ny, 0, nx, ny, (7 + level * 9) * k);
-    g.addColorStop(0, '#ffffffcc'); g.addColorStop(.35, accent + '99'); g.addColorStop(1, accent + '00');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(nx, ny, (7 + level * 9) * k, 0, tau); ctx.fill(); ctx.restore();
+    const g = ctx.createLinearGradient(nx, ny, nx + bx * fl, ny + by * fl);
+    g.addColorStop(0, '#ffffffee'); g.addColorStop(.35, accent + 'cc'); g.addColorStop(1, accent + '00');
+    ctx.fillStyle = g; ctx.beginPath();
+    ctx.moveTo(nx - by * fw, ny + bx * fw);
+    ctx.quadraticCurveTo(nx + bx * fl * .45 - by * fw * .9, ny + by * fl * .45 + bx * fw * .9, nx + bx * fl, ny + by * fl);
+    ctx.quadraticCurveTo(nx + bx * fl * .45 + by * fw * .9, ny + by * fl * .45 - bx * fw * .9, nx + by * fw, ny - bx * fw);
+    ctx.closePath(); ctx.fill(); ctx.restore();
   }
 }
 
