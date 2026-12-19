@@ -1186,7 +1186,7 @@ function petStep(dt) {
 function petHitTest(shot) {
   if (!pet.on || distance(shot, pet) > (pet.shield > 0 ? 24 : 17)) return false;
   shot.life = 0; pet.hitAt = elapsed; pet.flash = .2;
-  let dmg = shot.damage * (1 - petArmorReduce()); const took = Math.min(pet.shield, dmg * petAbsorb()); // páncélmodul: %-os csökkentés pet.shield -= took; dmg -= took;
+  let dmg = shot.damage * (1 - petArmorReduce()); const took = Math.min(pet.shield, dmg * petAbsorb()); pet.shield -= took; dmg -= took; // páncélmodul: %-os csökkentés; a pajzs a sebzés egy részét elnyeli
   pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
   if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; burst(pet.x, pet.y, '#ffb378', 26);
     if (cpuOn('petRepair') && profile.credits >= petRepairCost()) { profile.credits -= petRepairCost(); profile.pet.dead = false; profile.pet.hp = petMaxHp(); notify('A Szárnysegédet lelőtték · a Szárnysegéd-javító megjavította (' + fmt(petRepairCost()) + ' G)'); }
