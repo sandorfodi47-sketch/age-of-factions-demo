@@ -1236,6 +1236,9 @@ function petShape(g, level, color, scale) {
   if (L >= 15) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = .55; g.strokeStyle = gold; g.lineWidth = 1.4; g.beginPath(); g.ellipse(1.5, 0, rx + .8, ry + .8, 0, 0, Math.PI * 2); g.stroke(); for (const sy of [-1, 1]) { g.beginPath(); g.moveTo(-4, sy * by); g.lineTo(blade + 2, sy * (by - 2.2)); g.stroke(); } }
   g.restore();
 }
+// a 3D modellen ez a minta-felszerelés látszik: ami a M.I.R.A.-n tényleg rajta van
+function petShow() { const d = petGear(), gens = d.gens.map(k => equipByKey[k]).filter(Boolean);
+  return {laser:d.lasers.length > 0, shield:gens.some(x => x.shield), drive:gens.some(x => x.speed), armor:petArmorReduce() > 0}; }
 function drawPet(g) {
   if (!pet.on || !profile.pet) return;
   const lvl = petLevel(), scale = 1.15 + lvl * .05;
@@ -1245,7 +1248,11 @@ function drawPet(g) {
   if (thrust > .05) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = (.45 + Math.random() * .3) * thrust;
     g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-8 * scale - (6 + Math.random() * 6) * scale * thrust, 0); g.lineTo(-8 * scale, 2); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
-  petShape(g, lvl, pet.flash > 0 ? '#ffffff' : '#7dffd0', scale);
+  // 3D M.I.R.A. (Codex modellek): a 2D rajz hosszára méretezve; amíg nem töltődött be, marad a régi rajz
+  const sp3 = window.ship3d?.mira && hudSettings.ships3d !== false && window.ship3d.mira(Math.max(1, lvl), profile.pet.look || '', petShow());
+  if (sp3) { const len = (26 + (Math.max(1, lvl) - 1) * 1.1) * scale, w = sp3.span * len; g.drawImage(sp3.img, -w / 2, -w / 2, w, w);
+    if (pet.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, pet.flash * 3); g.drawImage(sp3.img, -w / 2, -w / 2, w, w); } }
+  else petShape(g, lvl, pet.flash > 0 ? '#ffffff' : '#7dffd0', scale);
   g.restore();
   if (pet.shield > 0 && pet.flash > 0) { g.strokeStyle = 'rgba(120,180,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(pet.x, pet.y, 24, 0, Math.PI * 2); g.stroke(); }
   const w = 34 / camera.scale, h = 2.6 / camera.scale, y = pet.y + 24;

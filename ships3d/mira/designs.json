@@ -1,0 +1,685 @@
+{
+  "levels": [
+    "mira_01",
+    "mira_02",
+    "mira_03",
+    "mira_04",
+    "mira_05",
+    "mira_06",
+    "mira_07",
+    "mira_08",
+    "mira_09",
+    "mira_10",
+    "mira_11",
+    "mira_12",
+    "mira_13",
+    "mira_14",
+    "mira_15"
+  ],
+  "designs": {
+    "tok": {
+      "name": "Töklámpás",
+      "event": "Halloween",
+      "file": "design_tok.glb",
+      "colors": {
+        "faction": "#ff8532",
+        "hot": "#ffccbb",
+        "plasma": "#ffaa88"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "jeg": {
+      "name": "Jégszilánk",
+      "event": "Téli ünnep",
+      "file": "design_jeg.glb",
+      "colors": {
+        "faction": "#6aeaff",
+        "hot": "#c4f4ff",
+        "plasma": "#9cefff"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "tojas": {
+      "name": "Hímes tojás",
+      "event": "Húsvét",
+      "file": "design_tojas.glb",
+      "colors": {
+        "faction": "#ff91bc",
+        "hot": "#ffcfdf",
+        "plasma": "#ffb1cd"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "nap": {
+      "name": "Napkorona",
+      "event": "Napforduló",
+      "file": "design_nap.glb",
+      "colors": {
+        "faction": "#ffc939",
+        "hot": "#ffe5bc",
+        "plasma": "#ffd689"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "arny": {
+      "name": "Sötétanyag",
+      "event": "Fogyatkozás",
+      "file": "design_arny.glb",
+      "colors": {
+        "faction": "#c58bff",
+        "hot": "#e3ceff",
+        "plasma": "#d4aeff"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "sziv": {
+      "name": "Szívek napja",
+      "event": "Szívek napja",
+      "file": "design_sziv.glb",
+      "colors": {
+        "faction": "#ff537b",
+        "hot": "#ffc0c9",
+        "plasma": "#ff92a5"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "sakura": {
+      "name": "Cseresznyevirág",
+      "event": "Tavaszünnep",
+      "file": "design_sakura.glb",
+      "colors": {
+        "faction": "#ffafdb",
+        "hot": "#ffdaed",
+        "plasma": "#ffc4e4"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "mely": {
+      "name": "Mélységi medúza",
+      "event": "Óceánünnep",
+      "file": "design_mely.glb",
+      "colors": {
+        "faction": "#42efdb",
+        "hot": "#bdf7ed",
+        "plasma": "#8cf3e4"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "denever": {
+      "name": "Vérhold",
+      "event": "Vérhold",
+      "file": "design_denever.glb",
+      "colors": {
+        "faction": "#ff395e",
+        "hot": "#ffbcc2",
+        "plasma": "#ff8997"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "fenyo": {
+      "name": "Karácsony",
+      "event": "Karácsony",
+      "file": "design_fenyo.glb",
+      "colors": {
+        "faction": "#54e59a",
+        "hot": "#c0f2d3",
+        "plasma": "#92ebb7"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "csillag": {
+      "name": "Csillaghullás",
+      "event": "Csillaghullás",
+      "file": "design_csillag.glb",
+      "colors": {
+        "faction": "#8ebcff",
+        "hot": "#cfdfff",
+        "plasma": "#afcdff"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "skarabeusz": {
+      "name": "Sivatagi napéj",
+      "event": "Sivatagi napéj",
+      "file": "design_skarabeusz.glb",
+      "colors": {
+        "faction": "#ffca62",
+        "hot": "#ffe5c3",
+        "plasma": "#ffd798"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    }
+  },
+  "weaponMounts": {
+    "1": [
+      {
+        "node": "sample_laser",
+        "source": "szikra-i.glb",
+        "kind": "laser"
+      }
+    ],
+    "2": [
+      {
+        "node": "sample_laser",
+        "source": "szikra-i.glb",
+        "kind": "laser"
+      }
+    ],
+    "3": [
+      {
+        "node": "sample_laser",
+        "source": "szikra-i.glb",
+        "kind": "laser"
+      }
+    ],
+    "4": [
+      {
+        "node": "sample_laser_L",
+        "source": "szikra-ii.glb",
+        "kind": "laser"
+      },
+      {
+        "node": "sample_laser_R",
+        "source": "szikra-ii.glb",
+        "kind": "laser"
+      }
+    ],
+    "5": [
+      {
+        "node": "sample_laser_L",
+        "source": "szikra-ii.glb",
+        "kind": "laser"
+      },
+      {
+        "node": "sample_laser_R",
+        "source": "szikra-ii.glb",
+        "kind": "laser"
+      }
+    ],
+    "6": [
+      {
+        "node": "sample_laser_L",
+        "source": "szikra-ii.glb",
+        "kind": "laser"
+      },
+      {
+        "node": "sample_laser_R",
+        "source": "szikra-ii.glb",
+        "kind": "laser"
+      }
+    ],
+    "7": [
+      {
+        "node": "sample_laser_L",
+        "source": "javito-lezer.glb",
+        "kind": "laser"
+      },
+      {
+        "node": "sample_laser_R",
+        "source": "javito-lezer.glb",
+        "kind": "laser"
+      }
+    ],
+    "8": [
+      {
+        "node": "sample_laser_L",
+        "source": "javito-lezer.glb",
+        "kind": "laser"
+      },
+      {
+        "node": "sample_laser_R",
+        "source": "javito-lezer.glb",
+        "kind": "laser"
+      }
+    ],
+    "9": [
+      {
+        "node": "sample_laser_L",
+        "source": "javito-lezer.glb",
+        "kind": "laser"
+      },
+      {
+        "node": "sample_laser_R",
+        "source": "javito-lezer.glb",
+        "kind": "laser"
+      }
+    ],
+    "10": [
+      {
+        "node": "mount_szikra_i_L",
+        "source": "szikra-i.glb"
+      },
+      {
+        "node": "mount_szikra_i_R",
+        "source": "szikra-i.glb"
+      }
+    ],
+    "11": [
+      {
+        "node": "mount_tuske_L",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_szikra_ii_L",
+        "source": "szikra-ii.glb"
+      },
+      {
+        "node": "mount_tuske_R",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_szikra_ii_R",
+        "source": "szikra-ii.glb"
+      }
+    ],
+    "12": [
+      {
+        "node": "mount_szikra_i_L",
+        "source": "szikra-i.glb"
+      },
+      {
+        "node": "mount_szikra_ii_L",
+        "source": "szikra-ii.glb"
+      },
+      {
+        "node": "mount_tuske_L",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_szikra_i_R",
+        "source": "szikra-i.glb"
+      },
+      {
+        "node": "mount_szikra_ii_R",
+        "source": "szikra-ii.glb"
+      },
+      {
+        "node": "mount_tuske_R",
+        "source": "tuske.glb"
+      }
+    ],
+    "13": [
+      {
+        "node": "mount_javito_lezer_L",
+        "source": "javito-lezer.glb"
+      },
+      {
+        "node": "mount_tuske_L",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_szikra_ii_L",
+        "source": "szikra-ii.glb"
+      },
+      {
+        "node": "mount_javito_lezer_R",
+        "source": "javito-lezer.glb"
+      },
+      {
+        "node": "mount_tuske_R",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_szikra_ii_R",
+        "source": "szikra-ii.glb"
+      }
+    ],
+    "14": [
+      {
+        "node": "mount_szikra_iii_L",
+        "source": "szikra-iii.glb"
+      },
+      {
+        "node": "mount_vadaszsugar_i_L",
+        "source": "vadaszsugar-i.glb"
+      },
+      {
+        "node": "mount_tuske_L",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_szikra_iii_R",
+        "source": "szikra-iii.glb"
+      },
+      {
+        "node": "mount_vadaszsugar_i_R",
+        "source": "vadaszsugar-i.glb"
+      },
+      {
+        "node": "mount_tuske_R",
+        "source": "tuske.glb"
+      }
+    ],
+    "15": [
+      {
+        "node": "mount_tuske_L",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_vadaszsugar_ii_L",
+        "source": "vadaszsugar-ii.glb"
+      },
+      {
+        "node": "mount_szikra_iii_L",
+        "source": "szikra-iii.glb"
+      },
+      {
+        "node": "mount_tuske_R",
+        "source": "tuske.glb"
+      },
+      {
+        "node": "mount_vadaszsugar_ii_R",
+        "source": "vadaszsugar-ii.glb"
+      },
+      {
+        "node": "mount_szikra_iii_R",
+        "source": "szikra-iii.glb"
+      }
+    ]
+  },
+  "equipmentMounts": {
+    "1": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-i.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-i.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-i.glb",
+        "kind": "armor"
+      }
+    ],
+    "2": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-i.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-i.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-i.glb",
+        "kind": "armor"
+      }
+    ],
+    "3": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-i.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-i.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-i.glb",
+        "kind": "armor"
+      }
+    ],
+    "4": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-ii.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-ii.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-ii.glb",
+        "kind": "armor"
+      }
+    ],
+    "5": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-ii.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-ii.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-ii.glb",
+        "kind": "armor"
+      }
+    ],
+    "6": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-ii.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-ii.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-ii.glb",
+        "kind": "armor"
+      }
+    ],
+    "7": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-iii.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-iii.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-iii.glb",
+        "kind": "armor"
+      }
+    ],
+    "8": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-iii.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-iii.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-iii.glb",
+        "kind": "armor"
+      }
+    ],
+    "9": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-iii.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-iii.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-iii.glb",
+        "kind": "armor"
+      }
+    ],
+    "10": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-iv.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-iv.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-iv.glb",
+        "kind": "armor"
+      }
+    ],
+    "11": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-iv.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-iv.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-iv.glb",
+        "kind": "armor"
+      }
+    ],
+    "12": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-v.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-v.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-v.glb",
+        "kind": "armor"
+      }
+    ],
+    "13": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-v.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-v.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-v.glb",
+        "kind": "armor"
+      }
+    ],
+    "14": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-vi.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-vi.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-vi.glb",
+        "kind": "armor"
+      }
+    ],
+    "15": [
+      {
+        "node": "sample_drive",
+        "source": "hajtomu-vi.glb",
+        "kind": "drive"
+      },
+      {
+        "node": "sample_shield",
+        "source": "pajzsgenerator-vi.glb",
+        "kind": "shield"
+      },
+      {
+        "node": "sample_armor",
+        "source": "pancel-vi.glb",
+        "kind": "armor"
+      }
+    ]
+  }
+}

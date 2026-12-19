@@ -179,4 +179,50 @@ function live(file, hide, rollDeg, t, hostile, frame) {
   tintCtx.globalCompositeOperation = 'source-atop'; tintCtx.fillStyle = 'rgba(255,50,70,.28)'; tintCtx.fillRect(0, 0, RES, RES);
   return {img:tintCanvas, span:L.span};
 }
-window.ship3d = {warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+// M.I.R.A. (Szárnysegéd) 3D, Codex 2026-12-19: ships3d/mira/mira_<szint>.glb, designok: design_<kulcs>.glb + designs.json
+// show: mely minta-felszerelés látszódjon (laser, drive, shield, armor), a valódi felszerelés a mentésből jön
+const mira = {cfg:null, glb:{}, spr:{}};
+fetch('ships3d/mira/designs.json').then(r => r.json()).then(c => { mira.cfg = c; }).catch(() => { mira.cfg = false; });
+function miraGlb(f) {
+  if (mira.glb[f] === undefined) { mira.glb[f] = 0; loader.load('ships3d/mira/' + f, g => { mira.glb[f] = g; }, undefined, () => { mira.glb[f] = null; }); }
+  return mira.glb[f];
+}
+function miraSprite(level, look = '', show = {}) {
+  const cfg = mira.cfg; if (!cfg) return null;
+  const L = Math.max(1, Math.min(15, level | 0)), d = look && cfg.designs[look];
+  const key = L + '|' + (d ? look : '') + '|' + ['laser', 'drive', 'shield', 'armor'].filter(k => show[k]).join();
+  if (mira.spr[key] !== undefined) return mira.spr[key];
+  const base = miraGlb(cfg.levels[L - 1] + '.glb'), deco = d ? miraGlb(d.file) : 1;
+  if (base === null) return mira.spr[key] = null;
+  if (!base || deco === 0) return null;
+  try {
+    const scene = new THREE.Scene();
+    scene.add(new THREE.AmbientLight(0xffffff, .85));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
+    const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
+    const root = base.scene.clone(true); scene.add(root);
+    // minta-felszerelés: csak az látszik, ami a M.I.R.A.-n tényleg rajta van
+    for (const part of [...(cfg.weaponMounts[L] || []), ...(cfg.equipmentMounts[L] || [])]) { const m = root.getObjectByName(part.node); if (m) m.visible = !!show[part.kind || 'laser']; }
+    if (d) {
+      // dísz a foglalatba, a saját helyi elhelyezésével; színek az azonos nevű anyagok saját másolatára
+      if (deco) for (const [part, socket] of Object.entries(d.mounts || {})) { const src = deco.scene.getObjectByName(part), to = root.getObjectByName(socket); if (src && to) to.add(src.clone(true)); }
+      const glow = {hot:.38, plasma:.38, faction:.18}, done = new Map();
+      root.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
+        const out = mats.map(m => { const c = m && d.colors[m.name]; if (!c || (L === 15 && m.name === 'plasma' && /gold|arany/i.test(m.userData?.role || ''))) return m;
+          if (!done.has(m)) { const n = m.clone(); n.color?.set(c); if (n.emissive) { n.emissive.set(c); n.emissiveIntensity = glow[m.name] ?? n.emissiveIntensity; } done.set(m, n); }
+          return done.get(m); });
+        o.material = Array.isArray(o.material) ? out : out[0]; });
+    }
+    root.updateMatrixWorld(true);
+    const box = new THREE.Box3(), c = new THREE.Vector3(), s = new THREE.Vector3();
+    root.traverse(o => { if (o.isMesh && o.visible && (function v(x) { return !x || (x.visible && v(x.parent)); })(o)) box.expandByObject(o); });
+    box.getCenter(c); box.getSize(s);
+    const half = Math.max(s.x, s.z) / 2 * 1.08;
+    const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4);
+    cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
+    renderer.render(scene, cam);
+    const out = document.createElement('canvas'); out.width = out.height = RES; out.getContext('2d').drawImage(canvas, 0, 0);
+    return mira.spr[key] = {img:out, span:half * 2 / s.x};
+  } catch (e) { return mira.spr[key] = null; }
+}
+window.ship3d = {mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
