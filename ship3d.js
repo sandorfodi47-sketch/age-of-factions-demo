@@ -277,6 +277,13 @@ async function buildMotherships() {
       const shot = msShot(rr, holder, true), rh = new THREE.Box3().setFromObject(ring, true).getCenter(new THREE.Vector3()).y; ring2 = {shot, h:rh}; // a gyűrű a test alatt van (Codex oldalnézet)
     }
     const body = msShot(rr, root);
+    // Sanyi 2026-12-20: a test gyűrűsík alatti része (tartóoszlop, hajtóművek alja) a gyűrű ALÁ kerül, a többi fölé:
+    // a testet a gyűrű magasságában kettévágjuk (ugyanaz a keret, csak a vágósík más)
+    if (ring2) {
+      rr.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), ring2.h)]; ring2.under = msShot(rr, root).img;
+      rr.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -ring2.h)]; ring2.over = msShot(rr, root).img;
+      rr.clippingPlanes = [];
+    }
     // torony: 32 irányból, ugyanazzal a ferde kamerával
     const tRoot = t.scene, yaw = tRoot.getObjectByName('yaw'), mz = ['muzzle_1', 'muzzle_2'].map(n => tRoot.getObjectByName(n)).filter(Boolean);
     const turret = [];

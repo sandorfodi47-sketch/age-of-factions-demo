@@ -1670,9 +1670,17 @@ function drawMothership3d(base, m, color) {
     ctx.transform(ex[0], ex[1], ez[0], ez[1], hx, hy); ctx.transform(c, s, -s, c, 0, 0);
     ctx.drawImage(r.img, -r.ox, -r.oy, r.w, r.h); ctx.restore();
   };
-  if (m.ring) { ringHalf(true); ringHalf(false); } // Codex oldalnézete szerint a gyűrű teljesen a test alatt van: előbb a gyűrű, rá a test
-  if (m.ring) { ctx.save(); ctx.translate(-base.x, -base.y); drawMsTurrets(base, m, true); ctx.restore(); } // a gyűrű tornyai is a test alatt
-  const b = m.body; ctx.drawImage(b.img, -b.ox, -b.oy, b.w, b.h);
+  const b = m.body;
+  // a test gyűrűsík alatti része (tartóoszlop, hajtóművek) → rá a forgó gyűrű és tornyai → a test felső része
+  if (m.ring && m.ring.under) {
+    ctx.drawImage(m.ring.under, -b.ox, -b.oy, b.w, b.h);
+    ringHalf(true); ringHalf(false);
+    ctx.save(); ctx.translate(-base.x, -base.y); drawMsTurrets(base, m, true); ctx.restore();
+    ctx.drawImage(m.ring.over, -b.ox, -b.oy, b.w, b.h);
+  } else {
+    if (m.ring) { ringHalf(true); ringHalf(false); ctx.save(); ctx.translate(-base.x, -base.y); drawMsTurrets(base, m, true); ctx.restore(); }
+    ctx.drawImage(b.img, -b.ox, -b.oy, b.w, b.h);
+  }
   ctx.restore();
   drawMsTurrets(base, m, false);
   ctx.save();
