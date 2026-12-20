@@ -1277,6 +1277,7 @@ function render() {
   if (backdrop) {
     ctx.clearRect(0, 0, w, h);
     backdrop.render({w, h, camX: camera.centerX, camY: camera.centerY, worldW: width, worldH: height, scale, sector: maps[sector].look, coarse: matchMedia('(pointer: coarse)').matches});
+    window.HatterElet?.draw(ctx, {w, h, camX: camera.centerX, camY: camera.centerY, worldW: width, worldH: height, scale, sector: maps[sector].look}); // gépesített halrajok a háttérben
   } else {
   ctx.fillStyle = '#08091a'; ctx.fillRect(0, 0, w, h);
   if (bg.complete && bg.naturalWidth) {

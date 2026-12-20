@@ -581,10 +581,11 @@ void main(){
         pr = progs.planet; gl.useProgram(pr.p); bindQuad(pr);
         gl.uniform2f(pr.u.uRes, W, H); gl.uniform1f(pr.u.uTime, time); gl.uniform3fv(pr.u.uLight, LIGHT);
         for (const pl of s.planets) {
-          const [px, py] = place(pl);
+          // Sanyi 2026-12-20: élőbb háttér: a bolygók lassan sodródnak a helyük körül
+          const [px0, py0] = place(pl), px = px0 + Math.sin(time * .045 + pl.seed) * W * .018, py = py0 + Math.cos(time * .037 + pl.seed * 1.7) * H * .014;
           gl.uniform2f(pr.u.uCenter, px, py); gl.uniform1f(pr.u.uRadius, pl.r * minSide);
           gl.uniform1f(pr.u.uExtent, pl.ring ? pl.ring.outer + .05 : 1.3);
-          gl.uniform1f(pr.u.uRot, time * pl.speed); gl.uniform1f(pr.u.uTilt, pl.tilt);
+          gl.uniform1f(pr.u.uRot, time * pl.speed * 2.6); // gyorsabban forognak gl.uniform1f(pr.u.uTilt, pl.tilt);
           gl.uniform1f(pr.u.uType, pl.type); gl.uniform1f(pr.u.uSeed, pl.seed);
           gl.uniform3fv(pr.u.uColA, rgb(pl.a)); gl.uniform3fv(pr.u.uColB, rgb(pl.b)); gl.uniform3fv(pr.u.uColC, rgb(pl.c));
           gl.uniform3fv(pr.u.uAtmo, rgb(pl.atmo));
@@ -621,5 +622,5 @@ void main(){
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  window.SpaceBackdrop = {init};
+  window.SpaceBackdrop = {init, tint: i => (SECTORS[i] || SECTORS[0]).tint};
 })();
