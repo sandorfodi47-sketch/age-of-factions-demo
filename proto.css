@@ -298,6 +298,8 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .detail .no{color:var(--t5);text-align:center;width:100%}
 #p .detail .go{padding:9px 0}
 #p .empty{padding:40px 10px;text-align:center;color:var(--dim)}
+#p .gmap{height:100%;border:1px solid #23435a;border-radius:10px;overflow:hidden;background:#040b14}
+#p .gmap iframe{width:100%;height:100%;border:0;display:block}
 #p .kn{display:flex;flex-direction:column;gap:12px;height:100%;text-align:left}
 #p .kseg{display:flex;gap:6px}
 #p .kseg button{flex:none;padding:8px 16px;border:1px solid #3c5068;border-radius:6px;background:#16212e;color:#cfd8e3;font:700 13px system-ui;cursor:pointer}

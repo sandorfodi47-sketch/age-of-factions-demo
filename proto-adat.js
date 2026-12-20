@@ -2,7 +2,7 @@
 // A proto.js a vázlat kódja egy az egyben; ami benne kitalált adat volt (hajók, raktár, konfigok, pénz), azt innen kapja,
 // és amit a panelen csinálsz (beszerelés, vásárlás, beszállás), az itt a játék saját szabályai szerint történik.
 // PROTO_KESZ: azok a menüpontok, amelyeket már a vázlat panelje nyit (a többi a mostani játékfül, az új keretben).
-window.PROTO_KESZ = ['hangar', 'dokk', 'raktar', 'ercraktar', 'bolt', 'muhely'];
+window.PROTO_KESZ = ['hangar', 'dokk', 'raktar', 'ercraktar', 'bolt', 'muhely', 'terkep'];
 window.PD = (() => {
   const T = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   const icon = f => f ? 'items/icons/' + f + '.png' : '';

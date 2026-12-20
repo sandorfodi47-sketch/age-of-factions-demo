@@ -19,6 +19,12 @@ svg{position:relative;display:block;width:100%;user-select:none;touch-action:non
 #list{columns:2;column-gap:28px;line-height:1.5;font-size:14px;color:#a5c4db}#list h3{break-before:avoid;margin:14px 0 4px;font-weight:600}#list h4{margin:8px 0 2px;color:#e0f6ff;font-weight:600;break-after:avoid}#list p{margin:0 0 6px;break-inside:avoid}
 @media(max-width:760px){#list{columns:1}.travel{grid-template-columns:1fr}}
 </style>
+<style>/* panel mód (a játék Térkép paneljében): csak maga a térkép, a nézetet a panel fülei váltják */
+html.panel body{background:#040a15}html.panel main{max-width:none;padding:0}
+html.panel .tabs,html.panel header,html.panel #where,html.panel #info,html.panel #legend,html.panel #travel{display:none!important}
+html.panel #list{padding:14px 18px}
+html.panel main{min-height:100vh;display:flex;flex-direction:column;justify-content:center}html.panel #mapbox{margin:0 auto;width:min(100%,calc(100vh*970/620));border:0;border-radius:0;box-shadow:none}</style>
+<script>if(/[?&]panel\b/.test(location.search))document.documentElement.classList.add('panel')</script>
 <main><div class="tabs"><a href="#galaxis">Galaxis · 40 szektor</a><a href="#szektor-A">Szektor</a><a href="#nevsor">Névsor</a></div>
 <header><div><label id="crumb">AGE OF FACTIONS　/　NAVIGÁCIÓ</label><h1 id="h1">Galaktikus térkép</h1></div><nav><button id="back" hidden>← Galaxis</button><button id="routes" aria-pressed="true">Utak</button><button id="minus">−</button><button id="plus">+</button><button id="reset">Alapnézet</button></nav></header>
 <div id="where"><b id="whereT"></b><span id="whereZ"></span></div><section id="mapbox"><canvas id="gl" width="1940" height="1240" style="position:absolute;inset:0;width:100%;height:100%"></canvas><canvas id="fx" width="1940" height="1240" style="position:absolute;inset:0;width:100%;height:100%"></canvas><svg id="space" viewBox="0 0 970 620"><defs>
@@ -140,7 +146,7 @@ function pickPlanet(k,padj){
 }
 function names(){
  view='n';$('list').innerHTML=Q.map((q,k)=>'<h3 style="color:'+q.color+'">'+['I','II','III','IV'][k]+'. kvadráns · '+q.name+'</h3><p>'+q.desc+'</p>'+S.filter(s=>s.quad===k).map(s=>'<h4>'+s.name+' <small>'+D.types[s.type].name+' · '+s.planets.length+'</small></h4><p>'+s.planets.map(p=>p.name).join(', ')+'</p>').join('')).join('')}
-function route(){let h=location.hash.slice(1)||'galaxis',n=h==='nevsor';$('mapbox').hidden=$('info').hidden=$('travel').hidden=$('legend').hidden=n;$('list').hidden=!n;$('h1').parentNode.parentNode.querySelector('nav').hidden=n
+function route(){let h=location.hash.slice(1)||'galaxis',n=h==='nevsor';if(document.documentElement.classList.contains('panel')&&parent!==window)parent.postMessage({galaxisNezet:h},'*');$('mapbox').hidden=$('info').hidden=$('travel').hidden=$('legend').hidden=n;$('list').hidden=!n;$('h1').parentNode.parentNode.querySelector('nav').hidden=n
  document.querySelectorAll('.tabs a').forEach((a,i)=>a.className=(i===0&&h==='galaxis')||(i===1&&h.startsWith('szektor'))||(i===2&&n)?'on':'')
  z=1;x=y=0;draw();if(still)requestAnimationFrame(loop);if(n){$('h1').textContent='Névsor';names();$('h1').parentNode.parentNode.querySelector('nav').hidden=false;$('back').hidden=false;return}
  if(h==='csillagsziv')heart();else if(h.startsWith('szektor-'))sector(code[h.slice(8)]??0);else galaxy()}
