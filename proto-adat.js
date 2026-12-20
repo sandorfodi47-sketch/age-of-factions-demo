@@ -131,6 +131,7 @@ window.PD = (() => {
     formReady = now + 3; profile.formation = key; save(); return 'Alakzat: ' + droneFormations[key].name;
   }
   function droneWhy(t) { if (drones().length >= maxDrones) return 'megvan a 10 drón'; if (canAddDrone(t)) return ''; return t === 'dongo' || t === 'mennyko' ? 'legfeljebb 1 ' + droneTypes[t].name : 'legfeljebb 8 Pille vagy Lámpás'; }
+  function droneAfford(t) { return t === 'pille' ? profile.credits >= droneTypes.pille.price : t === 'lampas' ? profile.crystals >= lampasPrice() : true; }
   function dronePrice(t) { return t === 'pille' ? fmt(droneTypes.pille.price) + ' G' : t === 'lampas' ? fmt(lampasPrice()) + ' ' + crystalName : 'alkatrészekből'; }
   function buyDrone(t) {
     const why = droneWhy(t); if (why) return why;
@@ -252,5 +253,5 @@ window.PD = (() => {
   function mats(list) { const M = {}, H = {}; for (const r of list) for (const k of Object.keys(r[3])) { M[k] = matInfo(k); H[k] = matHave(k); } return [M, H]; }
   function mbuild(r) { if (!r.okv) return r.why || 'Még hiányzik valami'; const t = r.build(); saveProfile(); hud(); return t; }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, buyDrone, harvest, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();
