@@ -168,7 +168,7 @@ body.ujgui #wb-bar{background:rgba(10,16,28,.72);border:1px solid #9fb6cc44;bord
 /* ---------- új panel (Sanyi, 2026-12-20): a docs/gui-vazlatok/panel-hud.html alapján ---------- */
 body.ujgui :is(#systems,#hangar){position:fixed;margin:0;inset:auto;max-width:none;max-height:none;overflow:visible;background:none;border:0;padding:16px 20px 14px 30px;color:#e4e7eb;z-index:7;flex-direction:column;--bd:color-mix(in srgb,var(--fc,#71baff) 30%,#5c646e)}
 body.ujgui :is(#systems,#hangar)[open]{display:flex;animation:ugin .22s ease-out}
-@keyframes ugin{from{opacity:0;transform:translateX(-12px)}}
+@keyframes ugin{from{opacity:0}} /* csak áttűnés: a panel rögzített, nem úszik be oldalról */
 body.ujgui :is(#systems,#hangar)>svg.ug-frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
 body.ujgui :is(#systems,#hangar) .ug-head{display:flex;align-items:center;gap:14px;padding:0 0 12px;margin:0;border-bottom:1px solid var(--bd)}
 body.ujgui .ug-head small{display:block;color:#9aa3ad;font-size:11px;letter-spacing:2px;text-transform:uppercase}

@@ -8,7 +8,7 @@
 #p .subs span.on{background:linear-gradient(color-mix(in srgb,var(--fc) 30%,var(--n3)),var(--n3));color:#fff;box-shadow:inset 0 3px 0 var(--fc)}
 #p{position:fixed;left:var(--ML);top:72px;right:210px;bottom:100px;display:none;flex-direction:column;padding:16px 20px 14px 30px;z-index:4}
 body.p-open #p{display:flex;animation:p-in .22s ease-out}
-@keyframes p-in{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@keyframes p-in{from{opacity:0}to{opacity:1}}
 #p>svg.frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
 #p .head{display:flex;align-items:center;gap:14px;padding-bottom:12px;border-bottom:1px solid var(--bd)}
 #p .head h1{margin:0;font:700 23px system-ui}
