@@ -37,7 +37,7 @@
       box.append(page);
       // Sanyi: a kamera-középre és a konfiguráció is ide, a gyorssáv végére, négyes hatszögcsoportba
       const cam = $id('center-camera'), cfgBtn = $id('config-current');
-      if (cam) box.append(cam);
+      if (cam) { box.append(cam); cam.innerHTML = '<svg viewBox="0 0 24 24"><path class="cb" d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/><path class="cs" d="M18 12 8.5 7.5 10.5 12 8.5 16.5Z"/></svg>'; cam.title = 'Kamera a hajóra – a kép a saját hajódra áll'; } // a vázlat ikonja
       if (cfgBtn) {
         box.append(cfgBtn);
         // a konfigurációs lista lent fölfelé nyíljon, ne lógjon ki a képernyőből
@@ -55,15 +55,33 @@
     const menu = make('nav', {id: 'ug-menu'}, main); menu.setAttribute('aria-label', 'Menü');
     const sys = s => document.querySelector(`.system-buttons [data-system="${s}"]`);
     const month = String(new Date().getMonth() + 1).padStart(2, '0');
+    // Ércraktár: a vázlatban külön méhsejt; a játékban az ércek a Raktárban vannak, ezért azt nyitja
+    const cargoBtn = sys('cargo'), erc = make('button', {type: 'button'}); erc.addEventListener('click', () => cargoBtn?.click()); // a gombot előre megfogjuk: később átkerül a menübe
+    // sorrend a fő prototípus (docs/gui-vazlatok/panel-hud.html) szerint: Hajó · Kereskedés · Világ · Pilóta · Történet
     const list = [
-      [$id('menu-hangar'), 'hangar', 'Hangár'], [sys('shop'), 'bolt', 'Bolt'], [sys('cargo'), 'raktar', 'Raktár'], [sys('craft'), 'muhely', 'Műhely'],
-      [sys('station'), 'telep', 'Telep'], [sys('rank'), 'rang', 'Rang'], [sys('gates'), 'kapuk', 'Kapuk'], [sys('cauldron'), 'ust', 'Üst'],
-      [sys('map'), 'terkep', 'Térkép'], [sys('war'), 'haboru', 'Háború'], [sys('pet'), 'seged', 'Segéd'], [$id('ug-event'), 'esemeny', 'Esemény']
+      [$id('menu-hangar'), 'hangar', 'Hangár'], [sys('equip'), 'dokk', 'Szerelődokk'], [sys('cargo'), 'raktar', 'Raktár'], [erc, 'ercraktar', 'Ércraktár'], [sys('craft'), 'muhely', 'Műhely'],
+      [sys('shop'), 'bolt', 'Bolt'], [sys('station'), 'telep', 'Telep'], [sys('cauldron'), 'ust', 'Csillagüst'],
+      [sys('map'), 'terkep', 'Térkép'], [sys('gates'), 'kapuk', 'Kapuk'], [sys('war'), 'haboru', 'Háború'],
+      [sys('rank'), 'rang', 'Rang'], [sys('pet'), 'seged', 'Segéd'], [$id('ug-event'), 'esemeny', 'Esemény']
     ];
+    const ERCI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 4l10 8-3 14H13L10 12z" fill="#8ff0ff"/><path d="M20 4l-2 22h-5L10 12z" fill="#3aa8c8"/><path d="M8 30h24l-3 6H11z" fill="#ffd77a"/></svg>');
+    // Szerelődokk ikon (a vázlatból: fogaskerék + csavarkulcs)
+    const DOKKI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke="#8ff0ff" stroke-width="2.6" stroke-linecap="round"><circle cx="15" cy="15" r="6"/><path d="M15 5v3M15 22v3M5 15h3M22 15h3M8 8l2 2M20 20l2 2M22 8l-2 2M8 22l2-2"/><path d="M22 24l10 10" stroke-width="4"/><path d="M29 19a6 6 0 0 0 7 7l-3-1-2-2-1-3z" fill="#ffd77a" stroke="#ffd77a" stroke-width="1.5"/></g></svg>');
     const items = list.filter(([b]) => b);
     items.forEach(([btn, file, label]) => {
       btn.className = 'mh' + (file === 'esemeny' ? ' ev' : ''); btn.setAttribute('aria-label', label); btn.title = '';
-      btn.innerHTML = `<img src="${file === 'esemeny' ? UI + 'honap/' + month : UI + 'ikon/' + file}.png" alt="">`;
+      btn.innerHTML = `<img src="${file === 'dokk' ? DOKKI : file === 'ercraktar' ? ERCI : (file === 'esemeny' ? UI + 'honap/' + month : UI + 'ikon/' + file) + '.png'}" alt=""><span class="tip">${label}</span>`;
+      btn.dataset.f = file; // a fő prototípus panelje (proto.js) ezzel azonosítja
+      // Sanyi 2026-12-20: a panel a fő prototípusból jön (proto.js); amelyik fül már át van emelve, azt az nyitja meg, nem a régi
+      btn.addEventListener('click', e => {
+        // a régi fülre kattintva a vázlatpanel csukódjon be, hogy ne legyen kettő nyitva egyszerre
+        if (window.proto && !(window.PROTO_KESZ || []).includes(file)) { if (window.proto.cur) window.proto.close(); return; }
+        if (!window.proto || !(window.PROTO_KESZ || []).includes(file)) return;
+        e.stopImmediatePropagation(); e.preventDefault();
+        $id('systems')?.open && $id('systems').close(); $id('hangar')?.open && $id('hangar').close();
+        menu.querySelectorAll('.mh.active-tab').forEach(b => b.classList.remove('active-tab'));
+        window.proto.cur === file ? window.proto.close() : window.proto.open(file);
+      }, true);
       menu.append(btn);
     });
     const tab = make('button', {id: 'ug-menu-tab', type: 'button'}, main);
@@ -85,6 +103,59 @@
     tab.addEventListener('click', () => { closed = !closed; localStorage.setItem('ujgui-menu', closed ? 'zarva' : 'nyitva'); layoutMenu(); });
     addEventListener('resize', layoutMenu); layoutMenu();
 
+    // ---------- új panel (Sanyi, 2026-12-20): a méhsejt menü mellett, sarkos kerettel; a kiválasztott méhsejt kicsúszik a keret bal szélére ----------
+    const panels = [$id('systems'), $id('hangar')].filter(Boolean);
+    // a <main> saját rétegben van (isolation): a panelek is oda kerülnek, hogy a méhsejt menü fölöttük legyen
+    panels.forEach(p => main.append(p));
+    // a <main> nem görgethető (overflow:hidden), de a panelen belüli fókusz elgörgetné: mindig visszaáll
+    main.addEventListener('scroll', () => { if (main.scrollTop || main.scrollLeft) { main.scrollTop = 0; main.scrollLeft = 0; } });
+    const hang = $id('hangar'), hangBtn = $id('menu-hangar');
+    function ugHead(p) {
+      try {
+        const fac = factions[profile.faction]; p.style.setProperty('--fc', fac.color);
+        p.querySelector('.ug-fac').textContent = fac.name;
+        p.querySelector('.ug-money').innerHTML = '<span class="chip lvc" title="A pilótád szintje">★ ' + pilotLevel() + '. szint</span>'
+          + '<span class="chip" title="Napérme"><img src="icons/erme.png" alt="">' + fmt(profile.credits) + '</span>'
+          + '<span class="chip" title="Csillagszív"><img src="icons/csillagsziv.png" alt="">' + fmt(profile.crystals) + '</span>'
+          + '<span class="chip" title="Lidércfény"><img src="items/icons/lidercfeny.png" alt="">' + fmt(profile.wisp || 0) + '</span>';
+      } catch (e) {}
+    }
+    if (hang) new MutationObserver(() => { hangBtn?.classList.toggle('active-tab', hang.open); if (hang.open) { ugHead(hang); if ($id('systems')?.open) $id('systems').close(); } requestAnimationFrame(ugFrame); }).observe(hang, {attributes: true, attributeFilter: ['open']});
+    $id('systems')?.addEventListener('toggle', () => { if ($id('systems').open && hang?.open && !hang.matches(':modal')) hang.close(); });
+    function ugFrame() {
+      // a vázlatpanel (proto) saját, kiugrott méhsejtjéhez nem nyúlunk, különben bezáráskor visszaugrana
+      menu.querySelectorAll('.mh:not(.on)').forEach(b => b.style.transform = '');
+      const sysd = panels.find(p => p.open && !p.matches(':modal')) || panels.find(p => p.open);
+      document.body.classList.toggle('ug-open', !!sysd);
+      if (!sysd) return;
+      const head = document.querySelector('header')?.getBoundingClientRect(), mr = menu.getBoundingClientRect();
+      const qb = document.querySelector('.quickbar')?.getBoundingClientRect(), sc2 = $id('scanner')?.getBoundingClientRect();
+      const left = closed ? 14 : mr.right + 16, top = (head ? head.bottom : 60) + 10;
+      const right = innerWidth > 1000 && sc2 && sc2.width ? Math.max(12, innerWidth - sc2.left + 12) : 12;
+      const bottom = qb && qb.height ? innerHeight - qb.top + 10 : 100;
+      // Sanyi 2026-12-20: a régi fülek panelje pontosan ott legyen, ahol a vázlat panelje (#p: bal 120, fent 72, jobb 210, lent 100), hogy ne ugráljon
+      const pp = document.getElementById('p'), pcs = pp && getComputedStyle(pp), px = v => parseFloat(v) || 0;
+      const L2 = pcs ? (closed ? 14 : px(pcs.getPropertyValue('--ML')) || 120) : left, T2 = pcs ? 72 : top, R2 = pcs ? 210 : right, B2 = pcs ? 100 : bottom;
+      Object.assign(sysd.style, {left: L2 + 'px', top: T2 + 'px', width: Math.max(320, innerWidth - L2 - R2) + 'px', height: Math.max(260, innerHeight - T2 - B2) + 'px'});
+      const pr = sysd.getBoundingClientRect(), w = pr.width, h = pr.height, c = 24;
+      const b = menu.querySelector('.mh.active-tab');
+      let notch = null;
+      if (b && !closed) {
+        const br = {left: mr.left + b.offsetLeft, top: mr.top + b.offsetTop, width: b.offsetWidth, height: b.offsetHeight}, hw = br.width / 2; // eltolás nélkül mérve, hogy ne ugráljon
+        b.style.transform = `translateX(${L2 + 4 - (br.left + hw)}px) scale(1.12)`; // a rögzített bal szélhez (nyitáskor a panel még beúszik)
+        notch = {cy: br.top + br.height / 2 - pr.top, r: br.height * .62, tw: hw * 1.25};
+      }
+      const pts = (o, e) => {
+        const t = [[c, o], [w - c, o], [w - o, c], [w - o, h - c], [w - c, h - o], [c, h - o], [o, h - c]];
+        if (notch && notch.cy + notch.r < h - c && notch.cy - notch.r > c) { const {cy, r, tw} = notch; t.push([o, cy + r - e], [o - tw + e * 1.4, cy + r * .5 - e * .5], [o - tw + e * 1.4, cy - r * .5 + e * .5], [o, cy - r + e]); }
+        t.push([o, c]); return t.map(q => q.join(',')).join(' ');
+      };
+      sysd.querySelector('.ug-frame').innerHTML = `<polygon points="${pts(1, 0)}" style="fill:color-mix(in srgb,var(--fc,#71baff) 6%,#262a30);opacity:.95"/><polygon points="${pts(1, 0)}" fill="none" stroke="#e9eef3" stroke-opacity=".9" stroke-width="2" style="filter:drop-shadow(0 0 5px var(--fc,#71baff))"/><polygon points="${pts(6, 5)}" fill="none" style="stroke:var(--fc,#71baff)" stroke-opacity=".75" stroke-width="1.2"/>`;
+    }
+    window.ugFrame = ugFrame;
+    addEventListener('resize', ugFrame);
+    tab.addEventListener('click', () => requestAnimationFrame(ugFrame));
+
     // ---------- radar: kerek, mellette beállítás / szünet / térkép ----------
     const sc = $id('scanner'), rc = $id('radar');
     if (sc && rc) {
@@ -93,7 +164,7 @@
       const wrap = make('div', {id: 'ug-radar-wrap'});
       sc.prepend(btns); sc.append(wrap);
       for (const id of ['settings-btn', 'pause']) { const b = $id(id); if (b) btns.append(b); }
-      const map = $id('open-starmap'); if (map) { map.innerHTML = `<img src="${UI}ikon/terkep.png" alt="">`; map.title = 'Térképek'; btns.append(map); }
+      const map = $id('open-starmap'); if (map) map.hidden = true; // a vázlatban a radar mellett nincs térképgomb: a Térkép a méhsejt menüben van
       wrap.append(rc); const co = $id('radar-coords'); if (co) wrap.append(co);
       const hw = $id('hud-where'); if (hw) wrap.append(hw); // hol vagy: a radar alatt
       const mini = make('div', {className: 'ug-mini'}, wrap);

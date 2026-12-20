@@ -1,0 +1,4 @@
+A hajó orra +X, függőleges tengely +Y, játékbeli Y = modell Z. Méretarány 1:1.
+A toronyból hét példányt csatlakoztass a turret_1 … turret_7 csomópontokra helyi origóval. A yaw azimutja korlátlan. Célzáskor állítsd le a yaw_360 bemutatóklipet. A célpontot a foglalat helyi terébe transzformáld, majd yaw.rotation.y = Math.atan2(-local.z,local.x). A muzzle_1 és muzzle_2 világpozíciója a lövedékek indulási helye.
+Mindhárom hajón indítsd el a core_rotor_360 klipet. Verdánon ezen felül ring_360 is fusson. Az első hat foglalat a ring gyermeke, a hetedik fix. A forgást egyszer alkalmazd. Az engine_* jelöli a fúvókákat.
+Az Anyahajok.html önálló bemutató. A tüzelés látványeffektje az előnézetben van.

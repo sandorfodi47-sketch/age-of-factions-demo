@@ -225,4 +225,74 @@ function miraSprite(level, look = '', show = {}) {
     return mira.spr[key] = {img:out, span:half * 2 / s.x};
   } catch (e) { return mira.spr[key] = null; }
 }
-window.ship3d = {mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+
+// ===== Anyahajók 3D-ben (Codex, ships3d/anyahajo; Sanyi 2026-12-20: a mintaképe szerint erősen megdöntve, látszik az oldala és a magassága) =====
+// A modell 1:1 a játék egységeivel, orra +X, játékbeli Y = modell Z. Egyszer lerendereljük képpé ferde kamerával:
+// test egy kép; a tornyok 32 irányból (a célzás szerint választjuk); a Verdán-gyűrű 2D-ben forog, a ferde vetület torzításával.
+const MS = {}; let msStarted = false;
+const MS_DIR = new THREE.Vector3(-.42, .82, .62).normalize(), MS_PPU = 1.4, TURN = 32;
+function msLights(scene) {
+  scene.add(new THREE.AmbientLight(0xffffff, .8));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.1); sun.position.set(-.4, 1, .7); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x9fd4ff, .9); rim.position.set(.7, .4, -.8); scene.add(rim);
+}
+function msCam() {
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, -1e5, 1e5); cam.up.set(0, 1, 0); // természetes kamera: az orr jobbra fölfelé, a hajtóművek balra lent (Sanyi mintaképe)
+  cam.position.copy(MS_DIR).multiplyScalar(5000); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); return cam;
+}
+// vetítés: modellpont → képernyő-eltolás (játékegység) a modell origójától
+const msCamRef = msCam();
+function msProj(x, y, z) { const q = new THREE.Vector3(x, y, z).applyMatrix4(msCamRef.matrixWorldInverse), o = new THREE.Vector3().applyMatrix4(msCamRef.matrixWorldInverse); return [q.x - o.x, o.y - q.y]; }
+function msShot(rr, obj, topDown = false) {
+  const scene = new THREE.Scene(); msLights(scene); scene.add(obj); obj.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(obj, true);
+  const cam = topDown ? new THREE.OrthographicCamera(-1, 1, 1, -1, -1e5, 1e5) : msCam();
+  if (topDown) { cam.up.set(0, 0, -1); cam.position.set(0, 5000, 0); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(true); }
+  const inv = cam.matrixWorldInverse; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (const i of [0, 1]) for (const j of [0, 1]) for (const k of [0, 1]) { const p = new THREE.Vector3(i ? box.max.x : box.min.x, j ? box.max.y : box.min.y, k ? box.max.z : box.min.z).applyMatrix4(inv); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+  const pad = 12; x0 -= pad; x1 += pad; y0 -= pad; y1 += pad;
+  Object.assign(cam, {left:x0, right:x1, top:y1, bottom:y0}); cam.updateProjectionMatrix();
+  const W = Math.ceil((x1 - x0) * MS_PPU), H = Math.ceil((y1 - y0) * MS_PPU);
+  rr.setSize(W, H, false); rr.render(scene, cam);
+  const out = document.createElement('canvas'); out.width = W; out.height = H; out.getContext('2d').drawImage(rr.domElement, 0, 0);
+  const o = new THREE.Vector3().applyMatrix4(inv);
+  const at = p => { const q = p.clone().applyMatrix4(inv); return [q.x - o.x, o.y - q.y]; };
+  return {img:out, ox:o.x - x0, oy:y1 - o.y, w:x1 - x0, h:y1 - y0, at};
+}
+async function buildMotherships() {
+  const conf = await fetch('ships3d/anyahajo/anyahajok.json').then(r => r.json());
+  const rr = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true});
+  rr.setClearColor(0x000000, 0); rr.outputColorSpace = THREE.SRGBColorSpace;
+  for (const [kind, key] of ['astra', 'verdan', 'karmazsin'].entries()) {
+    const c = conf[key]; if (!c) continue;
+    const [b, t] = await Promise.all([loader.loadAsync('ships3d/anyahajo/' + c.body), loader.loadAsync('ships3d/anyahajo/' + c.turret)]);
+    const root = b.scene; root.updateMatrixWorld(true);
+    const wp = n => { const o = root.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+    const sockets = (c.turrets || []).map(wp), engines = (c.engines || []).map(wp).filter(Boolean);
+    // Verdán-gyűrű: felülnézetből külön kép, a játék a ferde vetület mátrixával forgatja
+    const ring = root.getObjectByName('ring'); let ring2 = null;
+    if (ring) {
+      const rc = ring.getWorldPosition(new THREE.Vector3()), r2 = ring.clone(true); ring.visible = false;
+      const holder = new THREE.Group(); r2.position.set(0, 0, 0); r2.quaternion.copy(ring.getWorldQuaternion(new THREE.Quaternion())); holder.add(r2);
+      const shot = msShot(rr, holder, true), rh = new THREE.Box3().setFromObject(ring, true).getCenter(new THREE.Vector3()).y; ring2 = {shot, h:rh}; // a gyűrű a test alatt van (Codex oldalnézet)
+    }
+    const body = msShot(rr, root);
+    // torony: 32 irányból, ugyanazzal a ferde kamerával
+    const tRoot = t.scene, yaw = tRoot.getObjectByName('yaw'), mz = ['muzzle_1', 'muzzle_2'].map(n => tRoot.getObjectByName(n)).filter(Boolean);
+    const turret = [];
+    for (let i = 0; i < TURN; i++) {
+      if (yaw) yaw.rotation.y = -i / TURN * Math.PI * 2;
+      const f = msShot(rr, tRoot);
+      tRoot.updateMatrixWorld(true);
+      const m = mz.length ? mz.map(o => o.getWorldPosition(new THREE.Vector3())).reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / mz.length) : null;
+      f.muzzle = m ? f.at(m) : [0, 0]; turret.push(f);
+    }
+    MS[kind] = {body, ring:ring2, turret, heights:sockets.map(p => p ? p.y : 8), engines:engines.map(p => body.at(p))};
+  }
+  rr.dispose(); rr.forceContextLoss?.();
+}
+function mothership(kind) {
+  if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
+  return MS[kind] || null;
+}
+window.ship3d = {mothership, msProj, mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

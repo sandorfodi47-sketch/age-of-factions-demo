@@ -155,7 +155,7 @@ body.ujgui #skill{margin-right:4px!important}
 /* oldalmenü: a régi gombstílusok (világoskék háttér rámenéskor/kijelöléskor) ne látsszanak, csak a hatszögkép */
 body.ujgui #ug-menu .mh{background-color:transparent!important;background-image:url(icons/ui/alap/normal.png)!important;background-size:contain!important;background-position:center!important;background-repeat:no-repeat!important;box-shadow:none!important;border:0!important;outline:0;clip-path:none!important;border-radius:0!important}
 body.ujgui #ug-menu .mh.ev{background-image:url(icons/ui/alap/kijelolt.png)!important}
-body.ujgui #ug-menu .mh:hover,body.ujgui #ug-menu .mh.active-tab,body.ujgui #ug-menu .mh:focus-visible{background-image:url(icons/ui/alap/aktiv.png)!important}
+body.ujgui #ug-menu .mh:hover,body.ujgui #ug-menu .mh.active-tab,body.ujgui #ug-menu .mh.on,body.ujgui #ug-menu .mh:focus-visible{background-image:url(icons/ui/alap/aktiv.png)!important}
 /* rakétalista: sebzés NPC és pilóta ellen a név alatt */
 #slot-picker span em{display:block;font:600 11px system-ui;font-style:normal;color:#9fb6cc;margin-top:1px;white-space:nowrap}
 /* világboss-sáv: halvány szürkés háttér és keret, hogy a szöveg olvasható legyen a világos háttér előtt is */
@@ -164,3 +164,71 @@ body.ujgui #wb-bar{background:rgba(10,16,28,.72);border:1px solid #9fb6cc44;bord
 /* Hol vagy: a radar alatt, két sorban */
 #ug-radar-wrap #hud-where{display:flex;flex-direction:column;align-items:center;gap:1px;margin-top:4px;padding:3px 10px;border:1px solid #ffe08a55;border-radius:10px;background:#0a1626cc;font:700 11px ui-monospace,Consolas,monospace;color:#c9d6e3;text-shadow:0 1px 3px #000;white-space:nowrap}
 #ug-radar-wrap #hud-where em{font-style:normal;color:#7795af;margin:0 4px}#ug-radar-wrap #hud-where .wa-map{font-size:13px}#ug-radar-wrap #hud-where i{font-style:normal;margin-right:3px}#ug-radar-wrap #hud-where b{color:#ffe9a8}
+
+/* ---------- új panel (Sanyi, 2026-12-20): a docs/gui-vazlatok/panel-hud.html alapján ---------- */
+body.ujgui :is(#systems,#hangar){position:fixed;margin:0;inset:auto;max-width:none;max-height:none;overflow:visible;background:none;border:0;padding:16px 20px 14px 30px;color:#e4e7eb;z-index:7;flex-direction:column;--bd:color-mix(in srgb,var(--fc,#71baff) 30%,#5c646e)}
+body.ujgui :is(#systems,#hangar)[open]{display:flex;animation:ugin .22s ease-out}
+@keyframes ugin{from{opacity:0;transform:translateX(-12px)}}
+body.ujgui :is(#systems,#hangar)>svg.ug-frame{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:-1;pointer-events:none}
+body.ujgui :is(#systems,#hangar) .ug-head{display:flex;align-items:center;gap:14px;padding:0 0 12px;margin:0;border-bottom:1px solid var(--bd)}
+body.ujgui .ug-head small{display:block;color:#9aa3ad;font-size:11px;letter-spacing:2px;text-transform:uppercase}
+body.ujgui .ug-head h2{margin:0;font:700 23px system-ui}
+body.ujgui .ug-money{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+body.ujgui .ug-money .chip{display:flex;align-items:center;gap:6px;padding:4px 11px;border:1px solid var(--bd);border-radius:14px;background:#06101ecc;font:700 13px ui-monospace,Consolas,monospace;white-space:nowrap}
+body.ujgui .ug-money .chip img{width:20px;height:20px;object-fit:contain}
+body.ujgui .ug-money .lvc{color:#8ff0ff;border-color:#8ff0ff66}
+body.ujgui .ug-head>button{flex:none;width:40px;height:46px;padding:0;border:0;background:url(icons/ui/alap/normal.png) center/contain no-repeat;color:#e4e7eb;font-size:17px;cursor:pointer;box-shadow:none}
+body.ujgui .ug-head>button:hover{background-image:url(icons/ui/alap/aktiv.png)}
+#system-subs{display:flex;gap:4px;margin:10px 0 0;border-bottom:2px solid #5c646e}
+#system-subs[hidden]{display:none}
+#system-subs button{padding:7px 18px;background:#353b43;box-shadow:inset 0 3px 0 #858d97;font:700 13px system-ui;color:#c3cad2;cursor:pointer;border:0;border-radius:0;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 100%,0 100%)}
+#system-subs button:hover{background:#414852;color:#fff}
+#system-subs button[aria-current=page]{background:linear-gradient(color-mix(in srgb,var(--fc,#71baff) 30%,#414852),#414852);color:#fff;box-shadow:inset 0 3px 0 var(--fc,#71baff)}
+body.ujgui #system-content{flex:1;min-height:0;overflow:auto;padding:12px 4px 0 0;align-content:start}
+body.ujgui #system-content>.system-tabs{display:none}
+body.ujgui #ug-menu .mh{transition:transform .25s ease}
+body.ujgui #ug-menu{z-index:6}body.ujgui.ug-open #ug-menu{z-index:8}body.ujgui #ug-menu .mh.active-tab{z-index:2;filter:drop-shadow(0 0 6px var(--fc,#71baff))}
+body.ujgui #hangar #gallery{flex:1;min-height:0;overflow:auto;padding-top:12px}
+body.ujgui :is(#systems,#hangar)::backdrop{background:#04071355}
+body.ujgui #system-content{grid-auto-rows:max-content}
+
+/* menü súgócímke a vázlat szerint */
+#ug-menu .mh .tip{position:absolute;left:calc(100% + 6px);top:50%;transform:translateY(-50%);padding:3px 9px;border:1px solid #5c646e;border-radius:6px;background:#06101ef2;font:700 12px system-ui;white-space:nowrap;color:#fff;opacity:0;pointer-events:none;transition:opacity .15s;z-index:3}
+#ug-menu .mh:not(.active-tab):hover .tip{opacity:1}
+body.ujgui .ug-empty{grid-column:1/-1;padding:40px 10px;text-align:center;color:#9aa3ad}
+
+/* ===== Gyorssáv pontosan a fő prototípus (docs/gui-vazlatok/panel-hud.html .qbar) szerint, Sanyi 2026-12-20 ===== */
+body.ujgui .quickbar{bottom:8px!important;align-items:flex-start!important;gap:0!important;z-index:5}
+body.ujgui #weapon-slots{--hx:40px!important;height:auto!important;align-items:flex-start!important}
+body.ujgui #weapon-slots button,body.ujgui #ug-pagebox>button{--hx:40px;width:40px!important;height:46.19px!important;margin:0 calc(40px*-.57 + 2px) 0 0!important;background:url(icons/ui/alap/normal.png) center/contain no-repeat!important;clip-path:none!important;overflow:visible!important;color:#e4e7eb!important;font:800 13px system-ui!important;display:grid!important;place-items:center!important}
+body.ujgui #weapon-slots button::before,body.ujgui #ug-pagebox>button::before{content:none!important;display:none!important}
+body.ujgui #weapon-slots button:hover,body.ujgui #ug-pagebox>button:hover{background-image:url(icons/ui/alap/aktiv.png)!important}
+body.ujgui #weapon-slots button:nth-child(even),body.ujgui #ug-pagebox>button:nth-child(even){margin-top:calc(40px*.75 + 2px)!important}
+body.ujgui #weapon-slots button:last-child,body.ujgui #ug-pagebox>button:last-child{margin-right:0!important}
+body.ujgui #weapon-slots kbd{top:3px!important;font:700 10px system-ui!important;color:#9fb6d0!important}
+body.ujgui #weapon-slots i{width:18px!important;height:18px!important}
+body.ujgui #weapon-slots i svg,body.ujgui #weapon-slots i img{width:18px!important;height:18px!important}
+body.ujgui #weapon-slots small{bottom:4px!important;font:800 8.5px system-ui!important}
+body.ujgui #weapon-slots .cd{inset:3px!important}
+body.ujgui #weapon-slots button[data-tag]:not([data-tag=""])::after{top:9px!important;right:3px!important;font-size:7.5px!important}
+body.ujgui #ug-pagebox{flex-direction:row!important;align-items:flex-start!important;gap:0!important;margin-left:10px!important}
+body.ujgui #ug-pagebox>button{font:800 13px system-ui!important;color:#e4e7eb!important}
+body.ujgui #ug-gear img{width:52%!important;height:52%!important;object-fit:contain}
+body.ujgui #center-camera svg{width:50%;height:50%}
+body.ujgui #center-camera .cb{fill:none;stroke:#cfe6ff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body.ujgui #center-camera .cs{fill:#ffcf4a}
+body.ujgui #center-camera:hover .cb{stroke:#fff}
+/* a nagy sárga képesség-méhsejt: 72×83, sárga keret, sötét belső */
+body.ujgui #skill{width:72px!important;height:83px!important;margin:0 12px 0 0!important;padding:0 10px!important;align-self:center!important;background:#ffcf4a!important;opacity:1!important;font:800 10.5px/1.15 system-ui!important;color:#fff!important;text-align:center}
+body.ujgui #skill::before{inset:3.5px!important;background:#0b1622!important}
+body.ujgui #skill:hover::before{background:#1a2636!important}
+body.ujgui #skill i svg{width:17px!important;height:17px!important}
+body.ujgui #skill.none{opacity:.55!important}
+
+/* a fő prototípus panelje (proto.js): a kiválasztott méhsejt a vázlat szerint világít és a panel szélére csúszik */
+body.ujgui #ug-menu .mh.on{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--fc,#71baff) 80%,transparent));z-index:9;transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+body.p-open #ug-menu{z-index:8}
+#p{z-index:7!important}
+/* Sanyi 2026-12-20, a fő prototípus szerint: a menüikonok szürkék, ráállva és nyitva színesek */
+body.ujgui #ug-menu .mh img{filter:grayscale(.85) brightness(1.15);transition:filter .2s}
+body.ujgui #ug-menu .mh:hover img,body.ujgui #ug-menu .mh.on img,body.ujgui #ug-menu .mh.active-tab img{filter:none}

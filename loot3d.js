@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
 
-const files = {ferron:'ferron', nebulit:'nebulit', pyrion:'pyrion', xyrium:'xyrium', lidercfeny:'lidercfeny',
+const files = {ferron:'ferron', nebulit:'nebulit', pyrion:'pyrion', xyrium:'xyrium', lidercfeny:'lidercfeny', xenorit:'xenorit-szilank',
   roncs:'roncslada', feny:'fenylada', vadasz:'vadaszlada', kaloz:'kalozlada', csillag:'csillaglada',
   jeg:'jeglada', sziv:'szivlada', tojas:'tojaslada', nap:'naplada', tok:'toklada',
   // lerakott aknák és a bomba (Sanyi: amit lerak, az is 3D legyen)
@@ -13,6 +13,7 @@ const files = {ferron:'ferron', nebulit:'nebulit', pyrion:'pyrion', xyrium:'xyri
 const extra = {tok:'#ff8532', jeg:'#6aeaff', tojas:'#ff91bc', nap:'#ffc939', arny:'#c58bff', sziv:'#ff537b', sakura:'#ffafdb', mely:'#42efdb', denever:'#ff395e', fenyo:'#54e59a', csillag:'#8ebcff', skarabeusz:'#ffca62'};
 for (const [g, c] of Object.entries(extra)) { files['ev_' + g] = 'ev-' + g + '-lada'; }
 const own = Object.fromEntries(Object.entries(extra).map(([g, c]) => ['ev-' + g + '-lada', {size:29, color:c}]));
+own['xenorit-szilank'] = {size:.7, color:'#ffd23c'}; // Codex Xenorit-3D szilánkja (egységnyi méretű modell)
 const models = {}, info = {};
 const canvas = document.createElement('canvas');
 const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});

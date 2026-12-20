@@ -1,0 +1,92 @@
+{
+  "astra": {
+    "body": "anyahajo_astra.glb",
+    "turret": "anyahajo_astra_torony.glb",
+    "scale": 1,
+    "forward": "+X",
+    "up": "+Y",
+    "turrets": [
+      "turret_1",
+      "turret_2",
+      "turret_3",
+      "turret_4",
+      "turret_5",
+      "turret_6",
+      "turret_7"
+    ],
+    "engines": [
+      "engine_1",
+      "engine_2",
+      "engine_3",
+      "engine_4"
+    ],
+    "yaw": "yaw",
+    "muzzles": [
+      "muzzle_1",
+      "muzzle_2"
+    ],
+    "rotors": [
+      "core_rotor"
+    ]
+  },
+  "verdan": {
+    "body": "anyahajo_verdan.glb",
+    "turret": "anyahajo_verdan_torony.glb",
+    "scale": 1,
+    "forward": "+X",
+    "up": "+Y",
+    "turrets": [
+      "turret_1",
+      "turret_2",
+      "turret_3",
+      "turret_4",
+      "turret_5",
+      "turret_6",
+      "turret_7"
+    ],
+    "engines": [
+      "engine_1",
+      "engine_2",
+      "engine_3"
+    ],
+    "yaw": "yaw",
+    "muzzles": [
+      "muzzle_1",
+      "muzzle_2"
+    ],
+    "rotors": [
+      "ring",
+      "core_rotor"
+    ]
+  },
+  "karmazsin": {
+    "body": "anyahajo_karmazsin.glb",
+    "turret": "anyahajo_karmazsin_torony.glb",
+    "scale": 1,
+    "forward": "+X",
+    "up": "+Y",
+    "turrets": [
+      "turret_1",
+      "turret_2",
+      "turret_3",
+      "turret_4",
+      "turret_5",
+      "turret_6",
+      "turret_7"
+    ],
+    "engines": [
+      "engine_1",
+      "engine_2",
+      "engine_3",
+      "engine_4"
+    ],
+    "yaw": "yaw",
+    "muzzles": [
+      "muzzle_1",
+      "muzzle_2"
+    ],
+    "rotors": [
+      "core_rotor"
+    ]
+  }
+}

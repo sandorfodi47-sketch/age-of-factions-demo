@@ -223,7 +223,7 @@ const models = {
     shape:[[36,10],[22,6],[24,20],[10,30],[-10,30],[-24,22],[-32,8],[-32,-8],[-24,-22],[-10,-30],[10,-30],[24,-20],[22,-6],[36,-10]]},
   guard: {name:'Védőr', role:'Kapuőrző rend, semleges', color:'#88ffb2', shape:[[23,0],[10,12],[-1,17],[-18,18],[-12,8],[-19,0],[-12,-8],[-18,-18],[-1,-17],[10,-12]]}
 };
-let hull = models[profile.hull] && profile.ships.includes(profile.hull) ? profile.hull : 'sail', sector = 0, sectorStates = [], transit = null, guardCooldown = 0;
+let hull = models[profile.hull] && profile.ships.includes(profile.hull) ? profile.hull : 'szikra', sector = 0, sectorStates = [], transit = null, guardCooldown = 0;
 const galleryView = new URLSearchParams(location.search).has('hangar');
 const camera = {x: 0, y: 0, scale: 1, centerX: 0, centerY: 0, follow: true};
 const bg = new Image();
@@ -247,7 +247,9 @@ let heldBoost = false;
 
 function reset() {
   // Sanyi: minden maradjon meg. Ahol abbahagytad (szektor, hely, élet), ott folytatod; vereség után az anyahajónál
-  const rs = profile.resume && maps[profile.resume.sector] && !maps[profile.resume.sector].bossMap ? profile.resume : null;
+  // másik frakció anyabázisán soha nem folytatod (frakcióváltás után a saját bázisodnál kezdesz)
+  const rsMap = profile.resume && maps[profile.resume.sector];
+  const rs = rsMap && !rsMap.bossMap && !(rsMap.base && rsMap.faction !== profile.faction) ? profile.resume : null;
   sector = rs ? rs.sector : homeSector(); sectorStates = []; transit = null; guardCooldown = 0; pet.on = false;
   skill = {time:0, cool:0, kind:null, charge:false};
   player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: maxHp(), shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
@@ -442,6 +444,8 @@ Object.assign(models,{
 });
 // Codex Uj-hajok-26 (2026-12-16): 26 új játékoshajó G-ért a Hangárban, a 2–26. szint között
 Object.assign(models,{
+  // 0. szint: Szikra, a kezdőhajó (Codex, docs/Szikra-0, Sanyi 2026-12-20): ezzel kezd minden játékos, nem kell megvenni
+  szikra: {name:'Szikra', role:'Kezdőhajó', hp:80, shield:45, speed:238, cadence:.15, damage:.8, color:'#ff6b5e', price:0, level:0, size:.74, canopy:'slim', uj:true, shape:[[27, 0], [22, 7], [16, 10], [11, 11], [5, 16], [0, 13], [-5, 16], [-11, 21], [-16, 25], [-22, 8], [-27, 0], [-22, -8], [-16, -24], [-11, -21], [-5, -16], [0, -13], [5, -16], [11, -11], [16, -10], [22, -7]]},
   uj_smaragdsiklo: {name:"Smaragdsikl\u00f3", role:"\u00daj \u00b7 Smaragd \u00b7 T\u00e1vols\u00e1gi felder\u00edt\u0151", hp:342, shield:240, speed:282, cadence:0.14, damage:2.56, color:'#299660', price:288000, level:6, size:1.21, canopy:'slim', uj:true, shape:[[27, 0], [22, 2], [16, 1], [11, 5], [5, 5], [0, 6], [-5, 11], [-11, 17], [-16, 17], [-22, 19], [-27, 12], [-22, -19], [-16, -17], [-11, -17], [-5, -11], [0, -6], [5, -5], [11, -5], [16, -1], [22, -2]]},
   uj_hangyaleso: {name:"Hangyales\u0151", role:"\u00daj \u00b7 Smaragd \u00b7 P\u00e1nc\u00e9lozott sz\u00e1ll\u00edt\u00f3", hp:470, shield:280, speed:276, cadence:0.14, damage:2.88, color:'#299660', price:512000, level:8, size:1.25, canopy:'slim', uj:true, shape:[[27, 0], [22, 5], [16, 7], [11, 13], [5, 13], [0, 15], [-5, 15], [-11, 13], [-16, 15], [-22, 15], [-27, 15], [-22, -15], [-16, -15], [-11, -13], [-5, -15], [0, -15], [5, -13], [11, -13], [16, -7], [22, -5]]},
   uj_saska: {name:"S\u00e1ska", role:"\u00daj \u00b7 Smaragd \u00b7 Gyors j\u00e1r\u0151r", hp:278, shield:200, speed:328, cadence:0.14, damage:2.24, color:'#299660', price:128000, level:4, size:1.15, canopy:'slim', uj:true, shape:[[27, 0], [22, 3], [16, 2], [11, 5], [5, 6], [0, 8], [-5, 11], [-11, 14], [-16, 12], [-22, 14], [-27, 13], [-22, -14], [-16, -12], [-11, -14], [-5, -11], [0, -8], [5, -6], [11, -5], [16, -2], [22, -3]]},
@@ -469,6 +473,18 @@ Object.assign(models,{
   uj_torlevel: {name:"T\u0151rlev\u00e9l", role:"\u00daj \u00b7 \u00c9gi m\u0171hely \u00b7 K\u00eds\u00e9rleti haj\u00f3", hp:694, shield:460, speed:249, cadence:0.14, damage:4.32, color:'#4ea9f5', price:2312000, level:17, size:1.18, canopy:'slim', uj:true, shape:[[27, 0], [22, 10], [16, 10], [11, 23], [5, 19], [0, 13], [-5, 10], [-11, 17], [-16, 23], [-22, 25], [-27, 25], [-22, -25], [-16, -23], [-11, -17], [-5, -10], [0, -13], [5, -19], [11, -23], [16, -10], [22, -10]]},
   uj_haromszel: {name:"H\u00e1romsz\u00e9l", role:"\u00daj \u00b7 \u00c9gi m\u0171hely \u00b7 K\u00eds\u00e9rleti haj\u00f3", hp:758, shield:500, speed:243, cadence:0.14, damage:4.64, color:'#fe704e', price:2888000, level:19, size:1.23, canopy:'slim', uj:true, shape:[[27, 0], [22, 2], [16, 19], [11, 20], [5, 26], [0, 30], [-5, 4], [-11, 17], [-16, 20], [-22, 6], [-27, 12], [-22, -6], [-16, -20], [-11, -17], [-5, -4], [0, -30], [5, -26], [11, -20], [16, -19], [22, -2]]}
 });
+// ===== Hajószintek (TERV 5/l, Sanyi 2026-12-19/20): minden hajónak saját szintje van, egy szinten csak egy hajó.
+// A sorrendet a méret adja (blender/sorrend/sorrend3d.json, docs/hajo-sorrend.md): 1. a legkisebb, 98. a legnagyobb. Az eseményhajók csak kinézetek.
+const shipLevelOrder = ["sail", "hawk", "forge", "nova_rozsdafark", "rover", "nova_sarlo", "maul", "swift", "wasp", "nova_deltaszel", "nova_esthajnal", "fang", "raven", "uj_zummogo", "uj_ormanyos", "uj_homoki_futar", "shade", "uj_saska", "uj_lombszarny", "nova_albatrosz", "nova_napsolyom", "uj_hosiraly", "guardian", "needle2", "uj_aranyollo", "uj_rezsolyom", "uj_szitakoto", "uj_torlevel", "gale", "uj_ikervilla", "glutton", "fury", "uj_smaragdsiklo", "uj_pajzskorong", "uj_forgoszel", "uj_voros_tartalyos", "uj_haromszel", "uj_ikerpajzs", "uj_hangyaleso", "nova_jegvilla", "storm", "uj_viharkarom", "uj_holdkapu", "uj_hattyu", "uj_ordarda", "uj_gyuruszarny", "colossus", "spinner", "anchor", "forgefire", "uj_ikerhordo", "uj_szarvasbogar", "uj_imakarom", "harpoon", "wall", "nova_aranykarom", "breaker", "prism", "vasokol", "acelvihar", "vashegy", "karmos", "ostrom", "penge", "mennydorges", "dorgo2", "titan", "hasito", "bosszu", "gyujto", "feszek", "kaptarhajo", "rajvezer", "vihartoro", "ortorony", "csillagfeszek", "pasztor", "kristalykaptar", "melysegura", "fellegvar", "egbolt", "csillagkoho", "viharkiraly", "dicsoseg", "hajnalcsillag", "csillagtron", "oroklang", "napkiraly", "ejkiralyno", "vegtelen", "galaxistoro", "aranysas", "vilagveg", "egipallos", "nova_smaragdiv", "ezustsarkany", "osfeny", "mindenseg"];
+shipLevelOrder.forEach((k, i) => { if (models[k]) models[k].level = i + 1; });
+// Árak a szint szerint (Sanyi 2026-12-20): minden hajó a saját pénznemében marad (G vagy Csillagszív), és az ár szintenként
+// egyenletesen nő: G 10 000 (1.) → 8 000 000 (98.), Csillagszív 5 000 (1.) → 1 260 000 (98.). A régi kezdőhajók (Viharszárny, Bástya, Fecske) G-sek.
+{
+  const nice = v => { const e = v < 100000 ? 100 : 10 ** (Math.floor(Math.log10(v)) - 2); return Math.round(v / e) * e; };
+  const curve = (a, b, lv) => nice(a * (b / a) ** ((lv - 1) / 97));
+  shipLevelOrder.forEach((k, i) => { const m = models[k]; if (!m) return;
+    if (m.crystals && !m.price) m.crystals = curve(5000, 1260000, i + 1); else { m.price = curve(10000, 8000000, i + 1); m.crystals = 0; } });
+}
 // az új (Uj-hajok-26) és az eseményhajók is kapnak kinézet-bejegyzést, így mindenhol (Hangár, repülés, hajtóműláng) a 3D modell látszik
 for (const [k, m] of Object.entries(models)) if ((m.uj || m.eventShip) && !shipLooks[k] && m.shape) {
   const top = m.shape.slice(0, m.shape.findIndex(([x], i) => i > 0 && x === Math.min(...m.shape.map(p => p[0]))) + 1).map(([x, y]) => [x, Math.max(0, y)]);
@@ -476,7 +492,7 @@ for (const [k, m] of Object.entries(models)) if ((m.uj || m.eventShip) && !shipL
   shipLooks[k] = {hull:top, plates:[], lines:[], lights:[], engines:[[top[top.length - 1][0], 3]], canopy:[8, 0, 6, 2]};
 }
 // a NOVA- és eseményhajók a hull beállítása után kerülnek a models-be: ha ilyennel repültél, újratöltéskor is az maradjon
-if (hull === 'sail' && profile.hull && models[profile.hull] && profile.ships.includes(profile.hull)) hull = profile.hull;
+if (hull === 'szikra' && profile.hull && models[profile.hull] && profile.ships.includes(profile.hull)) hull = profile.hull;
 const enemyRoster = [
   [['needle',5,1],['gnat',4,1],['slime',4,1],['ram',2,2],['blot',2,3],['scrap',1,4],['swampbeast',1,6],['hive',1,5],['slimequeen',1,10],['teherhordo',2,1],['ollos',2,3],['hamupok',3,1]],
   [['needle',3,1],['lance',3,1],['slime',2,1],['blot',3,1],['crystalspider',3,2],['whalet',2,3],['scrap',2,2],['ram',2,2],['marauder',2,4],['swampbeast',1,5],
@@ -520,6 +536,7 @@ function spawnWave() {
 // zsákmány színe a radaron: ugyanaz, mint a térképen (a Lidércfény lila)
 function dropColor(drop) {
   if (drop.wisp) return '#c79bff';
+  if (drop.xshard) return '#ffd23c';
   if (drop.event) return seasonalEvents.find(e => e.key === drop.event)?.color || '#ff7ad9';
   if (drop.chest) return chestKinds[drop.chest].color;
   if (drop.bonus) return '#7cc4ff';
@@ -615,6 +632,8 @@ function exhaust(unit, accent, level, k, hostile) {
     const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, '');
     if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0; pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
   }
+  // Sanyi 2026-12-20: mindenkinek ugyanekkora (kicsi) lángja van, a sebességtől függetlenül (a teljes gáz lángja túl nagy volt)
+  level = .4;
   // Sanyi (2026-12-19): ugyanez a láng, csak kicsiben: rövid szikracsóva
   for (const [ex, ey] of pts) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
@@ -814,6 +833,8 @@ function update(dt) {
   shots = shots.filter(shot => shot.life > 0);
   if (!maps[sector].bossMap && drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2) scatterBonusBoxes(1);
   if (!gateRun && !maps[sector].bossMap && drops.filter(drop => drop.wisp).length < 18 && Math.random() < dt / 3) scatterWisps(1);
+  // Xenorit-szilánk: a Leviatán-mélységben szabadon lebeg (legfeljebb 8 egyszerre)
+  if (!gateRun && maps[sector].bossMap && drops.filter(drop => drop.xshard).length < 8 && Math.random() < dt / 6) drops.push({...freeSpot(120), xshard:1, phase:Math.random() * 6});
   drops = drops.filter(drop => {
     if (distance(drop, p) > 32) { drop.warned = false; return true; }
     if (drop.chest && !canOpenChest(drop)) {
@@ -1170,9 +1191,10 @@ function buildGallery() {
     tip.textContent = free ? '' : 'Hajót váltani a saját anyahajód zöld körén belül vagy a kezdőképernyőn lehet.';
     tip.hidden = free;
     cards.forEach(mark => mark());
-    dialog.showModal();
+    if (document.body.classList.contains('ujgui')) { if (!dialog.open) dialog.show(); } else dialog.showModal();
   });
   $('close-hangar').addEventListener('click', () => dialog.close());
+  addEventListener('keydown', event => { if (event.key === 'Escape' && dialog.open && !dialog.matches(':modal')) { event.preventDefault(); event.stopImmediatePropagation(); dialog.close(); } }, true);
   if (galleryView && !portraitPhone.matches) dialog.showModal();
 }
 
@@ -1305,7 +1327,7 @@ function render() {
   for (const drop of drops) {
     if (drop.x < viewLeft || drop.x > viewRight || drop.y < viewTop || drop.y > viewBottom) continue;
     if (drop.event && !(window.loot3d && hudSettings.loot3d !== false) && eventCrateImg(drop.event)) { const im = eventCrateImg(drop.event), w = 46 + Math.sin(elapsed * 2 + drop.x) * 2; ctx.save(); ctx.translate(drop.x, drop.y + Math.sin(elapsed * 1.6 + drop.y) * 3); ctx.shadowColor = seasonalEvents.find(e => e.key === drop.event)?.color || '#fff'; ctx.shadowBlur = 16; ctx.drawImage(im, -w / 2, -w / 2, w, w); ctx.restore(); continue; }
-    const id = drop.event ? 'ev_' + drop.event : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz') : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny'
+    const id = drop.event ? 'ev_' + drop.event : drop.chest ? (drop.chest === 'star' ? 'csillag' : 'kaloz') : drop.bonus ? 'feny' : drop.wisp ? 'lidercfeny' : drop.xshard ? 'xenorit'
       : drop.box ? 'roncs' : drop.hunter ? 'vadasz' : drop.xenit ? 'xyrium' : ['ferron', 'nebulit', 'pyrion'][drop.mineral ?? 0] || 'ferron';
     const size = drop.wisp ? 26 : drop.event || drop.chest || drop.bonus || drop.box || drop.hunter ? 29 : drop.xenit ? 23 : 20;
     lootList.push({drop, id, x:drop.x, y:drop.y, size});
@@ -1609,7 +1631,9 @@ function baseStep(dt) {
   base.cool = .6;
   const foes = targets.filter(unit => unit.hp > 0 && !unit.worldBoss && unit.faction !== base.faction && distance(unit, base) < baseZone); // a világbosst nem lövik
   const color = factions[base.faction].color;
+  const m3 = window.ship3d?.mothership?.(base.faction % 3);
   baseTurrets(base).forEach((turret, k) => {
+    if (m3) { const [ox, oy] = mothershipTurretOffset(base, k, turret, m3); turret = {x:base.x + ox, y:base.y + oy}; } // a lövés a 3D képen látszó toronyból indul
     const foe = foes[k % Math.max(1, foes.length)];
     if (foe) {
       const angle = bearing(turret, foe); base.aims[k] = angle; (base.fired ||= [])[k] = elapsed;
@@ -1619,6 +1643,57 @@ function baseStep(dt) {
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
     }
   });
+}
+// a torony helye a ferde 3D képen (a bázishoz képest)
+function mothershipTurretOffset(base, k, turret, m) {
+  const P = window.ship3d.msProj, ex = P(1, 0, 0), ey = P(0, 1, 0), ez = P(0, 0, 1);
+  const h = m.heights[Math.min(k, m.heights.length - 1)] ?? 8; // a Verdán gyűrűtornyai a test alatti gyűrűn ülnek (a modell szerint)
+  const dx = turret.x - base.x, dy = turret.y - base.y;
+  return [dx * ex[0] + h * ey[0] + dy * ez[0], dx * ex[1] + h * ey[1] + dy * ez[1]];
+}
+function drawMothership3d(base, m, color) {
+  // a drawMothership már a bázis közepére tolta a rajzot (ctx.save után); a végén itt állítjuk vissza
+  const P = window.ship3d.msProj, ex = P(1, 0, 0), ey = P(0, 1, 0), ez = P(0, 0, 1);
+  const proj = (dx, h, dy) => [dx * ex[0] + h * ey[0] + dy * ez[0], dx * ex[1] + h * ey[1] + dy * ez[1]];
+  const fl = Math.hypot(ex[0], ex[1]), bx = -ex[0] / fl, by = -ex[1] / fl; // a láng a hajó hátra irányába (a ferde képen balra le)
+  for (const [x, y] of m.engines) { // hajtóműláng a fúvókák mögött
+    const l = 90 * (.85 + Math.sin(elapsed * 9 + y) * .1 + Math.random() * .08), g = ctx.createLinearGradient(x + bx * l, y + by * l, x, y);
+    g.addColorStop(0, 'transparent'); g.addColorStop(1, color);
+    ctx.globalAlpha = .65 + Math.sin(elapsed * 11 + y) * .2; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.moveTo(x - by * 14, y + bx * 14); ctx.lineTo(x + bx * l, y + by * l); ctx.lineTo(x + by * 14, y - bx * 14); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  // Verdán: a gyűrű derékmagasságban öleli a testet és lassan forog; a felülnézeti képet a ferde vetület mátrixával torzítjuk.
+  // A hátsó fele a test mögött van (előbb rajzoljuk), az elülső fele előtte (a test után).
+  const ringHalf = back => {
+    const r = m.ring.shot, [hx, hy] = proj(0, m.ring.h, 0), a = elapsed * .05, c = Math.cos(a), s = Math.sin(a);
+    ctx.save(); ctx.beginPath(); ctx.rect(-4000, back ? hy - 4000 : hy, 8000, 4000); ctx.clip();
+    ctx.transform(ex[0], ex[1], ez[0], ez[1], hx, hy); ctx.transform(c, s, -s, c, 0, 0);
+    ctx.drawImage(r.img, -r.ox, -r.oy, r.w, r.h); ctx.restore();
+  };
+  if (m.ring) { ringHalf(true); ringHalf(false); } // Codex oldalnézete szerint a gyűrű teljesen a test alatt van: előbb a gyűrű, rá a test
+  if (m.ring) { ctx.save(); ctx.translate(-base.x, -base.y); drawMsTurrets(base, m, true); ctx.restore(); } // a gyűrű tornyai is a test alatt
+  const b = m.body; ctx.drawImage(b.img, -b.ox, -b.oy, b.w, b.h);
+  ctx.restore();
+  drawMsTurrets(base, m, false);
+  ctx.save();
+  ctx.fillStyle = '#eef7ff'; ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText(factions[base.faction].name + ' · anyahajó', base.x, base.y - 370);
+  ctx.restore();
+}
+// low: csak a test alatti (Verdán-gyűrű) tornyok, a test előtt rajzolva; különben a többi
+function drawMsTurrets(base, m, low) {
+  const N = m.turret.length;
+  // hátulról előre rajzoljuk, hogy a közelebbi torony takarja a távolabbit
+  const list = baseTurrets(base).map((turret, k) => ({turret, k})).filter(({k}) => ((m.heights[Math.min(k, m.heights.length - 1)] ?? 8) < 0) === low);
+  list.sort((p, q) => p.turret.y - q.turret.y);
+  for (const {turret, k} of list) {
+    const [px, py] = mothershipTurretOffset(base, k, turret, m);
+    const aim = base.aims[k] ?? 0, f = m.turret[((Math.round(aim / tau * N) % N) + N) % N];
+    const since = elapsed - (base.fired?.[k] ?? -9), kick = since >= 0 && since < .12 ? (1 - since / .12) * 4 : 0;
+    const kx = -Math.cos(aim) * kick, ky = -Math.sin(aim) * kick * .7;
+    ctx.drawImage(f.img, base.x + px - f.ox + kx, base.y + py - f.oy + ky, f.w, f.h);
+    if (since < .08) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff3c0'; ctx.beginPath(); ctx.arc(base.x + px + f.muzzle[0], base.y + py + f.muzzle[1], 7, 0, tau); ctx.fill(); ctx.globalCompositeOperation = 'source-over'; }
+  }
 }
 function drawMothership(base) {
   const color = factions[base.faction].color;
@@ -1632,6 +1707,9 @@ function drawMothership(base) {
   // ===== Három különböző anyahajó (Sanyi jóváhagyott vázlatai) =====
   // 0: Astra – Nyílhajó, 1: Verdán – Gyűrűhajó, 2: Karmazsin – Villahajó
   const kind = base.faction % 3;
+  // 3D modell (Codex, ships3d/anyahajo): ha már kész a képe, azt rajzoljuk; addig a régi rajz
+  const m3 = window.ship3d?.mothership?.(kind);
+  if (m3) { drawMothership3d(base, m3, color); return; }
   const plate = (pts, top, bottom, edge, width = 3) => {
     const ys = pts.map(p => p[1]), g = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
     g.addColorStop(0, top); g.addColorStop(1, bottom);
