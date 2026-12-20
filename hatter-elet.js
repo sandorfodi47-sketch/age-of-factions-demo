@@ -6,9 +6,9 @@
 (function () {
   // p: mennyire követi a kamerát (kisebb = messzebb), s: méret, a: átlátszóság, v: úszási sebesség (képpont/mp)
   const LAYERS = [
-    {p: .05, s: .9, a: .34, v: 14},
-    {p: .12, s: 1.35, a: .5, v: 24},
-    {p: .22, s: 1.9, a: .66, v: 38}
+    {p: .32, s: .9, a: .34, v: 14},
+    {p: .52, s: 1.35, a: .5, v: 24},
+    {p: .74, s: 1.9, a: .66, v: 38}
   ];
   let pack = null, last = 0, clock = 0;
 
@@ -24,12 +24,12 @@
   }
   function build() {
     pack = [];
+    // Sanyi 2026-12-20: kevesebb raj, egy nagy (3×3 képernyőnyi) területen szétszórva: egyszerre csak egy-kettő látszik
     for (let i = 0; i < 3; i++) pack.push(school(0, 'hal'));
     pack.push(school(0, 'balna'));
-    for (let i = 0; i < 3; i++) pack.push(school(1, 'hal'));
+    for (let i = 0; i < 2; i++) pack.push(school(1, 'hal'));
     pack.push(school(1, 'manta'));
-    for (let i = 0; i < 2; i++) pack.push(school(2, 'hal'));
-    pack.push(school(2, 'manta'));
+    pack.push(school(2, 'hal'));
   }
 
   // ---- lények: balra néznek; a test acéllemezekből áll, a szemük és a hátuk világít ----
@@ -100,11 +100,12 @@
     ctx.save();
     const B = ctx.getTransform(); // a vászon képpontaránya (dpr) megmarad
     for (const sc of pack) {
-      const L = sc.L, big = sc.kind === 'balna' ? 1.6 : 1, span = o.w + 520 * L.s * big;
+      const L = sc.L, big = sc.kind === 'balna' ? 1.6 : 1, span = o.w * 3 + 520 * L.s * big, spanY = o.h * 3 + 300;
       // balra úsznak; a képernyőn túl körbeérnek, a kamera mozgását a mélységgel arányosan követik
       let x = (sc.x * span - clock * L.v * (sc.kind === 'balna' ? .45 : 1) - camX * L.p) % span; if (x < 0) x += span;
       x -= 260 * L.s * big;
-      let y = ((sc.y * o.h - camY * L.p) % (o.h + 300)); if (y < -150) y += o.h + 300;
+      let y = (sc.y * spanY - camY * L.p) % spanY; if (y < 0) y += spanY; y -= 150;
+      if (x < -300 * L.s * big || x > o.w + 300 * L.s * big || y < -200 || y > o.h + 200) continue; // most nem látszik
       y += Math.sin(clock * .35 + sc.ph) * sc.wob;
       ctx.globalAlpha = L.a;
       for (const f of sc.m) {
