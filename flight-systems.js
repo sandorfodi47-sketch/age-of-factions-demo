@@ -4564,11 +4564,11 @@ function buildSystems() {
         profile.credits+=10000000-1; profile.crystals+=10000000; profile.testPacks=(profile.testPacks||0)+1; saveProfile(); hud(); notify('Tesztcsomag · +10 000 000 G és +10 000 000 '+crystalName); show(tab);
       },left<=0 || profile.credits<1);
       // pilótaszint ingyen fel/le (Sanyi: teszteléshez), a tapasztalat a szint elejére áll
-      { const lv=pilotLevel(), set=n=>{ n=Math.max(1,Math.min(60,n)); profile.experience=levelExperience(n); saveProfile(); hud(); notify('Pilótaszint: '+n+'.'); show(tab); };
-        text(content,'h3','Pilótaszint: '+lv+'. (ingyen)');
+      { const MAXLV=98, lv=pilotLevel(), set=n=>{ n=Math.max(1,Math.min(MAXLV,n)); profile.experience=levelExperience(n); saveProfile(); hud(); notify('Pilótaszint: '+n+'.'); show(tab); };
+        text(content,'h3','Pilótaszint: '+lv+'. / '+MAXLV+' (ingyen)');
         const row=document.createElement('div'); row.className='test-levels'; row.style.cssText='display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px';
-        for (const [label,d] of [['−10',-10],['−1',-1],['+1',1],['+10',10]]) { const b=document.createElement('button'); b.type='button'; b.textContent=label+' szint'; b.disabled=(d<0&&lv<=1)||(d>0&&lv>=60); b.addEventListener('click',()=>set(lv+d)); row.append(b); }
-        for (const n of [1,10,20,30,40,50,60]) { const b=document.createElement('button'); b.type='button'; b.textContent=n+'.'; b.disabled=lv===n; b.addEventListener('click',()=>set(n)); row.append(b); }
+        for (const [label,d] of [['−10',-10],['−1',-1],['+1',1],['+10',10]]) { const b=document.createElement('button'); b.type='button'; b.textContent=label+' szint'; b.disabled=(d<0&&lv<=1)||(d>0&&lv>=MAXLV); b.addEventListener('click',()=>set(lv+d)); row.append(b); }
+        for (const n of [1,5,10,16,20,30,40,50,60,70,80,90,98]) { const b=document.createElement('button'); b.type='button'; b.textContent=n+'.'; b.disabled=lv===n; b.addEventListener('click',()=>set(n)); row.append(b); }
         content.append(row); }
       // bossok azonnal, a hajód közelében (Sanyi: teszteléshez)
       { text(content,'h3','Boss hívása most (ingyen)');
