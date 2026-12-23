@@ -23,24 +23,26 @@ function shipArmor(type = hull) { return armorState().ships[type] ||= {plates:[0
 function plateSlots(type = hull) { return (models[type]?.level ?? 1) + 5; }
 function platesOn(type = hull) { return shipArmor(type).plates.reduce((s, n) => s + n, 0); }
 function platePoints(type = hull) { return shipArmor(type).plates.reduce((t, n, i) => t + n * plateTiers[i].v, 0); }
-function armorPoints(type = hull) { return Math.max(0, Math.round(platePoints(type) - shipArmor(type).wear)); }
+// páncélbónusz (drón design): minden lemez ennyivel többet bír
+function armorMul() { return formation().armor; }
+function armorPoints(type = hull) { return Math.max(0, Math.round((platePoints(type) - shipArmor(type).wear) * armorMul())); }
 // a sáv teljes hossza: a hely tele a most fent lévő lemezek átlagával (üresen szürkével számolva)
-function armorMax(type = hull) { const n = platesOn(type); return Math.round(plateSlots(type) * (n ? platePoints(type) / n : plateTiers[0].v)); }
+function armorMax(type = hull) { const n = platesOn(type); return Math.round(plateSlots(type) * (n ? platePoints(type) / n : plateTiers[0].v) * armorMul()); }
 function armorReduce(type = hull) { const m = shipArmor(type).mod; return m && armorPoints(type) > 0 ? armorModPct[m - 1] * pieceBest('A' + (m - 1)) : 0; }
 function modsFree(i) { const a = armorState(); return a.mods[i] - Object.values(a.ships).filter(s => s.mod === i + 1).length - (profile.pet?.armorMod === i + 1 ? 1 : 0); }
 let armorDirty = false;
 // a páncélra jutó sebzés: a lemezek közül előbb a gyengébbek kopnak el. Visszaadja, mennyi megy tovább az életre.
 function armorHit(dmg) {
   if (!(dmg > 0)) return 0;
-  const s = shipArmor();
-  let left = dmg;
+  const s = shipArmor(), mul = armorMul();
+  let left = dmg / mul;
   while (left > 0) {
     const i = s.plates.findIndex(n => n > 0); if (i < 0) break;
     const room = plateTiers[i].v - s.wear;
     if (left < room) { s.wear += left; left = 0; } else { left -= room; s.wear = 0; s.plates[i]--; }
   }
   armorDirty = true;
-  return left;
+  return left * mul;
 }
 // üres lemezhelyek feltöltése a Raktárból, a legerősebb lemezekkel kezdve
 function armorRefill(type = hull) {

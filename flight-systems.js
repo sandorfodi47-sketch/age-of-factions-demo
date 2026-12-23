@@ -1972,7 +1972,7 @@ function pilotLevel() {
 }
 function gainMerit(experience, honor) {
   const before = rankInfo(), level = pilotLevel();
-  experience = Math.round(experience * formation().xp);
+  experience = luckyRound(experience * formation().xp);
   profile.experience += experience;
   profile.honor += honor>0 ? Math.round(honor*(1+skillBonus('honor1')+skillBonus('honor2'))*formation().honor) : honor;
   const after = rankInfo();
@@ -2201,7 +2201,26 @@ const droneFormations = {
   hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}}
 };
 let formationReady = 0; // alakzatváltás bárhol, 3 mp-enként
-function formation() { const f = drones().length ? droneFormations[profile.formation] : null; return {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, ...(f?.mult || {})}; }
+// A drón designok bónusza (a Szerelődokk Design panelje szerint): 6 fajta, drónonként +1%, esemény designnál +1,1%
+// (az csak a 10. szintű drónokon számít). 10 drónnál teljes készlet: egy külön extra is jár.
+function designBonusInfo() {
+  const id = profile.design?.drone, b = id && window.PROTO_DBONUS?.(id); if (!b) return null;
+  const n = id[0] === 'e' ? drones().filter(d => droneLevel(d) >= 10).length : drones().length;
+  return {kind:b.k, pct:n * b.p / 100, full:n >= 10};
+}
+function designBonus(m) {
+  const b = designBonusInfo(); if (!b) return;
+  m[['laser', 'shield', 'armor', 'rocket', 'xp', 'monster'][b.kind]] *= 1 + b.pct;
+  if (!b.full) return;
+  if (b.kind === 0) m.crit += .03; // lézerpontosság: a lézer sosem téveszt, ezért kritikus találat (dupla sebzés) esélye
+  if (b.kind === 1) m.armor *= 1.03;
+  if (b.kind === 2) m.shield *= 1.03;
+  if (b.kind === 3) m.rocketCool *= .97;
+  if (b.kind === 4) m.skillCool *= .97;
+  if (b.kind === 5) m.evade += .03;
+}
+function skillCoolMult() { return (1 - launcherBonus('acool')) * formation().skillCool; }
+function formation() { const f = drones().length ? droneFormations[profile.formation] : null; const m = {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, armor:1, monster:1, crit:0, skillCool:1, ...(f?.mult || {})}; designBonus(m); return m; }
 function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key]; }
 // helyek a hajóhoz képest (előre = +x), r: a hajó méretéhez igazított sugár
 // a rajzolt (10 pontos) alakzatoknál kevesebb drónnal is az egész forma látszik:
@@ -2752,7 +2771,7 @@ function skillStep(dt) {
   const span=button.querySelector('span')||button;
   if (span.textContent!==label) span.textContent=label;
   button.title=ability.name+': '+ability.desc+' (Q)';
-  button.style.setProperty('--cd', skill.time>0 || !ability.cool ? 0 : Math.min(1, skill.cool/(ability.cool*(1-launcherBonus('acool')))).toFixed(3));
+  button.style.setProperty('--cd', skill.time>0 || !ability.cool ? 0 : Math.min(1, skill.cool/(ability.cool*skillCoolMult())).toFixed(3));
   button.classList.toggle('active', skill.time>0 || anchorOn);
   button.classList.toggle('ready', !skill.cool);
 }
@@ -2777,7 +2796,7 @@ function useSkill() {
   if (skill.cool>0) { notify(ability.name+' · még '+Math.ceil(skill.cool)+' mp'); return; }
   const foe=selected?.hp>0 && !isAlly(selected) ? selected : null;
   if (['burn','freeze','mark'].includes(ability.kind) && !foe) { notify(ability.name+' · előbb jelölj ki egy ellenfelet'); return; }
-  skill={time:ability.time, cool:ability.cool*(1-launcherBonus('acool')), kind:ability.kind, target:foe, charge:ability.kind==='charge'};
+  skill={time:ability.time, cool:ability.cool*skillCoolMult(), kind:ability.kind, target:foe, charge:ability.kind==='charge'};
   const near=targets.filter(unit=>unit.hp>0 && !isAlly(unit)).sort((a,b)=>distance(a,player)-distance(b,player));
   if (ability.kind==='repair') { const was=player.hp; player.hp=Math.min(maxHp(), player.hp+maxHp()*ability.value); repairNote(player.hp-was); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
   if (ability.kind==='barrier') { player.shield=shieldCapacity(); burst(player.x,player.y,'#f2e8ff',24); }
@@ -2814,7 +2833,7 @@ function laserShot(target) {
   if (skillActive('mark') && skill.target===target) damage *= models[hull].ability.value;
   if (skill.charge) { damage *= models[hull].ability.value; skill.charge=false; skill.time=0; burst(player.x,player.y,'#ffe08a',14); }
   damage *= 1 + (target.faction!==undefined ? skillBonus('hunter1')+skillBonus('hunter2') : skillBonus('alien'));
-  const critical = Math.random() < skillBonus('optics');
+  const critical = Math.random() < skillBonus('optics') + formation().crit;
   if (critical) damage *= 2;
   // lövésszín a minta szerint: csupa Szikra III-mal kék (1×, 2×) vagy zöld (3×)
   const topLasers = gearOf(hull).lasers.length > 0 && gearOf(hull).lasers.every(key => key === 'laser3');
@@ -2850,6 +2869,7 @@ function detectionRadius(unit) {
 }
 function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.hp<=0) return;
+  if (fromPlayer && target.faction===undefined) damage *= formation().monster;
   if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
   target.hitAt = elapsed;
   if (target.armor > 0) damage *= 1 - target.armorCut; // páncélmodul: %-os csökkentés, amíg van páncél

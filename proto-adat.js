@@ -257,7 +257,7 @@ window.PD = (() => {
   function setDesign(m, id, name) {
     (profile.design ||= {})[DKEY[m]] = id || '';
     if (m === 1 && id) { profile.droneLook = ''; profile.droneEvent = ''; }
-    saveProfile();
+    save();
     if (!id) return (m ? 'Drón' : 'Hajó') + ' design levéve: a saját kinézet látszik';
     if (m === 1 && !drones().length) return name + ' aktív, de még nincs drónod';
     if (m === 1 && id[0] === 'e' && !drones().some(d => droneLevel(d) >= 10)) return name + ' esemény design: csak 10. szintű drónon látszik, neked még nincs ilyen';

@@ -334,6 +334,8 @@ const MI3C={};let MI3W=0 // MI3C.n: hányszor vártunk a modellre
 function MI3(k,L=15){const key=L+'|'+k;if(MI3C[key])return MI3C[key];const s=window.ship3d?.mira?.(L,k);if(s&&s.img){const c=document.createElement('canvas');c.width=s.img.height;c.height=s.img.width;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(-Math.PI/2);g.drawImage(s.img,-s.img.width/2,-s.img.height/2);return MI3C[key]=c.toDataURL()}
  if(!MI3W&&(MI3C.n=(MI3C.n||0)+1)<40)MI3W=setTimeout(()=>{MI3W=0;if(cur==='seged')render()},500);return ''}
 window.PROTO_DPLAIN=DPLAIN
+// melyik design melyik bónuszt adja (k: a DBON sora, p: % drónonként); a játék ebből számol (designBonusInfo)
+const DBC={};window.PROTO_DBONUS=id=>{if(id in DBC)return DBC[id];const i=[...DPLAIN.map(x=>'s:'+x[0]),...Object.keys(DLOOK).map(k=>'e:'+k),...PDR().map(k=>'p:'+k)].indexOf(id);return DBC[id]=i<0?null:{k:DBI(i),p:DBP(i)}}
 const DBEST=()=>window.PD&&DRONES.length?DRONES.reduce((a,d)=>d.lv>a.lv?d:a):{t:'lampas',lv:10}
 function pdKon(){const s=KS;for(const m of [0,1]){KS=m;const id=PD.design(m);KON[m]=id?kItems().findIndex(x=>x.id===id):-1}KS=s}
 function pdDesign(m,i){const s=KS;KS=m;const x=i<0?null:kItems()[i];KS=s;toast(PD.setDesign(m,x?x.id:'',x?x.n:''))}
