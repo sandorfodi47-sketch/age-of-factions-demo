@@ -321,12 +321,14 @@ function hudFrame() {
     const ally = pilot && isAlly(t);
     $('target-name').textContent = pilot ? t.name : (t.title || model.name);
     $('target-name').style.color = ally ? '#8dffb0' : '#ffb09a';
-    $('target-sub').textContent = (pilot ? factions[t.faction].name + (ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m';
+    $('target-sub').textContent = (pilot ? factions[t.faction].name + (ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m' + aiGearText(t);
     const maxHp = t.maxHp || t.hp, maxShield = t.maxShield || 0;
     $('target-hp').style.width = (t.hp / maxHp * 100) + '%';
     const k = t.scale || 1, num = v => k > 1 ? fmt(Math.round(v * k)) : Math.ceil(v); // világboss: milliós kijelzés
     $('target-hp-text').textContent = num(t.hp) + ' / ' + num(maxHp);
     $('target-shield-bar').hidden = !maxShield;
+    $('target-armor-bar').hidden = !t.armorMax;
+    if (t.armorMax) { $('target-armor').style.width = (t.armor / t.armorMax * 100) + '%'; $('target-armor-text').textContent = Math.ceil(t.armor) + ' / ' + t.armorMax; }
     if (maxShield) { $('target-shield').style.width = ((t.shield || 0) / maxShield * 100) + '%'; $('target-shield-text').textContent = num(t.shield || 0) + ' / ' + num(maxShield); }
   }
   slotCooldowns();
@@ -813,12 +815,14 @@ function update(dt) {
       if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
       shot.damage *= 1 - armorReduce(); // páncélmodul: %-os sebzéscsökkentés, amíg van páncél
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
-      p.shield -= absorbed; p.hp = Math.max(0, p.hp - armorHit(shot.damage - absorbed)); // pajzs → páncél → élet p.hitAt = elapsed; p.lastHitBy = shot.attacker || p.lastHitBy;
+      p.shield -= absorbed; p.hp = Math.max(0, p.hp - armorHit(shot.damage - absorbed)); // pajzs → páncél → élet
+      p.hitAt = elapsed; p.lastHitBy = shot.attacker || p.lastHitBy;
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
+      if (hit.mira && aiMiraHit(shot, hit)) continue;
       if (distance(hit, shot) >= (shieldUp(hit) ? shieldRadius(hit) : (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1))) continue;
       if (shot.heal) { shot.life = 0; healHit(hit, shot.heal); continue; } // gyógyító lövés: nem sebez
       shot.life = 0; impact(shot, hit);
@@ -1009,7 +1013,7 @@ function ship(unit, hostile, surface = ctx) {
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
       const t = elapsed + (unit.phase || 0) * 1.7;
       // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
-      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide, unit.bank * 26, t, hostile, elapsed);
+      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, unit.armor > 0 && unit.armorCut ? 'acel' : hide, unit.bank * 26, t, hostile, elapsed);
       if (lv) { const w = lv.span * len; surface.drawImage(lv.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
       const deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
       // két szomszédos dőlésképet átúsztat, így nem ugrál
@@ -1342,7 +1346,10 @@ function render() {
   for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
   for (const enemy of targets) {
+    const near = enemy.gear && enemy.x > viewLeft - 120 && enemy.x < viewRight + 120 && enemy.y > viewTop - 120 && enemy.y < viewBottom + 120;
+    if (near) drawAiDrones(enemy, ctx);
     ship(enemy, enemy.faction===undefined);
+    if (near) drawAiMira(enemy, ctx);
     pilotLabel(enemy); monsterLabel(enemy);
     drawUnitBars(enemy);
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#ff9a76');

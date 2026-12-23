@@ -1077,17 +1077,17 @@ function droneFile(type, level, plain) {
   return 'items/drones/' + type + '-' + String(level).padStart(2, '0') + '.png';
 }
 // burkolatnál a kép átfestve a burkolat színére (a világos részek színt kapnak)
-function droneImg(type, level, skin) {
+function droneImg(type, level, skin, plain) { // plain: gépi pilóta drónja, a te kinézeted nélkül
   if (hudSettings.icons3d === false || !droneSize3d[type]) return null;
-  const special = typeof profile !== 'undefined' && (profile.droneLook || (level >= 10 && profile.droneEvent));
+  const special = !plain && typeof profile !== 'undefined' && (profile.droneLook || (level >= 10 && profile.droneEvent));
   if (special) skin = '';
-  const key = droneFile(type, level) + (skin || ''); let e = droneImgs[key];
+  const key = droneFile(type, level, plain) + (skin || ''); let e = droneImgs[key];
   if (!e) { e = droneImgs[key] = {ready:null}; const im = new Image(); im.onload = () => {
       if (!skin || !droneSkins[skin]) { e.ready = im; return; }
       const cv = document.createElement('canvas'); cv.width = im.width; cv.height = im.height; const g = cv.getContext('2d');
       g.drawImage(im, 0, 0); g.globalCompositeOperation = 'color'; g.fillStyle = droneSkins[skin].color; g.fillRect(0, 0, cv.width, cv.height);
       g.globalCompositeOperation = 'destination-in'; g.drawImage(im, 0, 0); e.ready = cv; };
-    im.src = droneFile(type, level); }
+    im.src = droneFile(type, level, plain); }
   return e.ready;
 }
 const droneSvgCache = {};
@@ -1268,24 +1268,29 @@ function petShow() { const d = petGear(), gens = d.gens.map(k => equipByKey[k]).
   return {laser:d.lasers.length > 0, shield:gens.some(x => x.shield), drive:gens.some(x => x.speed), armor:petArmorReduce() > 0}; }
 function drawPet(g) {
   if (!pet.on || !profile.pet) return;
-  const lvl = petLevel(), scale = 1.15 + lvl * .05;
   if (pet.healBeam > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pet.healBeam * 3; g.strokeStyle = '#4dff8a'; g.lineWidth = 2.5; g.shadowColor = '#4dff8a'; g.shadowBlur = 10; g.beginPath(); g.moveTo(pet.x, pet.y); g.lineTo(player.x, player.y); g.stroke(); g.restore(); }
+  drawPetBody(g, pet, petLevel(), profile.pet.look || '', petShow(), petMaxShield(), petMaxHp());
+}
+// közös rajzoló: a te M.I.R.A.-d és a gépi pilótáké
+function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
+  const scale = 1.15 + lvl * .05;
   g.save(); g.translate(pet.x, pet.y); g.rotate(pet.angle);
   const thrust = Math.min(1, (pet.v || 0) / 120); // csak mozgás közben ég a láng, a sebességgel arányosan
   if (thrust > .05) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = (.45 + Math.random() * .3) * thrust;
     g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-8 * scale - (6 + Math.random() * 6) * scale * thrust, 0); g.lineTo(-8 * scale, 2); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   // 3D M.I.R.A. (Codex modellek): a 2D rajz hosszára méretezve; amíg nem töltődött be, marad a régi rajz
-  const sp3 = window.ship3d?.mira && hudSettings.ships3d !== false && window.ship3d.mira(Math.max(1, lvl), profile.pet.look || '', petShow());
+  const sp3 = window.ship3d?.mira && hudSettings.ships3d !== false && window.ship3d.mira(Math.max(1, lvl), look, show);
   if (sp3) { const len = (26 + (Math.max(1, lvl) - 1) * 1.1) * scale, w = sp3.span * len; g.drawImage(sp3.img, -w / 2, -w / 2, w, w);
     if (pet.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, pet.flash * 3); g.drawImage(sp3.img, -w / 2, -w / 2, w, w); } }
   else petShape(g, lvl, pet.flash > 0 ? '#ffffff' : '#7dffd0', scale);
   g.restore();
   if (pet.shield > 0 && pet.flash > 0) { g.strokeStyle = 'rgba(120,180,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(pet.x, pet.y, 24, 0, Math.PI * 2); g.stroke(); }
+  if (!bars) return;
   const w = 34 / camera.scale, h = 2.6 / camera.scale, y = pet.y + 24;
   g.fillStyle = '#0009'; g.fillRect(pet.x - w / 2, y, w, h * 2 + 1 / camera.scale);
-  g.fillStyle = '#4aa8ff'; g.fillRect(pet.x - w / 2, y, w * pet.shield / Math.max(1, petMaxShield()), h);
-  g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, y + h + 1 / camera.scale, w * pet.hp / Math.max(1, petMaxHp()), h);
+  g.fillStyle = '#4aa8ff'; g.fillRect(pet.x - w / 2, y, w * pet.shield / Math.max(1, maxShield), h);
+  g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, y + h + 1 / camera.scale, w * pet.hp / Math.max(1, maxHp), h);
 }
 // Szárnysegéd fül a Rendszerek ablakban
 function buildPet(content, text, redraw) {
@@ -1419,7 +1424,13 @@ function drawDroneBody(g, type, level, c) {
 }
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
-  const size = models[hull]?.size || 1, n = list.length, now = performance.now() / 1000;
+  const size = models[hull]?.size || 1;
+  const spread = Math.max(.05, Math.min(.6, profile.droneSpread || .6)); // csúszkával állítható távolság (Sanyi: 5–60%)
+  drawDroneSwarm(unit, surface, list, now => formationSpots(profile.formation || 'alap', list.length, (30 * size + 16) * spread, now), droneTurn);
+}
+// közös rajzoló: a te drónjaid és a gépi pilótáké (ai-felszereles.js); droneTurn: a raj saját fordulási állapota
+function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false) {
+  const now = performance.now() / 1000;
   const gap = now - droneTurn.t, dt = Math.min(.1, Math.max(0, gap)); droneTurn.t = now;
   if (droneTurn.a === null || gap > 1) { droneTurn.a = unit.angle; droneTurn.s = 1; } // szünet vagy ugrás után a helyükön
   let diff = unit.angle - droneTurn.a; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
@@ -1427,12 +1438,11 @@ function drawDrones(unit, surface) {
   const squeeze = 1 - .6 * Math.min(1, Math.abs(diff) / 1.1);
   droneTurn.s += (squeeze - droneTurn.s) * Math.min(1, dt * (squeeze < droneTurn.s ? 9 : 3)); // gyorsan összemegy, lassan nyílik szét
   const turn = droneTurn.a, ss = droneTurn.s;
-  const spread = Math.max(.05, Math.min(.6, profile.droneSpread || .6)); // csúszkával állítható távolság (Sanyi: 5–60%)
-  const spots = formationSpots(profile.formation || 'alap', n, (30 * size + 16) * spread, now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
+  const spots = spotsAt(now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
-    const level = droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);
-    const im = droneImg(d.type, level, d.skin);
+    const level = d.level || droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);
+    const im = droneImg(d.type, level, d.skin, plain);
     if (im) { const sz = 34 * droneSize3d[d.type][level - 1]; surface.save(); surface.translate(x, y); surface.rotate(turn + Math.PI / 2); surface.drawImage(im, -sz / 2, -sz / 2, sz, sz); surface.restore(); return; }
     surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
     surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56633'; surface.beginPath(); surface.ellipse(-12, 0, 4.5, 1.6, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
@@ -2806,8 +2816,11 @@ function detectionRadius(unit) {
 function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.hp<=0) return;
   if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
-  // a pajzs fogja fel először a sebzést
+  target.hitAt = elapsed;
+  if (target.armor > 0) damage *= 1 - target.armorCut; // páncélmodul: %-os csökkentés, amíg van páncél
+  // a pajzs fogja fel először a sebzést, utána a páncél (gépi pilótáknál), végül az élet
   if (target.shield>0) { const absorbed=Math.min(target.shield,damage); target.shield-=absorbed; damage-=absorbed; }
+  damage=aiArmorHit(target,damage);
   target.hp=Math.max(0,target.hp-damage);
   burst(target.x,target.y,'#ff926c',5);
   // aki rálő, azzal harcolni kezd: 15 mp-ig üldözi és visszalő, akkor is, ha messzebb kerül az otthonától
@@ -3081,6 +3094,7 @@ function eliteStep(dt, state) {
   const name = ['Vasrém', 'Feketeszárny', 'Zúzó', 'Vörös Kaszás', 'Árnyvihar'][Math.floor(Math.random() * 5)];
   targets.push({x, y, home:{x, y}, hp, maxHp:hp, shield:sh, maxShield:sh, hit:38, unitHit:12, faction:foe, name, title:name, rank:1, type:'colossus', heavy:true, elite:true,
     angle:0, cooldown:1, combatTarget:null, temperament:.5, nextDecision:0, phase:Math.random() * 6, leaveAt:180});
+  aiEquip(targets[targets.length - 1], {id:900 + Math.floor(Math.random() * 90), tier:'champion'}, 12 + danger() * 2);
   notify('Vigyázz! Nagyon erős ellenséges hajó tévedt az anyahajó közelébe: ' + name);
 }
 // ===== Állandó AI-pilóták: frakciónként 20, saját tempóban fejlődnek, bejárják a galaxist =====
@@ -3167,9 +3181,9 @@ const aiStyles = {bekes:{name:'békés gyűjtögető', icon:'⛏', temper:.12}, 
 function aiStyle(p) { return p.style ??= p.tier === 'champion' ? 'harcias' : ['bekes', 'vegyes', 'harcias', 'bekes', 'vegyes'][(p.id * 7 + 3) % 5]; }
 function aiUnit(p, at) {
   const s = aiStats(p);
-  return {x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
+  return aiEquip({x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
     name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' ' + aiStyles[aiStyle(p)].icon + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
-    aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:Math.min(.95, aiStyles[aiStyle(p)].temper + (p.tier === 'strong' ? .1 : 0) + Math.random() * .08), style:aiStyle(p), nextDecision:0, phase:Math.random() * 6};
+    aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:Math.min(.95, aiStyles[aiStyle(p)].temper + (p.tier === 'strong' ? .1 : 0) + Math.random() * .08), style:aiStyle(p), nextDecision:0, phase:Math.random() * 6}, p, s.level);
 }
 function aiArrivalPoint(p, from) {
   const map = maps[sector];
@@ -3389,7 +3403,7 @@ function aiLife(unit, dt) {
   // zsákmány felvétele
   if (unit.loot) {
     if (!drops.includes(unit.loot)) unit.loot = null;
-    else if (distance(unit, unit.loot) < 28) { drops = drops.filter(d => d !== unit.loot); burst(unit.loot.x, unit.loot.y, '#ffd27a', 6); p.xp += unit.loot.box || unit.loot.bonus ? 40 : 15; p.exp = (p.exp || 0) + 10; unit.loot = null; unit.nextJob = 0; }
+    else if (distance(unit, unit.loot) < 28) aiTakeLoot(unit);
   }
   if (unit.chase && (unit.chase.hp <= 0 || !targets.includes(unit.chase) && unit.chase !== player)) { unit.chase = null; unit.nextJob = Math.min(unit.nextJob ?? 0, .5); }
   unit.nextJob = (unit.nextJob ?? Math.random() * 3) - dt;
@@ -3440,6 +3454,7 @@ function aiFire(unit, aim, target, damage) {
   return 1;
 }
 function pilotStep(unit, dt) {
+  if (unit.gear) aiGearStep(unit, dt); // drón, M.I.R.A., pajzs, páncél
   if (unit.titan) { titanStep(unit, dt); return; }
   if (unit.worldBoss) { worldBossStep(unit, dt); return; }
   if (worldBoss?.hp > 0 && unit.faction !== undefined && worldBossAi(unit, dt)) return; // világboss idején mindenki oda tart
@@ -3814,7 +3829,7 @@ function drawUnitBars(unit) {
   if (!pilot && unit!==selected && !hudSettings.allBars) return;   // szörnynél csak kijelöléskor (beállítható)
   const size = (models[unit.type]?.size || 1) * (unit.rank>1 && !pilot ? (unit.rank===8 ? 1.5 : 1.25) : 1);
   const y = pilot ? unit.y + 44 : unit.y + 24*size + 6;
-  unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size));
+  unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size), unit.armor || 0, unit.armorMax || 0);
 }
 // szörny és NPC-hajó neve a csíkok alatt (közel, kijelölve vagy ha téged támad); pötty: piros támad, sárga kereskedő, szürke semleges
 function monsterLabel(unit) {
