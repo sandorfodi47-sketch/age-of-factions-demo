@@ -3125,6 +3125,20 @@ const aiShips = ['swift','sail','hawk','rover','wasp','maul','raven','colossus',
 const aiKey = () => profileKey + '-ai';
 function factionHome(faction) { const i = maps.findIndex(map => map.base && map.faction === faction); return i >= 0 ? i : 0; }
 function aiLevelOf(xp) { return Math.min(60, 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 400))); }
+// ===== Top játékosok (Sanyi 2026-12-23): a másik két frakcióban 1-1 méltó vetélytárs =====
+// A frakció első bajnoka az. A szintje és a pontjai a tiéddel tartanak lépést (90%, ill. 82% az alsó határ), a többit
+// maguk harcolják ki, így le is előzhetnek. Kezdőnél maradnak sima bajnokok.
+function aiTop(p) { return p.id === p.faction * 20 && [0, 1, 2].includes(profile.faction) && p.faction !== profile.faction; }
+function aiTopShare(p) { return (p.faction - profile.faction + 3) % 3 === 1 ? .9 : .82; }
+function aiMark(p) { return aiTop(p) ? '♛ ' : p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : ''; }
+function aiLevel(p) { const own = aiLevelOf(p.xp || 0); return aiTop(p) ? Math.max(own, Math.min(98, pilotLevel() - (aiTopShare(p) > .85 ? 0 : 1))) : own; }
+function aiTopStep(p) {
+  const k = aiTopShare(p);
+  p.growth = Math.max(p.growth, 4);
+  p.exp = Math.max(p.exp || 0, Math.round((profile.experience || 0) * k));
+  p.honor = Math.max(p.honor || 0, Math.round((profile.honor || 0) * k));
+  p.battle = Math.max(p.battle || 0, Math.round((profile.battle || 0) * k));
+}
 function aiXpFor(level) { return 400 * (level - 1) ** 2; }
 let aiRoster = null;
 function aiInit() {
@@ -3165,12 +3179,16 @@ function aiSeedPoints() {
 function aiSave() { try { localStorage.setItem(aiKey(), JSON.stringify(aiRoster)); } catch {} }
 // a pilóta ereje a szintjéből és a rangjából jön; a hajója is a szinttel cserélődik
 function aiStats(p) {
-  const level = aiLevelOf(p.xp), champion = p.tier === 'champion', strong = p.tier === 'strong';
+  const level = aiLevel(p), champion = p.tier === 'champion', strong = p.tier === 'strong';
   const type = champion ? (level >= 18 ? 'titan' : 'colossus') : aiShips[Math.min(aiShips.length - 2, Math.floor(level / 3.5))];
   const ship = models[type], k = (.55 + level * .07) * (champion ? 1.8 : strong ? 1.25 : 1);
   // a látott hajó a szinthez illő: 16. szinttől a nagy osztályok (csatahajó, hordozó...) közül, pilótánként más
   const fits = Object.keys(models).filter(key => models[key].shipClass && models[key].level <= level + (champion ? 6 : 0)).sort((a, b) => models[b].level - models[a].level).slice(0, 3);
-  const look = level >= 16 && fits.length ? fits[p.id % fits.length] : type;
+  const top = aiTop(p), look = level >= 16 && fits.length ? fits[top ? Math.min(p.faction % 2, fits.length - 1) : p.id % fits.length] : type;
+  if (top && level >= 16 && pilotLevel() >= 16) { // párbaj egyenlő felek közt: jó felszereléssel kb. 30–50 mp alatt győzhető le, gyengével ő nyer
+    const pool = Math.max(models[look].hp + models[look].shield, laserDamage({type:look, faction:p.faction}) / Math.max(.08, models[hull].cadence) * 75), tank = maxHp() + shieldCapacity();
+    return {level, type:look, hp:Math.round(pool * .6), shield:Math.round(pool * .4), hit:Math.max(8, tank / 125), unitHit:2 + level * .8, heavy:true};
+  }
   return {level, type:look, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1) * (level >= 16 ? 1 + (level - 15) / 25 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
 }
 // út a szektorok között: a következő ugrás a cél felé (szélességi keresés az ugrókapukon át)
@@ -3181,7 +3199,7 @@ function aiNextHop(from, to) {
   const gates = maps[from].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : from;
 }
 function aiPickGoal(p) {
-  { const bm = maps.findIndex(m => m.bossMap); if (bm >= 0 && aiLevelOf(p.xp) >= 6 && Math.random() < .2) return bm; } // néha a boss-térképre mennek
+  { const bm = maps.findIndex(m => m.bossMap); if (bm >= 0 && aiLevel(p) >= 6 && Math.random() < .2) return bm; } // néha a boss-térképre mennek
   if (p.tier === 'champion') {
     // a bajnokok egymást keresik, vagy rátörnek egy másik frakció otthonára
     const rivals = aiRoster.filter(o => o.tier === 'champion' && o.faction !== p.faction && !o.dead);
@@ -3197,7 +3215,7 @@ function aiStyle(p) { return p.style ??= p.tier === 'champion' ? 'harcias' : ['b
 function aiUnit(p, at) {
   const s = aiStats(p);
   return aiEquip({x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
-    name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' ' + aiStyles[aiStyle(p)].icon + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
+    name:aiMark(p) + p.name + ' ' + aiStyles[aiStyle(p)].icon + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
     aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:Math.min(.95, aiStyles[aiStyle(p)].temper + (p.tier === 'strong' ? .1 : 0) + Math.random() * .08), style:aiStyle(p), nextDecision:0, phase:Math.random() * 6}, p, s.level);
 }
 function aiArrivalPoint(p, from) {
@@ -3220,6 +3238,7 @@ function aiReconcile(scattered) {
 function aiWorldStep(dt) {
   aiInit(); aiSeasonStep(dt);
   for (const p of aiRoster) {
+    if (aiTop(p)) aiTopStep(p);
     p.xp += p.growth * dt;
     if (p.sector !== sector && !p.dead) aiOffscreenBattle(p, dt);
     if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.sector = factionHome(p.faction); p.from = null; p.respawned = true; p.goal = null; } continue; }
@@ -3261,7 +3280,7 @@ function buildWar(content, text, button, redraw) {
   content.append(head);
   for (let f = 0; f < 3; f++) {
     text(content, 'h3', factions[f].name + (f === profile.faction ? ' (mi)' : ''));
-    for (const p of warSquad(f)) text(content, 'p', (p.tier === 'champion' ? '★ ' : '◆ ') + p.name + ' · ' + aiLevelOf(p.xp) + '. szint · ' + (p.dead ? 'újraéledés ' + Math.ceil(p.dead) + ' mp' : maps[p.sector].name) + (p.warRush ? ' · úton: ' + maps[p.warGoal].name : ''));
+    for (const p of warSquad(f)) text(content, 'p', aiMark(p) + p.name + ' · ' + aiLevel(p) + '. szint · ' + (p.dead ? 'újraéledés ' + Math.ceil(p.dead) + ' mp' : maps[p.sector].name) + (p.warRush ? ' · úton: ' + maps[p.warGoal].name : ''));
     if (f !== profile.faction) {
       button('Kihívás: jöjjenek hozzánk', () => { notify(declareWar(f, true)); redraw(); });
       button('Támadás: menjünk hozzájuk', () => { notify(declareWar(f, false)); redraw(); });
@@ -3295,13 +3314,17 @@ function aiOffscreenBattle(p, dt) {
   if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006) * (aiSeason.mode === 'battle' ? 3 : 1) * (style === 'harcias' ? 2 : style === 'bekes' ? .2 : 1)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
 }
 function buildLadder(content, text, redraw) {
-  aiInit();
+  aiInit(); for (const p of aiRoster) if (aiTop(p)) aiTopStep(p);
   const me = {me:true, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel()};
-  const all = [me, ...aiRoster.map(p => ({name:(p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : '') + p.name + ' ' + aiStyles[aiStyle(p)].icon, faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle || 0), exp:Math.round(p.exp || 0), level:aiLevelOf(p.xp)}))];
+  const all = [me, ...aiRoster.map(p => ({name:aiMark(p) + p.name + ' ' + aiStyles[aiStyle(p)].icon, faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle || 0), exp:Math.round(p.exp || 0), level:aiLevel(p)}))];
   { const row = document.createElement('div'); row.className = 'skill-actions'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '⟳ Frissítés';
     b.title = 'A rangsor újraszámolása a mostani pontokkal'; b.disabled = !redraw; b.addEventListener('click', () => { const top = content.scrollTop; redraw(); content.scrollTop = top; notify('Rangsor frissítve'); });
     row.append(b); content.append(row); }
   text(content, 'p', 'Te és a három frakció ' + aiRoster.length + ' pilótája egy listában. Közben is gyűlnek a pontok: bárki lelő egy szörnyet, NPC-t vagy pilótát, pontot kap; a ⟳ Frissítés gombbal látod a legfrissebb állást.').className = 'skill-tip';
+  { const best = [0, 1, 2].map(f => all.filter(e => e.faction === f).sort((a, b) => b.rank - a.rank)[0]).filter(Boolean);
+    text(content, 'h3', 'A frakciók elsői'); const box = document.createElement('ol'); box.className = 'ladder';
+    best.sort((a, b) => b.rank - a.rank).forEach(e => { const li = document.createElement('li'); li.textContent = factions[e.faction].name + ': ' + e.name + ' · ' + fmt(e.rank) + ' rangpont · ' + e.level + '. szint'; li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); });
+    content.append(box); }
   for (const [key, title, unit] of [['rank', 'Rangpont', 'rangpont'], ['battle', 'Csatapont', 'csatapont'], ['exp', 'Tapasztalat', 'TP']]) {
     const list = [...all].sort((a, b) => b[key] - a[key]), mine = list.indexOf(me);
     text(content, 'h3', title + ' · te: ' + (mine + 1) + '. hely');
@@ -3310,6 +3333,7 @@ function buildLadder(content, text, redraw) {
     if (mine >= 15) { const li = document.createElement('li'); li.value = mine + 1; li.className = 'me'; li.textContent = me.name + ' · ' + fmt(me[key]) + ' ' + unit; box.append(li); }
     content.append(box);
   }
+  text(content, 'p', '♛ a másik frakciók top játékosa: veled együtt fejlődik, és meg is előzhet · ★ bajnok · ◆ erősebb pilóta.').className = 'skill-tip';
   text(content, 'p', 'Jellem: ⛏ békés gyűjtögető (inkább ércet, ládát szed, kerüli a harcot), ⚖ vegyes, ⚔ harcias (a legerősebb ellenfelet keresi, hogy ő legyen az első).').className = 'skill-tip';
   text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), bajnok 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
 }
