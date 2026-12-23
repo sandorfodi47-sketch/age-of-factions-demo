@@ -333,13 +333,17 @@ const MIMG={};function miraImg(c,big){const k=c+big;if(MIMG[k])return MIMG[k];co
 const MI3C={};let MI3W=0 // MI3C.n: hányszor vártunk a modellre
 function MI3(k,L=15){const key=L+'|'+k;if(MI3C[key])return MI3C[key];const s=window.ship3d?.mira?.(L,k);if(s&&s.img){const c=document.createElement('canvas');c.width=s.img.height;c.height=s.img.width;const g=c.getContext('2d');g.translate(c.width/2,c.height/2);g.rotate(-Math.PI/2);g.drawImage(s.img,-s.img.width/2,-s.img.height/2);return MI3C[key]=c.toDataURL()}
  if(!MI3W&&(MI3C.n=(MI3C.n||0)+1)<40)MI3W=setTimeout(()=>{MI3W=0;if(cur==='seged')render()},500);return ''}
+window.PROTO_DPLAIN=DPLAIN
+const DBEST=()=>window.PD&&DRONES.length?DRONES.reduce((a,d)=>d.lv>a.lv?d:a):{t:'lampas',lv:10}
+function pdKon(){const s=KS;for(const m of [0,1]){KS=m;const id=PD.design(m);KON[m]=id?kItems().findIndex(x=>x.id===id):-1}KS=s}
+function pdDesign(m,i){const s=KS;KS=m;const x=i<0?null:kItems()[i];KS=s;toast(PD.setDesign(m,x?x.id:'',x?x.n:''))}
 function kItems(){
  // kis (A) és nagy (B) változat: a használt hajó mérete dönt, 1,3-ig kis, fölötte nagy (Pöröly 1,1 → kis, Mindenség 2,4 → nagy)
- if(KS===0){const big=(DS==='m'?2.4:1.1)>1.3,v=big?'_b':'';return [...SHIPLOOKS.map(([k,n,e,c])=>({n,e:e+(big?' · nagy változat':' · kis változat'),c,pic:`<img src="${window.EMB&&EMB['kn/'+k+v]||'proto/kinezet/'+k+v+'.png'}">`,g:M3('ship','ev_'+k+(big?'_b':'_a')+'.glb')})),
-  ...PREM.map(([t,c,a])=>{const x=a.find(y=>y[2]===(big?'large':'small'));return {n:t,e:'prémium · '+(big?'nagy':'kis')+' változat: '+x[1],c,pic:`<img src="${PIMG(x[0])}">`,prem:1,g:M3('premium',x[0]+'.glb')}})]}
- if(KS===1)return [...DPLAIN.map(([n,c,f])=>({n,e:'minden drónra',c,pic:`<img src="${DIMG({t:'lampas',lv:10},1)}" style="filter:${f}">`,all:'minden drónodra'})),
-  ...Object.entries(DLOOK).map(([k,[n,e]])=>({n,e:e+' · csak 10. szint',c:'#cfe6ff',pic:`<img src="${KIMG('look-'+k)}">`,all:'a 10. szintű drónjaidra',ev:1})),
-  ...PREM.flatMap(([t,c,a])=>a.filter(y=>y[2]==='drone').map(y=>({n:t+' · '+y[1],e:'prémium · minden drónra',c,pic:`<img src="${PIMG(y[0])}">`,all:'minden drónodra',prem:1,g:M3('premium',y[0]+'.glb')})))
+ if(KS===0){const big=(window.PD?PD.shipSize(DS==='m'?'mindenseg':DSK):DS==='m'?2.4:1.1)>1.3,v=big?'_b':'';return [...SHIPLOOKS.map(([k,n,e,c])=>({id:k,n,e:e+(big?' · nagy változat':' · kis változat'),c,pic:`<img src="${window.EMB&&EMB['kn/'+k+v]||'proto/kinezet/'+k+v+'.png'}">`,g:M3('ship','ev_'+k+(big?'_b':'_a')+'.glb')})),
+  ...PREM.filter(p=>p[2].some(y=>y[2]===(big?'large':'small'))).map(([t,c,a])=>{const x=a.find(y=>y[2]===(big?'large':'small'));return {id:'p:'+x[0].replace(/-(small|large)$/,''),n:t,e:'prémium · '+(big?'nagy':'kis')+' változat: '+x[1],c,pic:`<img src="${PIMG(x[0])}">`,prem:1,g:M3('premium',x[0]+'.glb')}})]}
+ if(KS===1)return [...DPLAIN.map(([n,c,f])=>({id:'s:'+n,n,e:'minden drónra',c,pic:`<img src="${DIMG(DBEST(),1)}" style="filter:${f}">`,all:'minden drónodra'})),
+  ...Object.entries(DLOOK).map(([k,[n,e]])=>({id:'e:'+k,n,e:e+' · csak 10. szint',c:'#cfe6ff',pic:`<img src="${KIMG('look-'+k)}">`,all:'a 10. szintű drónjaidra',ev:1})),
+  ...PREM.flatMap(([t,c,a])=>a.filter(y=>y[2]==='drone').map(y=>({id:'p:'+y[0],n:t+' · '+y[1],e:'prémium · minden drónra',c,pic:`<img src="${PIMG(y[0])}">`,all:'minden drónodra',prem:1,g:M3('premium',y[0]+'.glb')})))
   ]  // a régi 4 ünnepi burkolat (drónfajtánként külön kép) kivéve, Sanyi 2026-12-19: minden designból egy van, az mind a 4 drónfajtára jó
  return [...SHIPLOOKS.map(([k,n,e,c])=>({n,e:e+' (javaslat)',c,pic:`<img src="${MI3(k)||miraImg(c,0)}">`,big:`<img src="${MI3(k)||miraImg(c,1)}">`,g:MIRAD[k]?'mira:'+k:null})),
   ...PREM.flatMap(([t,c,a])=>a.filter(y=>y[2]==='mira').map(y=>({n:t+' · '+y[1],e:'prémium',c,pic:`<img src="${PIMG(y[0])}">`,prem:1,g:'mira:'+y[0].split('-')[0]}))),
@@ -486,7 +490,7 @@ document.addEventListener('pointerup',e=>{if(!drag){dragStart=null;return}
  if(el&&el.classList.contains('e')){const pk=el.dataset.pk;g.classList.add('in');setTimeout(()=>{g.remove();fitTo(pk,d.x);pick=null;render();document.querySelectorAll('.co').forEach(c=>c.classList.add(c.dataset.pk===pk?'pop':'still'))},170);return}
  g?.remove();if(el)toast('Ez a hely foglalt: kattints rá, és előbb szereld le');pick=null;render()})
 function render(){menu=document.getElementById('ug-menu')||menu
- if(window.PD)pdSync()
+ if(window.PD){pdSync();pdKon()}
  menu.querySelectorAll('.mh').forEach(b=>{b.classList.toggle('on',b.dataset.f===cur);b.style.transform=''})
  document.body.classList.toggle('p-open',!!cur);document.body.classList.toggle('ug-open',!!cur);if(!cur)return
  const c=content();setTimeout(v3init)
@@ -558,8 +562,8 @@ document.addEventListener('click',e=>{if(Date.now()-(window.dragJustEnded||0)<35
  {const z=t.closest('[data-v3]');if(z){V3[z.dataset.v3]=z.dataset.m==='3';return render()}}
  {const f=t.closest('[data-fac]');
  if(t.closest('[data-ddes]')){DDES=true;dsel=null;pick=null;choice=null;return render()}
- if(t.closest('[data-kact]')){const [m,i]=t.closest('[data-kact]').dataset.kact.split('.').map(Number);KON[m]=i;return render()}
- if(t.closest('[data-koff]')){KON[+t.closest('[data-koff]').dataset.koff]=-1;return render()}
+ if(t.closest('[data-kact]')){const [m,i]=t.closest('[data-kact]').dataset.kact.split('.').map(Number);if(window.PD)pdDesign(m,i);KON[m]=i;return render()}
+ if(t.closest('[data-koff]')){const m=+t.closest('[data-koff]').dataset.koff;if(window.PD)pdDesign(m,-1);KON[m]=-1;return render()}
  if(t.closest('[data-ks]')){KS=+t.closest('[data-ks]').dataset.ks;return render()}
  if(t.closest('[data-ki]')){KSEL[KS]=+t.closest('[data-ki]').dataset.ki;return render()}
  if(t.closest('[data-kon]')){KON[KS]=KON[KS]===KSEL[KS]?-1:KSEL[KS];return render()}

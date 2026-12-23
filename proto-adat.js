@@ -252,6 +252,17 @@ window.PD = (() => {
   }
   function mats(list) { const M = {}, H = {}; for (const r of list) for (const k of Object.keys(r[3])) { M[k] = matInfo(k); H[k] = matHave(k); } return [M, H]; }
   function mbuild(r) { if (!r.okv) return r.why || 'Még hiányzik valami'; const t = r.build(); saveProfile(); hud(); return t; }
+  // ---------- Designok (hajó: 0, drón: 1): a profilba mentve, a játék innen rajzol ----------
+  const DKEY = ['ship', 'drone'], design = m => profile.design?.[DKEY[m]] || '';
+  function setDesign(m, id, name) {
+    (profile.design ||= {})[DKEY[m]] = id || '';
+    if (m === 1 && id) { profile.droneLook = ''; profile.droneEvent = ''; }
+    saveProfile();
+    if (!id) return (m ? 'Drón' : 'Hajó') + ' design levéve: a saját kinézet látszik';
+    if (m === 1 && !drones().length) return name + ' aktív, de még nincs drónod';
+    if (m === 1 && id[0] === 'e' && !drones().some(d => droneLevel(d) >= 10)) return name + ' esemény design: csak 10. szintű drónon látszik, neked még nincs ilyen';
+    return name + (m ? ' a drónjaidon' : ' a hajódon');
+  }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();

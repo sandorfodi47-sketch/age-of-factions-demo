@@ -622,6 +622,18 @@ function hexShield(unit) {
   ctx.beginPath(); ctx.arc(unit.x, unit.y, r, unit.shieldAngle - .7, unit.shieldAngle + .7); ctx.stroke(); ctx.restore();
 }
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
+// A rajzolt 3D modell fájlja: a saját hajódon az aktív hajó design (Szerelődokk › Design), másnál a hajó saját modellje
+function shipFile(unit) {
+  if (unit.type === 'admin') return 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko');
+  const id = unit === player && typeof profile !== 'undefined' && profile.design?.ship; if (!id) return unit.type;
+  const big = (models[unit.type]?.size || 1) > 1.3; // 1,3-ig kis, fölötte nagy változat
+  return id.startsWith('p:') ? '../proto/m3/premium/' + id.slice(2) + (big ? '-large' : '-small') : 'ev_' + id + (big ? '_b' : '_a');
+}
+// a design ugyanakkora helyet foglal el, mint az eredeti hajó
+function designFit(unit, sp) {
+  if (unit !== player || shipFile(unit) === unit.type || unit.type === 'admin') return 1;
+  const own = window.ship3d.sprite(unit.type, ''); return own ? own.span / sp.span : 1;
+}
 function exhaust(unit, accent, level, k, hostile) {
   // a képen kívüli hajók nem gyártanak szikrát (különben elfogy a keret, és a saját hajód lángja nem fér be)
   const cs = camera.scale || 1, cx = camera.centerX ?? player.x, cy = camera.centerY ?? player.y;
@@ -631,8 +643,8 @@ function exhaust(unit, accent, level, k, hostile) {
   // 3D hajónál a láng a modell valódi hajtóműveiből jön (Sanyi: csak ahol a hajtómű körei vannak)
   let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
   if (look && window.ship3d && hudSettings.ships3d !== false) {
-    const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, '');
-    if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0; pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
+    const sp = window.ship3d.sprite(shipFile(unit), '');
+    if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
   }
   // Sanyi 2026-12-20: mindenkinek ugyanekkora (kicsi) lángja van, a sebességtől függetlenül (a teljes gáz lángja túl nagy volt)
   level = .4;
@@ -1006,8 +1018,8 @@ function ship(unit, hostile, surface = ctx) {
     // a saját hajódon a Felszerelés lapon beállított kinézet (mi látszódjon)
     let hide = unit === player && typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
     if (unit === player && typeof shipArmor === 'function' && shipArmor(unit.type).mod) hide += (hide ? ',' : '') + 'acel'; // páncélmodullal látszanak a lemezek
-    const sp = window.ship3d.sprite(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, hide);
-    if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = x1 - x0;
+    const sp = window.ship3d.sprite(shipFile(unit), hide);
+    if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp);
       // Sanyi: kanyarban kicsit bedől, egyenesen finoman billeg és lebeg (nem merev felülnézet)
       // fordulás (akár hirtelen is) bedönti, aztán kb. 1 mp alatt visszaáll
       let d = 0;
@@ -1016,7 +1028,7 @@ function ship(unit, hostile, surface = ctx) {
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
       const t = elapsed + (unit.phase || 0) * 1.7;
       // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
-      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(unit.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : unit.type, unit.armor > 0 && unit.armorCut ? 'acel' : hide, unit.bank * 26, t, hostile, elapsed);
+      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(shipFile(unit), unit.armor > 0 && unit.armorCut ? 'acel' : hide, unit.bank * 26, t, hostile, elapsed);
       if (lv) { const w = lv.span * len; surface.drawImage(lv.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
       const deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
       // két szomszédos dőlésképet átúsztat, így nem ugrál
@@ -1555,7 +1567,7 @@ function frame(now) {
     try{
     let hide = typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
     if (typeof shipArmor === 'function' && shipArmor(player.type).mod) hide += (hide ? ',' : '') + 'acel'; // páncélmodullal látszanak a lemezek
-    window.ship3d.warp(ctx,viewWidth,viewHeight,player.type === 'admin' ? 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko') : player.type, hide,1-transit.left/3,maps[sector].name,maps[transit.gate.to].name);
+    window.ship3d.warp(ctx,viewWidth,viewHeight,shipFile(player), hide,1-transit.left/3,maps[sector].name,maps[transit.gate.to].name);
     }catch(error){warpFailed=true;console.warn('Ugrásnézet',error)}
   }
   requestAnimationFrame(frame);
