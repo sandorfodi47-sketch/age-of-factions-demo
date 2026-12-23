@@ -2208,9 +2208,12 @@ function designBonusInfo() {
   const n = id[0] === 'e' ? drones().filter(d => droneLevel(d) >= 10).length : drones().length;
   return {kind:b.k, pct:n * b.p / 100, full:n >= 10};
 }
+const designStats = ['laser', 'shield', 'armor', 'rocket', 'xp', 'monster'];
 function designBonus(m) {
+  // hajó design: fix bónusz, esemény +3%, prémium +5%
+  const sh = profile.design?.ship && window.PROTO_SBONUS?.(profile.design.ship); if (sh) m[designStats[sh.k]] *= 1 + sh.p / 100;
   const b = designBonusInfo(); if (!b) return;
-  m[['laser', 'shield', 'armor', 'rocket', 'xp', 'monster'][b.kind]] *= 1 + b.pct;
+  m[designStats[b.kind]] *= 1 + b.pct;
   if (!b.full) return;
   if (b.kind === 0) m.crit += .03; // lézerpontosság: a lézer sosem téveszt, ezért kritikus találat (dupla sebzés) esélye
   if (b.kind === 1) m.armor *= 1.03;
