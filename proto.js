@@ -599,7 +599,7 @@ if(f){setFac(+f.dataset.fac);return}}
  if(pick&&!t.closest('.stash,.flist,.sq')&&!t.dataset.s){pick=choice=null;return render()}
  if(t.dataset.s){sub=+t.dataset.s;pick=choice=null;zoom=null;dsel=null;sel=-1;filt='Mind';return render()}
  if(t.closest('.qset'))return toast('Gyorssáv beállítása – innen nyílik, nem a menüből')
- if(t.closest('.qskill'))return toast('Gravitációs horgony (Q): a kijelölt célpont 3 mp-re megdermed · 30 mp újratöltés')
+ if(t.closest('.qskill'))return toast('Gravitációs horgony (Q): a célpont 3 mp-re megdermed, utána a hajód lőtávon belül követi · 30 mp újratöltés')
  if(t.closest('.qpage')){const b=t.closest('.qpage');b.textContent=b.textContent==='1/2'?'2/2':'1/2';return toast('Gyorssáv: '+b.textContent[0]+'. lap')}
  if(t.closest('.qcam'))return toast('Kamera a hajóra')
  if(t.closest('.qcfg')){const b=t.closest('.qcfg');b.textContent=b.textContent[0]==='1'?'2 ▾':'1 ▾';return toast('Konfiguráció: '+b.textContent[0])}

@@ -65,7 +65,7 @@ const models = {
     shape:[[26,0],[14,10],[0,16],[-16,18],[-24,10],[-20,0],[-24,-10],[-16,-18],[0,-16],[14,-10]]},
   fang: {name:'Méregfog', role:'Sorvasztó vadász', hp:400, shield:270, speed:246, cadence:0.15, damage:3.5, color:'#a7ff5a', price:0, crystals:45000, level:12, size:1.3, ability:{name:'Méregfelhő', desc:'A kijelölt célpont 6 mp-ig folyamatosan sérül', kind:'burn', value:2, time:6, cool:25}, canopy:'slim', parts:[[[[20,19],[10,20],[12,16]],'a'],[[[20,-19],[10,-20],[12,-16]],'a']],
     shape:[[24,0],[10,4],[14,14],[22,20],[8,22],[-6,10],[-20,8],[-14,0],[-20,-8],[-6,-10],[8,-22],[22,-20],[14,-14],[10,-4]]},
-  anchor: {name:'Horgony', role:'Gravitációs csatahajó', hp:449, shield:288, speed:246, cadence:0.15, damage:3.5, color:'#5fd0ff', price:0, crystals:45000, level:12, size:1.35, ability:{name:'Gravitációs horgony', desc:'A kijelölt célpont 3 mp-re megdermed', kind:'freeze', value:1, time:3, cool:30}, canopy:'slim', parts:[[[[-4,11],[-22,11],[-22,14],[-4,14]],'a'],[[[-4,-11],[-22,-11],[-22,-14],[-4,-14]],'a']],
+  anchor: {name:'Horgony', role:'Gravitációs csatahajó', hp:449, shield:288, speed:246, cadence:0.15, damage:3.5, color:'#5fd0ff', price:0, crystals:45000, level:12, size:1.35, ability:{name:'Gravitációs horgony', desc:'3 mp dermesztés, utána a hajód követi', kind:'freeze', value:1, time:3, cool:30}, canopy:'slim', parts:[[[[-4,11],[-22,11],[-22,14],[-4,14]],'a'],[[[-4,-11],[-22,-11],[-22,-14],[-4,-14]],'a']],
     shape:[[28,0],[14,4],[4,6],[6,12],[-4,16],[-24,14],[-22,8],[-14,6],[-20,0],[-14,-6],[-22,-8],[-24,-14],[-4,-16],[6,-12],[4,-6],[14,-4]]},
   spinner: {name:'Pörgető', role:'Gyorstüzelő ágyúhajó', hp:404, shield:270, speed:180, cadence:0.15, damage:3.25, color:'#ffb347', price:0, crystals:40000, level:11, size:1.35, ability:{name:'Sortűz', desc:'6 mp-ig kétszer olyan gyorsan lő', kind:'rapid', value:0.5, time:6, cool:30}, canopy:'slim', parts:[[[[8,14],[26,15],[26,17],[8,17]],'a'],[[[8,-14],[26,-15],[26,-17],[8,-17]],'a']],
     shape:[[24,-6],[28,-4],[28,4],[24,6],[14,8],[10,18],[-8,20],[-20,14],[-24,6],[-18,0],[-24,-6],[-20,-14],[-8,-20],[10,-18],[14,-8]]},
@@ -103,7 +103,7 @@ const models = {
     shape:[[28, 0], [20, 6], [18, 10], [22, 12], [22, 20], [-14, 20], [-14, 12], [-22, 10], [-26, 4], [-24, 0], [-26, -4], [-22, -10], [-14, -12], [-14, -20], [22, -20], [22, -12], [18, -10], [20, -6]]},
   vihartoro: {name:"Vihartörő", role:"Csatahajó, kettős uszony", shipClass:"Csatahajó", hp:762, shield:496, speed:236, cadence:0.15, damage:4.31, color:'#8fb8ff', price:0, crystals:110000, level:24, size:1.6, ability:{name:"Töltött lövés", desc:"A következő lövés ötszörös sebzés", kind:'charge', value:5, time:10, cool:20},
     shape:[[34, 0], [24, 3], [14, 4], [10, 12], [2, 12], [-2, 6], [-10, 8], [-16, 18], [-24, 18], [-20, 8], [-26, 4], [-24, 0], [-26, -4], [-20, -8], [-24, -18], [-16, -18], [-10, -8], [-2, -6], [2, -12], [10, -12], [14, -4], [24, -3]]},
-  acelvihar: {name:"Acélvihar", role:"Csatahajó, X-alakú karok", shipClass:"Csatahajó", hp:800, shield:520, speed:234, cadence:0.15, damage:4.4, color:'#d0e4ff', price:0, crystals:118000, level:25, size:1.6, ability:{name:"Gravitációs horgony", desc:"A kijelölt célpont 3 mp-re megdermed", kind:'freeze', value:1, time:3, cool:30},
+  acelvihar: {name:"Acélvihar", role:"Csatahajó, X-alakú karok", shipClass:"Csatahajó", hp:800, shield:520, speed:234, cadence:0.15, damage:4.4, color:'#d0e4ff', price:0, crystals:118000, level:25, size:1.6, ability:{name:"Gravitációs horgony", desc:"3 mp dermesztés, utána a hajód követi", kind:'freeze', value:1, time:3, cool:30},
     shape:[[26, 0], [14, 4], [24, 16], [18, 20], [6, 10], [-6, 10], [-18, 22], [-24, 18], [-14, 4], [-24, 2], [-24, 0], [-24, -2], [-14, -4], [-24, -18], [-18, -22], [-6, -10], [6, -10], [18, -20], [24, -16], [14, -4]]},
   bosszu: {name:"Bosszúálló", role:"Csatahajó, koronás orr", shipClass:"Csatahajó", hp:838, shield:544, speed:232, cadence:0.15, damage:4.49, color:'#ff6f8f', price:0, crystals:126000, level:26, size:1.6, ability:{name:"Elnyelés", desc:"4 mp-ig a találatok gyógyítanak", kind:'absorb', value:1, time:4, cool:40},
     shape:[[30, 0], [24, 4], [30, 8], [22, 10], [28, 15], [16, 16], [10, 20], [-8, 20], [-22, 14], [-26, 6], [-24, 0], [-26, -6], [-22, -14], [-8, -20], [10, -20], [16, -16], [28, -15], [22, -10], [30, -8], [24, -4]]},
@@ -131,7 +131,7 @@ const models = {
     shape:[[28, 0], [28, 6], [22, 8], [22, 16], [26, 18], [26, 24], [14, 24], [10, 20], [-14, 20], [-18, 24], [-28, 24], [-28, 16], [-24, 12], [-28, 6], [-26, 0], [-28, -6], [-24, -12], [-28, -16], [-28, -24], [-18, -24], [-14, -20], [10, -20], [14, -24], [26, -24], [26, -18], [22, -16], [22, -8], [28, -6]]},
   csillagtron: {name:"Csillagtrón", role:"Szuperhordozó, csillag alakú", shipClass:"Szuperhordozó", hp:1408, shield:904, speed:208, cadence:0.15, damage:5.84, color:'#fff09a', price:0, crystals:348000, level:41, size:1.9, ability:{name:"Töltött lövés", desc:"A következő lövés ötszörös sebzés", kind:'charge', value:5, time:10, cool:20},
     shape:[[36, 0], [14, 6], [18, 24], [6, 12], [-6, 14], [-16, 26], [-14, 10], [-28, 6], [-26, 0], [-28, -6], [-14, -10], [-16, -26], [-6, -14], [6, -12], [18, -24], [14, -6]]},
-  melysegura: {name:"Mélység Ura", role:"Szuperhordozó, sötét manta", shipClass:"Szuperhordozó", hp:1446, shield:928, speed:207, cadence:0.15, damage:5.93, color:'#6f9fff', price:0, crystals:373000, level:42, size:1.95, ability:{name:"Gravitációs horgony", desc:"A kijelölt célpont 3 mp-re megdermed", kind:'freeze', value:1, time:3, cool:30},
+  melysegura: {name:"Mélység Ura", role:"Szuperhordozó, sötét manta", shipClass:"Szuperhordozó", hp:1446, shield:928, speed:207, cadence:0.15, damage:5.93, color:'#6f9fff', price:0, crystals:373000, level:42, size:1.95, ability:{name:"Gravitációs horgony", desc:"3 mp dermesztés, utána a hajód követi", kind:'freeze', value:1, time:3, cool:30},
     shape:[[26, 0], [22, 8], [10, 12], [2, 26], [-8, 28], [-14, 20], [-18, 12], [-28, 6], [-28, 0], [-28, -6], [-18, -12], [-14, -20], [-8, -28], [2, -26], [10, -12], [22, -8]]},
   hajnalcsillag: {name:"Hajnalcsillag", role:"Szuperhordozó, fénygyűrűs orr", shipClass:"Szuperhordozó", hp:1484, shield:952, speed:205, cadence:0.15, damage:6.02, color:'#ffc8e0', price:0, crystals:399000, level:43, size:1.95, ability:{name:"Elnyelés", desc:"4 mp-ig a találatok gyógyítanak", kind:'absorb', value:1, time:4, cool:40},
     shape:[[34, 0], [26, 4], [14, 6], [6, 14], [-8, 16], [-20, 12], [-28, 6], [-26, 0], [-28, -6], [-20, -12], [-8, -16], [6, -14], [14, -6], [26, -4]]},
@@ -159,7 +159,7 @@ const models = {
     shape:[[32, 0], [20, 5], [8, 8], [0, 22], [-8, 30], [-14, 26], [-12, 14], [-24, 10], [-30, 4], [-28, 0], [-30, -4], [-24, -10], [-12, -14], [-14, -26], [-8, -30], [0, -22], [8, -8], [20, -5]]},
   osfeny: {name:"Ősfény", role:"Csillaghordozó, sugárzó kristály", shipClass:"Csillaghordozó", hp:2054, shield:1312, speed:181, cadence:0.15, damage:7.37, color:'#f4f0ff', price:0, crystals:1101000, level:58, size:2.3, ability:{name:"Töltött lövés", desc:"A következő lövés ötszörös sebzés", kind:'charge', value:5, time:10, cool:20},
     shape:[[36, 0], [18, 8], [22, 20], [8, 14], [0, 28], [-8, 14], [-22, 20], [-18, 8], [-32, 4], [-30, 0], [-32, -4], [-18, -8], [-22, -20], [-8, -14], [0, -28], [8, -14], [22, -20], [18, -8]]},
-  mindenseg: {name:"Mindenség", role:"Csillaghordozó, a galaxis csúcsa", shipClass:"Csillaghordozó", hp:2130, shield:1360, speed:178, cadence:0.15, damage:7.55, color:'#ffffff', price:0, crystals:1260000, level:60, size:2.4, ability:{name:"Gravitációs horgony", desc:"A kijelölt célpont 3 mp-re megdermed", kind:'freeze', value:1, time:3, cool:30},
+  mindenseg: {name:"Mindenség", role:"Csillaghordozó, a galaxis csúcsa", shipClass:"Csillaghordozó", hp:2130, shield:1360, speed:178, cadence:0.15, damage:7.55, color:'#ffffff', price:0, crystals:1260000, level:60, size:2.4, ability:{name:"Gravitációs horgony", desc:"3 mp dermesztés, utána a hajód követi", kind:'freeze', value:1, time:3, cool:30},
     shape:[[38, 0], [30, 4], [30, 10], [20, 12], [24, 22], [12, 30], [2, 22], [-10, 22], [-20, 30], [-30, 24], [-26, 12], [-34, 6], [-32, 0], [-34, -6], [-26, -12], [-30, -24], [-20, -30], [-10, -22], [2, -22], [12, -30], [24, -22], [20, -12], [30, -10], [30, -4]]},
   needle: {name:'Tűdrón', role:'Üldöző', color:'#ff8b68', shape:[[20,0],[2,9],[-8,15],[-15,9],[-8,0],[-15,-9],[-8,-15],[2,-9]]},
   ram: {name:'Dörgő', role:'Nehéz drón', color:'#ff786f', shape:[[25,0],[12,15],[-5,20],[-19,13],[-15,0],[-19,-13],[-5,-20],[12,-15]]},
@@ -723,6 +723,7 @@ function update(dt) {
   let dx = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
   let dy = Number(keys.has('arrowdown')) - Number(keys.has('arrowup'));
   if (dx || dy) p.destination = null;
+  if (dx || dy || p.destination || transit) anchorOff(); // aki maga kormányoz, azt a horgony elengedi
   if (p.destination) {
     dx = p.destination.x - p.x;
     dy = p.destination.y - p.y;
@@ -731,10 +732,12 @@ function update(dt) {
   p.boost = Math.max(0, p.boost - dt);
   if (!p.boost && (heldBoost || keys.has('shift'))) p.boost = 5;
   if (transit) { dx = dy = 0; p.destination = null; }
+  const pull = anchorPull(p); // Gravitációs horgony: a célpont után, lőtávon belülre
+  if (pull) { dx = pull.x; dy = pull.y; }
   const speed = shipSpeed() * (p.boost > 4.35 ? 2.14 : 1) * skillSpeed();
   if (dx || dy) {
     const length = Math.hypot(dx, dy);
-    const step = p.destination ? Math.min(speed * dt, length) : speed * dt;
+    const step = p.destination || pull ? Math.min(speed * dt, length) : speed * dt;
     p.x = clamp(p.x + dx / length * step, -outerLimit, width + outerLimit);
     p.y = clamp(p.y + dy / length * step, -outerLimit, height + outerLimit);
     p.angle = Math.atan2(dy, dx);
@@ -1372,6 +1375,7 @@ function render() {
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
+    anchorDraw(ctx);
     if (playerCloak) ctx.globalAlpha = .35;
     drawDrones(player, ctx);
     ship(player, false);

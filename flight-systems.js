@@ -2677,7 +2677,7 @@ function startFire() {
   if (isAlly(selected) && laserMode !== 'heal') { notify('Ez szövetséges · válassz ellenfelet'); return; }
   autoFire = true; refreshSlots();
 }
-function stopFire() { autoFire = false; refreshSlots(); }
+function stopFire() { autoFire = false; anchorOff(); refreshSlots(); }
 function weaponAction(action) {
   if (mode!=='play' || portraitPhone.matches || transit || !action || $('systems').open) return;
   if (action === 'fire') { if (autoFire) stopFire(); else startFire(); return; }
@@ -2733,8 +2733,23 @@ function skillStep(dt) {
   if (span.textContent!==label) span.textContent=label;
   button.title=ability.name+': '+ability.desc+' (Q)';
   button.style.setProperty('--cd', skill.time>0 || !ability.cool ? 0 : Math.min(1, skill.cool/(ability.cool*(1-launcherBonus('acool')))).toFixed(3));
-  button.classList.toggle('active', skill.time>0);
+  button.classList.toggle('active', skill.time>0 || anchorOn);
   button.classList.toggle('ready', !skill.cool);
+}
+// Gravitációs horgony (Sanyi 2026-12-23): a hajó magától lőtávon belül tartja, amit lősz, így a boss sem megy el.
+// Mindig a kijelölt ellenfelet követi. Elengedi: kormányzás, Állj (2), ugrás, ha a célpont meghal vagy nincs ellenfél kijelölve.
+let anchorOn = false;
+function anchorOff() { anchorOn = false; }
+function anchorFoe() { return anchorOn && models[hull].ability?.kind==='freeze' && player.hp>0 && selected?.hp>0 && !isAlly(selected) ? selected : null; }
+function anchorPull(p) {
+  const foe = anchorFoe(); if (!foe) { anchorOn = false; return null; }
+  const d = distance(p, foe), gap = d - laserRange()*.8; // 20% ráhagyás, hogy mozgó célnál se szakadjon meg a lövés
+  return gap > .5 ? {x:(foe.x-p.x)/d*gap, y:(foe.y-p.y)/d*gap} : null;
+}
+function anchorDraw(g) {
+  const foe = anchorFoe(); if (!foe) return;
+  g.save(); g.strokeStyle='#5fd0ff'; g.globalAlpha=.45+Math.sin(elapsed*5)*.15; g.lineWidth=2; g.setLineDash([10,8]); g.lineDashOffset=elapsed*40;
+  g.beginPath(); g.moveTo(player.x,player.y); g.lineTo(foe.x,foe.y); g.stroke(); g.restore();
 }
 function useSkill() {
   const ability=models[hull].ability;
@@ -2746,7 +2761,7 @@ function useSkill() {
   const near=targets.filter(unit=>unit.hp>0 && !isAlly(unit)).sort((a,b)=>distance(a,player)-distance(b,player));
   if (ability.kind==='repair') { const was=player.hp; player.hp=Math.min(maxHp(), player.hp+maxHp()*ability.value); repairNote(player.hp-was); player.shield=shieldCapacity(); burst(player.x,player.y,'#8dffb0',24); }
   if (ability.kind==='barrier') { player.shield=shieldCapacity(); burst(player.x,player.y,'#f2e8ff',24); }
-  if (ability.kind==='freeze') foe.frozen=ability.time;
+  if (ability.kind==='freeze') { foe.frozen=ability.time; anchorOn=true; player.destination=null; }
   if (ability.kind==='nova') startNova(player, 240, ability.value, near.filter(unit=>distance(unit,player)<240));
   if (ability.kind==='chain') for (const unit of near.filter(unit=>distance(unit,player)<480).slice(0,3)) { damageUnit(unit,ability.value,true,true); burst(unit.x,unit.y,'#7fb6ff',16); }
   notify(ability.name+' · '+ability.desc);
