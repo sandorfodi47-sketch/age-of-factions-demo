@@ -9,6 +9,7 @@ nav{display:flex;gap:6px}#plus,#minus{width:40px;font-size:18px;padding:6px}
 section{margin:10px 0;position:relative;overflow:hidden;border:1px solid #497080;border-radius:20px;box-shadow:inset 0 0 60px #123c5c60,0 30px 60px #0004;background:#040e1cce}
 svg{position:relative;display:block;width:100%;user-select:none;touch-action:none;cursor:grab}svg text{font:15px Georgia,serif;fill:#c5dbee;paint-order:stroke;stroke:#05101e;stroke-width:4;stroke-linejoin:round}
 .node{cursor:pointer;outline:none}.node *{transform-box:fill-box;transform-origin:center}.node text{transform-origin:50% -26px}.node:hover text{fill:#fff;font-weight:bold}.node.sel text{fill:#fff0b7;font-weight:bold}.node.sel .core{stroke:#ffe1a3;stroke-width:2.5}
+.itt{pointer-events:none}svg .itt text{fill:#fff3a8;font:700 14px "Segoe UI",sans-serif}
 .qlabel{font:600 13px Consolas,monospace;letter-spacing:4px;opacity:.75;stroke-width:3}.tiny{font:11px Consolas;letter-spacing:2px;fill:#7795af}#corner,#scale{display:none}#where{display:flex;justify-content:space-between;gap:12px;margin:0 0 6px;padding:0 4px;font:14px Consolas,monospace;letter-spacing:1px;color:#ffe9a8;min-height:18px}#whereZ{color:#7795af;font-size:12px}
 .spin{animation:rot 90s linear infinite;transform-origin:485px 308px}@keyframes rot{to{transform:rotate(360deg)}}
 #info{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}#info>div{flex:1;min-width:260px}#info h2{margin:2px 0 4px;font-size:23px;font-weight:500}small{font:12px Consolas;letter-spacing:2px;color:#75d6d4}
@@ -49,6 +50,14 @@ function bfs(adjl,from,to){let prev={[from]:-1},q=[from];while(q.length){let h=q
 function clear(){['bg','links','path','nodes'].forEach(id=>$(id).replaceChildren())}
 function line(g,a,b,gold){add(g,'path',{d:'M'+a[0]+' '+a[1]+'L'+b[0]+' '+b[1],stroke:gold?'#ffe19a':'#a9d3ea','stroke-width':gold?2.6:1,opacity:gold?1:.28,'stroke-linecap':'round','vector-effect':'non-scaling-stroke'})}
 let view,cur=0,sel=null
+// ---- Hol vagyok? A játék mondja meg (game.js: window.galaxisHol): a szektor kódja és a pálya neve; önállóan megnyitva nincs adat ----
+function hol(){try{let h=parent!==window&&parent.galaxisHol&&parent.galaxisHol();if(!h||!(h.szektor in code))return null;let i=code[h.szektor];return {i,k:S[i].planets.findIndex(p=>p.name===h.palya),nev:h.palya}}catch{return null}}
+function itt(x,y,txt,dy){ // lüktető gyűrű a ponton, fölötte rá mutató nyíl; nem kattintható, hogy az alatta lévő pont az maradjon
+ let g=add('nodes','g',{class:'itt',transform:'translate('+x+' '+y+')'})
+ let k=add(g,'circle',{r:13,fill:'none',stroke:'#fff3a8','stroke-width':2});add(k,'animate',{attributeName:'r',values:'11;19;11',dur:'1.8s',repeatCount:'indefinite'});add(k,'animate',{attributeName:'opacity',values:'1;.25;1',dur:'1.8s',repeatCount:'indefinite'})
+ let n=add(g,'g',{});add(n,'path',{d:'M0 -13L-8 -27L0 -23L8 -27Z',fill:'#fff3a8',stroke:'#05101e','stroke-width':1.5,'stroke-linejoin':'round'});add(n,'animateTransform',{attributeName:'transform',type:'translate',values:'0 0;0 -4;0 0',dur:'1.8s',repeatCount:'indefinite'})
+ let t=add(g,'text',{y:dy,'text-anchor':'middle'},txt)}
+let holVolt='';setInterval(()=>{let h=hol(),k=h?h.i+'|'+h.nev:'';if(k===holVolt)return;holVolt=k;if(view==='g'||view==='s'){let Z=[z,x,y];route();[z,x,y]=Z;draw()}},700) // ugrás után magától átáll
 // ---- Csillagszív: a galaxis közepe, a történet fő helyszíne ----
 const RING=Q.map((q,k)=>{let b=-1;S.forEach((s,i)=>{if(s.quad===k&&(b<0||Math.hypot(s.x-485,s.y-308)<Math.hypot(S[b].x-485,S[b].y-308)))b=i});return b})
 const HEART={name:'Csillagszív',desc:'A galaxis közepe, a történet fő helyszíne. Itt van Aion trónja, körülötte a Hat Őrző szentélye; minden régi ösvény ide fut. „A legmélyebb hangra a Csillagszív válaszol.”',
@@ -95,11 +104,10 @@ Q.forEach((q,k)=>{
  D.gates.forEach(([a,b])=>line('links',[S[code[a]].x,S[code[a]].y],[S[code[b]].x,S[code[b]].y]))
  S.forEach((s,i)=>{let c=Q[s.quad].color,g=add('nodes','g',{class:'node',transform:'translate('+s.x+' '+s.y+')',tabindex:0});g.dataset.i=i
   add(g,'circle',{r:22,fill:'transparent'});add(g,'circle',{r:16,fill:c,opacity:.12});add(g,'circle',{r:8,fill:'#081524',stroke:c,class:'core'});add(g,'circle',{r:4,fill:c})
-  if(s.code==='A')add(g,'path',{d:'M-7 -18L0 -34L7 -18L0 -22Z',fill:'#e5ffff',stroke:'#68dcff'})
   let tx=add(g,'text',{y:26,'text-anchor':'middle',class:'lbl'},s.code);tx.dataset.short=s.name;tx.dataset.long=s.name;tx.textContent=s.name;tx.style.fontSize='12.5px'
   g.onclick=()=>pickSector(i);g.ondblclick=()=>location.hash='szektor-'+s.code})
  $('legend').innerHTML=Q.map(q=>'<span><i style="background:'+q.color+'"></i>'+q.name+'</span>').join('')+'<span>Kattints: kijelölés · Megnyitás / dupla katt: bolygók</span>'
- declutter();pickSector(sel??0)
+ declutter();{let h=hol(),i=h?h.i:0;itt(S[i].x,S[i].y,h?'Itt vagy: '+h.nev:'',-34)};pickSector(sel??hol()?.i??0)
 }
 function pickSector(i){
  sel=i;let s=S[i],q=Q[s.quad],t=D.types[s.type];$('path').replaceChildren()
@@ -110,11 +118,11 @@ function pickSector(i){
  $('chips').innerHTML='<span>'+s.planets.length+' bolygó</span><span>'+(adj[i].length+(RING.includes(i)?1:0))+' ugrókapu</span>'+(RING.includes(i)?'<span>→ Csillagszív</span>':'')+n.map(x=>'<span>→ '+x+'</span>').join('')
  $('enter').hidden=false;$('enter').onclick=()=>location.hash='szektor-'+s.code
  let p=bfs(adj,0,i);if(p&&p.length>1){p.slice(1).forEach((j,k)=>line('path',[S[p[k]].x,S[p[k]].y],[S[j].x,S[j].y],1))}
- $('trip').textContent=i===0?'Itt vagy: Viharfal.':'Viharfalról: '+(p.length-1)+' kapuugrás ('+p.map(j=>S[j].name).join(' → ')+')'+(s.quad===0?' · vagy Ugrómodul: 1 Xenorit-palack':' · vagy Galaktikus teleport egy lépésben (drága)')
+ $('trip').textContent=i===(hol()?.i??0)?'Itt vagy: '+s.name+(hol()?' › '+hol().nev:'')+'.':'Viharfalról: '+(p.length-1)+' kapuugrás ('+p.map(j=>S[j].name).join(' → ')+')'+(s.quad===0?' · vagy Ugrómodul: 1 Xenorit-palack':' · vagy Galaktikus teleport egy lépésben (drága)')
 }
 function sector(i){
  view='s';cur=i;clear();let s=S[i],q=Q[s.quad],t=D.types[s.type];fxSector(s,t);$('back').hidden=false
- $('h1').textContent=s.name;$('crumb').textContent='GALAXIS　/　'+q.name.toUpperCase()+'　/　'+t.name.toUpperCase();$('corner').textContent='Itt vagy:  '+['I','II','III','IV'][s.quad]+'. kvadráns · '+q.name+'  ›  '+s.name+'  ·  '+s.planets.length+' bolygó';$('corner').style.cssText='font-size:15px;letter-spacing:1px;fill:#ffe9a8;stroke:#05101e;stroke-width:4px;paint-order:stroke'
+ $('h1').textContent=s.name;$('crumb').textContent='GALAXIS　/　'+q.name.toUpperCase()+'　/　'+t.name.toUpperCase();$('corner').textContent=(hol()?.i===i?'Itt vagy:  ':'Ezt nézed:  ')+['I','II','III','IV'][s.quad]+'. kvadráns · '+q.name+'  ›  '+s.name+'  ·  '+s.planets.length+' bolygó';$('corner').style.cssText='font-size:15px;letter-spacing:1px;fill:#ffe9a8;stroke:#05101e;stroke-width:4px;paint-order:stroke'
  // a szektor arculata a típusa szerint
  let c=t.color;
 
@@ -123,7 +131,7 @@ function sector(i){
 
 
 
- let P=s.planets,padj=P.map(()=>[]);mst(P).forEach(([a,b])=>{padj[a].push(b);padj[b].push(a);line('links',[P[a].x,P[a].y],[P[b].x,P[b].y])})
+ let P=s.planets,padj=P.map(()=>[]);(s.code==='A'?s.links:mst(P)).forEach(([a,b])=>{padj[a].push(b);padj[b].push(a);line('links',[P[a].x,P[a].y],[P[b].x,P[b].y])})
  // ugrókapuk a szomszéd szektorok felé, a szektor szélén
  let used=[];adj[i].forEach(j=>{let o=S[j],a=Math.atan2(o.y-s.y,o.x-s.x);for(let t=0;t<12&&used.some(u=>Math.abs(Math.atan2(Math.sin(u-a),Math.cos(u-a)))<.42);t++)a+=.42;used.push(a);gx=485+430*Math.cos(a),gy=308+262*Math.sin(a),k=P.reduce((b,p,n)=>Math.hypot(p.x-gx,p.y-gy)<Math.hypot(P[b].x-gx,P[b].y-gy)?n:b,0)
   line('links',[gx,gy],[P[k].x,P[k].y]);let g=add('nodes','g',{class:'node',transform:'translate('+gx.toFixed(0)+' '+gy.toFixed(0)+')'})
@@ -135,14 +143,14 @@ function sector(i){
   add(g,'circle',{r:22,fill:'transparent'});add(g,'circle',{r:13,fill:col,opacity:.13});add(g,'circle',{r:7,fill:col,class:'core',stroke:'#05101e'})
   add(g,'text',{y:25,'text-anchor':'middle'},p.name);g.onclick=()=>pickPlanet(k,padj)})
  $('legend').innerHTML=Object.entries(D.kinds).filter(([k])=>P.some(p=>p.kind===k)).map(([k,c])=>'<span><i style="background:'+c+'"></i>'+k+'</span>').join('')+'<span>⬡ ugrókapu másik szektorba</span>'
- $('enter').hidden=true;declutter();pickPlanet(0,padj)
+ $('enter').hidden=true;declutter();{let h=hol(),k=h&&h.i===i?h.k:-1;if(k>=0)itt(P[k].x,P[k].y,'Itt vagy',-34);pickPlanet(Math.max(0,k),padj)}
 }
 function pickPlanet(k,padj){
  let s=S[cur],p=s.planets[k];$('path').replaceChildren();document.querySelectorAll('.node').forEach(e=>e.classList.toggle('sel',e.dataset.i==k))
  $('code').textContent=s.name.toUpperCase()+'　·　BOLYGÓ '+String(k+1).padStart(2,'0');$('title').textContent=p.name
  $('desc').textContent=(p.role?p.role+' · ':'')+p.kind+(p.kind==='hold'||p.kind==='roncs'?'':'bolygó').replace('gázóriásbolygó','gázóriás');$('chips').innerHTML='<span>'+padj[k].length+' kapcsolat</span>'+padj[k].map(j=>'<span>→ '+s.planets[j].name+'</span>').join('')
- let r=bfs(padj,0,k);if(r)r.slice(1).forEach((j,n)=>line('path',[s.planets[r[n]].x,s.planets[r[n]].y],[s.planets[j].x,s.planets[j].y],1))
- $('trip').textContent=k&&r?'A belépőkaputól ('+s.planets[0].name+'): '+(r.length-1)+' ugrás':'Belépőkapu'
+ let h=hol(),in0=h&&h.i===cur&&h.k>=0?h.k:0,r=bfs(padj,in0,k);if(r)r.slice(1).forEach((j,n)=>line('path',[s.planets[r[n]].x,s.planets[r[n]].y],[s.planets[j].x,s.planets[j].y],1))
+ $('trip').textContent=h&&h.i===cur?(k===in0?'Itt vagy.':r?'Innen ('+h.nev+'): '+(r.length-1)+' ugrás':''):k&&r?'A belépőkaputól ('+s.planets[0].name+'): '+(r.length-1)+' ugrás':'Belépőkapu'
 }
 function names(){
  view='n';$('list').innerHTML=Q.map((q,k)=>'<h3 style="color:'+q.color+'">'+['I','II','III','IV'][k]+'. kvadráns · '+q.name+'</h3><p>'+q.desc+'</p>'+S.filter(s=>s.quad===k).map(s=>'<h4>'+s.name+' <small>'+D.types[s.type].name+' · '+s.planets.length+'</small></h4><p>'+s.planets.map(p=>p.name).join(', ')+'</p>').join('')).join('')}
@@ -158,7 +166,7 @@ function draw(){$('zoom').setAttribute('transform','translate('+(485+x)+' '+(308
  // nagyítva a betűk helyett a teljes név, a feliratok mérete nem nő a nagyítással
  let long=z>=1.7;document.querySelectorAll('#nodes .node').forEach(g=>{let t=g.querySelector('.lbl');if(t)t.textContent=long?t.dataset.long:t.dataset.short;g.querySelectorAll('circle,path,text').forEach(e=>e.style.transform='scale('+(1/Math.sqrt(z))+')')})
  let cx=485-x/z,cy=308-y/z,best=0;S.forEach((s,i)=>{if(Math.hypot(s.x-cx,s.y-cy)<Math.hypot(S[best].x-cx,S[best].y-cy))best=i})
- let sb=S[best],qq=Q[sb.quad];$('corner').style.cssText=z<1.3?'':'font-size:16px;letter-spacing:1px;fill:#ffe9a8;stroke:#05101e;stroke-width:4px;paint-order:stroke';$('corner').textContent=z<1.3?'GALAXIS　/　4 KVADRÁNS · 40 SZEKTOR':'Itt vagy:  '+['I','II','III','IV'][sb.quad]+'. kvadráns · '+qq.name+'  ›  '+sb.name}
+ let sb=S[best],qq=Q[sb.quad];$('corner').style.cssText=z<1.3?'':'font-size:16px;letter-spacing:1px;fill:#ffe9a8;stroke:#05101e;stroke-width:4px;paint-order:stroke';$('corner').textContent=z<1.3?'GALAXIS　/　4 KVADRÁNS · 40 SZEKTOR':(hol()?.i===best?'Itt vagy:  ':'Ezt nézed:  ')+['I','II','III','IV'][sb.quad]+'. kvadráns · '+qq.name+'  ›  '+sb.name}
 new MutationObserver(()=>{$('whereT').textContent=$('corner').textContent;$('whereZ').textContent=$('scale').textContent}).observe($('corner').parentNode,{subtree:true,childList:true,characterData:true})
 // egyszerű utak: a legközelebbi szomszédok fája (Prim) – két vonal sosem keresztezi egymást
 function mst(P){let inT=P.map((_,i)=>!i),E=[],d=P.map(p=>Math.hypot(p.x-P[0].x,p.y-P[0].y)),fr=P.map(()=>0)

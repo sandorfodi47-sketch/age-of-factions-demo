@@ -269,6 +269,8 @@ function moneyHud() {
   $('hud-wisp').textContent = fmt(profile.wisp || 0);
   window.ugMoney?.(); // a nyitott ablak fejléce is
 }
+// a galaxistérkép (galaxis.html, beágyazva) innen tudja, hol vagy; ma minden pálya a Viharfal (A) szektorban van
+window.galaxisHol = () => ({szektor:'A', palya:maps[sector].name});
 function hud() {
   configButtons();
   $('sector').textContent = maps[sector].name;
