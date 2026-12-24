@@ -3879,8 +3879,10 @@ function monsterLabel(unit) {
   ctx.fillStyle = unit.rank > 1 ? '#ffd9a0' : '#dfe8f4'; ctx.fillText(text, left + 11, y);
   ctx.restore();
 }
+// a pilóták neve mindig látszik, ha a képernyőn vannak (Sanyi 2026-12-25; előtte csak 460 egységen belül)
+function onScreen(u, pad = 120) { return u.x > camera.x - pad && u.y > camera.y - pad && u.x < camera.x + viewWidth / camera.scale + pad && u.y < camera.y + viewHeight / camera.scale + pad; }
 function pilotLabel(unit) {
-  if (unit.faction===undefined || (unit.combatTarget!==player && unit!==selected && distance(unit,player)>460)) return;
+  if (unit.faction===undefined || !onScreen(unit)) return;
   const faction = factions[unit.faction];
   // Egy jel, egy jelentés (Sanyi 2026-12-24): név színe: kék társ, fehér idegen, piros téged támad; kard: pilótával harcol, csákány: szörnyet lő vagy gyűjt
   const foe = unit.combatTarget, attacking = foe && foe.hp > 0 && (foe === player || foe.faction !== undefined);
