@@ -564,12 +564,14 @@ function makeMonster(type, x, y, level, phase = random(0, tau)) {
   };
 }
 
-function fire(source, angle, hostile, target, damage, color) {
-  const speed = hostile ? (source.sniper ? 380 : 290) : 780;
+function fire(source, angle, hostile, target, damage, color, voice) {
+  const wild = !hostile && source !== player && source.type && source.faction === undefined && target?.aiId !== undefined; // szörny a gépi pilótára: ugyanaz a lassú, kikerülhető lövés, mint rád
+  const speed = hostile || wild ? (source.sniper ? 380 : 290) : 780;
   shots.push({
     x: source.x + Math.cos(angle) * 18, y: source.y + Math.sin(angle) * 18,
-    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, hostile, attacker: hostile ? source : null, from: source, target, damage, color, credit:source===player, life: hostile ? 2 : 1
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, hostile, attacker: hostile ? source : null, from: source, target, damage, color, credit:source===player, wild, life: hostile || wild ? 2 : 1
   });
+  if (source !== player) snd(voice || 'lezer1', source, 1, hostile ? .9 : .5); // mindenki a cellája hangján lő; akinek nincs cellája (szörny), az egyesén // hangok: hang.js
 }
 
 function burst(x, y, color, count) {
@@ -623,6 +625,11 @@ function hexShield(unit) {
 }
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
 // A rajzolt 3D modell fájlja: a saját hajódon az aktív hajó design (Szerelődokk › Design), másnál a hajó saját modellje
+// látszanak-e a páncéllemezek a hajón (Sanyi 2026-12-24: ha van páncél, látszódjon): felszerelt, még el nem fogyott lemeztől vagy páncélmodultól
+function armorShown(unit) {
+  if (unit === player) return typeof shipArmor === 'function' && (shipArmor(unit.type).mod > 0 || armorPoints(unit.type) > 0);
+  return unit.armor > 0;
+}
 function shipFile(unit) {
   if (unit.type === 'admin') return 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko');
   const id = unit === player && typeof profile !== 'undefined' && profile.design?.ship; if (!id) return unit.type;
@@ -694,7 +701,7 @@ function finishJump() {
   if (maps[transit.gate.to].bossMap && !((profile.keys.bossKey || 0) > 0)) { notify('Nincs Bosskulcsod · az ugrás megszakadt'); transit = null; return; }
   const previous = sector;
   sectorStates[previous] = {targets, drops, wave, nextWave, mines};
-  sector = transit.gate.to;
+  sector = transit.gate.to; snd('ugras');
   if (maps[sector].bossMap) { profile.keys.bossKey = Math.max(0, (profile.keys.bossKey || 0) - 1); saveProfile(); notify('Leviatán-mélység · elhasználtál 1 Bosskulcsot. Előbb a 30 hívőt kell legyőzni, csak utánuk jön a boss'); }
   const arrival = maps[sector].gates.find(gate => gate.to === previous);
   ({targets, drops, wave, nextWave, mines} = sectorStates[sector] ?? {targets:[],drops:[],wave:0,nextWave:1.15,mines:[]});
@@ -714,7 +721,7 @@ function startJump() {
   player.destination = null;
   guardCooldown = 0;
   for (const enemy of targets) enemy.attacker = false;
-  transit = {gate, left:3};
+  transit = {gate, left:3}; snd('kapu');
   updateGatePanel();
 }
 
@@ -731,6 +738,7 @@ function update(dt) {
     }
   } else populationStep(dt);
   petStep(dt);
+  robotStep(dt); // robotpilóta: robot.js
   const p = player;
   let dx = Number(keys.has('arrowright')) - Number(keys.has('arrowleft'));
   let dy = Number(keys.has('arrowdown')) - Number(keys.has('arrowup'));
@@ -807,7 +815,7 @@ function update(dt) {
       shot.vx = Math.cos(a) * sp; shot.vy = Math.sin(a) * sp;
       if (Math.random() < .5) glowSpark(shot.x, shot.y, -shot.vx * .1, -shot.vy * .1, '#ff8a3c', .35, 2, 3);
     }
-    else if ((!shot.hostile || shot.aimed) && shot.target?.hp > 0) {
+    else if ((!shot.hostile && !shot.wild || shot.aimed) && shot.target?.hp > 0) {
       const angle = bearing(shot, shot.target);
       const speed = Math.hypot(shot.vx, shot.vy);
       shot.vx = Math.cos(angle) * speed;
@@ -829,8 +837,13 @@ function update(dt) {
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
       if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
       shot.damage *= 1 - armorReduce(); // páncélmodul: %-os sebzéscsökkentés, amíg van páncél
+      // Pajzsszívó cella vagy sorozat gépi pilótától: a pajzsodat szívja át magához
+      if ((shot.drain || shot.leech) && p.shield > 0 && shot.damage > 0) { const taken = Math.min(p.shield, shot.leech || shot.damage); p.shield -= taken; if (shot.attacker) drainTo(shot.attacker, taken); if (shot.drain) shot.damage = 0; }
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());
-      p.shield -= absorbed; p.hp = Math.max(0, p.hp - armorHit(shot.damage - absorbed)); // pajzs → páncél → élet
+      const through = shot.damage - absorbed, wounded = armorHit(through); // pajzs → páncél → élet
+      p.shield -= absorbed; p.hp = Math.max(0, p.hp - wounded);
+      snd(absorbed > 0 ? 'pajzs' : wounded < through ? 'pancel' : 'test');
+      if (absorbed > 0 && p.shield < 1) snd('pajzsle'); if (wounded > 0 && p.hp > 0 && p.hp < maxHp() * .25) snd('veszely');
       p.hitAt = elapsed; p.lastHitBy = shot.attacker || p.lastHitBy;
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
@@ -843,14 +856,14 @@ function update(dt) {
       shot.life = 0; impact(shot, hit);
       if (shot.rocket) rocketHit(hit, shot);
       if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }
-      if (shot.leech && hit.shield > 0) { const taken = Math.min(hit.shield, shot.leech); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); }
-      if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); player.shield = Math.min(shieldCapacity(), player.shield + taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
+      if (shot.leech && hit.shield > 0) { const taken = Math.min(hit.shield, shot.leech); drainTo(shot.from, taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); }
+      if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); drainTo(shot.from, taken); hit.shield -= taken; if (shot.from?.aiId !== undefined) { hit.hitAt = elapsed; if (hit.aiId !== undefined) hit.hurtBy = shot.from; } burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
       damageSource = shot.from || null; damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit); damageSource = null;
     }
   }
   targets = targets.filter(enemy => enemy.hp > 0);
   shots = shots.filter(shot => shot.life > 0);
-  if (!maps[sector].bossMap && drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2) scatterBonusBoxes(1);
+  if (!maps[sector].bossMap && drops.filter(drop => drop.bonus).length < 40 && Math.random() < dt / 2 * (1 + targets.filter(u => u.aiId !== undefined).length * .15)) scatterBonusBoxes(1); // több pilótára több láda jut
   if (!gateRun && !maps[sector].bossMap && drops.filter(drop => drop.wisp).length < 18 && Math.random() < dt / 3) scatterWisps(1);
   // Xenorit-szilánk: a Leviatán-mélységben szabadon lebeg (legfeljebb 8 egyszerre)
   if (!gateRun && maps[sector].bossMap && drops.filter(drop => drop.xshard).length < 8 && Math.random() < dt / 6) drops.push({...freeSpot(120), xshard:1, phase:Math.random() * 6});
@@ -861,7 +874,7 @@ function update(dt) {
       return true;
     }
     if (collectPickup(drop)) return true;
-    burst(drop.x, drop.y, '#7bffb5', 8);
+    burst(drop.x, drop.y, '#7bffb5', 8); sndPickup(drop);
     return false;
   });
   for (const spark of sparks) {
@@ -1017,7 +1030,7 @@ function ship(unit, hostile, surface = ctx) {
   if (shipLooks[unit.type] && window.ship3d && hudSettings.ships3d !== false) {
     // a saját hajódon a Felszerelés lapon beállított kinézet (mi látszódjon)
     let hide = unit === player && typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
-    if (unit === player && typeof shipArmor === 'function' && shipArmor(unit.type).mod) hide += (hide ? ',' : '') + 'acel'; // páncélmodullal látszanak a lemezek
+    if (armorShown(unit)) hide += (hide ? ',' : '') + 'acel';
     const sp = window.ship3d.sprite(shipFile(unit), hide);
     if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp);
       // Sanyi: kanyarban kicsit bedől, egyenesen finoman billeg és lebeg (nem merev felülnézet)
@@ -1028,7 +1041,7 @@ function ship(unit, hostile, surface = ctx) {
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
       const t = elapsed + (unit.phase || 0) * 1.7;
       // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
-      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(shipFile(unit), unit.armor > 0 && unit.armorCut ? 'acel' : hide, unit.bank * 26, t, hostile, elapsed);
+      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(shipFile(unit), hide, unit.bank * 26, t, hostile, elapsed);
       if (lv) { const w = lv.span * len; surface.drawImage(lv.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
       const deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
       // két szomszédos dőlésképet átúsztat, így nem ugrál
@@ -1275,8 +1288,10 @@ function renderOwnPilot() {
     ownRank.title = rank.name;
     ownRank.setAttribute('aria-label', rank.name);
     ownRank.innerHTML = rankBadge(rank.index);
-    ownRank.className = rank.traitor ? 'traitor' : rank.index >= 6 ? 'officer' : '';
   }
+  const level = String(pilotLevel()); if ($('own-level').textContent !== level) $('own-level').textContent = level;
+  const place = $('own-place'); if (place.dataset.n !== String(aiMyPlace)) { place.dataset.n = aiMyPlace; place.innerHTML = placeBadge(aiMyPlace); place.title = aiMyPlace ? 'A frakciód ' + aiMyPlace + '. helyezettje' : ''; }
+  const title = titleInfo(profile.title), cim = $('own-title'), key = title ? title.text : ''; if (cim.title !== key) { cim.title = key; cim.innerHTML = title ? titleIcon(title.tier, title.sym, title.num) : ''; }
 }
 
 let liveUnits = new Set(); const liveMax = 14;
@@ -1398,7 +1413,7 @@ function render() {
     hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
     unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50, armorPoints(), platesOn() ? armorMax() : 0);
-    formationBadge(player.x - 36, player.y + 22 + 34 / camera.scale + 4); // alakzatjel a csík előtt
+    formationBadge(player.x - 39, player.y + 22 + 34 / camera.scale + 6); // alakzatjel a csík előtt
 
   }
   novaDraw(ctx);
@@ -1421,6 +1436,7 @@ function render() {
     ctx.fillStyle = spark.color; ctx.fillRect(spark.x, spark.y, 3, 3);
   }
   ctx.globalAlpha = 1;
+  window.chatDraw?.(ctx); // szövegbuborékok, emojik: cset.js
   ctx.restore();
 
   { // kerek radar (új felület): a 160×100-as térképet a kör közepére méretezi
@@ -1500,6 +1516,10 @@ window.addEventListener('keydown', event => {
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
     event.preventDefault();weaponAction(key===' ' ? 'fire' : slotAction((Number(key)+9)%10));return;
   }
+  // alsó gyorssáv-sor: F1–F10 (Ctrl+F5 továbbra is újratölt)
+  if (mode==='play' && !event.ctrlKey && !event.altKey && !event.metaKey && /^f([1-9]|10)$/.test(key)) {
+    event.preventDefault(); if (!event.repeat) weaponAction(slotAction(9 + Number(key.slice(1)))); return;
+  }
   if (key === 'escape' && !event.repeat) {
     if (mode === 'play') setMode('pause');
     else if (mode === 'pause') setMode('play');
@@ -1510,12 +1530,11 @@ window.addEventListener('keydown', event => {
   }
 });
 window.addEventListener('keyup', event => keys.delete(event.key.toLowerCase()));
-window.addEventListener('blur', () => { if (mode === 'play') setMode('pause'); });
+window.addEventListener('blur', () => { if (mode === 'play' && !robotOn()) setMode('pause'); }); // a robotpilóta másik ablak mellett is dolgozik
 window.addEventListener('resize', resize);
 $('pause').addEventListener('click', () => setMode('pause'));
 $('center-camera').addEventListener('click', centerCamera);
 $('skill').addEventListener('click', () => useSkill());
-$('slot-page').addEventListener('click', () => { slotPage = 1 - slotPage; refreshSlots(); });
 $('menu-hangar').addEventListener('click', () => $('open-hangar').click());
 $('settings-btn').addEventListener('click', () => { $('settings-panel').hidden = !$('settings-panel').hidden; });
 $('settings-close').addEventListener('click', () => { $('settings-panel').hidden = true; });
@@ -1554,23 +1573,24 @@ $('fp-cancel').addEventListener('click', () => $('faction-picker').close());
 refreshLobby();
 $('pilot-name').textContent=playerCallsign;
 $('own-callsign').textContent=playerCallsign;
-$('own-marker').style.backgroundColor=ownMarkerColor;
 let last = performance.now();
 const warpReduced = matchMedia('(prefers-reduced-motion: reduce)');
 let warpFailed=false;
 function frame(now) {
+  requestAnimationFrame(frame); // legelöl: ha egy képkockában hiba van, a játék akkor sem áll meg
   const dt = Math.min(.035, (now - last) / 1000);
   last = now;
+  window.sndEngine?.(now);
+  if (robotCatch) return; // a robotpilóta a kimaradt időt pótolja (robot.js)
   if (mode === 'play' && !portraitPhone.matches && !$('systems').open) update(dt);
   render();
   if(transit && mode==='play' && !portraitPhone.matches && !$('systems').open && hudSettings.ships3d!==false && !warpReduced.matches && !warpFailed && window.ship3d?.warp){
     try{
     let hide = typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
-    if (typeof shipArmor === 'function' && shipArmor(player.type).mod) hide += (hide ? ',' : '') + 'acel'; // páncélmodullal látszanak a lemezek
+    if (armorShown(player)) hide += (hide ? ',' : '') + 'acel';
     window.ship3d.warp(ctx,viewWidth,viewHeight,shipFile(player), hide,1-transit.left/3,maps[sector].name,maps[transit.gate.to].name);
     }catch(error){warpFailed=true;console.warn('Ugrásnézet',error)}
   }
-  requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 

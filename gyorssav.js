@@ -1,0 +1,157 @@
+// Gyorssáv (Sanyi 2026-12-24): két sor egymás alatt (1–0 és F1–F10), fölöttük kategóriaválasztó.
+// Kategóriára kattintva listát nyit; a listából kattintással használod, húzással a gyorssávra teszed az eszközt.
+// A helyek a sávon is áthúzhatók, jobb kattintás kiüríti őket. Mind a 20 hely szabad; a Tűz és az Állj külön áll a sorok előtt.
+(() => {
+  const mines = ['bomb', 'mine', 'mpierce', 'mshield', 'mslow', 'mreveal', 'emp'], fire = ['fws', 'fwm', 'fwl'];
+  const isRocket = a => !!rocketTypes[a], isSalvo = a => !!salvoTypes[a];
+  const cats = [
+    {name:'Lézercellák', icon:'x4', pick:'ammoPick', has:a => laserAmmo.includes(a)},
+    {name:'Rakéták', icon:'rocket', pick:'rocketPick', has:isRocket},
+    {name:'Sorozatrakéták', icon:'eco', has:isSalvo},
+    {name:'Bombák és aknák', icon:'mine', has:a => mines.includes(a)},
+    {name:'Tűzijáték', icon:'fwm', has:a => fire.includes(a)},
+    // ide kerül minden, ami máshova nem illik, így új eszköz sem maradhat ki
+    {name:'Segédeszközök', icon:'repair', has:a => !laserAmmo.includes(a) && !isRocket(a) && !isSalvo(a) && !mines.includes(a) && !fire.includes(a)}
+  ];
+  const pickNames = {ammoPick:'Cellaválasztó', rocketPick:'Rakétaválasztó'};
+  // a gyűjtőgombok saját képe a listában (három színes cella / három rakéta), hogy ne tűnjenek ismétlésnek
+  const three = shape => '<svg viewBox="0 0 24 24">' + [['#ff6a4a', 2], ['#6fb8ff', 9], ['#7dff8a', 16]].map(([c, x]) => '<g transform="translate(' + x + ' 0)" fill="' + c + '">' + shape + '</g>').join('') + '</svg>';
+  const pickIcons = {ammoPick:three('<rect y="7" width="6" height="11"/><path d="M0 4h6v2H0zM0 19h6v2H0z" fill="#8a97a6"/>'), rocketPick:three('<path d="M3 3l3 5v9H0V8z"/><path d="M0 18h6l-1 3H1z" fill="#ffcf4a"/>')};
+  const iconOf = a => pickIcons[a] || svgIcon(a);
+  const locked = i => i >= 20; // Tűz és Állj
+  const nameOf = a => pickNames[a] || gear.find(g => g.action === a)?.name || a;
+  const amountOf = a => a === 'laser' ? '∞' : profile.stock[a] ?? '';
+  let drag = null, dragEnd = 0;
+
+  // ---------- mire való: kis színes jel + pár szó (Sanyi 2026-12-24) ----------
+  const marks = {
+    uni:['#6fc3ff', '<circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'],
+    alien:['#7dff8a', '<path d="M8 2c-3.6 0-5.5 2.4-5.5 5.2C2.5 10.5 5.5 14 8 14s5.5-3.5 5.5-6.8C13.5 4.4 11.6 2 8 2z"/><path d="M5 7l2 2M11 7l-2 2"/>'],
+    pilot:['#ff7d9c', '<path d="M8 1.5l2.2 6 4.3 4.5-4.5-.8L8 14l-2-2.8-4.5.8 4.3-4.5z"/>'],
+    shield:['#5ff6f0', '<path d="M8 1.5l5.5 2v4c0 3.5-2.5 5.8-5.5 7-3-1.2-5.5-3.5-5.5-7v-4z"/>'],
+    ally:['#8dffb0', '<path d="M8 2.5v11M2.5 8h11"/>'],
+    blind:['#fff3b0', '<path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6z" fill="#fff3b0"/>'],
+    freeze:['#a8ecff', '<path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M6 2l2 2 2-2M6 14l2-2 2 2"/>'],
+    slow:['#ffb03a', '<g fill="#ffb03a" stroke="none"><path d="M8.5 0L2 7.5h3.5l1.5-1.3 1.5 1.3 1-1L11.5 0z"/><path d="M4.5 9.5l1.5-1 1.5 1.3 2-1.5 4 .2L5.5 16l1.5-5.5z" transform="translate(1.5 0)"/></g>'],
+    pierce:['#ff7ad8', '<g fill="#ff7ad8" stroke="none"><path d="M7 .8L1.5 2.8v4.7c0 3.5 2 6 4.7 7.5L7.4 11 5 8.5l2.4-3z"/><path d="M9.2 .8l5.3 2v4.7c0 3.5-2.3 6.2-6 7.7L9.8 11 7.3 8.5l2.4-3z"/></g>'],
+    fx:['#ffcf4a', '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>']
+  };
+  const info = {
+    laser:['uni', 'Univerzális · ×1'], pulse:['uni', 'Univerzális · ×2'], x3:['uni', 'Univerzális · ×3'], x4:['uni', 'Univerzális · ×4'], x6:['uni', 'Univerzális · ×6, lassabban tölt'],
+    ion:['shield', 'Pajzsot szív, a tiédet tölti'], xa:['alien', 'Szörny ellen ×3,5 · játékos ×2'], pvp:['pilot', 'Játékos ellen ×5 · szörny ×1'], heal:['ally', 'Csapattársat gyógyít'],
+    ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
+    rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],
+    ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['shield', 'Pajzsot szív'], sar2:['shield', 'Sok pajzsot szív'], cbr:['shield', 'Sebez és pajzsot szív'],
+    bomb:['uni', 'Mindenkit sebez körülötted'], mine:['uni', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['fx', 'Elveszítik a célpontjukat'], emp:['fx', 'Elveszítenek szem elől'],
+    fws:['fx', 'Kicsi'], fwm:['fx', 'Közepes'], fwl:['fx', 'Nagy'],
+    homejump:['fx', 'Haza az anyahajóhoz'], cpucloak:['fx', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['fx', 'Mutatja a lőtávodat'], repair:['ally', '+30 élet azonnal'], boost:['fx', 'Gyorsabb · 5 mp']
+  };
+  function infoLine(a) {
+    const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);
+    return text && '<em class="mire"><svg viewBox="0 0 16 16" fill="none" stroke="' + marks[mark][0] + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + marks[mark][1] + '</svg>' + text + '</em>';
+  }
+  window.slotInfo = infoLine; // a gyorssávról nyíló cellalista is ezt mutatja
+
+  function use(action) {
+    if (laserAmmo.includes(action)) pickFromSlot('ammo', action);
+    else if (isRocket(action) || isSalvo(action)) pickFromSlot('rocket', action);
+    else { closeSlotPicker(); weaponAction(action); }
+  }
+  function openCat(i, anchor) {
+    const kind = 'cat' + i, same = slotPicker?.dataset.kind === kind;
+    closeSlotPicker(); if (same) return;
+    const box = document.createElement('div'); box.id = 'slot-picker'; box.dataset.kind = kind; box.className = 'cat';
+    box.setAttribute('role', 'group'); box.setAttribute('aria-label', cats[i].name);
+    const head = document.createElement('p'); head.innerHTML = '<b></b><span>Húzd le a használni kívánt tárgyat a lenti <img src="icons/ui/alap/normal.png" alt="hatszögek"> egyikébe</span>'; head.firstChild.textContent = cats[i].name; box.append(head);
+    // oszloponként: a bal oldal fentről lefelé, aztán a jobb oldalon folytatódik; a gyűjtőgomb a végén
+    const items = [...gear.filter(g => cats[i].has(g.action)), ...(cats[i].pick ? [{action:cats[i].pick, name:pickNames[cats[i].pick]}] : [])];
+    const rows = document.createElement('div'); rows.className = 'rows'; rows.style.setProperty('--n', Math.ceil(items.length / 2)); box.append(rows);
+    for (const item of items) {
+      const amount = amountOf(item.action), row = document.createElement('button'); row.type = 'button';
+      row.className = (item.action === laserMode || item.action === selectedRocket() ? 'on' : '') + (amount === 0 ? ' out' : '');
+      row.innerHTML = '<i>' + iconOf(item.action) + '</i><span></span><small></small>';
+      row.querySelector('span').innerHTML = '<b></b>' + infoLine(item.action); row.querySelector('b').textContent = item.name;
+      row.querySelector('small').textContent = typeof amount === 'number' ? fmt(amount) : amount;
+      row.addEventListener('pointerdown', e => begin(e, item.action, -1));
+      row.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - dragEnd < 300) return; if (pickNames[item.action]) notify('Húzd a gyorssáv egyik helyére'); else use(item.action); });
+      rows.append(row);
+    }
+    document.body.append(box);
+    const r = anchor.getBoundingClientRect();
+    box.style.left = Math.max(6, Math.min(innerWidth - box.offsetWidth - 6, r.left + r.width / 2 - box.offsetWidth / 2)) + 'px';
+    box.style.top = Math.max(6, r.top - box.offsetHeight - 6) + 'px';
+    slotPicker = box;
+  }
+
+  // ---------- húzás ----------
+  function begin(e, action, from) { if (e.button > 0 || !action) return; drag = {action, from, x:e.clientX, y:e.clientY, ghost:null}; }
+  const slotAt = e => slotNodes.indexOf(document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#weapon-slots button'));
+  function stop() { drag?.ghost?.remove(); slotNodes.forEach(n => n.classList.remove('drop')); drag = null; }
+  function put(action, from, to) {
+    if (to < 0 || to === from) return;
+    if (locked(to)) { notify('A Tűz és az Állj helye rögzített · válassz másikat'); return; }
+    const old = profile.slots[to], had = from >= 0 ? from : profile.slots.indexOf(action);
+    if (had === to) return;
+    if (had >= 0) profile.slots[had] = from >= 0 ? old : ''; // sávon belül csere, a listából áthelyezés
+    profile.slots[to] = action; saveProfile(); refreshSlots();
+    if (from < 0) notify(nameOf(action) + ' a gyorssávon · ' + slotKey(to));
+  }
+  addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+      drag.ghost = document.createElement('div'); drag.ghost.id = 'slot-ghost'; drag.ghost.innerHTML = iconOf(drag.action); document.body.append(drag.ghost);
+    }
+    drag.ghost.style.left = e.clientX + 'px'; drag.ghost.style.top = e.clientY + 'px';
+    const to = slotAt(e); slotNodes.forEach((n, i) => n.classList.toggle('drop', i === to && !locked(i)));
+  });
+  addEventListener('pointerup', e => {
+    if (!drag) return;
+    const {action, from, ghost} = drag, to = ghost ? slotAt(e) : -1; stop();
+    if (ghost) { dragEnd = performance.now(); put(action, from, to); }
+  });
+  addEventListener('pointercancel', stop);
+  addEventListener('blur', stop);
+  addEventListener('resize', closeSlotPicker);
+
+  // ---------- az egész sáv törlése; amíg üres, ugyanez a gomb visszateszi ----------
+  let wiped = null, clearBtn = null;
+  const canUndo = () => wiped && profile.slots.every(a => !a);
+  function clearIcon() {
+    if (!clearBtn) return; const undo = !!canUndo(); if (clearBtn.dataset.undo === String(undo)) return; clearBtn.dataset.undo = undo;
+    clearBtn.title = undo ? 'Gyorssáv visszaállítása' : 'Egész gyorssáv törlése'; clearBtn.setAttribute('aria-label', clearBtn.title);
+    clearBtn.innerHTML = '<i><svg viewBox="0 0 24 24" fill="none" stroke="' + (undo ? '#8dffb0' : '#ff8a7a') + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + (undo ? '<path d="M9 5L4 10l5 5M4 10h10a5.5 5.5 0 0 1 0 11h-3"/>' : '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/>') + '</svg></i>';
+  }
+  window.slotClearIcon = clearIcon;
+  function wipe() {
+    closeSlotPicker(); clearBtn.blur();
+    if (canUndo()) { profile.slots = wiped; wiped = null; notify('Gyorssáv visszaállítva'); }
+    else if (profile.slots.every(a => !a)) { notify('A gyorssáv már üres'); return; }
+    else { wiped = [...profile.slots]; profile.slots.fill(''); notify('Gyorssáv törölve · a zöld nyíllal visszateheted'); }
+    saveProfile(); refreshSlots();
+  }
+
+  function setup() {
+    const bar = document.getElementById('weapon-slots'); if (!bar || document.getElementById('slot-cats')) return;
+    const wrap = document.createElement('div'); wrap.id = 'slot-wrap'; bar.before(wrap);
+    const row = document.createElement('div'); row.id = 'slot-cats'; row.setAttribute('aria-label', 'Eszközválasztó'); wrap.append(row, bar);
+    cats.forEach((c, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.title = c.name; b.setAttribute('aria-label', c.name);
+      b.innerHTML = '<i>' + svgIcon(c.icon) + '</i>'; b.addEventListener('click', () => { openCat(i, b); b.blur(); }); row.append(b);
+    });
+    const set = document.getElementById('ug-gear'); if (set) row.append(set); // a sáv beállítása is ide, a választó végére
+    clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.id = 'slot-clear'; clearBtn.addEventListener('click', wipe); row.append(clearBtn); clearIcon();
+    slotNodes[20].classList.add('lead', 'lead-fire'); slotNodes[21].classList.add('lead', 'lead-stop');
+    slotNodes.forEach((node, i) => {
+      node.addEventListener('pointerdown', e => { if (!locked(i)) begin(e, profile.slots[i], i); });
+      // húzás után a kattintás ne süsse el az eszközt
+      node.addEventListener('click', e => { if (performance.now() - dragEnd < 300) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
+      node.addEventListener('click', () => node.blur()); // ne maradjon fókuszkeret, és a Space ne nyomja meg újra
+      node.addEventListener('contextmenu', e => {
+        e.preventDefault(); const a = profile.slots[i]; if (!a || locked(i)) return;
+        profile.slots[i] = ''; saveProfile(); refreshSlots(); notify(nameOf(a) + ' levéve a gyorssávról');
+      });
+    });
+  }
+  if (document.readyState === 'complete') setup(); else addEventListener('load', setup);
+})();

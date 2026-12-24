@@ -528,4 +528,24 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .bshop>.bgrid{overflow:auto;min-width:0;padding-right:6px;scrollbar-width:thin;scrollbar-color:#2c5a7a transparent}
 #p .bshop>.bgrid>h2:first-child{margin-top:0}
 #p .content:has(>.bshop){overflow:hidden}
+#p .echn{display:flex;flex-direction:column;gap:3px;margin-bottom:12px;font-size:15px}
+#p .echn b{color:var(--gold)}
+#p .echn span{font-size:12.5px;color:var(--dim)}
+#p .price .pzc{background-image:url(proto/penz/csillagsziv.png)!important}
+#p .echg{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:12px}
+#p .ech{display:flex;flex-direction:column;align-items:center;gap:7px;min-width:0;padding:8px;background:linear-gradient(180deg,var(--bg2),var(--bg1));border:1px solid var(--bd);border-top:2px solid var(--ec);border-radius:6px}
+#p .ech h3{margin:0;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--ec)}
+#p .ech img{display:block;width:100%;aspect-ratio:3/5;object-fit:cover;border-radius:4px;background:#080e1b}
+#p .echk{display:grid;place-items:center;width:100%;aspect-ratio:3/5;border-radius:4px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--ec) 30%,#080e1b),#080e1b 70%);color:var(--dim);font-size:13px}
+#p .echp{margin:18px 0 10px}
+#p .ech.prem1{border-top-width:4px;background:linear-gradient(180deg,color-mix(in srgb,var(--ec) 16%,var(--bg2)),var(--bg1))}
+#p .ech.prem1 .echb span{color:inherit;font-size:13px;font-weight:700}
+#p .ech.me{border-color:var(--ec);box-shadow:0 0 14px color-mix(in srgb,var(--ec) 55%,transparent)}
+#p .echb{display:flex;flex-direction:column;gap:2px;font-size:13px;text-align:center}
+#p .echb span{font-size:12px;color:var(--dim)}
+#p .echt{padding:7px 0;font-weight:800;color:var(--t2)}
+#p .ech .price{padding:3px 10px;border:1.5px solid transparent;border-radius:8px}
+#p .ech .price.ok{border-color:#3ee07a}
+#p .ech .price.lock{border-color:#ff4a5a}
+#p .ech .go{flex:none;width:100%;padding:8px 0;margin-top:auto;text-align:center;font-size:13px}
 #p .cfgs{flex-wrap:wrap;row-gap:6px}#p .cfgs button[data-cfg]:not(.on){padding:7px 11px}#p .cfgs .have{flex:1 1 220px;min-width:220px}

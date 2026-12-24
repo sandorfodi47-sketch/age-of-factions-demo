@@ -1,6 +1,5 @@
 'use strict';
 
-const ownMarkerColor = '#ffe36b';
 const factions = [
   {name:'Astra Flotta', letter:'A', color:'#71baff', home:'Azúria',
     leader:'Orion Vasakarat', title:'Főadmirális', motto:'A rend a csillagok fölött áll.',
@@ -23,7 +22,7 @@ function leaderPortrait(index) {
   return `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><radialGradient id="lp${index}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="#05080f"/></radialGradient></defs><rect width="200" height="150" fill="url(#lp${index})"/>${parts[index]}</svg>`;
 }
 const gear = [
-  {name:'Alapcella', icon:'1', action:'laser'},
+  {name:'Egyes cella', icon:'1', action:'laser'},
   {name:'Kettős cella', icon:'2', action:'pulse'},
   {name:'Hármas cella', icon:'3', action:'x3'},
   {name:'Négyes cella', icon:'4', action:'x4'},
@@ -64,7 +63,7 @@ const gear = [
   {name:'Javító', icon:'+', action:'repair'},
   {name:'Hajtómű', icon:'H', action:'boost'}
 ];
-// Lézerlőszer (TERV 5/g): szorzó a lézersebzésre. A Viharcella lassan tölt, közben alapcellával lő.
+// Lézerlőszer (TERV 5/g): szorzó a lézersebzésre. A Viharcella lassan tölt, közben egyes cellával lő.
 const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa','pvp','heal'];
 const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5, pvp:1, heal:1};
 let stormReady = 0;
@@ -156,34 +155,45 @@ function svgIcon(name) {
 }
 function paintIcons(root=document) { root.querySelectorAll('[data-icon]').forEach(node => { node.innerHTML = svgIcon(node.dataset.icon); }); }
 
-// ===== Rangjelvények (saját): ezüst csíkok → bronz pajzs → arany pajzs csillagokkal → szárnyas tábornoki jel =====
+// ===== Rangjelvények (Sanyi 2026-12-24, „A · Hatszög”; vázlat: docs/gui-vazlatok/rangjelek-vazlat.png) =====
+// öt csoport, mindegyikben 1, 2, 3 jel: acél ív · bronz ív pánttal · ezüst gyémánt · arany csillag · lila korona szárnnyal
+const rankMetals = [['#c9d6e4','#66788c','#1b2836','#0a121c'], ['#ffc493','#b0602f','#3a1f12','#150a06'], ['#f4faff','#8fb4d6','#17375a','#071524'], ['#fff0a0','#d6951a','#4a3208','#1a1002'], ['#ffe9ff','#b65cff','#3b1466','#12041f']];
+const rankHex = '50,7 87.2,28.5 87.2,71.5 50,93 12.8,71.5 12.8,28.5';
+const rankDefs = (id, [a, b, c, d]) => '<defs><linearGradient id="g' + id + '" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient><linearGradient id="f' + id + '" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="' + c + '"/><stop offset="1" stop-color="' + d + '"/></linearGradient></defs>';
+const rankFrame = (id, a) => '<polygon points="' + rankHex + '" fill="url(#f' + id + ')" stroke="url(#g' + id + ')" stroke-width="7" stroke-linejoin="round"/><path d="M31 18L50 7L69 18M31 82L50 93L69 82" fill="none" stroke="' + a + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>';
+let badgeNo = 0; // minden rajz saját színátmenet-azonosítót kap: rejtett elemben lévő azonosra hivatkozva üresen maradna
 function rankBadge(index) {
-  if (index < 0) return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v9q0 7-7 10-7-3-7-10z" fill="#5a1418" stroke="#ff5a5a" stroke-width="1.4"/><path d="M8.5 7.5l7 8M15.5 7.5l-7 8" stroke="#ff7070" stroke-width="2.4" stroke-linecap="round"/></svg>';
-  const metal = index <= 5 ? ['#f1f6fb','#8796a8','#3c4654'] : index <= 8 ? ['#ffd2a6','#b8693a','#4a2610'] : ['#fff1a8','#d39a1e','#5a3a00'];
-  const id = 'rb' + index, fill = 'url(#' + id + ')', line = 'stroke="' + metal[2] + '" stroke-width=".9"';
-  const defs = '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + metal[0] + '"/><stop offset="1" stop-color="' + metal[1] + '"/></linearGradient></defs>';
-  const chevron = y => '<path d="M4 ' + y + 'L12 ' + (y + 5) + 'L20 ' + y + 'V' + (y + 3.4) + 'L12 ' + (y + 8.4) + 'L4 ' + (y + 3.4) + 'z" fill="' + fill + '" ' + line + '/>';
-  const rocker = y => '<path d="M4 ' + y + 'Q12 ' + (y - 5) + ' 20 ' + y + 'V' + (y + 3) + 'Q12 ' + (y - 2) + ' 4 ' + (y + 3) + 'z" fill="' + fill + '" ' + line + '/>';
-  const star = (cx, cy, r) => { let d = ''; for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, q = k % 2 ? r * .45 : r; d += (k ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(2) + ' ' + (cy + Math.sin(a) * q).toFixed(2); } return '<path d="' + d + 'z" fill="' + fill + '" ' + line + '/>'; };
-  const shield = '<path d="M5 2.5h14v9.5q0 7-7 10-7-3-7-10z" fill="' + (index <= 8 ? '#3a2214' : '#3a2a08') + '" stroke="' + fill + '" stroke-width="1.8"/>';
-  let g = '';
-  if (index === 0) g = '<rect x="6" y="10.5" width="12" height="3.4" rx="1.7" fill="' + fill + '" ' + line + '/>';
-  else if (index <= 3) g = [[9],[6,12],[3,9,15]][index - 1].map(chevron).join('');
-  else if (index === 4) g = chevron(3) + chevron(9) + rocker(20);
-  else if (index === 5) g = chevron(1) + chevron(7) + chevron(13) + rocker(23);
-  else if (index <= 8) g = shield + [[11],[8,13],[6.5,10.5,14.5]][index - 6].map(y => '<rect x="8" y="' + y + '" width="8" height="2.4" rx=".8" fill="' + fill + '"/>').join('');
-  else if (index <= 11) g = shield + [[[12,11,4.6]],[[9.3,10,3.3],[14.7,10,3.3]],[[12,7.6,3],[9,13,3],[15,13,3]]][index - 9].map(a => star(...a)).join('');
+  const rbx = 'rbx_' + ++badgeNo;
+  if (index < 0) return '<svg viewBox="4 2 92 96" aria-hidden="true">' + rankDefs(rbx, ['#ff9a9a','#e0303a','#5a1418','#1c0508']) + rankFrame(rbx, '#ff7070') + '<path d="M35 34L65 66M65 34L35 66" stroke="#ff7070" stroke-width="10" stroke-linecap="round"/></svg>';
+  const t = Math.floor(index / 3), n = index % 3 + 1, metal = rankMetals[t], [a, , , d] = metal, id = 'rb' + index + '_' + badgeNo, fill = 'url(#g' + id + ')';
+  const star = ([x, y, r], f) => { let q = ''; for (let k = 0; k < 10; k++) { const w = k * Math.PI / 5, l = k % 2 ? r * .42 : r; q += (x + Math.sin(w) * l).toFixed(1) + ',' + (y - Math.cos(w) * l).toFixed(1) + ' '; } return '<polygon points="' + q + '" fill="' + f + '"/>'; };
+  let back = '', g = '';
+  if (t === 0) for (let k = 0; k < n; k++) { const y = 47 - (n - 1) * 8.5 + k * 17; g += '<path d="M27 ' + (y - 9) + 'L50 ' + (y + 5) + 'L73 ' + (y - 9) + 'V' + (y + 1) + 'L50 ' + (y + 15) + 'L27 ' + (y + 1) + 'Z" fill="' + fill + '"/>'; }
+  else if (t === 1) { for (let k = 0; k < n; k++) { const y = 42 - (n - 1) * 7 + k * 14; g += '<path d="M27 ' + (y + 9) + 'L50 ' + (y - 5) + 'L73 ' + (y + 9) + 'V' + (y + 1) + 'L50 ' + (y - 13) + 'L27 ' + (y + 1) + 'Z" fill="' + fill + '"/>'; }
+    g += '<path d="M28 72Q50 83 72 72V65Q50 76 28 65Z" fill="' + a + '"/>'; }
+  else if (t === 2) for (const [x, y, r] of [[[50,50,21]], [[36,50,15],[64,50,15]], [[50,34,13],[35,59,13],[65,59,13]]][n - 1]) { const h = r * 1.25; g += '<path d="M' + x + ' ' + (y - h) + 'L' + (x + r) + ' ' + y + 'L' + x + ' ' + (y + h) + 'L' + (x - r) + ' ' + y + 'Z" fill="' + fill + '"/><path d="M' + x + ' ' + (y - h) + 'L' + (x + r) + ' ' + y + 'H' + (x - r) + 'Z" fill="#fff" opacity=".35"/>'; }
+  else if (t === 3) g = [[[50,51,25]], [[35,51,16],[65,51,16]], [[50,34,15],[34,60,15],[66,60,15]]][n - 1].map(q => star(q, fill)).join('');
   else {
-    g = '<path d="M12 15L1 9l2 4.5L.5 15l5 3L12 20l6.5-2 5-3-2.5-1.5L23 9z" fill="' + fill + '" ' + line + '/><path d="M12 13.5l-6.5-2.8M12 13.5l6.5-2.8" stroke="' + metal[2] + '" stroke-width=".8"/>';
-    g += [[[12,6,4.2]],[[8.6,6.5,3.4],[15.4,6.5,3.4]],[[12,4.2,3.1],[7.4,7.6,3.1],[16.6,7.6,3.1]]][index - 12].map(a => star(...a)).join('');
+    for (const m of [-1, 1]) for (let k = 0; k < n; k++) back += '<path d="M' + (50 + m * 30) + ' ' + (58 + k * 9) + 'L' + (50 + m * (62 - k * 7)) + ' ' + (34 + k * 11) + 'L' + (50 + m * (58 - k * 7)) + ' ' + (48 + k * 10) + 'L' + (50 + m * 30) + ' ' + (68 + k * 7) + 'Z" fill="' + fill + '" stroke="' + d + '" stroke-width="1.5"/>';
+    g = '<path d="M30 78L26 56L39 65L50 50L61 65L74 56L70 78Z" fill="' + fill + '"/>' + [[[50,34,18]], [[37,36,13],[63,36,13]], [[50,27,13],[32,42,11],[68,42,11]]][n - 1].map(q => star(q, a)).join('');
   }
-  return '<svg viewBox="0 0 24 24" aria-hidden="true">' + defs + g + '</svg>';
+  return '<svg ' + (t === 4 ? 'class="wide" viewBox="-15 2 130 96"' : 'viewBox="4 2 92 96"') + ' aria-hidden="true">' + rankDefs(id, metal) + back + rankFrame(id, a) + g + '</svg>';
 }
-const rankImages = {};
-function rankImage(index) {
-  if (!rankImages[index]) { const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(rankBadge(index).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" ')); rankImages[index] = img; }
-  return rankImages[index];
+// helyezés a saját frakción belül: 1. arany, 2. ezüst, 3. bronz hatszög
+function placeBadge(n) {
+  const c = [, ['#fff3a8','#e0a11c','#6b4700'], ['#ffffff','#a9bccf','#33424f'], ['#ffd0a4','#c0703a','#4a230c']][n]; if (!c) return '';
+  const id = 'pl' + n + '_' + ++badgeNo;
+  return '<svg viewBox="4 2 92 96" aria-hidden="true"><defs><linearGradient id="' + id + '" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs><polygon points="' + rankHex + '" fill="url(#' + id + ')" stroke="' + c[2] + '" stroke-width="6" stroke-linejoin="round"/><text x="50" y="71" text-anchor="middle" font-family="system-ui,sans-serif" font-size="58" font-weight="900" fill="' + c[2] + '">' + n + '</text></svg>';
 }
+const plateImages = {};
+function plateImage(key, svg) { // rajz a hajók alatti táblára; w: szélesség a magassághoz képest
+  if (!plateImages[key]) { const text = svg(), wide = text.includes('class="wide"'), img = new Image(); img.w = wide ? 130 / 96 : 92 / 96; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + (wide ? 130 : 92) + '" height="96" ')); plateImages[key] = img; }
+  return plateImages[key];
+}
+const actIcons = {
+  fight:'<svg viewBox="0 0 24 24"><path d="M4 4L18 18M20 4L6 18M3 16L8 21M21 16L16 21" fill="none" stroke="#ff5a5a" stroke-width="3" stroke-linecap="round"/></svg>',
+  farm:'<svg viewBox="0 0 24 24"><path d="M5 20L16 9M6 6Q14 1 20 12" fill="none" stroke="#ffc552" stroke-width="3" stroke-linecap="round"/></svg>'
+};
 // HUD-beállítások (külön mentve a profiltól)
 const hudSettings = (() => { try { return Object.assign({allBars:false, log:true}, JSON.parse(localStorage.getItem('viharfal-hud') || '{}')); } catch { return {allBars:false, log:true}; } })();
 function saveHudSettings() { localStorage.setItem('viharfal-hud', JSON.stringify(hudSettings)); }
@@ -235,7 +245,6 @@ function lootLog(message, lootId) {
   box.append(line); while (box.children.length > 5) box.firstChild.remove();
   setTimeout(() => line.remove(), 4200);
 }
-let slotPage = 0;
 
 // ===== Pilótaképzés (készségfa) – TERV 5/f =====
 // 25 saját készség, 3 szín × 3 oszlop. Ár: a DarkOrbit-ár fele (Kredit → G, Seprom → Nexalit, Uridium → Csillagszív).
@@ -358,7 +367,8 @@ function buildSkillTree(content, text, redraw) {
   text(content, 'p', 'Az i gombbal látod egy készség részleteit. A 2. kör egy 1. körös, a 3. kör egy 2. körös készség pontjaitól nyílik. ' + logbookName + ' szörnyből (3%), ellenséges pilótából (10%) és Fénylládából (2%) esik.').className = 'skill-tip';
   text(content, 'p', 'Ajánlott sorrend: Páncélzat I → Javítómérnök → Pajzstechnika → Cselezés I → Páncélzat II → Pajzsfeszítés → Cselezés II → Hőkövetés → Rakétafúzió → Fejvadász I–II → Szörnyvadász → Célzóoptika → Harcászat → Dicsőség I–II.').className = 'skill-tip';
 }
-function slotAction(index) { return profile.slots[slotPage * 10 + index]; }
+function slotAction(index) { return index === 20 ? 'fire' : index === 21 ? 'stop' : profile.slots[index]; } // 20 = Tűz, 21 = Állj: külön, a sorok előtt
+function slotKey(index) { return index === 20 ? 'Space' : index > 20 ? '' : index < 10 ? String((index + 1) % 10) : 'F' + (index - 9); } // felső sor 1–0, alsó sor F1–F10
 // Ércek, finomítás, ritka fizetőeszköz
 const oreNames = ['Ferron','Nebulit','Pyrion'];
 // Anyagszínek (érc a földön, útmutató, rakomány)
@@ -451,9 +461,14 @@ function gainCrystals(amount, reason) {
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
   const base = {start0:true, faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0, bossKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['szikra'], hull:'szikra', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
-    rewards:[], stock:{...startingStock}, slots:['fire','stop','ammoPick','rocketPick','mine','repair','boost','bomb','','',...Array(10).fill('')], bar2:true, gear10:true};
+    rewards:[], stock:{...startingStock}, slots:['ammoPick','rocketPick','mine','repair','boost','bomb',...Array(14).fill('')], bar2:true, bar3:true, gear10:true, zero1:true};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
+    // Sanyi 2026-12-24: „legyen minden 0-ról ismét”. A régi mentés egyszer félrekerül (…-regi), és új pilóta indul.
+    if (saved && !saved.zero1) {
+      if (!localStorage.getItem(profileKey + '-regi')) localStorage.setItem(profileKey + '-regi', JSON.stringify(saved));
+      return {...base, storySeen:saved.storySeen};
+    }
     if (saved && factions[saved.faction]) {
       const merged = {...base,...saved,stock:{...base.stock,...saved.stock},keys:{...base.keys,...saved.keys}};
       merged.slots = [...(saved.slots || base.slots), ...Array(20).fill('')].slice(0, 20); // két gyorssáv-lap
@@ -465,7 +480,11 @@ function loadProfile() {
         const rest = [...new Set(merged.slots.filter(a => a && !ammoLike.includes(a) && !rocketLike(a) && !fixed.includes(a)))];
         merged.slots = [...fixed, ...rest, ...Array(20).fill('')].slice(0, 20); merged.bar2 = true;
       }
-      merged.slots.splice(0, 4, 'fire', 'stop', 'ammoPick', 'rocketPick');
+      // Sanyi 2026-12-24: a Tűz és az Állj külön áll a két sor előtt, mind a 20 hely szabad. Régi mentésnél a felső sor kettővel balra csúszik.
+      if (!saved.bar3) {
+        merged.slots.splice(0, 4, 'fire', 'stop', 'ammoPick', 'rocketPick');
+        merged.slots = [...merged.slots.slice(2, 10), '', '', ...merged.slots.slice(10)]; merged.bar3 = true;
+      }
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
       // 10 konfiguráció (Sanyi kérése): egyszerre csak a használt hajón van felszerelés. Régi mentésnél
@@ -593,6 +612,7 @@ function rocketOrphan(shot) {
   const keep = shot.target; shot.target = shot.dest; rocketSteer(shot, 1 / 60); shot.target = keep;
 }
 function rocketLaunch(shot, side, i) {
+  snd('raketa', shot.from);
   const style = Math.random(), wide = style < .25 ? .1 + Math.random() * .3 : style < .8 ? .45 + Math.random() * .4 : .85 + Math.random() * .3; // legfeljebb ~65°, sosem hátrafelé
   const a = Math.atan2(shot.vy, shot.vx) + side * wide, v = 260 + Math.random() * 170;
   shot.vx = Math.cos(a) * v; shot.vy = Math.sin(a) * v; shot.life = 4; shot.age = -i * .04; shot.trail = [];
@@ -705,18 +725,22 @@ function mineBlast(mine) {
     if (type === 'mslow') { unit.slowed = 5; unit.slowAmount = .5; }
     if (type === 'mreveal') { unit.combatTarget = null; unit.nextDecision = 3; }
   }
-  burst(mine.x, mine.y, mineTypes[type].color, type === 'mine' && skillMaxed('blast2') ? 34 : 16);
+  snd('nagyrobban', mine, 1.2, .8); burst(mine.x, mine.y, mineTypes[type].color, type === 'mine' && skillMaxed('blast2') ? 34 : 16);
 }
 function launchFirework(size) {
-  const colors = ['#ff5a5a','#ffd23c','#5dff6a','#4aa8ff','#ff7ad9','#ffffff'];
+  if (!player) return;
+  // Sanyi 2026-12-24: előbb felszáll, és csak a végén robban; a durranás a villanással egyszerre szól
+  const colors = ['#ff5a5a','#ffd23c','#5dff6a','#4aa8ff','#ff7ad9','#ffffff'], up = 900, x = player.x, y = player.y, tx = x + (Math.random() - .5) * 120, ty = y - 150 - size * 20;
+  snd('felszall'); setTimeout(() => snd('tuzijatek'), Math.max(0, up - sndPeak('tuzijatek') * 1000));
+  for (let i = 0; i < 14; i++) setTimeout(() => { const k = 1 - (1 - i / 14) ** 2; burst(x + (tx - x) * k, y + (ty - y) * k, '#ffd98a', 2); }, i / 14 * up);
   for (let i = 0; i < 3; i++) {
-    const a = Math.random() * tau, d = 60 + Math.random() * 80 * size;
-    setTimeout(() => { if (player) burst(player.x + Math.cos(a) * d, player.y + Math.sin(a) * d, colors[Math.floor(Math.random() * colors.length)], 14 + size * 12); }, i * 350);
+    const a = Math.random() * tau, d = i ? 40 + Math.random() * 50 * size : 0;
+    setTimeout(() => burst(tx + Math.cos(a) * d, ty + Math.sin(a) * d, colors[Math.floor(Math.random() * colors.length)], 14 + size * 12), up + i * 350);
   }
 }
 
 // ===== Hajóprocesszorok (TERV 5/g) – a pilóta minden hajóján működnek =====
-const repairBots = [null, {name:'Javítórobot I', time:165, price:5000}, {name:'Javítórobot II', time:120, price:32000}, {name:'Javítórobot III', time:105, crystals:2500}, {name:'Javítórobot IV', time:90, crystals:10000}];
+const repairBots = [null, {name:'Javítórobot I', time:165, price:5000, still:true}, {name:'Javítórobot II', time:120, price:32000, still:true}, {name:'Javítórobot III', time:105, crystals:2500}, {name:'Javítórobot IV', time:90, crystals:10000}];
 const cpuList = [
   {key:'rocketTurbo', name:'Rakétagyorsító', text:'a rakéták és a rakétavető fele annyi idő alatt tölt', crystals:5000},
   {key:'autoRocket', name:'Automata rakéta', text:'a lézerrel együtt magától lövi az utoljára használt rakétát', crystals:12500},
@@ -732,7 +756,8 @@ const cpuList = [
   {key:'jumper', name:'Ugrómodul', text:'a Térképen bármelyik pályára átugrik (a boss-pályára nem); ugrásonként 1 Xenorit-palackot használ el', crystals:10000}
 ];
 // ===== Raktér: hajónként más méret (a páncél kétszerese, 50-re kerekítve); csak az ércek számítanak =====
-function cargoCap() { const model = models[hull] || models.sail; return Math.max(100, Math.round(model.hp * 2 / 50) * 50) * (cpuOn('cargo2') ? 2 : 1); }
+function cargoCap() { const model = models[hull] || models.sail; return Math.round(Math.max(100, Math.round(model.hp * 2 / 50) * 50) * (cpuOn('cargo2') ? 2 : 1) * echoMul('cargo')); }
+function echoMul(stat) { return window.ECHO ? ECHO.mul(stat) : 1; } // E.C.H.O. társ bónusza (echo.js)
 function cargoLoad() { return profile.minerals.reduce((a, b) => a + b, 0) + (profile.xenit || 0); }
 let playerCloak = false;
 // Hatótáv-chip: egyszer használható, 90 mp-ig mutatja a fegyverek hatótávját a hajó körül
@@ -822,9 +847,14 @@ icons.cpu_petRepair = cpuIcon('#8dffb0', '<path d="M7 12l3-2.5v1.5h3v2h-3v1.5z"/
 // Sanyi 2026-12-20: csak a hajóba (a mostani konfigurációba) beszerelt processzor működik
 function cpuOn(key) { return !!profile.cpu?.[key] && (gearOf(hull).cpus || []).includes(key); }
 function cpuInstall(key, on, type = hull) { const g = gearOf(type), i = g.cpus.indexOf(key); if (on && i < 0 && g.cpus.length < cpuSlots(type) && profile.cpu?.[key]) g.cpus.push(key); if (!on && i >= 0) g.cpus.splice(i, 1); return g.cpus.includes(key); }
+// Sanyi 2026-12-24: az I. és a II. javítórobot csak akkor dolgozik, ha a hajó áll és nem lő (still), a III. és a IV. menet közben is
+const botRest = {x:0, y:0, since:0};
+function botResting() { return elapsed - botRest.since > .6; }
 function cpuStep(dt) {
+  if (Math.hypot(player.x - botRest.x, player.y - botRest.y) > 8 * dt || autoFire || botRest.since > elapsed) botRest.since = elapsed; botRest.x = player.x; botRest.y = player.y;
   const bot = repairBots[profile.cpu?.repair || 0];
-  if (bot && !profile.cpuOff?.repair && player.hp > 0 && player.hp < maxHp() && elapsed - (player.hitAt ?? -99) > 3) { const was = player.hp; player.hp = Math.min(maxHp(), player.hp + maxHp() / bot.time * dt); repairNote(player.hp - was); }
+  if (bot && !profile.cpuOff?.repair && (!bot.still || botResting()) && player.hp > 0 && player.hp < maxHp() && elapsed - (player.hitAt ?? -99) > 3) { const was = player.hp; player.hp = Math.min(maxHp(), player.hp + maxHp() / bot.time * echoMul('repair') * dt); repairNote(player.hp - was); }
+  window.ECHO?.step(dt);
   repairStep(dt);
 }
 // ===== Javítódrón (Sanyi ötlete): javításkor kis robot repül ki, köröz a hajó körül, a karjaival
@@ -907,7 +937,7 @@ function useInstaShield() {
   if (instaReady > elapsed) { notify('A Villámpajzs még tölt · ' + Math.ceil(instaReady - elapsed) + ' mp'); return; }
   if ((profile.stock.mine || 0) < 10 || (profile.xenit || 0) < 100) { notify('A Villámpajzshoz 10 Akna és 100 ' + rareOre + ' kell'); return; }
   profile.stock.mine -= 10; profile.xenit -= 100; player.invuln = elapsed + 3; instaReady = elapsed + 30 * mineCoolMult();
-  burst(player.x, player.y, '#ffd23c', 26); notify('Villámpajzs · 3 mp sebezhetetlenség'); saveProfile(); refreshSlots();
+  snd('kepesseg'); burst(player.x, player.y, '#ffd23c', 26); notify('Villámpajzs · 3 mp sebezhetetlenség'); saveProfile(); refreshSlots();
 }
 function refillAmmo(ammo) {
   if (!cpuOn('ammoBuy') || ammo === 'laser' || profile.stock[ammo] >= 100) return;
@@ -926,7 +956,7 @@ const wrenchSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.
 function openDefeat() {
   if (mode === 'defeat') return;
   profile.resume = null; saveProfile(); // vereség után az anyahajónál kezdesz
-  mode = 'defeat'; keys.clear(); heldBoost = false; transit = null; updateGatePanel(); autoFire = false; selected = null;
+  snd('vereseg'); mode = 'defeat'; keys.clear(); heldBoost = false; transit = null; updateGatePanel(); autoFire = false; selected = null;
   const by = player.lastHitBy, unit = by && typeof by === 'object' ? by : null;
   const who = by === 'radiation' ? 'A térkép szélén a <b class="foe">sugárzás</b> felőrölte a ' + models[hull].name + ' páncélját.'
     : unit?.faction !== undefined && unit ? 'A <b class="foe">' + unit.name + '</b> (' + factions[unit.faction].name + ') szétlőtte a ' + models[hull].name + ' hajódat.'
@@ -959,7 +989,7 @@ function repairShip(o) {
   profile.credits -= o.credits || 0; profile.crystals -= o.crystals || 0; saveProfile();
   document.getElementById('defeat')?.remove();
   for (const enemy of targets) if (enemy.combatTarget === player) enemy.combatTarget = null;
-  shots = shots.filter(s => !s.hostile); player.lastHitBy = null;
+  snd('javit'); shots = shots.filter(s => !s.hostile); player.lastHitBy = null;
   if (o.home) { mode = 'play'; if (!homeJump()) { player.x = width / 2; player.y = height / 2; centerCamera(); } }
   player.hp = Math.max(1, Math.round(maxHp() * o.hp)); player.shield = Math.round(shieldCapacity() * o.shield);
   player.delay = 0; player.destination = null; player.invuln = o.invuln ? elapsed + o.invuln : 0;
@@ -1207,7 +1237,7 @@ function petStep(dt) {
     const step = Math.min(gap, pet.v * dt); pet.x += Math.cos(a) * step; pet.y += Math.sin(a) * step; }
   if (pet.grab && distance(pet, pet.grab) < 22) { // felszedi, ugyanúgy, mintha a hajó venné fel
     const dr = pet.grab; pet.grab = null;
-    if (!collectPickup(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); }
+    if (!collectPickup(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); sndPickup(dr); }
   }
   const want = firing ? bearing(pet, target) : gap > 20 ? bearing(pet, goal) : player.angle;
   let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
@@ -1225,7 +1255,7 @@ function petStep(dt) {
     let ammo = laserAmmo.includes(laserMode) && laserMode !== 'heal' && laserMode !== 'ion' ? laserMode : 'laser';
     if (ammo !== 'laser') { if ((profile.stock[ammo] || 0) > 0) profile.stock[ammo]--; else ammo = 'laser'; }
     const colors = {laser:'#7dffd0', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', xa:'#ffd23c', pvp:'#ff3b6b'};
-    fire(pet, bearing(pet, target), false, target, petShotDamage(target, ammo), colors[ammo] || '#7dffd0');
+    fire(pet, bearing(pet, target), false, target, petShotDamage(target, ammo), colors[ammo] || '#7dffd0', sndAmmo[ammo]?.[0] || 'lezer1');
     const shot = shots[shots.length - 1]; shot.credit = true; pet.cool = .5;
   }
 }
@@ -1553,7 +1583,7 @@ function itemInfo(icon, name, rows) {
   const table = document.createElement('dl');
   for (const [label, value] of rows) { const dt = document.createElement('dt'); dt.textContent = label; const dd = document.createElement('dd'); dd.textContent = value; table.append(dt, dd); }
   box.append(table);
-  const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Bezárás'; close.addEventListener('click', () => box.remove()); box.append(close);
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'info-x'; close.textContent = '✕'; close.title = 'Bezárás'; close.setAttribute('aria-label', 'Bezárás'); close.addEventListener('click', () => box.remove()); box.append(close);
   (document.querySelector('dialog[open]') || document.body).append(box);
 }
 // a tárgyak adatai az info ablakhoz
@@ -1561,7 +1591,7 @@ function itemStats(key) {
   const sec = n => String(Math.round(n * 100) / 100).replace('.', ',') + ' mp', cad = models[hull]?.cadence || .15;
   if (ammoMult[key]) {
     const rows = [['Fajta', 'lézerlőszer'], ['Sebzésszorzó', '×' + String(ammoMult[key]).replace('.', ',')], ['Lövésidő', sec(cad) + ' (a hajód üteme)']];
-    if (key === 'x6') rows.push(['Töltés', sec(cad * 2) + ' lövésenként, közben alapcellával lősz']);
+    if (key === 'x6') rows.push(['Töltés', sec(cad * 2) + ' lövésenként, közben egyes cellával lősz']);
     if (key === 'ion') rows.push(['Hatás', 'a célpont pajzsát szívja, a te pajzsodat tölti']);
     if (key === 'xa') rows.push(['Kinek', 'szörnyek ellen erős']);
     if (key === 'pvp') rows.push(['Kinek', 'pilóták ellen 5× sebzés']);
@@ -1598,7 +1628,7 @@ function buildCpuShop(content, text, button, redraw) {
   text(content, 'h3', 'Hajóprocesszorok');
   const grid = cardGrid(content);
   const level = profile.cpu?.repair || 0, next = repairBots[level + 1];
-  if (next) itemCard(grid, {icon:'repbot' + (level + 1), name:next.name, price:next.price || 0, crystals:next.crystals || 0, have:repairBots[level]?.name || '', info:[['Hatás', 'ha 3 mp-ig nem ér találat, magától javítja a páncélt'], ['Teljes javítás', next.time + ' mp alatt'], ['Most', repairBots[level]?.name || 'nincs']],
+  if (next) itemCard(grid, {icon:'repbot' + (level + 1), name:next.name, price:next.price || 0, crystals:next.crystals || 0, have:repairBots[level]?.name || '', info:[['Hatás', next.still ? 'magától javít, ha állsz, nem lősz, és 3 mp-ig nem ér találat' : 'menet közben is javít, ha 3 mp-ig nem ér találat'], ['Teljes javítás', next.time + ' mp alatt'], ['Most', repairBots[level]?.name || 'nincs']],
     disabled:profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0), buy:() => {
     if (profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0)) return;
     profile.credits -= next.price || 0; profile.crystals -= next.crystals || 0; profile.cpu = {...profile.cpu, repair: level + 1}; saveProfile(); redraw();
@@ -1694,11 +1724,14 @@ function buildMatsCargo(content, text) {
   text(content, 'h3', 'Szörnyanyagok');
   let grid = cardGrid(content);
   for (const [k, n] of Object.entries(monsterMats)) itemCard(grid, {icon:k, name:n, have:profile.mats?.[k] || 0, info:[['Fajta', 'szörnyanyag'], ['Mire jó', 'összeszerelés, Csillagüst']]});
-  itemCard(grid, {icon:'gatePart', name:'Kapudarab', have:profile.gateParts || 0, info:[['Mire jó', 'bónuszkapuk összerakása'], ['Összerakott kapu', String(Object.values(profile.gatesBuilt || {}).reduce((a, b) => a + b, 0))]]});
-  itemCard(grid, {icon:'mapPart', name:'Térképdarab', have:profile.mapParts || 0, info:[['Mire jó', 'térképek és kapuk felfedése']]});
   text(content, 'h3', 'Alkatrészek');
   grid = cardGrid(content);
   for (const [k, n] of Object.entries(partNames)) itemCard(grid, {icon:k, name:n, have:profile.parts?.[k] || 0, info:[['Fajta', 'alkatrész'], ['Honnan', 'ládákból és a Csillagüstből'], ['Mire jó', 'összeszerelés']]});
+  // Sanyi 2026-12-24: nem szörnyanyagok, külön csoport
+  text(content, 'h3', 'Kapu- és térképdarabok');
+  grid = cardGrid(content);
+  itemCard(grid, {icon:'gatePart', name:'Kapudarab', have:profile.gateParts || 0, info:[['Fajta', 'bónuszkapu darabja'], ['Mire jó', 'ezekből raksz össze egy bónuszkaput (20–80 darab), a kapu visz a hullámos bónusztérképre'], ['Hol', 'Térkép › Bónuszkapuk'], ['Honnan', 'ládákból, Csillagüstből, kapuk végjutalmából'], ['Összerakott kapu', String(Object.values(profile.gatesBuilt || {}).reduce((a, b) => a + b, 0))]]});
+  itemCard(grid, {icon:'mapPart', name:'Térképdarab', have:profile.mapParts || 0, info:[['Fajta', 'bónusztérkép darabja'], ['Mire jó', 'a három legnehezebb kapuhoz kell a kapudarabok mellé: Fagykapu 1, Mélykapu 3, Ürességkapu 5'], ['Honnan', 'Csillagüstből és kapuk végjutalmából']]});
 }
 
 // ===== Csillagüst (TERV 5/j): bedobott anyagokért véletlen jutalom =====
@@ -1710,45 +1743,72 @@ function scatterWisps(count) { for (let i = 0; i < count; i++) drops.push({...fr
 // Lidércfény: henger alakú üvegcse fémkupakokkal, benne egy bezárt kis lila lidérc
 icons.wisp = '<defs><radialGradient id="wispg" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff4ff"/><stop offset=".35" stop-color="#c58cff"/><stop offset="1" stop-color="#6a2dd8" stop-opacity="0"/></radialGradient><linearGradient id="wispv" x1="0" x2="1"><stop offset="0" stop-color="#b8a0ff" stop-opacity=".35"/><stop offset=".25" stop-color="#ffffff" stop-opacity=".45"/><stop offset=".55" stop-color="#8a60d8" stop-opacity=".18"/><stop offset="1" stop-color="#5a3aa8" stop-opacity=".4"/></linearGradient><linearGradient id="wispm" x1="0" x2="1"><stop offset="0" stop-color="#6a6478"/><stop offset=".4" stop-color="#e8e2f4"/><stop offset="1" stop-color="#4a4458"/></linearGradient></defs><circle cx="12" cy="12.5" r="9" fill="url(#wispg)" opacity=".55"/><rect x="7.5" y="5" width="9" height="15" rx="2" fill="url(#wispv)" stroke="#d8c8ff" stroke-width=".8"/><path d="M12 8.2q2.6 3 1.4 5.6q-.6 1.4.2 3q-2.6-.6-3-3.2q-.3-2 1.4-5.4z" fill="url(#wispg)"/><circle cx="12" cy="13.6" r="1.6" fill="#fff6ff"/><rect x="6.6" y="2.6" width="10.8" height="3" rx="1" fill="url(#wispm)" stroke="#2a2438" stroke-width=".5"/><rect x="6.6" y="19.2" width="10.8" height="2.6" rx="1" fill="url(#wispm)" stroke="#2a2438" stroke-width=".5"/><path d="M9 6.5v12" stroke="#fff" stroke-width=".9" stroke-linecap="round" opacity=".55"/>';
 // A Lidércfény története (az üst fülén és a leírásban)
-const wispLore = 'A Lidércfények története: valaha a Hamvadó Szív nevű csillag ragyogott a szektorok fölött. Amikor haldokolni kezdett, a Fényőrök rendje, maroknyi tudós szerzetes, nem hagyta kihunyni: a csillag szívét apró, élő szikrákra hasították, és mindet egy-egy henger alakú üvegcsébe zárták, hogy egyszer újra összeforraszthassák. Az üvegcséket a hatalmas Csillagüstben őrizték. Egy háború szétszórta a rend állomását, és az üvegcsék azóta szanaszét lebegnek az űrben, ezért találni őket mindenhol. A bennük pislákoló kis lila lidérc a csillag egy darabja, és még mindig haza akar térni. Ha visszaviszed az üstbe és megkavarod, a szikrák újra Csillagszívvé olvadnak.';
-const potValues = {wisp:10, gel:.5, prism:1, plasma:.5, scrapIron:.5, cube:.5, gold:2};
-const ammoValue = {pulse:.25, x3:.5, x4:1, x6:2.5, ion:.5, xa:.25, pvp:5};
-let pot = {};
-function potKind(key) { if (key === 'wisp') return 'wisp'; return monsterMats[key] ? 'mats' : partNames[key] ? 'parts' : 'stock'; }
-function potHave(key) { const kind = potKind(key); if (kind === 'wisp') return profile.wisp || 0; return (kind === 'stock' ? profile.stock[key] : profile[kind]?.[key]) || 0; }
-function potName(key) { if (key === 'wisp') return wispName; return monsterMats[key] || partNames[key] || gear.find(item => item.action === key)?.name || key; }
-function potUnit(key) { return potValues[key] ?? (partNames[key] ? 60 : ammoValue[key] || 0); }
-function potValue() { return Object.entries(pot).reduce((sum, [key, n]) => sum + n * potUnit(key), 0); }
+const wispLore = 'Volt egy csillag, a Hamvadó Szív. Amikor haldoklott, a Fényőrök apró szikrákra bontották, és üvegcsékbe zárták, hogy megmentsék. Egy háborúban az üvegcsék szétszóródtak az űrben: ezek a Lidércfények. Ha az üstbe dobod őket, a szikrák újra egyesülnek, és ezért jutalmat kapsz.';
 icons.cauldron = '<path d="M3 9h18l-2 9q-1 3-7 3t-7-3z" fill="#2a2440" stroke="#b9a3ff" stroke-width="1.2"/><ellipse cx="12" cy="9" rx="9" ry="2.6" fill="#7a4dff" stroke="#e0d0ff" stroke-width=".8"/><circle cx="9" cy="8.6" r=".8" fill="#fff"/><circle cx="14.5" cy="9.2" r=".6" fill="#fff"/><path d="M7 21l-1 2M17 21l1 2" stroke="#b9a3ff" stroke-width="1.4"/><path d="M10 5q1-2 0-3M14 6q1-2 0-4" stroke="#c8b8ff" stroke-width="1" fill="none"/>';
-function brewRewards(value) {
-  const got = [], slots = Math.min(5, 1 + Math.floor(value / 250)), luck = Math.min(1, value / 2000);
-  const add = (text) => got.push(text);
-  for (let i = 0; i < slots; i++) {
-    const r = Math.random(), share = value / slots;
-    if (r < .32) { const n = Math.max(5, Math.round(share * (.7 + Math.random() * .7))); profile.crystals += n; add('+' + fmt(n) + ' ' + crystalName); }
-    else if (r < .52) { const a = Math.random() < .3 + luck * .3 ? 'x6' : 'x4', n = Math.max(50, Math.round(share / ammoValue[a] * (.8 + Math.random() * .6) / 10) * 10); profile.stock[a] += n; ensureSlot(a); add('+' + n + ' ' + potName(a)); }
-    else if (r < .66) add(dropPart(1));
-    else if (r < .80) { const n = 1 + Math.floor(Math.random() * (1 + luck * 3)); profile.gateParts = (profile.gateParts || 0) + n; add('+' + n + ' kapudarab'); }
-    else if (r < .89) { profile.mapParts = (profile.mapParts || 0) + 1; add('+1 térképdarab'); }
-    else if (r < .96) { const n = 1 + Math.floor(Math.random() * (1 + luck * 4)); profile.logbooks = (profile.logbooks || 0) + n; add('+' + n + ' ' + logbookName); }
+// Sanyi 2026-12-24: a Seafight Arubai üstje szerint minden bedobott Lidércfény EGY külön húzás, az azonos nyeremények összeadódnak.
+// Ezért mindegy, egyesével vagy egyben dobod be. A fajták aránya a régi DarkOrbit-kapugenerátort követi (főleg lőszer, ritkán napló).
+// [csoport, kulcs, súly (100-ból), legkevesebb, legtöbb]
+const brewTable = [
+  ['ammo','x3',18,10,20], ['ammo','xa',10,20,40], ['ammo','x4',9,5,10], ['ammo','ion',8,10,20], ['ammo','x6',5,3,5], ['ammo','pvp',2,1,3],
+  ['rocket','rocket3',5,2,4], ['rocket','rocket4',3,1,3], ['repair','repair',5,1,2],
+  ['crystals','crystals',14.7,5,15],
+  ['mats','gel',3,8,14], ['mats','scrapIron',3,8,14], ['mats','plasma',3,8,14], ['mats','cube',3,8,14], ['mats','prism',1.5,4,8], ['mats','gold',.5,2,4],
+  ['gate','gatePart',3,1,1], ['gate','mapPart',.4,1,1],
+  ['part','part',1.5,1,1], ['log','logbook',.7,1,1],
+  ['key','pirateKey',.06,1,1], ['key','starKey',.01,1,1], ['key','bossKey',.015,1,1],
+  ['jackpot','shower',.05,500,1500], ['jackpot','shield4',.01,1,1], ['jackpot','ship',.002,1,1]
+];
+const brewTotal = brewTable.reduce((sum, row) => sum + row[2], 0);
+const brewGroups = [['ammo','Lézerlőszer','hatféle, a Hármastól a Vadászcelláig'],['crystals',crystalName,'ritkább pénz a boltban'],['mats','Szörnyanyag','összeszereléshez'],['rocket','Rakéta III és IV','erős rakéták'],['repair','Javító','harc közben gyógyít'],['gate','Kapu- és térképdarab','bónuszkapu építéséhez'],['part','Alkatrész','összeszereléshez'],['log',logbookName,'pilótapontra váltható'],['key','Kulcs','Kalóz-, Csillag- vagy Bosskulcs'],['jackpot','NAGYDÍJ','500–1500 ' + crystalName + ', Pajzsgenerátor IV vagy hajó']];
+const brewChance = group => brewTable.reduce((sum, row) => sum + (row[0] === group ? row[2] : 0), 0) / brewTotal * 100;
+// a különleges hajók közül az olcsóbb a gyakoribb
+function brewShip() {
+  const list = Object.keys(models).filter(type => models[type].crystals && models[type].ability && !profile.ships.includes(type));
+  let r = Math.random() * list.reduce((sum, type) => sum + 1 / models[type].crystals, 0);
+  return list.find(type => (r -= 1 / models[type].crystals) <= 0) || list.at(-1);
+}
+// n húzás; vissza: [{icon, name, n, big}] a legritkábbal elöl
+function brewRewards(count) {
+  const sum = new Map();
+  const add = (id, icon, name, n, rare, big) => { const e = sum.get(id); if (e) e.n += n; else sum.set(id, {icon, name, n, rare, big}); };
+  for (let i = 0; i < count; i++) {
+    let r = Math.random() * brewTotal, row = brewTable[0];
+    for (row of brewTable) if ((r -= row[2]) < 0) break;
+    const [group, key, weight, lo, hi] = row, n = lo + Math.floor(Math.random() * (hi - lo + 1));
+    if (group === 'ammo' || group === 'rocket' || group === 'repair') { profile.stock[key] = (profile.stock[key] || 0) + n; add(key, key, gear.find(item => item.action === key)?.name || key, n, weight); }
+    else if (group === 'crystals') { profile.crystals += n; add(key, key, crystalName, n, weight); }
+    else if (group === 'mats') { profile.mats = {...profile.mats, [key]:(profile.mats?.[key] || 0) + n}; add(key, key, monsterMats[key], n, weight); }
+    else if (key === 'gatePart') { profile.gateParts = (profile.gateParts || 0) + n; add(key, key, 'Kapudarab', n, weight); }
+    else if (key === 'mapPart') { profile.mapParts = (profile.mapParts || 0) + n; add(key, key, 'Térképdarab', n, weight); }
+    else if (group === 'part') { const keys = Object.keys(partNames), part = keys[Math.floor(Math.random() * keys.length)]; profile.parts = {...profile.parts, [part]:(profile.parts?.[part] || 0) + 1}; add(part, part, partNames[part], 1, weight / keys.length); }
+    else if (group === 'log') { profile.logbooks = (profile.logbooks || 0) + n; add(key, key, logbookName, n, weight); }
+    else if (group === 'key') { profile.keys[key] = (profile.keys[key] || 0) + n; add(key, key === 'pirateKey' ? 'key' : key, {pirateKey:'Kalózkulcs', starKey:'Csillagkulcs', bossKey:'Bosskulcs'}[key], n, weight); }
+    else if (key === 'shield4') { profile.items.shield4 = (profile.items.shield4 || 0) + 1; add(key, 'eq_shield4', 'NAGYDÍJ: Pajzsgenerátor IV', 1, weight, true); }
     else {
-      const special = Object.keys(models).filter(type => models[type].crystals && models[type].ability && !profile.ships.includes(type));
-      if (value >= 2000 && special.length && Math.random() < .25) { const type = special[Math.floor(Math.random() * special.length)]; profile.ships.push(type); add('NAGYDÍJ · ÚJ HAJÓ: ' + models[type].name); }
-      else { const n = Math.round(value * (2 + Math.random() * 2)); profile.crystals += n; add('NAGYDÍJ · +' + fmt(n) + ' ' + crystalName); }
+      const type = key === 'ship' ? brewShip() : ''; // ha már minden hajód megvan, Csillagszív jár helyette
+      if (type) { profile.ships.push(type); add('ship' + type, '', 'NAGYDÍJ · ÚJ HAJÓ: ' + models[type].name, 1, weight, true); }
+      else { const c = key === 'ship' ? 50000 : n; profile.crystals += c; add('shower', 'crystals', 'NAGYDÍJ: ' + crystalName, c, weight, true); }
     }
   }
-  return got;
+  return [...sum.values()].sort((a, b) => a.rare - b.rare);
 }
+// napló: [[bedobott db, [[ikon, név, db, nagydíj], …]], …], a legújabb elöl, összesen legfeljebb 500 tétel
+const brewLogMax = 500;
+function brewLog(used, got) {
+  let left = brewLogMax; const log = [];
+  for (const [count, items] of [[used, got.map(g => [g.icon, g.name, g.n, g.big ? 1 : 0])], ...(profile.potLog || [])]) { if (left <= 0) break; const part = items.slice(0, left); left -= part.length; log.push([count, part]); }
+  profile.potLog = log;
+}
+function brewList(items) {
+  const list = document.createElement('ul'); list.className = 'cauldron-loot';
+  for (const [icon, name, n, big] of items) { const li = document.createElement('li'); if (big) li.className = 'big'; li.innerHTML = (icon ? (/Key$/.test(icon) ? '<img src="items/icons/' + (icon === 'bossKey' ? 'bosskulcs' : 'csillagkulcs') + '.png" alt="">' : svgIcon(icon)) : '') + '<span><b>+' + fmt(n) + '</b> ' + name + '</span>'; list.append(li); }
+  return list;
+}
+// Sanyi rajza (2026-12-24): balra a mostani jutalom, középen az üst és alatta az eddigi 500 tétel, jobbra a történet és a bedobás.
+// Sanyi 2026-12-24: egy lépés. Beállítod, mennyi Lidércfényt dobsz be, és egy gombbal fel is használod (nincs külön „Kavarás”).
+let potAmount = null;
 function buildCauldron(content, text, button, redraw) {
-  const head = document.createElement('section'); head.className = 'skill-head';
-  text(head, 'p', 'Az üst a fölösleget jutalommá főzi. Így működik:');
-  const steps = document.createElement('ol'); steps.className = 'cauldron-steps';
-  for (const line of ['Gyűjts Lidércfényt: mindenhol előfordul, lila lidércet rejtő üvegcseként lebeg az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.', 'Lent dobd az üstbe (+10 vagy Mind). Az üst kiírja, mennyit ér.', 'Az anyahajód védett zónájában nyomd meg a Kavarás! gombot. A Lidércfény elfogy, helyette jutalmat kapsz.']) { const li = document.createElement('li'); li.textContent = line; steps.append(li); }
-  head.append(steps);
-  text(head, 'p', wispLore).className = 'skill-tip wisp-lore';
-  text(head, 'p', 'Minél több Lidércfény van benne, annál több és jobb a jutalom: Csillagszív, Négyes vagy Viharcella, alkatrész, kapudarab és térképdarab (a bónuszkapukhoz), napló, ritkán NAGYDÍJ.').className = 'skill-tip';
-  text(head, 'p', wispName + ': ' + fmt(profile.wisp || 0) + ' · Kapudarab: ' + (profile.gateParts || 0) + ' · Térképdarab: ' + (profile.mapParts || 0)).className = 'skill-tip';
-  content.append(head);
+  const have = profile.wisp || 0, refit = canRefit(), page = document.createElement('div'); page.className = 'ust'; content.append(page);
   const stage = document.createElement('div'); stage.className = 'cauldron-stage';
   stage.innerHTML = '<svg viewBox="0 0 200 170" aria-hidden="true"><defs><radialGradient id="brew" cx="50%" cy="50%" r="60%"><stop offset="0" stop-color="#f0e0ff"/><stop offset=".35" stop-color="#9a6bff"/><stop offset="1" stop-color="#2a1a6a"/></radialGradient><linearGradient id="bowl" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#4a4468"/><stop offset="1" stop-color="#16122a"/></linearGradient></defs>'
     + '<path d="M40 150l-8 16M160 150l8 16M100 158v10" stroke="#6a5a9a" stroke-width="6" stroke-linecap="round"/>'
@@ -1757,42 +1817,44 @@ function buildCauldron(content, text, button, redraw) {
     + '<ellipse cx="100" cy="70" rx="82" ry="20" fill="#120c26" stroke="#d8c8ff" stroke-width="3"/>'
     + '<g class="swirl"><ellipse cx="100" cy="71" rx="74" ry="15" fill="url(#brew)"/><path d="M50 70q25-12 50 0t50 0" stroke="#fff" stroke-opacity=".5" stroke-width="2" fill="none"/><circle cx="70" cy="68" r="2" fill="#fff"/><circle cx="128" cy="74" r="1.6" fill="#fff"/><circle cx="102" cy="64" r="1.2" fill="#fff"/></g>'
     + '<g class="bubbles"><circle cx="76" cy="58" r="4" fill="#c8b8ff" opacity=".7"/><circle cx="118" cy="52" r="3" fill="#e0d0ff" opacity=".7"/><circle cx="98" cy="46" r="2.4" fill="#fff" opacity=".7"/></g></svg>';
-  content.append(stage);
-  const value = potValue(), refit = canRefit();
-  text(content, 'p', 'Az üstben: ' + (Object.keys(pot).length ? Object.entries(pot).map(([k, n]) => potName(k) + ' ×' + n).join(' · ') : 'még üres') + ' · érték ≈ ' + fmt(value) + ' ' + crystalName).className = 'cauldron-pot';
-  const row = document.createElement('div'); row.className = 'skill-actions equip-row'; content.append(row);
-  const act = (label, disabled, run) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = disabled; b.addEventListener('click', run); row.append(b); return b; };
-  const stir = act('Kavarás!', !value || !refit, () => {
-    for (const [key, n] of Object.entries(pot)) { const kind = potKind(key); if (kind === 'wisp') profile.wisp -= n; else if (kind === 'stock') profile.stock[key] -= n; else profile[kind][key] -= n; }
-    pot = {};
-    const got = brewRewards(value);
-    saveProfile(); refreshSlots(); hud();
-    stage.classList.add('brewing'); stir.disabled = true;
+  const side = document.createElement('section'); side.className = 'ust-side ust-box';
+  const log = profile.potLog || [], now = document.createElement('section'), past = document.createElement('section'); now.className = 'ust-now ust-box'; past.className = 'ust-past ust-box'; page.append(now, stage, past, side);
+  text(now, 'h4', 'Most kaptad'); const nowBody = document.createElement('div'); nowBody.className = 'ust-scroll'; now.append(nowBody);
+  if (log.length) { text(nowBody, 'p', fmt(log[0][0]) + ' Lidércfényért'); nowBody.append(brewList(log[0][1])); } else text(nowBody, 'p', 'Itt jelenik meg, amit az üst ad.');
+  text(past, 'h4', 'Eddig kaptad').title = 'Az utolsó ' + brewLogMax + ' tétel, a legújabb felül'; const pastBody = document.createElement('div'); pastBody.className = 'ust-scroll'; past.append(pastBody);
+  if (!log.length) text(pastBody, 'p', 'Még üres. Az utolsó ' + brewLogMax + ' tételt őrzi meg.');
+  for (const [count, items] of log) { text(pastBody, 'p', fmt(count) + ' Lidércfényért'); pastBody.append(brewList(items)); }
+  const lore = document.createElement('div'); lore.className = 'ust-lore'; text(lore, 'b', 'A Lidércfények története'); text(lore, 'p', wispLore); side.append(lore);
+  text(side, 'b', 'Mennyi Lidércfényt dobsz be?').className = 'ust-q';
+  let n = have ? clamp(potAmount ?? have, 1, have) : 0;
+  const pick = document.createElement('div'); pick.className = 'ust-pick';
+  pick.innerHTML = '<span class="ust-ico">' + svgIcon('wisp') + '</span><input type="range" min="1" max="' + Math.max(1, have) + '" aria-label="Mennyi Lidércfényt dobsz be">' + [1, 10, 100, 1000].map(d => '<button type="button" data-d="' + d + '">' + fmt(d) + '</button>').join('') + '<button type="button" data-d="all">Mind</button>';
+  const sum = document.createElement('p'); sum.className = 'ust-sum';
+  const use = document.createElement('button'); use.type = 'button'; use.className = 'ust-use';
+  const range = pick.querySelector('input');
+  const paint = () => {
+    range.value = n; range.disabled = !have; pick.querySelectorAll('button').forEach(b => { b.disabled = !have || +b.dataset.d > have; });
+    sum.innerHTML = !have ? '' : '<span>Bedobsz: <b>' + fmt(n) + '</b> Lidércfényt</span><i>→</i><span>Húzol: <b>' + fmt(n) + '</b> jutalmat</span><small>Minden Lidércfény egy húzás. Az egyformákat összeadja az üst.</small>';
+    use.textContent = !have ? 'Nincs Lidércfényed' : !refit ? 'Itt nem lehet: repülj az anyahajódhoz' : 'Bedobom az üstbe'; use.disabled = !have || !refit;
+  };
+  range.addEventListener('input', () => { n = potAmount = +range.value; paint(); });
+  pick.addEventListener('click', e => { const d = e.target.closest('button')?.dataset.d; if (!d) return; n = d === 'all' ? have : clamp(Number(d), 1, have); potAmount = d === 'all' ? null : n; paint(); });
+  use.addEventListener('click', () => {
+    if (!(n > 0) || n > (profile.wisp || 0) || !canRefit()) return;
+    profile.wisp -= n; potAmount = n; const used = n, got = brewRewards(n); brewLog(used, got); saveProfile(); refreshSlots(); hud();
+    stage.classList.add('brewing'); use.disabled = true; use.textContent = 'Az üst dolgozik…'; nowBody.textContent = 'Az üst dolgozik…'; range.disabled = true; pick.querySelectorAll('button').forEach(b => b.disabled = true);
     setTimeout(() => {
-      stage.classList.remove('brewing'); stage.classList.add('reveal');
-      const list = document.createElement('ul'); list.className = 'cauldron-loot';
-      for (const line of got) { const li = document.createElement('li'); li.textContent = line; list.append(li); }
-      stage.after(list);
-      notify('Csillagüst · ' + got.join(' · '));
-      setTimeout(redraw, 3200);
-    }, 1800);
+      notify('Csillagüst · ' + got.slice(0, 3).map(g => '+' + fmt(g.n) + ' ' + g.name).join(' · ') + (got.length > 3 ? ' · és még ' + (got.length - 3) + ' féle' : '')); if (!stage.isConnected) return; // közben másik lapra váltott
+      redraw(); document.querySelector('#system-content .ust')?.classList.add('fresh'); document.querySelector('#system-content .cauldron-stage')?.classList.add('reveal');
+    }, 1500);
   });
-  act('Üst kiürítése', !Object.keys(pot).length, () => { pot = {}; redraw(); });
-  if (!refit) text(content, 'p', 'Kavarni csak az anyahajód védett zónájában vagy a hangárban lehet.').className = 'skill-tip';
-  const choices = ['wisp'].filter(key => potHave(key) - (pot[key] || 0) > 0);
-  text(content, 'h3', 'Bedobható');
-  if (!choices.length) text(content, 'p', 'Nincs Lidércfényed. Mindenhol találsz: szabadon lebeg az űrben (kis, lilán fénylő gömböcske), a lelőtt ellenfelek gyakran elejtik, és a roncsládákban is van.').className = 'skill-tip';
-  for (const key of choices) {
-    const left = potHave(key) - (pot[key] || 0), step = 10;
-    const line = document.createElement('div'); line.className = 'cauldron-line';
-    line.insertAdjacentHTML('beforeend', '<span class="card-pic">' + svgIcon(key) + '</span>');
-    text(line, 'span', potName(key) + ' · van: ' + fmt(left) + ' · ' + potUnit(key) + ' / db');
-    for (const [label, n] of [['+' + step, Math.min(step, left)], ['Mind', left]]) {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = label;
-      b.addEventListener('click', () => { pot[key] = (pot[key] || 0) + n; redraw(); });
-      line.append(b);
-    }
-    content.append(line);
+  side.append(pick, sum, use); paint();
+  const tip = !have ? 'Mindenhol találsz: szabadon lebeg az űrben, a lelőtt ellenfelek elejtik, és a roncsládákban is van.' : !refit ? 'Az üst az anyahajódnál van. Repülj a zöld körön belülre, és nyisd meg újra ezt a lapot.' : '';
+  if (tip) text(side, 'p', tip).className = 'ust-tip';
+  const win = document.createElement('div'); win.className = 'ust-win'; side.append(win);
+  text(win, 'b', 'Ezekből sorsol az üst (esély húzásonként)');
+  for (const [group, name, use] of brewGroups) {
+    const c = brewChance(group), row = document.createElement('div'); text(row, 'strong', name + ' · ' + (c < 1 ? c.toFixed(c < .1 ? 2 : 1).replace('.', ',') : Math.round(c)) + '%'); text(row, 'span', use); win.append(row);
   }
 }
 
@@ -1979,11 +2041,11 @@ function gainMerit(experience, honor) {
   if (after.traitor && !before.traitor) notify('Árulónak nyilvánítottak · a saját flottád is rád lő');
   else if (before.traitor && !after.traitor) notify('Visszafogadtak · rang: '+after.name);
   else if (after.index>before.index) {
-    profile.crystals += 100*after.index;
+    profile.crystals += 100*after.index; snd('szint');
     notify('Előléptetés · '+after.name+' · +'+fmt(100*after.index)+' '+crystalName);
   }
   else if (after.index<before.index) notify('Lefokozás · '+after.name);
-  else if (pilotLevel()>level) { profile.crystals += 100; notify('Szintlépés · '+pilotLevel()+'. szint · +100 '+crystalName); }
+  else if (pilotLevel()>level) { profile.crystals += 100; snd('szint'); notify('Szintlépés · '+pilotLevel()+'. szint · +100 '+crystalName); }
 }
 function saveProfile() {
   try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
@@ -2223,7 +2285,7 @@ function designBonus(m) {
   if (b.kind === 5) m.evade += .03;
 }
 function skillCoolMult() { return (1 - launcherBonus('acool')) * formation().skillCool; }
-function formation() { const f = drones().length ? droneFormations[profile.formation] : null; const m = {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, armor:1, monster:1, crit:0, skillCool:1, ...(f?.mult || {})}; designBonus(m); return m; }
+function formation() { const f = drones().length ? droneFormations[profile.formation] : null; const m = {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, armor:1, monster:1, crit:0, skillCool:1, ...(f?.mult || {})}; designBonus(m); window.ECHO?.apply(m); return m; }
 function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key]; }
 // helyek a hajóhoz képest (előre = +x), r: a hajó méretéhez igazított sugár
 // a rajzolt (10 pontos) alakzatoknál kevesebb drónnal is az egész forma látszik:
@@ -2603,12 +2665,13 @@ function buildEquip(content, text, redraw) {
 }
 function shieldCapacity() { return Math.round(formation().shield * (models[hull].shield * shieldFactor()) * (1 + skillBonus('shieldTech')) * (1 + launcherBonus('shield'))); }
 function laserDamage(target) { return (models[hull].damage * laserFactor(target)) * (1 + launcherBonus('dmg')); }
-// a rögzített harci kockák (csak az 1. lapon, 1–4)
+// harci kockák: a Tűz és az Állj a sorok előtt áll, a két választó bárhová tehető
 const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
 const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP', heal:'+'};
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
 function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
 function refreshSlots() {
+  window.slotClearIcon?.();
   slotNodes.forEach((button,index)=>{
     const action = slotAction(index) || '';
     if (fixedSlots[action]) {
@@ -2627,7 +2690,7 @@ function refreshSlots() {
       button.classList.toggle('rocket-sel', action === 'rocketPick');
       button.classList.toggle('fixed-slot', true);
       const help = {fire:'Tűz: támadja a kijelölt célt (Space)', stop:'Állj: leállítja a tüzelést', ammoPick:'Lőszer választása (betölti, nem indít tüzelést)', rocketPick:'Rakéta választása (lenyíló lista) · kilövés: R, Automata rakéta chippel magától'}[action];
-      button.title = help; button.setAttribute('aria-label', (index+1)%10 + ' · ' + help + (amount !== '' ? ' · ' + amount : ''));
+      button.title = help; button.setAttribute('aria-label', slotKey(index) + ' · ' + help + (amount !== '' ? ' · ' + amount : ''));
       return;
     }
     button.classList.remove('loaded','rocket-sel','fixed-slot'); delete button.dataset.shown;
@@ -2642,13 +2705,13 @@ function refreshSlots() {
     button.classList.toggle('armed',Boolean(item && autoFire && item.action===laserMode));
     button.classList.toggle('loaded',Boolean(item && item.action===laserMode && laserAmmo.includes(item.action)));
     button.title = item ? item.name : 'Üres hely';
-    button.setAttribute('aria-label',(index+1)%10 + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
+    button.setAttribute('aria-label',slotKey(index) + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
   });
-  const page = document.getElementById('slot-page'); if (page) page.textContent = (slotPage+1) + '/2';
 }
 // töltődés: a fogyóeszközöknél a közös újratöltés, a hajtóműnél a saját ideje
 // csak ezek használják a közös újratöltést (bomba, akna, javító, tűzijáték, EMP és a többi fogyóeszköz); a hazaugrás, chipek, pajzs nem
 function sharedDelayItem(action) { return !['homejump', 'rangechip', 'cpucloak', 'instaShield', 'boost', 'x6'].includes(action) && !laserAmmo.includes(action) && profile.stock?.[action] !== undefined; }
+// töltődés-árnyék a helyeken
 function slotCooldowns() {
   slotNodes.forEach(button => {
     let action = button.dataset.action;
@@ -2682,13 +2745,13 @@ function openSlotPicker(kind) {
   const list = kind === 'ammo' ? laserAmmo.filter(a => a !== 'heal' || gearOf(hull).heal || profile.stock.heal) : rocketChoices();
   const current = kind === 'ammo' ? laserMode : selectedRocket();
   const box = document.createElement('div'); box.id = 'slot-picker'; box.dataset.kind = kind; box.className = kind;
-  box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', kind === 'ammo' ? 'Lőszer választása' : 'Rakéta választása');
+  box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', kind === 'ammo' ? 'Lézercella választása' : 'Rakéta választása');
   list.forEach((action, i) => {
     const item = gear.find(g => g.action === action); if (!item) return;
     const amount = action === 'laser' ? '∞' : profile.stock[action] ?? 0;
     const row = document.createElement('button'); row.type = 'button'; row.setAttribute('role', 'option');
     row.className = (action === current ? 'on' : '') + (amount === 0 ? ' out' : '');
-    row.innerHTML = '<kbd>' + (i < 9 ? i + 1 : '') + '</kbd><i>' + svgIcon(action) + '</i><span>' + (kind === 'ammo' && ammoTags[action] ? ammoTags[action] + ' · ' : '') + item.name + (kind === 'ammo' ? '' : '<em>' + rocketDamageLine(action) + '</em>') + '</span><small>' + (typeof amount === 'number' ? fmt(amount) : amount) + '</small>';
+    row.innerHTML = '<kbd>' + (i < 9 ? i + 1 : '') + '</kbd><i>' + svgIcon(action) + '</i><span>' + item.name + (kind === 'ammo' ? window.slotInfo?.(action) || '' : '<em>' + rocketDamageLine(action) + '</em>') + '</span><small>' + (typeof amount === 'number' ? fmt(amount) : amount) + '</small>';
     row.addEventListener('click', event => { event.stopPropagation(); pickFromSlot(kind, action); });
     box.append(row);
   });
@@ -2701,18 +2764,18 @@ function openSlotPicker(kind) {
 function pickFromSlot(kind, action) {
   if (kind === 'ammo') {
     if (action !== 'laser' && !profile.stock[action]) { notify('Ebből nincs · előbb vegyél a Boltban'); return; }
-    laserMode = action; notify((gear.find(g => g.action === action)?.name || action) + ' betöltve' + (autoFire ? '' : ' · tüzelés: 1 vagy Space'));
+    laserMode = action; notify((gear.find(g => g.action === action)?.name || action) + ' betöltve' + (autoFire ? '' : ' · tüzelés: Space'));
   } else {
     profile.lastRocket = action; saveProfile();
     notify((gear.find(g => g.action === action)?.name || action) + ' kiválasztva' + (cpuOn('autoRocket') ? ' · az Automata rakéta ezt lövi' : ' · kilövés: R'));
   }
   closeSlotPicker(); refreshSlots();
 }
-document.addEventListener('pointerdown', event => { if (slotPicker && !slotPicker.contains(event.target) && !event.target.closest?.('#weapon-slots')) closeSlotPicker(); }, true);
+document.addEventListener('pointerdown', event => { if (slotPicker && !slotPicker.contains(event.target) && !event.target.closest?.('#weapon-slots, #slot-cats')) closeSlotPicker(); }, true);
 document.addEventListener('keydown', event => {
   if (!slotPicker) return;
   if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeSlotPicker(); return; }
-  if (/^[1-9]$/.test(event.key)) { const row = slotPicker.querySelectorAll('button')[Number(event.key) - 1]; if (row) { event.preventDefault(); event.stopImmediatePropagation(); row.click(); } }
+  if (/^[1-9]$/.test(event.key) && slotPicker.className !== 'cat') { const row = slotPicker.querySelectorAll('button')[Number(event.key) - 1]; if (row) { event.preventDefault(); event.stopImmediatePropagation(); row.click(); } }
 }, true);
 function startFire() {
   if (!(selected?.hp > 0)) { notify('Előbb jelölj ki egy célt (kattints rá)'); return; }
@@ -2727,10 +2790,10 @@ function weaponAction(action) {
   if (action === 'ammoPick') { openSlotPicker('ammo'); return; }
   if (action === 'rocketPick') { openSlotPicker('rocket'); return; }
   // R billentyű: a kiválasztott rakéta kilövése
-  if (action === 'rocketFire') { action = selectedRocket(); if (!profile.stock[action]) { notify('Elfogyott a kiválasztott rakéta · válassz másikat (4-es kocka)'); return; } }
+  if (action === 'rocketFire') { action = selectedRocket(); if (!profile.stock[action]) { notify('Elfogyott a kiválasztott rakéta · válassz másikat a rakétaválasztóban'); return; } }
   // szabad helyre tett lőszer: csak betölti (ha épp tüzelsz, arra vált), nem indít tüzelést
   if (laserAmmo.includes(action)) { pickFromSlot('ammo', action); return; }
-  if (action==='boost') { if (!player.boost) player.boost=5; return; }
+  if (action==='boost') { if (!player.boost) { player.boost=5; snd('hajtomu'); } return; }
   if (action==='instaShield') { useInstaShield(); return; }
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
   if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refillRockets(action); refreshSlots(); saveProfile(); } return; }
@@ -2742,13 +2805,13 @@ function weaponAction(action) {
   weaponDelay=weaponDelayMax=.65;
   if (action==='bomb') {
     bombFx.push({x:player.x, y:player.y, life:.7});
-    burst(player.x,player.y,'#ffbb77',38);
+    burst(player.x,player.y,'#ffbb77',38); snd('nagyrobban');
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
-  if (mineTypes[action]) { mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
+  if (mineTypes[action]) { snd('akna'); mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
-  if (action==='emp') { for (const unit of targets) if (unit.hp>0 && !isAlly(unit) && distance(unit,player)<600) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · az ellenfelek elveszítették a célzást'); }
-  if (action==='repair') { const was=player.hp; player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))); repairNote(player.hp-was); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
+  if (action==='emp') { snd('impulzus'); for (const unit of targets) if (unit.hp>0 && !isAlly(unit) && distance(unit,player)<600) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · az ellenfelek elveszítették a célzást'); }
+  if (action==='repair') { snd('javit'); const was=player.hp; player.hp=Math.min(maxHp(),player.hp+30*(1+skillBonus('repair'))*echoMul('repair')); repairNote(player.hp-was); if (skillMaxed('repair')) burst(player.x,player.y,'#6fb8ff',22); }
   saveProfile();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés
@@ -2806,7 +2869,7 @@ function useSkill() {
   if (ability.kind==='freeze') { foe.frozen=ability.time; anchorOn=true; player.destination=null; }
   if (ability.kind==='nova') startNova(player, 240, ability.value, near.filter(unit=>distance(unit,player)<240));
   if (ability.kind==='chain') for (const unit of near.filter(unit=>distance(unit,player)<480).slice(0,3)) { damageUnit(unit,ability.value,true,true); burst(unit.x,unit.y,'#7fb6ff',16); }
-  notify(ability.name+' · '+ability.desc);
+  snd(ability.kind==='repair' ? 'javit' : 'kepesseg'); notify(ability.name+' · '+ability.desc);
 }
 // ===== Tár és újratöltés (Sanyi videója alapján: minden ágyúnak és rakétavetőnek van újratöltése) =====
 const laserMagSize = 12, laserReloadTime = 1.5, laserBurstPace = .8, rocketMagSize = 3, rocketReloadTime = 3;
@@ -2818,12 +2881,13 @@ function laserMagBoost() { const c = models[hull]?.cadence || .15; return (laser
 // gépi pilóták és szörnyek: 6 lövés kicsit gyorsabban, aztán 2,5 mp újratöltés
 function enemyCooldown(unit, base) { unit.mag = (unit.mag ?? 6) - 1; if (unit.mag <= 0) { unit.mag = 6; return base + 2.5; } return base * .8; }
 function laserShot(target) {
+  robotCell(target); // robotpilóta: célhoz illő cella (harc.js)
   if (laserMode!=='laser' && !profile.stock[laserMode]) {
     notify('Elfogyott a lőszer · alaplézer betöltve');
     laserMode='laser'; refreshSlots();
   }
   if (laserMode === 'heal') { healShot(target); return; }
-  // Viharcella: saját, lassabb töltés; amíg tölt, alapcellával lő
+  // Viharcella: saját, lassabb töltés; amíg tölt, egyes cellával lő
   const ammo = laserMode==='x6' && elapsed < stormReady ? 'laser' : laserMode;
   if (ammo==='x6') stormReady = elapsed + models[hull].cadence * 2;
   if (ammo!=='laser') { profile.stock[ammo]--; refillAmmo(ammo); saveProfile(); }
@@ -2842,7 +2906,7 @@ function laserShot(target) {
   const topLasers = gearOf(hull).lasers.length > 0 && gearOf(hull).lasers.every(key => key === 'laser3');
   const color = critical ? '#e8f6ff' : {laser: topLasers ? '#ff7a6a' : '#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b'}[ammo];
   fire(player,bearing(player,target),false,target,damage,color);
-  const shot = shots[shots.length-1]; shot.ammo = ammo; shot.drain = drain;
+  const shot = shots[shots.length-1]; shot.ammo = ammo; shot.drain = drain; sndLaser(ammo);
   if (cpuOn('autoRocket') && profile.lastRocket && profile.stock[profile.lastRocket] > 0 && target === selected && fireRocket(profile.lastRocket, true)) { refillRockets(profile.lastRocket); refreshSlots(); }
 }
 // ===== Javító lézer: Javító töltettel a kijelölt csapattársat gyógyítja =====
@@ -2855,7 +2919,7 @@ function healShot(target) {
   profile.stock.heal--; refillAmmo?.('heal'); saveProfile(); setCloak(false);
   const amount = n * Math.max(6, (target.maxHp || target.hp) * .006) * laserMagBoost();
   fire(player, bearing(player, target), false, target, 0, '#4dff8a');
-  const shot = shots[shots.length - 1]; shot.heal = amount; shot.ammo = 'heal';
+  const shot = shots[shots.length - 1]; shot.heal = amount; shot.ammo = 'heal'; snd('gyogy');
 }
 function healHit(unit, amount) {
   const room = Math.max(0, (unit.maxHp || unit.hp) - unit.hp), toHp = Math.min(room, amount);
@@ -2875,9 +2939,11 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (fromPlayer && target.faction===undefined) damage *= formation().monster;
   if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
   target.hitAt = elapsed;
+  if (target.aiId !== undefined) target.hurtBy = fromPlayer ? player : damageSource || target.hurtBy;
   if (target.armor > 0) damage *= 1 - target.armorCut; // páncélmodul: %-os csökkentés, amíg van páncél
+  sndFoeHit(target, fromPlayer, damage);
   // a pajzs fogja fel először a sebzést, utána a páncél (gépi pilótáknál), végül az élet
-  if (target.shield>0) { const absorbed=Math.min(target.shield,damage); target.shield-=absorbed; damage-=absorbed; }
+  if (target.shield>0) { const absorbed=Math.min(target.shield,damage*(target.absorb??1)); target.shield-=absorbed; damage-=absorbed; }
   damage=aiArmorHit(target,damage);
   target.hp=Math.max(0,target.hp-damage);
   burst(target.x,target.y,'#ff926c',5);
@@ -2888,18 +2954,20 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     if (fromPlayer && isAlly(target) && distance(target,player)<=detectionRadius(target)) target.combatTarget=player;
     return;
   }
-  burst(target.x,target.y,'#ffb378',19);
+  burst(target.x,target.y,'#ffb378',19); snd(target.titan || target.worldBoss || target.heavy || target.rank >= 4 ? 'nagyrobban' : 'robban', target);
   if (target.worldBoss) worldBossDefeated(target);
   const enemyPilot = credit && target.faction!==undefined && target.faction!==profile.faction;
-  if (!credit && damageSource?.aiId !== undefined) aiCreditKill(aiRoster?.[damageSource.aiId], target);
-  const xenit = enemyPilot && target.heavy && Math.random()<.5 ? 1 : 0;
-  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, box:credit && !enemyPilot && (target.heavy || Math.random()<.30)});
+  const aiKiller = !credit && damageSource?.aiId !== undefined ? aiRoster?.[damageSource.aiId] : null; // a gépi pilóta ugyanazt a jutalmat és zsákmányt kapja
+  if (aiKiller) aiCreditKill(aiKiller, target);
+  const aiPilotDown = aiKiller && target.faction!==undefined && target.faction!==aiKiller.faction;
+  const xenit = (enemyPilot || aiPilotDown) && target.heavy && Math.random()<.5 ? 1 : 0;
+  drops.push({x:target.x,y:target.y,amount:(target.heavy ? 3 : 1)+danger(), mineral:maps[sector].mineral, box:(credit || aiKiller) && !enemyPilot && !aiPilotDown && (target.heavy || Math.random()<.30)});
   if (xenit) drops.push({x:target.x+14, y:target.y+12, amount:0, xenit}); // a Xyrium külön zöld kristály, csak Xyriumot ad
-  if (enemyPilot) drops.push({x:target.x+16, y:target.y-10, hunter:true});
+  if (enemyPilot || aiPilotDown) drops.push({x:target.x+16, y:target.y-10, hunter:true});
   if (target.aiId!==undefined) aiPilotKilled(target);
     if (Math.random() < .45) drops.push({x:target.x+(Math.random()-.5)*40, y:target.y+(Math.random()-.5)*40, wisp:wispAmount(), phase:Math.random()*6});
   // Teherhordó: semleges kereskedő; lelőve árut ejt, de a frakciód rossz néven veszi
-  if (credit && models[target.type]?.trader) { drops.push({x:target.x-18, y:target.y+12, box:true, mineral:maps[sector].mineral, amount:4+danger()*2}); gainMerit(0, -50); notify('Lelőttél egy semleges kereskedőt · −50 tisztelet'); }
+  if (credit && models[target.type]?.trader) { drops.push({x:target.x-18, y:target.y+12, box:true, mineral:maps[sector].mineral, amount:4+danger()*2}); }
   if (credit && ['marauder','raider','plunderer','annihilator','warlord','ollos','villa','porolyfej','erod','gyurus','korona'].includes(target.type) && Math.random()<.25) placeChest('pirate', target.x+20, target.y);
   if (credit && models[target.type]?.boss && Math.random()<.15) placeChest('star', target.x-20, target.y);
   if (credit) {
@@ -2909,15 +2977,19 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   }
   if (credit) {
     const points = target.heavy ? 250 : 100;
-    profile.battle = (profile.battle || 0) + battlePoints(target);
+    // Sanyi 2026-12-24: a saját társ lelövéséért nem jár csatapont és pénz (árulónak a saját flottája már ellenfél)
+    const own = target.faction!==undefined && target.faction===profile.faction && !isTraitor(), trader = Boolean(models[target.type]?.trader);
+    if (!own) { profile.battle = (profile.battle || 0) + battlePoints(target); titleKill(target); }
     droneXp(target.heavy || target.boss ? 5 : 1);
     petGainXp(points);
     score += points;
-    if (target.faction===undefined) gainMerit(Math.round(points*(1+skillBonus('tactics'))), target.heavy ? 3 : 1);
-    else if (target.faction===profile.faction) {
-      if (!isTraitor()) { profile.allyKills++; gainMerit(0,-200); }
+    if (target.faction===undefined) {
+      const xp = profile.experience; gainMerit(Math.round(points*(1+skillBonus('tactics'))), trader ? -50 : target.heavy ? 3 : 1);
+      if (trader && !isTraitor()) notify('Semleges kereskedőt lőttél le · −50 becsület · +' + fmt(profile.experience - xp) + ' tapasztalat');
+    } else if (target.faction===profile.faction) {
+      if (own) { profile.allyKills++; gainMerit(0,-200); if (!isTraitor()) notify('Saját társadat lőtted le · −200 becsület'); }
     } else { profile.pilotKills++; gainMerit(target.heavy ? 300 : 150, target.heavy ? 100 : 50); }
-    let [coins, star] = killReward(target, enemyPilot);
+    let [coins, star] = own ? [0, 0] : killReward(target, enemyPilot);
     if (target.titan) { coins += 60000; star += 150; placeChest('star', target.x - 30, target.y); placeChest('star', target.x + 30, target.y + 20); titanBar(null); notify('🏆 Legyőzted a titánt: ' + target.title + '! Hatalmas zsákmány'); }
     if (target.elite) { coins += 25000; star += 60; placeChest('star', target.x-20, target.y); notify('Legyőzted: ' + target.name + '! Óriási zsákmány'); }
     if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
@@ -2927,7 +2999,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     const matText = target.faction===undefined ? ' · '+dropMonsterMats(target) : '';
     const stars = star>=1 ? star : Math.random()<star ? 1 : 0;
     profile.credits += coins; profile.crystals += stars;
-    if (!lastBusMessage || busTimeout<=0 || stars) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+matText+' · '+(enemyPilot ? 'ellenséges pilóta' : target.title || models[target.type]?.name || 'drón'));
+    if (!own && (trader || !lastBusMessage || busTimeout<=0 || stars)) notify('+'+fmt(coins)+' G'+(stars ? ' · +'+stars+' '+crystalName : '')+matText+' · '+(enemyPilot ? 'ellenséges pilóta' : target.title || models[target.type]?.name || 'drón'));
     saveProfile();
   }
 }
@@ -2943,7 +3015,7 @@ function openBonusBox() {
   } else if (roll<.7 && profile.pet && roll<.47) { // Szárnysegéd-üzemanyag (ha van Szárnysegéded)
     const fuel = Math.round([100,250,500][tier]*upper); profile.pet.fuel+=fuel; reward = '+'+fmt(fuel)+' üzemanyag';
   } else if (roll<.7) {
-    const coins = Math.round([100,250,500][tier]*upper); profile.credits+=coins; reward = '+'+fmt(coins)+' G';
+    const coins = Math.round([100,250,500][tier]*upper*echoMul('box')); profile.credits+=coins; reward = '+'+fmt(coins)+' G';
   } else if (roll<.95) {
     const stars = Math.round([10,25,50][tier]*upper*(1+skillBonus('luck1')+skillBonus('luck2'))); profile.crystals+=stars; reward = '+'+stars+' '+crystalName;
   } else {
@@ -3002,7 +3074,7 @@ function activeEvent(date = new Date()) {
 function openEventBox() {
   const ev = activeEvent() || seasonalEvents[0];
   const got = [];
-  const coins = 500+Math.round(Math.random()*1500); profile.credits+=coins; got.push('+'+fmt(coins)+' G');
+  const coins = Math.round((500+Math.random()*1500)*echoMul('box')); profile.credits+=coins; got.push('+'+fmt(coins)+' G');
   const starChance = ev.key==='sziv' ? .9 : .5;
   got.push(gainRelic(ev.key, 2 + Math.floor(Math.random() * 3)));
   if (Math.random()<starChance) { const n=25+Math.round(Math.random()*75); profile.crystals+=n; got.push('+'+n+' '+crystalName); }
@@ -3092,7 +3164,7 @@ function collectLoot(drop) {
   if (drop.box) {
     const action = ['pulse','ion','rocket','bomb','mine','repair'][Math.floor(Math.random()*6)];
     const count = ['ion','pulse'].includes(action) ? 12 : 2;
-    const credits = Math.round((200+danger()*100)*(1+skillBonus('tractor1')));
+    const credits = Math.round((200+danger()*100)*(1+skillBonus('tractor1'))*echoMul('box'));
     profile.stock[action]+=count; profile.credits+=credits; profile.boxes++;
     const reward = '+'+count+' '+gear.find(item=>item.action===action).name+' · +'+fmt(credits)+' G';
     profile.rewards=[reward,...profile.rewards].slice(0,12);
@@ -3117,7 +3189,7 @@ function farSpot(min = 650) {
 function spawnRoamer(boss) {
   let type;
   if (boss) { const list = sectorBosses(); if (!list.length) return; type = list[Math.floor(Math.random() * list.length)]; }
-  else { const pool = sectorPool(); let roll = Math.random() * pool.reduce((sum, [, w]) => sum + w, 0); type = pool[0][0]; for (const [t, w] of pool) if ((roll -= w) <= 0) { type = t; break; } }
+  else { const pool = sectorPool().filter(([t]) => !models[t].trader || targets.filter(u => u.hp > 0 && models[u.type]?.trader).length < 4); let roll = Math.random() * pool.reduce((sum, [, w]) => sum + w, 0); type = pool[0][0]; for (const [t, w] of pool) if ((roll -= w) <= 0) { type = t; break; } }
   type = eventBeast(boss) || type;
   const spot = farSpot(boss ? 900 : 650), unit = makeMonster(type, spot.x, spot.y, sectorLevel());
   if (boss) unit.roamBoss = true;
@@ -3131,7 +3203,7 @@ function populationStep(dt) {
   const alive = targets.filter(unit => unit.hp > 0 && unit.faction === undefined);
   pilotRespawnStep(dt, state);
   state.respawn = (state.respawn ?? 0) - dt;
-  if (alive.filter(unit => !unit.roamBoss).length < populationCap() && state.respawn <= 0) { spawnRoamer(false); state.respawn = 8 + Math.random() * 12; }
+  if (alive.filter(unit => !unit.roamBoss && !models[unit.type]?.trader).length < populationCap() && state.respawn <= 0) { spawnRoamer(false); state.respawn = (8 + Math.random() * 12) / (1 + targets.filter(u => u.aiId !== undefined).length * 1.6); } // több pilóta, több szörny kell
   if (!alive.some(unit => unit.roamBoss)) {
     state.bossTimer = (state.bossTimer ?? 120 + Math.random() * 120) - dt;
     if (state.bossTimer <= 0) { const boss = spawnRoamer(true); if (boss) notify('Főellenség jelent meg a szektorban: ' + boss.title); state.bossTimer = 240 + Math.random() * 180; }
@@ -3155,8 +3227,7 @@ function eliteStep(dt, state) {
   aiEquip(targets[targets.length - 1], {id:900 + Math.floor(Math.random() * 90), tier:'champion'}, 12 + danger() * 2);
   notify('Vigyázz! Nagyon erős ellenséges hajó tévedt az anyahajó közelébe: ' + name);
 }
-// ===== Állandó AI-pilóták: frakciónként 20, saját tempóban fejlődnek, bejárják a galaxist =====
-// Frakciónként 1 bajnok (nagyon erős), 2 erősebb és 17 átlagos. Ha meghalnak, a saját anyahajójuknál élednek újra.
+// ===== Állandó AI-pilóták: nevek és érkezési hely. Az életük, pénzük és döntéseik: ai-elet.js =====
 const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Holló','Orkán','Bástya','Csillag','Penge-7','Tárnok','Vasfog','Kormos','Sólyomszem','Dörej','Ezüst','Hajnal','Rém'],
   ['Harmat','Írisz','Moha','Fűz','Liget','Szirom','Berek','Nádas','Tölgy','Gyopár','Vadrózsa','Zsálya','Kankalin','Bükk','Szellő','Patak','Mohar','Tüske','Rügy','Boróka'],
   ['Szikra','Penge','Hamu','Parázs','Tövis','Vér','Karom','Üszök','Korom','Láng','Salak','Bíbor','Kaszás','Rozsda','Vihar','Agyar','Fekete','Tűzfog','Hamvas','Skarlát']];
@@ -3164,225 +3235,20 @@ const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Ho
 const pilotNames2=[['Ion','Kobalt','Nyíl','Szárnyas','Tengely','Radar','Kvarc','Pulzár','Iránytű','Rotor','Neon','Halogén','Prizma','Titán-3','Rakéta','Kristály','Fénysáv','Szonda','Orbit','Platina','Zenit','Horgony','Járőr','Kompasz','Lézer-9','Szikla','Aszter','Gyémánt','Vasmadár','Égőr'],
   ['Páfrány','Lóhere','Mákvirág','Fenyő','Csalán','Kökény','Rozmaring','Mohos','Gyökér','Hárs','Nyír','Iszalag','Levendula','Bodza','Akác','Szeder','Kamilla','Galagonya','Lápi','Venyige','Ciprus','Juhar','Ibolya','Tavirózsa','Kakukkfű','Erdész','Rét','Csermely','Mohaszív','Fűzfa'],
   ['Hamuvér','Izzó','Vasmarok','Füst','Kénkő','Lávakő','Pörkölt','Szurok','Árnyék','Sárkány','Pokol','Vasrozsda','Tüzes','Csontos','Lángnyelv','Égetés','Kráter','Vulkán','Rézfog','Karmos','Vérhold','Dúló','Zsarátnok','Kohó','Bosszú','Rémisztő','Szénfekete','Pusztító','Hamuszárny','Vörösszem']];
-const aiShips = ['swift','sail','hawk','rover','wasp','maul','raven','colossus','titan'];
-const aiKey = () => profileKey + '-ai';
 function factionHome(faction) { const i = maps.findIndex(map => map.base && map.faction === faction); return i >= 0 ? i : 0; }
-function aiLevelOf(xp) { return Math.min(60, 1 + Math.floor(Math.sqrt(Math.max(0, xp) / 400))); }
-// ===== Top játékosok (Sanyi 2026-12-23): a másik két frakcióban 1-1 méltó vetélytárs =====
-// A frakció első bajnoka az. A szintje és a pontjai a tiéddel tartanak lépést (90%, ill. 82% az alsó határ), a többit
-// maguk harcolják ki, így le is előzhetnek. Kezdőnél maradnak sima bajnokok.
-function aiTop(p) { return p.id === p.faction * 20 && [0, 1, 2].includes(profile.faction) && p.faction !== profile.faction; }
-function aiTopShare(p) { return (p.faction - profile.faction + 3) % 3 === 1 ? .9 : .82; }
-function aiMark(p) { return aiTop(p) ? '♛ ' : p.tier === 'champion' ? '★ ' : p.tier === 'strong' ? '◆ ' : ''; }
-function aiLevel(p) { const own = aiLevelOf(p.xp || 0); return aiTop(p) ? Math.max(own, Math.min(98, pilotLevel() - (aiTopShare(p) > .85 ? 0 : 1))) : own; }
-function aiTopStep(p) {
-  const k = aiTopShare(p);
-  p.growth = Math.max(p.growth, 4);
-  p.exp = Math.max(p.exp || 0, Math.round((profile.experience || 0) * k));
-  p.honor = Math.max(p.honor || 0, Math.round((profile.honor || 0) * k));
-  p.battle = Math.max(p.battle || 0, Math.round((profile.battle || 0) * k));
-}
-function aiXpFor(level) { return 400 * (level - 1) ** 2; }
-let aiRoster = null;
-function aiInit() {
-  if (aiRoster) { aiSeedPoints(); return; }
-  aiRoster = (() => { try { const saved = JSON.parse(localStorage.getItem(aiKey()) || 'null'); if (Array.isArray(saved) && saved.length >= 60) return saved; } catch {} return null; })();
-if (!aiRoster) {
-  aiRoster = [];
-  for (let faction = 0; faction < 3; faction++) for (let i = 0; i < 20; i++) {
-    const tier = i === 0 ? 'champion' : i <= 2 ? 'strong' : 'normal';
-    const level = tier === 'champion' ? 14 + Math.floor(Math.random() * 3) : tier === 'strong' ? 8 + Math.floor(Math.random() * 3) : 1 + Math.floor(Math.random() * 5);
-    // a fejlődés tempója pilótánként más: van, aki gyorsan, van, aki lassan erősödik
-    const growth = tier === 'champion' ? 2.2 : tier === 'strong' ? 1.5 : +(.4 + Math.random() * 1.1).toFixed(2);
-    const home = factionHome(faction), roam = maps.map((m, k) => k).filter(k => !maps[k].bonus && !maps[k].bossMap);
-    aiRoster.push({id:faction * 20 + i, faction, name:pilotNames[faction][i], tier, growth, xp:aiXpFor(level), kills:0,
-      sector:tier === 'normal' && Math.random() < .6 ? roam[Math.floor(Math.random() * roam.length)] : home, dead:0, move:30 + Math.random() * 90, goal:null});
-  }
-  }
-  // régi mentésben 60 pilóta van: hozzájön frakciónként 30 új, a mostani játékos szintje körül szétszórva
-  if (aiRoster.length < 150) {
-    const roam = maps.map((m, k) => k).filter(k => !maps[k].bonus && !maps[k].bossMap), top = Math.max(4, pilotLevel?.() || 1);
-    for (let faction = 0; faction < 3; faction++) for (let i = 0; i < 30; i++) {
-      const id = 60 + faction * 30 + i; if (aiRoster[id]) continue;
-      const tier = i < 3 ? 'champion' : i < 9 ? 'strong' : 'normal';
-      const level = Math.max(1, Math.round(tier === 'champion' ? top + 3 + Math.random() * 6 : tier === 'strong' ? top + Math.random() * 5 : top * (.4 + Math.random() * .9)));
-      const growth = tier === 'champion' ? 2.2 : tier === 'strong' ? 1.6 : +(.5 + Math.random() * 1.2).toFixed(2);
-      aiRoster[id] = {id, faction, name:pilotNames2[faction][i], tier, growth, xp:aiXpFor(level), kills:0,
-        sector:Math.random() < .9 ? roam[Math.floor(Math.random() * roam.length)] : factionHome(faction), dead:0, move:30 + Math.random() * 90, goal:null};
-    }
-  }
-}
-let aiSaveTimer = 0;
-function aiSeedPoints() {
-  for (const p of aiRoster) if (p.exp === undefined) {
-    const lvl = aiLevelOf(p.xp), boost = p.tier === 'champion' ? 2 : p.tier === 'strong' ? 1.4 : 1;
-    p.exp = Math.round(aiXpFor(lvl) * 3 * boost); p.honor = Math.round(lvl * lvl * 15 * boost); p.pilotKills = Math.floor(lvl * lvl / 4 * boost); p.battle = Math.round(lvl * lvl * 6 * boost);
-  }
-}
-function aiSave() { try { localStorage.setItem(aiKey(), JSON.stringify(aiRoster)); } catch {} }
-// a pilóta ereje a szintjéből és a rangjából jön; a hajója is a szinttel cserélődik
-function aiStats(p) {
-  const level = aiLevel(p), champion = p.tier === 'champion', strong = p.tier === 'strong';
-  const type = champion ? (level >= 18 ? 'titan' : 'colossus') : aiShips[Math.min(aiShips.length - 2, Math.floor(level / 3.5))];
-  const ship = models[type], k = (.55 + level * .07) * (champion ? 1.8 : strong ? 1.25 : 1);
-  // a látott hajó a szinthez illő: 16. szinttől a nagy osztályok (csatahajó, hordozó...) közül, pilótánként más
-  const fits = Object.keys(models).filter(key => models[key].shipClass && models[key].level <= level + (champion ? 6 : 0)).sort((a, b) => models[b].level - models[a].level).slice(0, 3);
-  const top = aiTop(p), look = level >= 16 && fits.length ? fits[top ? Math.min(p.faction % 2, fits.length - 1) : p.id % fits.length] : type;
-  if (top && level >= 16 && pilotLevel() >= 16) { // párbaj egyenlő felek közt: jó felszereléssel kb. 30–50 mp alatt győzhető le, gyengével ő nyer
-    const pool = Math.max(models[look].hp + models[look].shield, laserDamage({type:look, faction:p.faction}) / Math.max(.08, models[hull].cadence) * 75), tank = maxHp() + shieldCapacity();
-    return {level, type:look, hp:Math.round(pool * .6), shield:Math.round(pool * .4), hit:Math.max(8, tank / 125), unitHit:2 + level * .8, heavy:true};
-  }
-  return {level, type:look, hp:Math.round(ship.hp * k), shield:Math.round(ship.shield * k), hit:Math.round((5 + level * 1.3) * (champion ? 1.7 : strong ? 1.2 : 1) * (level >= 16 ? 1 + (level - 15) / 25 : 1)), unitHit:2 + level * .5 * (champion ? 1.6 : 1), heavy:champion || strong || level >= 10};
-}
-// út a szektorok között: a következő ugrás a cél felé (szélességi keresés az ugrókapukon át)
-function aiNextHop(from, to) {
-  if (from === to) return to;
-  const prev = {[from]: from}, queue = [from];
-  while (queue.length) { const s = queue.shift(); for (const g of maps[s].gates) if (!(g.to in prev)) { prev[g.to] = s; if (g.to === to) { let c = to; while (prev[c] !== from) c = prev[c]; return c; } queue.push(g.to); } }
-  const gates = maps[from].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : from;
-}
-function aiPickGoal(p) {
-  { const bm = maps.findIndex(m => m.bossMap); if (bm >= 0 && aiLevel(p) >= 6 && Math.random() < .2) return bm; } // néha a boss-térképre mennek
-  if (p.tier === 'champion') {
-    // a bajnokok egymást keresik, vagy rátörnek egy másik frakció otthonára
-    const rivals = aiRoster.filter(o => o.tier === 'champion' && o.faction !== p.faction && !o.dead);
-    if (rivals.length && Math.random() < .55) return rivals[Math.floor(Math.random() * rivals.length)].sector;
-    const foes = [0, 1, 2].filter(f => f !== p.faction); return factionHome(foes[Math.floor(Math.random() * 2)]);
-  }
-  if (p.tier === 'strong' && Math.random() < .4) { const foes = [0, 1, 2].filter(f => f !== p.faction); return factionHome(foes[Math.floor(Math.random() * 2)]); }
-  const gates = maps[p.sector].gates; return gates.length ? gates[Math.floor(Math.random() * gates.length)].to : p.sector;
-}
-// jellem: békés (inkább gyűjtöget), vegyes, harcias (pilótákra vadászik); a bajnokok mind harciasak
-const aiStyles = {bekes:{name:'békés gyűjtögető', icon:'⛏', temper:.12}, vegyes:{name:'vegyes', icon:'⚖', temper:.45}, harcias:{name:'harcias', icon:'⚔', temper:.85}};
-function aiStyle(p) { return p.style ??= p.tier === 'champion' ? 'harcias' : ['bekes', 'vegyes', 'harcias', 'bekes', 'vegyes'][(p.id * 7 + 3) % 5]; }
-function aiUnit(p, at) {
-  const s = aiStats(p);
-  return aiEquip({x:at.x, y:at.y, home:at.home || {x:at.x, y:at.y}, hp:s.hp, maxHp:s.hp, shield:s.shield, maxShield:s.shield, hit:s.hit, unitHit:s.unitHit, faction:p.faction,
-    name:aiMark(p) + p.name + ' ' + aiStyles[aiStyle(p)].icon + ' · ' + s.level, title:p.name, rank:p.tier === 'normal' ? 0 : 1, type:s.type, heavy:s.heavy,
-    aiId:p.id, level:s.level, hunter:p.tier !== 'normal' || s.level >= 16, angle:0, cooldown:1 + Math.random(), combatTarget:null, temperament:Math.min(.95, aiStyles[aiStyle(p)].temper + (p.tier === 'strong' ? .1 : 0) + Math.random() * .08), style:aiStyle(p), nextDecision:0, phase:Math.random() * 6}, p, s.level);
-}
 function aiArrivalPoint(p, from) {
   const map = maps[sector];
   if (p.respawned && map.base && map.faction === p.faction) { const a = Math.random() * Math.PI * 2; return {x:map.base.x + Math.cos(a) * 260, y:map.base.y + Math.sin(a) * 200, home:farSpot(0)}; }
   const gate = map.gates.find(g => g.to === from) || map.gates[Math.floor(Math.random() * map.gates.length)];
   return gate ? {x:gate.x + (Math.random() - .5) * 100, y:gate.y + (Math.random() - .5) * 100, home:farSpot(0)} : farSpot(400);
 }
-// a jelen szektorban levő pilóták megjelennek, a máshol levők eltűnnek a térképről
-function aiReconcile(scattered) {
-  aiInit();
-  if (maps[sector].bonus) { targets = targets.filter(unit => unit.aiId === undefined); return; }
-  targets = targets.filter(unit => unit.aiId === undefined || (aiRoster[unit.aiId].sector === sector && !aiRoster[unit.aiId].dead && unit.hp > 0));
-  for (const p of aiRoster) {
-    if (p.dead || p.sector !== sector || targets.some(unit => unit.aiId === p.id)) continue;
-    const at = scattered ? {...farSpot(300), home:farSpot(0)} : aiArrivalPoint(p, p.from);
-    targets.push(aiUnit(p, at)); p.respawned = false;
-  }
-}
-function aiWorldStep(dt) {
-  aiInit(); aiSeasonStep(dt);
-  for (const p of aiRoster) {
-    if (aiTop(p)) aiTopStep(p);
-    p.xp += p.growth * dt;
-    if (p.sector !== sector && !p.dead) aiOffscreenBattle(p, dt);
-    if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) { p.dead = 0; p.sector = factionHome(p.faction); p.from = null; p.respawned = true; p.goal = null; } continue; }
-    p.move -= dt;
-    const unit = p.sector === sector ? targets.find(u => u.aiId === p.id) : null;
-    if (unit) {
-      // a térképen levő pilóta egy idő után egy ugrókapuhoz repül, és átugrik
-      if (p.move <= 0 && !unit.exitGate && unit.combatTarget !== player) {
-        p.goal = p.goal ?? aiPickGoal(p); const hop = aiNextHop(p.sector, p.goal);
-        unit.exitGate = maps[sector].gates.find(g => g.to === hop) || maps[sector].gates[0];
-        if (unit.exitGate) unit.home = {x:unit.exitGate.x, y:unit.exitGate.y};
-      }
-      if (unit.exitGate && distance(unit, unit.exitGate) < 70) { p.from = p.sector; p.sector = unit.exitGate.to; if (p.sector === p.goal) p.goal = null; p.move = p.warRush ? 6 + Math.random() * 6 : 40 + Math.random() * 80; if (p.sector === p.warGoal) { p.warRush = false; p.warGoal = null; p.move = 150; } unit.hp = 0; unit.left = true; }
-    } else if (p.move <= 0 && p.sector !== sector) {
-      p.goal = p.goal ?? aiPickGoal(p); const hop = aiNextHop(p.sector, p.goal);
-      p.from = p.sector; p.sector = hop; if (p.sector === p.goal) p.goal = null; p.move = p.warRush ? 6 + Math.random() * 6 : 40 + Math.random() * 80; if (p.sector === p.warGoal) { p.warRush = false; p.warGoal = null; p.move = 150; }
-    }
-  }
-  aiReconcile(false);
-  aiSaveTimer -= dt; if (aiSaveTimer <= 0) { aiSaveTimer = 10; aiSave(); }
-}
-// ===== Háború: a bajnok és a két erősebb pilóta kihívása, vagy a saját csapatunk indítása =====
-let warCooldown = 0;
-function warSquad(faction) { aiInit(); return aiRoster.filter(p => p.faction === faction && p.tier !== 'normal'); }
-function declareWar(foe, comeHere) {
-  if (warCooldown > (typeof elapsed === 'number' ? elapsed : 0)) return 'A következő háborúig várni kell még ' + Math.ceil(warCooldown - elapsed) + ' mp-et';
-  const target = comeHere ? factionHome(profile.faction) : factionHome(foe);
-  for (const p of comeHere ? warSquad(foe) : warSquad(profile.faction)) { p.goal = target; p.warGoal = target; p.warRush = true; p.move = Math.min(p.move, 3); }
-  // ha hozzájuk megyünk, az ő bajnokuk és erősebbjeik hazasietnek védekezni
-  if (!comeHere) for (const p of warSquad(foe)) { p.goal = target; p.warGoal = target; p.warRush = true; p.move = Math.min(p.move, 3); }
-  warCooldown = (typeof elapsed === 'number' ? elapsed : 0) + 240;
-  return comeHere ? factions[foe].name + ' elfogadta a kihívást: a bajnokuk és két erős pilótájuk úton van ide, ' + maps[target].name + ' szektorba!'
-    : 'Háború! A ' + factions[profile.faction].name + ' bajnoka és két erős pilótája indul ' + maps[target].name + ' felé, a ' + factions[foe].name + ' védőivel csapnak össze. Gyere velük!';
-}
-function buildWar(content, text, button, redraw) {
-  aiInit();
-  const head = document.createElement('section'); head.className = 'skill-head';
-  text(head, 'p', 'Hívd ki egy ellenséges frakció bajnokát és két legerősebb pilótáját: vagy ők jönnek hozzánk, vagy a mi bajnokunk indul el hozzájuk, és a védőik hazasietnek. 4 percenként egyszer.').className = 'skill-tip';
-  content.append(head);
-  for (let f = 0; f < 3; f++) {
-    text(content, 'h3', factions[f].name + (f === profile.faction ? ' (mi)' : ''));
-    for (const p of warSquad(f)) text(content, 'p', aiMark(p) + p.name + ' · ' + aiLevel(p) + '. szint · ' + (p.dead ? 'újraéledés ' + Math.ceil(p.dead) + ' mp' : maps[p.sector].name) + (p.warRush ? ' · úton: ' + maps[p.warGoal].name : ''));
-    if (f !== profile.faction) {
-      button('Kihívás: jöjjenek hozzánk', () => { notify(declareWar(f, true)); redraw(); });
-      button('Támadás: menjünk hozzájuk', () => { notify(declareWar(f, false)); redraw(); });
-    }
-  }
-}
 // ===== Rangsor: rangpont, csatapont, tapasztalat; az AI ugyanúgy gyűjti, mint a játékos =====
 let damageSource = null;
 function battlePoints(t) {
   if (t.elite) return 60;
-  if (t.aiId !== undefined && aiRoster?.[t.aiId]?.tier === 'champion') return 50;
+  if (t.aiId !== undefined && aiC(aiRoster[t.aiId]).mark >= 2) return 50;
   if (t.faction !== undefined) return t.heavy ? 20 : 10;
   const m = models[t.type] || {}; return m.boss ? 25 : (t.heavy ? 3 : 1) * (t.rank || 1);
-}
-function aiCreditKill(p, t) {
-  if (!p || p.dead) return;
-  const pilot = t.faction !== undefined; if (pilot && t.faction === p.faction) return;
-  const exp = pilot ? (t.heavy ? 300 : 150) : (t.heavy ? 250 : 100);
-  p.exp = (p.exp || 0) + exp; p.xp += exp; p.honor = (p.honor || 0) + (pilot ? (t.heavy ? 100 : 50) : (t.heavy ? 3 : 1));
-  if (pilot) p.pilotKills = (p.pilotKills || 0) + 1;
-  p.battle = (p.battle || 0) + battlePoints(t); p.kills = (p.kills || 0) + 1;
-}
-function aiCreditPlayerKill(unit) { const p = aiRoster?.[unit.aiId]; if (!p) return; p.exp = (p.exp || 0) + 300; p.xp += 300; p.honor = (p.honor || 0) + 100; p.pilotKills = (p.pilotKills || 0) + 1; p.battle = (p.battle || 0) + 30; p.kills = (p.kills || 0) + 1; }
-function aiRankPoints(p) { return Math.max(0, Math.floor((p.exp || 0) / 100) + Math.floor((p.honor || 0) / 10) + Math.floor(p.battle || 0)); }
-function rankNameOf(points) { let index = 0; ranks.forEach(([, need], i) => { if (points >= need) index = i; }); return ranks[index][0]; }
-// a nem látott szektorokban is harcolnak: időnként lelőnek valamit, a gyorsabban fejlődők gyakrabban
-function aiOffscreenBattle(p, dt) {
-  const style = aiStyle(p);
-  if (Math.random() < p.growth * dt * .02 * (style === 'bekes' ? .7 : 1)) aiCreditKill(p, {faction:undefined, type:'needle', heavy:Math.random() < .25, rank:1});
-  if (style === 'bekes' && Math.random() < p.growth * dt * .03) { p.xp += 15; p.exp = (p.exp || 0) + 10; } // gyűjtöget
-  if (Math.random() < p.growth * dt * (p.tier === 'normal' ? .002 : .006) * (aiSeason.mode === 'battle' ? 3 : 1) * (style === 'harcias' ? 2 : style === 'bekes' ? .2 : 1)) aiCreditKill(p, {faction:(p.faction + 1 + Math.floor(Math.random() * 2)) % 3, heavy:Math.random() < .4});
-}
-function buildLadder(content, text, redraw) {
-  aiInit(); for (const p of aiRoster) if (aiTop(p)) aiTopStep(p);
-  const me = {me:true, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel()};
-  const all = [me, ...aiRoster.map(p => ({name:aiMark(p) + p.name + ' ' + aiStyles[aiStyle(p)].icon, faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle || 0), exp:Math.round(p.exp || 0), level:aiLevel(p)}))];
-  { const row = document.createElement('div'); row.className = 'skill-actions'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '⟳ Frissítés';
-    b.title = 'A rangsor újraszámolása a mostani pontokkal'; b.disabled = !redraw; b.addEventListener('click', () => { const top = content.scrollTop; redraw(); content.scrollTop = top; notify('Rangsor frissítve'); });
-    row.append(b); content.append(row); }
-  text(content, 'p', 'Te és a három frakció ' + aiRoster.length + ' pilótája egy listában. Közben is gyűlnek a pontok: bárki lelő egy szörnyet, NPC-t vagy pilótát, pontot kap; a ⟳ Frissítés gombbal látod a legfrissebb állást.').className = 'skill-tip';
-  { const best = [0, 1, 2].map(f => all.filter(e => e.faction === f).sort((a, b) => b.rank - a.rank)[0]).filter(Boolean);
-    text(content, 'h3', 'A frakciók elsői'); const box = document.createElement('ol'); box.className = 'ladder';
-    best.sort((a, b) => b.rank - a.rank).forEach(e => { const li = document.createElement('li'); li.textContent = factions[e.faction].name + ': ' + e.name + ' · ' + fmt(e.rank) + ' rangpont · ' + e.level + '. szint'; li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); });
-    content.append(box); }
-  for (const [key, title, unit] of [['rank', 'Rangpont', 'rangpont'], ['battle', 'Csatapont', 'csatapont'], ['exp', 'Tapasztalat', 'TP']]) {
-    const list = [...all].sort((a, b) => b[key] - a[key]), mine = list.indexOf(me);
-    text(content, 'h3', title + ' · te: ' + (mine + 1) + '. hely');
-    const box = document.createElement('ol'); box.className = 'ladder';
-    list.slice(0, 15).forEach(e => { const li = document.createElement('li'); li.textContent = e.name + ' (' + factions[e.faction].letter + ') · ' + fmt(e[key]) + ' ' + unit + ' · ' + rankNameOf(e.rank) + ' · ' + e.level + '. szint'; li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); });
-    if (mine >= 15) { const li = document.createElement('li'); li.value = mine + 1; li.className = 'me'; li.textContent = me.name + ' · ' + fmt(me[key]) + ' ' + unit; box.append(li); }
-    content.append(box);
-  }
-  text(content, 'p', '♛ a másik frakciók top játékosa: veled együtt fejlődik, és meg is előzhet · ★ bajnok · ◆ erősebb pilóta.').className = 'skill-tip';
-  text(content, 'p', 'Jellem: ⛏ békés gyűjtögető (inkább ércet, ládát szed, kerüli a harcot), ⚖ vegyes, ⚔ harcias (a legerősebb ellenfelet keresi, hogy ő legyen az első).').className = 'skill-tip';
-  text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), bajnok 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
-}
-function aiPilotKilled(unit) {
-  const p = aiRoster[unit.aiId]; if (!p || unit.left) return;
-  p.dead = 25 + Math.random() * 15; p.goal = null;
 }
 function pilotRespawnStep(dt, state) {
   eliteStep(dt, state);
@@ -3402,42 +3268,6 @@ function seedSector() {
   const ev = activeEvent();
   if (ev) for (let i=0;i<16;i++) drops.push({...freeSpot(140), event:ev.key});
 }
-// Vadászok: az erős gépi pilóták (★ bajnok, ◆ erős, vagy 16. szint fölött) nem a helyükön várnak,
-// hanem ha legalább nagyjából olyan erősek, mint te, a szektorban megkeresnek és levadásznak.
-// Tartják a lőtávot, kerülgetnek, és ha nagyon megsérülnek, visszavonulnak, majd visszajönnek.
-function huntStep(unit, dt) {
-  const base = maps[sector].base;
-  const safe = base && base.faction === profile.faction && distance(player, base) < baseRange;
-  const can = unit.hunter && player.hp > 0 && !playerCloak && !isAlly(unit) && !safe && (unit.level || 0) >= pilotLevel() - 2 && (unit.level || 0) <= pilotLevel() + 10 && distance(unit, player) < 2600; // a kezdőt nem vadássza egy sokkal nagyobb
-  if (unit.fleeing) {
-    unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .04 * dt);
-    if (unit.hp > unit.maxHp * .6) unit.fleeing = false;
-  } else if (unit.hunting && unit.hp < unit.maxHp * .25) { unit.fleeing = true; unit.hunting = false; unit.combatTarget = null; notify(unit.title + ' visszavonul, de még visszajön'); }
-  if (!unit.fleeing && can && !unit.hunting) { unit.hunting = true; if (!unit.huntWarned) { unit.huntWarned = true; notify('⚠ ' + unit.title + ' (' + unit.level + '. szint) rád vadászik!'); } }
-  if (unit.hunting && !can) unit.hunting = false;
-  if (!unit.hunting && !unit.fleeing) return false;
-  const goal = unit.fleeing ? unit.home : player, d = distance(unit, goal), aim = bearing(unit, goal);
-  let move = aim, speed = 132 * foePace * (models[unit.type]?.pace || 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
-  if (unit.fleeing) { if (d < 30) speed = 0; }
-  // közeledik, lőtávon körbejár, túl közel hátrál; fokozatos átmenettel, hogy ne rángasson (Sanyi: csatában remegtek)
-  else { const k = Math.max(0, Math.min(1, (290 - d) / 160)); move = aim + Math.PI * .75 * k * (unit.phase > 3 ? 1 : -1); speed *= 1 - .3 * k; }
-  if (unit.slowed > 0) unit.slowed -= dt;
-  if (unit.blind > 0) unit.blind -= dt;
-  unit.angle = aim;
-  unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 18, width - 18);
-  unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 18, height - 18);
-  unit.combatTarget = unit.fleeing ? null : player;
-  unit.cooldown -= dt;
-  if (!unit.fleeing && d <= detectionRadius(unit) + 25 && unit.cooldown <= 0) {
-    if (transit) unit.attacker = true;
-    // erős pilóta: két csőből egyszerre lő, a 30. szinttől hármas sorozattal
-    const guns = (unit.level || 0) >= 30 ? 3 : (unit.level || 0) >= 16 || unit.rank ? 2 : 1;
-    let slow = 1;
-    if (!(unit.blind > 0 && Math.random() < .4)) for (let g = 0; g < guns; g++) slow = Math.max(slow, aiFire(unit, aim + (g - (guns - 1) / 2) * .05, player, unit.hit ?? 12));
-    unit.cooldown = enemyCooldown(unit, random(.7, 1.3)) * slow;
-  }
-  return true;
-}
 // Teherhordó: nem támad; lassan halad a kereskedelmi útvonalán, ha rálőnek, elmenekül
 function traderStep(unit, dt) {
   const model = models[unit.type], flee = (unit.provoked || 0) > elapsed && player.hp > 0;
@@ -3451,98 +3281,13 @@ function traderStep(unit, dt) {
   unit.x = clamp(unit.x + Math.cos(aim) * speed * dt, 18, width - 18);
   unit.y = clamp(unit.y + Math.sin(aim) * speed * dt, 18, height - 18);
 }
-// ===== Gépi pilóták élete: farmolós és csatás időszak váltakozik (Sanyi kérése: „legyen élet”) =====
-// Farmolás: ércet, ládát gyűjtenek, szörnyekre vadásznak, és kóborolnak a szektorban.
-// Csata: a más frakciójú pilótákat keresik meg az egész szektorban. Sérülten visszavonulnak, gyógyulnak.
-let aiSeason = {mode:'farm', left:150};
-function aiSeasonStep(dt) {
-  aiSeason.left -= dt; if (aiSeason.left > 0) return;
-  const battle = aiSeason.mode === 'farm';
-  aiSeason = {mode:battle ? 'battle' : 'farm', left:battle ? 70 + Math.random() * 50 : 150 + Math.random() * 90};
-  if (!maps[sector].bonus && !maps[sector].bossMap && targets.some(u => u.aiId !== undefined))
-    notify(battle ? '⚔ Csatás időszak: a frakciók pilótái egymásnak esnek!' : '⛏ Farmolós időszak: a pilóták gyűjtögetnek és szörnyekre vadásznak');
-}
-function aiPrey(unit, other) { return other !== unit && other.hp > 0 && other.aiId === undefined && other.faction === undefined && !other.titan && !other.worldBoss && !models[other.type]?.trader && !models[other.type]?.boss && (unit.heavy || (other.rank || 1) < 4); }
-function aiFoe(unit, other) { return other !== unit && other.hp > 0 && other.faction !== undefined && other.faction !== unit.faction; }
-function aiLife(unit, dt) {
-  const p = aiRoster?.[unit.aiId];
-  if (!p || unit.exitGate || maps[sector].bossMap) return false;
-  const pace = models[unit.type]?.pace || 1;
-  // visszavonulás: 30% élet alatt elhúz, gyógyul, 75%-nál visszatér
-  if (!unit.retreat && unit.hp < unit.maxHp * (unit.style === 'bekes' ? .5 : unit.style === 'harcias' ? .2 : .3)) {
-    unit.retreat = true; unit.chase = null; unit.loot = null; unit.combatTarget = null;
-    const base = maps[sector].base, own = base && base.faction === unit.faction;
-    unit.home = own ? {x:base.x + (Math.random() - .5) * 300, y:base.y + (Math.random() - .5) * 300} : {x:clamp(unit.x * 2 - (unit.lastFoe?.x ?? player.x), 80, width - 80), y:clamp(unit.y * 2 - (unit.lastFoe?.y ?? player.y), 80, height - 80)};
-  }
-  if (unit.retreat) {
-    unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .05 * dt); unit.shield = Math.min(unit.maxShield || 0, (unit.shield || 0) + (unit.maxShield || 0) * .05 * dt);
-    if (unit.hp > unit.maxHp * .75) unit.retreat = false;
-    const aim = bearing(unit, unit.home), d = distance(unit, unit.home); unit.angle = aim; unit.combatTarget = null;
-    if (d > 20) { unit.x = clamp(unit.x + Math.cos(aim) * 150 * foePace * pace * dt, 18, width - 18); unit.y = clamp(unit.y + Math.sin(aim) * 150 * foePace * pace * dt, 18, height - 18); }
-    return true;
-  }
-  if (unit.combatTarget && unit.combatTarget !== player) unit.lastFoe = unit.combatTarget;
-  // zsákmány felvétele
-  if (unit.loot) {
-    if (!drops.includes(unit.loot)) unit.loot = null;
-    else if (distance(unit, unit.loot) < 28) aiTakeLoot(unit);
-  }
-  if (unit.chase && (unit.chase.hp <= 0 || !targets.includes(unit.chase) && unit.chase !== player)) { unit.chase = null; unit.nextJob = Math.min(unit.nextJob ?? 0, .5); }
-  unit.nextJob = (unit.nextJob ?? Math.random() * 3) - dt;
-  if (!unit.combatTarget && unit.nextJob <= 0) {
-    unit.nextJob = 3 + Math.random() * 4; unit.chase = null; unit.loot = null;
-    const near = (list, r) => list.filter(o => distance(unit, o) < r).sort((a, b) => distance(unit, a) - distance(unit, b))[0];
-    // a cél a hatalom: a harciasak a legerősebb (legtöbb rangpontú) ellenfelet keresik, hogy feljebb jussanak
-    const style = unit.style || 'vegyes';
-    const battle = style !== 'bekes' && (aiSeason.mode === 'battle' || style === 'harcias' && Math.random() < .45);
-    const foes = battle ? targets.filter(o => aiFoe(unit, o) && distance(unit, o) < 2400) : [];
-    if (battle && !playerCloak && player.hp > 0 && !isAlly(unit) && distance(unit, player) < 2400 && Math.random() < unit.temperament) foes.push(player);
-    const power = o => o === player ? rankPoints() : aiRankPoints(aiRoster[o.aiId] || {});
-    const foe = !foes.length ? null : style === 'harcias' ? foes.sort((a, b) => power(b) - power(a))[0] : foes.sort((a, b) => distance(unit, a) - distance(unit, b))[0];
-    if (foe) unit.chase = foe;
-    else {
-      // békés: inkább gyűjt (70%), vegyes: fele-fele, harcias: inkább szörnyet lő
-      const roll = style === 'bekes' ? .5 + Math.random() * .5 : style === 'harcias' ? Math.random() * .6 : Math.random();
-      const prey = near(targets.filter(o => aiPrey(unit, o)), 1300);
-      const loot = near(drops.filter(d => !d.chest && !d.event && !d.wisp && !d.hunter && distance(d, player) > 160 && !targets.some(o => o !== unit && o.loot === d)), 1100);
-      if (prey && (roll < .5 || !loot) && (style !== 'bekes' || roll < .75 || !loot)) unit.chase = prey;
-      else if (loot && roll < .9) unit.loot = loot;
-      else unit.home = {x:clamp(unit.x + (Math.random() - .5) * 1600, 120, width - 120), y:clamp(unit.y + (Math.random() - .5) * 1200, 120, height - 120)};
-    }
-  }
-  if (unit.chase) unit.home = {x:unit.chase.x, y:unit.chase.y};
-  else if (unit.loot) unit.home = {x:unit.loot.x, y:unit.loot.y};
-  return false;
-}
-// Gépi pilóták lövése: ugyanaz a lézer (sebesség, sugár, lőszerszín) és rakéta, mint a játékosé.
-// A sebzés nem nő: a rakéta 2,5-szörös sebzés, de utána 2,5-szer hosszabb a szünet.
-const aiAmmoColor = {laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x6:'#ffa726'};
-function aiAmmo(unit) { const l = unit.level || 0; return l >= 20 ? 'x3' : l >= 12 ? (Math.random() < .7 ? 'x3' : 'pulse') : l >= 6 ? 'pulse' : 'laser'; }
-function aiFire(unit, aim, target, damage) {
-  const hostile = target === player;
-  unit.rocketAt = unit.rocketAt ?? elapsed + 3 + Math.random() * 6;
-  if (elapsed >= unit.rocketAt && distance(unit, target) < weaponRange) {
-    unit.rocketAt = elapsed + (aiSeason.mode === 'battle' ? 6 : 10) + Math.random() * 6;
-    const kind = (unit.level || 0) >= 14 ? 'rocket3' : (unit.level || 0) >= 6 ? 'rocket2' : 'rocket';
-    fire(unit, aim, hostile, target, damage * 2.5, rocketTypes[kind].color);
-    const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = kind; rocketLaunch(shot, (unit.rocketSide = -(unit.rocketSide || 1)), 0);
-    return 2.5;
-  }
-  unit.ammo = unit.ammo ?? aiAmmo(unit);
-  const ammo = aiRoster?.[unit.aiId]?.tier === 'champion' && Math.random() < .2 ? 'x6' : unit.ammo;
-  fire(unit, aim, hostile, target, damage, aiAmmoColor[ammo]);
-  const shot = shots[shots.length - 1]; shot.ammo = ammo; shot.aimed = true; shot.life = 1;
-  shot.vx = Math.cos(aim) * 780; shot.vy = Math.sin(aim) * 780;
-  return 1;
-}
 function pilotStep(unit, dt) {
   if (unit.gear) aiGearStep(unit, dt); // drón, M.I.R.A., pajzs, páncél
   if (unit.titan) { titanStep(unit, dt); return; }
   if (unit.worldBoss) { worldBossStep(unit, dt); return; }
-  if (worldBoss?.hp > 0 && unit.faction !== undefined && worldBossAi(unit, dt)) return; // világboss idején mindenki oda tart
-  if (unit.aiId !== undefined && huntStep(unit, dt)) return;
+  if (unit.aiId !== undefined) { aiBrain(unit, dt); return; } // gépi pilóta: ai-elet.js
+  if (worldBoss?.hp > 0 && unit.faction !== undefined && worldBossAi(unit, dt)) return; // világboss idején az elit betévedő is oda tart
   if (models[unit.type]?.trader) { traderStep(unit, dt); return; }
-  if (unit.aiId !== undefined && aiLife(unit, dt)) return;
   const ai = unit.faction!==undefined;
   const radius = detectionRadius(unit);
   const leash = radius+100;
@@ -3577,9 +3322,9 @@ function pilotStep(unit, dt) {
   unit.cooldown-=dt;
   if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
     if (transit && target===player) unit.attacker=true;
-    const dmg=target===player ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4); let slow=1;
-    if (!(unit.blind>0 && Math.random()<.4)) { if (unit.aiId!==undefined) slow=aiFire(unit,aim,target,dmg); else fire(unit,aim,target===player,target,dmg); }
-    unit.cooldown=enemyCooldown(unit, random(1.05,2.4))*slow;
+    const dmg=target===player || target.aiId!==undefined ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4); // a szörny a gépi pilótát is ugyanakkorát üti, mint a játékost
+    if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,dmg);
+    unit.cooldown=enemyCooldown(unit, random(1.05,2.4));
   }
 }
 // ===== Titánok: ritka, nagyon nehéz főellenségek (Sanyi kérése: 4-5 perces csaták) =====
@@ -3713,7 +3458,7 @@ function worldBossSpawnStep(dt, state) {
   state.wbTimer = (state.wbTimer ?? 600 + Math.random() * 600) - dt;
   if (state.wbTimer <= 0) { worldBossSpawn(); state.wbTimer = 1800 + Math.random() * 1200; }
 }
-function aiBossDps(u) { return (u.hit ?? 12) * .45 / 1.5; }
+function aiBossDps(u) { return u.kit ? u.kit.dps : (u.hit ?? 12) * .45 / 1.5; }
 function worldBossSpawn() {
   const spot = maps[sector].bossMap ? {x:width / 2, y:height / 2} : farSpot(900), unit = makeMonster('leviathan', spot.x, spot.y, Math.max(6, sectorLevel()));
   // az élet a jelenlévők sebzéséhez igazodik: kb. 15 perc, ha mindenki lövi
@@ -3746,6 +3491,7 @@ function bossMinionSpawn(state) {
   }
 }
 function bossMapStep(dt, state) {
+  if (!state.phase && aiBossEnter(state)) return; // a nélküled elkezdett kör folytatódik
   if (!state.phase) { state.phase = 'wait'; state.round = 0; state.timer = 3; }
   if (state.phase === 'wait') {
     state.timer -= dt;
@@ -3795,13 +3541,15 @@ function worldBossStep(unit, dt) {
     for (let i = 0; i < 3 && pool.length; i++) {
       const v = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
       if (v === player) fire(unit, bearing(unit, player), true, player, tank * .02, model.color);
-      else fire(unit, bearing(unit, v), false, v, ((v.maxHp || v.hp) + (v.maxShield || 0)) * .025, model.color);
+      else fire(unit, bearing(unit, v), false, v, ((v.maxHp || v.hp) + (v.maxShield || 0)) * .02, model.color);
       shots[shots.length - 1].life = 2.2;
     }
   }
   // ritkán lassú lövedékgyűrű, ami elől ki lehet térni
   unit.ring -= dt;
-  if (unit.ring <= 0) { unit.ring = 10; if (meIn) for (let i = 0; i < 14; i++) { fire(unit, i / 14 * Math.PI * 2 + Math.random() * .2, true, player, tank * .03, '#9be8ff'); const s = shots[shots.length - 1]; s.vx *= .55; s.vy *= .55; s.life = 3.5; } }
+  if (unit.ring <= 0) { unit.ring = 10;
+    for (const v of near.slice(0, 6)) { fire(unit, bearing(unit, v) + (Math.random() - .5) * .2, false, v, (v.maxHp + (v.maxShield || 0)) * .03, '#9be8ff'); const s = shots[shots.length - 1]; s.vx *= .55; s.vy *= .55; s.life = 3.5; }
+    if (meIn) for (let i = 0; i < 14; i++) { fire(unit, i / 14 * Math.PI * 2 + Math.random() * .2, true, player, tank * .03, '#9be8ff'); const s = shots[shots.length - 1]; s.vx *= .55; s.vy *= .55; s.life = 3.5; } }
   worldBossBar(distance(player, unit) < 1800 || unit.tally.me ? unit : null);
 }
 function worldBossAi(unit, dt) {
@@ -3841,7 +3589,9 @@ function worldBossAi(unit, dt) {
 function worldBossDefeated(unit) {
   const list = Object.values(unit.tally).sort((a, b) => b.dmg - a.dmg), total = list.reduce((s, e) => s + e.dmg, 0) || 1;
   const me = unit.tally.me?.dmg || 0, share = me / total, pot = worldBossPot();
+  bossPayout(unit.tally, unit); // a gépi pilóták is megkapják a részüket
   if (share > 0) {
+    titleAdd('levi');
     const g = Math.round(pot.credits * share), c = Math.round(pot.crystals * share), dust = Math.round(pot.dust * share);
     profile.credits += g; profile.crystals += c; profile.dust += dust;
     gainMerit(Math.round(pot.xp * share), Math.round(pot.honor * share));
@@ -3878,13 +3628,13 @@ function worldBossBar(unit, done = false) {
 }
 // Élet- (zöld) és pajzscsík (kék) egy egység alatt
 // kis alakzatjel az életcsík előtt: a drónok formája pöttyökkel, a hajó sárgán, orral felfelé
-function formationBadge(x, y) {
-  const have = drones().length, n = have || 10; // drón nélkül is látszik: halványan, 10 ponttal
-  const spots = formationSpots(profile.formation || 'alap', n, 10), reach = Math.max(10, ...spots.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))), k = 7.4 / reach;
+function formationBadge(x, y, key = profile.formation || 'alap', n = drones().length) {
+  if (!n) return; // drón nélkül nincs alakzat, nincs jel
+  const spots = formationSpots(key, n, 10), reach = Math.max(10, ...spots.map(([a, b]) => Math.max(Math.abs(a), Math.abs(b)))), k = 9.5 / reach;
   ctx.save();
   ctx.shadowColor = '#000'; ctx.shadowBlur = 2; // keret nélkül, csak egy kis árnyék, hogy a háttéren is látsszon
-  ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x, y - 2.6); ctx.lineTo(x + 1.7, y + 2.2); ctx.lineTo(x - 1.7, y + 2.2); ctx.fill();
-  ctx.fillStyle = have ? '#7fd0ff' : '#7fd0ffaa'; for (const [a, b] of spots) { ctx.beginPath(); ctx.arc(x + b * k, y - a * k, 1.05, 0, Math.PI * 2); ctx.fill(); }
+  ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.moveTo(x, y - 3.4); ctx.lineTo(x + 2.3, y + 2.8); ctx.lineTo(x - 2.3, y + 2.8); ctx.fill();
+  ctx.fillStyle = '#7fd0ff'; for (const [a, b] of spots) { ctx.beginPath(); ctx.arc(x + b * k, y - a * k, 1.4, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 function unitBars(x, y, hp, maxHp, shield, maxShield, width=46, armor=0, maxArmor=0) {
@@ -3912,6 +3662,7 @@ function drawUnitBars(unit) {
   const size = (models[unit.type]?.size || 1) * (unit.rank>1 && !pilot ? (unit.rank===8 ? 1.5 : 1.25) : 1);
   const y = pilot ? unit.y + 44 : unit.y + 24*size + 6;
   unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size), unit.armor || 0, unit.armorMax || 0);
+  if (pilot && unit.gear?.drones.length) formationBadge(unit.x - 37, y + 9, unit.gear.formation, unit.gear.drones.length);
 }
 // szörny és NPC-hajó neve a csíkok alatt (közel, kijelölve vagy ha téged támad); pötty: piros támad, sárga kereskedő, szürke semleges
 function monsterLabel(unit) {
@@ -3930,30 +3681,29 @@ function monsterLabel(unit) {
 function pilotLabel(unit) {
   if (unit.faction===undefined || (unit.combatTarget!==player && unit!==selected && distance(unit,player)>460)) return;
   const faction = factions[unit.faction];
-  // mit csinál most: pilótát támad → ⚔ és piros pötty; szörnyet lő vagy gyűjt → ⛏; saját frakció zöld, idegen semleges szürke
+  // Egy jel, egy jelentés (Sanyi 2026-12-24): név színe: kék társ, fehér idegen, piros téged támad; kard: pilótával harcol, csákány: szörnyet lő vagy gyűjt
   const foe = unit.combatTarget, attacking = foe && foe.hp > 0 && (foe === player || foe.faction !== undefined);
-  const farming = !attacking && (foe?.hp > 0 || unit.loot);
-  const styleIcons = Object.values(aiStyles).map(s => s.icon);
-  const name = unit.aiId === undefined ? unit.name : unit.name.split(' ').map(w => styleIcons.includes(w) ? (attacking ? '⚔' : farming ? '⛏' : w) : w).join(' ');
-  const dot = attacking ? '#ff454b' : unit.faction === profile.faction ? '#5dff7a' : '#9aa4b4';
-  const veteran = Boolean(unit.rank);
-  const y = unit.y + 32;
+  const farming = !attacking && (foe?.hp > 0 || unit.loot), p = unit.aiId === undefined ? null : aiRoster[unit.aiId];
+  const name = p ? p.name : unit.name, level = p ? String(unit.level) : '', index = p ? (p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p))) : unit.rank ? 7 : 3, place = p ? aiC(p).place : 0;
+  const parts = [[plateImage('r' + index, () => rankBadge(index)), 17]], tail = [];
+  if (place) tail.push([plateImage('p' + place, () => placeBadge(place)), 14]);
+  if (attacking || farming) tail.push([plateImage(attacking ? 'fight' : 'farm', () => actIcons[attacking ? 'fight' : 'farm']), 12]);
+  const title = p && aiC(p).title; if (title) tail.push([titlePlate(title), 17]);
+  const y = unit.y + 32, gap = 5;
   ctx.save();
-  ctx.font='bold 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='middle';
-  const w = ctx.measureText(name).width;
-  const labelWidth = w + 50;
-  const left = unit.x - labelWidth / 2 + 3;
-  ctx.fillStyle='#050910dd'; ctx.fillRect(left-3,y-9,labelWidth,18);
-  ctx.strokeStyle=faction.color; ctx.beginPath(); ctx.arc(left+6,y,6,0,tau); ctx.stroke();
-  ctx.fillStyle=faction.color; ctx.font='bold 8px system-ui'; ctx.fillText(faction.letter,left+3.4,y);
-  ctx.fillStyle='#eef7ff'; ctx.font='bold 12px system-ui'; ctx.fillText(name,left+16,y);
-  const rankX=left+22+w;
-  const badge = rankImage(veteran ? 7 : 3);
-  if (badge.complete && badge.naturalWidth) ctx.drawImage(badge, rankX-2, y-6, 12, 12);
-  else if (veteran) polygon([[rankX,y],[rankX+4,y-4],[rankX+8,y],[rankX+4,y+4]],'#ffc979');
-  else {ctx.fillStyle='#b9ccdf';ctx.fillRect(rankX,y-2,7,3);}
-  ctx.fillStyle = dot; if (attacking) { ctx.shadowColor = dot; ctx.shadowBlur = 6; }
-  ctx.beginPath();ctx.arc(left+39+w,y,3,0,tau);ctx.fill(); ctx.shadowBlur = 0;
+  ctx.textAlign='left'; ctx.textBaseline='middle';
+  ctx.font='bold 10px system-ui'; const lw = level ? ctx.measureText(level).width + gap : 0;
+  ctx.font='bold 12px system-ui'; const w = ctx.measureText(name).width, wide = list => list.reduce((sum, [img, h]) => sum + img.w * h + gap, 0);
+  const labelWidth = 18 + wide(parts) + w + lw + wide(tail) + 3; let x = unit.x - labelWidth / 2 + 3;
+  ctx.fillStyle='#050910dd'; ctx.fillRect(x-3,y-9,labelWidth,18);
+  ctx.strokeStyle=faction.color; ctx.beginPath(); ctx.arc(x+6,y,6,0,tau); ctx.stroke();
+  ctx.fillStyle=faction.color; ctx.font='bold 8px system-ui'; ctx.textAlign='center'; ctx.fillText(faction.letter,x+6,y+.5); ctx.textAlign='left'; x += 16;
+  const draw = list => { for (const [img, h] of list) { if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y - h / 2, img.w * h, h); x += img.w * h + gap; } };
+  draw(parts);
+  ctx.fillStyle = foe === player && attacking ? '#ff6b6b' : isAlly(unit) ? '#6cbcff' : '#eef7ff'; ctx.font='bold 12px system-ui'; ctx.fillText(name,x,y); x += w + gap;
+  if (level) { ctx.fillStyle='#9fb4c8'; ctx.font='bold 10px system-ui'; ctx.fillText(level,x,y+.5); x += lw; }
+  draw(tail);
+  if (unit === selected) drawTitle(unit.x, unit.y + 65, title);
   if (unit.combatTarget === player) {
     const markerY = unit.y - 28;
     polygon([[unit.x - 4, markerY - 5], [unit.x + 4, markerY - 5], [unit.x, markerY]], '#ff454b');
@@ -4605,11 +4355,13 @@ function buildSystems() {
     refreshFormationIcons();
     if (buyBatch) { batchShow = () => show(tab); return; }
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor',pet:'Szárnysegéd',event:'Esemény',chronicle:'Esemény'}[tab];
+    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor',titles:'Címek',robot:'Robotpilóta',pet:'Szárnysegéd',event:'Esemény',chronicle:'Esemény'}[tab];
     // Új panel (Sanyi, 2026-12-20): a régi fülsor helyett fejléc (frakció, cím, szint, pénzek) és a csoporton belüli alfülek; a fülek a bal oldali méhsejt menüből nyílnak
-    const subGroups=[[['rank','Rangom'],['skills','Képzés'],['ladder','Rangsor']],[['gear','Gyorssáv'],['test','Teszt']],[['event','Havi esemény'],['chronicle','Krónika']]];
+    const subGroups=[[['gear','Gyorssáv'],['test','Teszt']]], cim=window.ugCim?.('s:'+tab); // a többi lap közös fülsora: ujgui.js (ugFulek)
+    if (cim) $('system-title').textContent=cim;
     const grp=subGroups.find(g=>g.some(x=>x[0]===tab)), subs=$('system-subs');
-    subs.replaceChildren(); subs.hidden=!grp;
+    const fulek=grp?'':window.ugFulek?.('s:'+tab)||'';
+    subs.innerHTML=fulek; subs.hidden=!grp&&!fulek;
     if (grp) for (const [key,label] of grp) {
       const t=document.createElement('button'); t.type='button'; t.textContent=label;
       if (key===tab) t.setAttribute('aria-current','page');
@@ -4627,6 +4379,8 @@ function buildSystems() {
     if (tab === 'gates') { buildGates(content, text, button, () => show('gates')); return; }
     if (tab === 'war') { buildWar(content, text, button, () => show('war')); return; }
     if (tab === 'ladder') { buildLadder(content, text, () => show('ladder')); return; }
+    if (tab === 'robot') { buildRobot(content, text, () => show('robot')); return; }
+    if (tab === 'titles') { buildTitles(content, text, () => show('titles')); return; }
     if (tab === 'pet') { buildPet(content, text, () => show('pet')); return; }
     if (tab === 'event' || tab === 'chronicle') { // a fő prototípus helyőrzője (Sanyi választása, 2026-12-20): tartalom még nincs
       const e = document.createElement('div'); e.className = 'ug-empty';
@@ -4640,15 +4394,14 @@ function buildSystems() {
     if (tab==='gear') {
       profile.slots.forEach((action,index)=>{
         const row=document.createElement('label');
-        row.textContent=(index<10 ? '1. lap · ' : '2. lap · ')+(index+1)%10+' · ';
-        if (fixedSlots[action]) { row.append(fixedSlots[action] + ' (rögzített)'); content.append(row); return; }
+        row.textContent=(index<10 ? 'Felső sor · ' : 'Alsó sor · ')+slotKey(index)+' · ';
         const select=document.createElement('select');
-        select.setAttribute('aria-label','Gyorshely '+((index+1)%10));
-        for (const item of [{name:'Üres',action:''},...gear]) {
+        select.setAttribute('aria-label','Gyorshely '+slotKey(index));
+        for (const item of [{name:'Üres',action:''},{name:'Cellaválasztó',action:'ammoPick'},{name:'Rakétaválasztó',action:'rocketPick'},...gear]) {
           const option=text(select,'option',item.name);option.value=item.action;
         }
         select.value=action;
-        select.addEventListener('change',()=>{profile.slots[index]=select.value;saveProfile();});
+        select.addEventListener('change',()=>{profile.slots[index]=select.value;saveProfile();refreshSlots();});
         row.append(select);content.append(row);
       });
     }
@@ -4838,12 +4591,12 @@ function buildSystems() {
       title.insertAdjacentHTML('afterbegin','<span class="rank-badge big">'+rankBadge(rank.index)+'</span>');
       text(content,'p','Tapasztalat: '+profile.experience+' / '+levelExperience(level+1)+' (következő szint)');
       bar(profile.experience-levelExperience(level),levelExperience(level+1)-levelExperience(level));
-      if (rank.traitor) text(content,'p','Áruló vagy: a saját frakciód is rád lő. Szerezz tiszteletet az ellenséges pilóták lelövésével, '+traitorHonor+' fölé kell jutnod.');
+      if (rank.traitor) text(content,'p','Áruló vagy: a saját frakciód is rád lő. Szerezz becsületet: ellenséges pilóta +50, nehézhajó +100, szörny +1. '+traitorHonor+' fölé kell jutnod.');
       else if (rank.next) {
         text(content,'p','Rangpont: '+points+' / '+rank.next[1]+' · következő rang: '+rank.next[0]);
         bar(points-ranks[rank.index][1],rank.next[1]-ranks[rank.index][1]);
       } else text(content,'p','Rangpont: '+points+' · elérted a legmagasabb rangot.');
-      text(content,'p','Tisztelet: '+profile.honor+' · Lelőtt ellenséges pilóták: '+profile.pilotKills+' · Lelőtt saját frakcióbeliek: '+profile.allyKills);
+      text(content,'p','Becsület: '+fmt(profile.honor)+' · Csatapont: '+fmt(profile.battle||0)+' · Lelőtt ellenséges pilóták: '+profile.pilotKills+' · Lelőtt saját frakcióbeliek: '+profile.allyKills);
       text(content,'h3','Ranglétra');
       const ladder=document.createElement('ol');ladder.className='rank-ladder';
       ranks.forEach(([name,need,insignia],i)=>{
@@ -4852,7 +4605,11 @@ function buildSystems() {
         if (i===rank.index) {item.className='current';item.setAttribute('aria-current','true');}
       });
       content.append(ladder);
-      text(content,'p','Rangpont = tapasztalat ÷ 100 + tisztelet ÷ 10 + lelőtt ellenséges pilóták × 3. Ellenséges frakció pilótája: +50 tisztelet (nehézhajó: +100), drón: +1 (+3). Saját frakcióbeli pilóta lelövése: −200 tisztelet. '+traitorHonor+' tiszteletnél áruló leszel. A Főparancsnok rang később frakciónként csak egyetlen pilótáé lehet.').className='rank-note';
+      text(content,'h3','Miből mennyi pont jár?');
+      const table=document.createElement('table');table.className='rank-points';
+      table.innerHTML='<tr><th>Kit lősz le?</th><th>Tapasztalat</th><th>Becsület</th><th>Csatapont</th></tr>'+[['Szörny, drón','+100','+1','+1'],['Nehéz szörny','+250','+3','+3'],['Főellenség','+250','+3','+25'],['Ellenséges pilóta','+150','+50','+10'],['Ellenséges nehézhajó','+300','+100','+20'],['Semleges Teherhordó','+100','−50','+1'],['Saját társ','0','−200','0']].map(r=>'<tr>'+r.map(c=>'<td'+(c[0]==='−'?' class="minus"':'')+'>'+c+'</td>').join('')+'</tr>').join('');
+      content.append(table);
+      text(content,'p','Rangpont = tapasztalat ÷ 100 + becsület ÷ 10 + csatapont. Vezérért és ritka ellenfélért több csatapont jár, a készségek és a drónalakzatok növelhetik a pontokat. '+traitorHonor+' becsületnél áruló leszel, és a saját flottád is rád lő. A Főparancsnok rang később frakciónként csak egyetlen pilótáé lehet.').className='rank-note';
     }
     if (tab==='faction') {
       text(content,'p','Válassz flottát a bevetéshez. Saját flottád hajói csak válaszul tüzelnek rád. A rakétát vagy a lézert külön kell indítanod, ha egy szövetségesre céloztál.');
@@ -4869,21 +4626,21 @@ function buildSystems() {
     }
   }
   paintIcons();
-  slotNodes=Array.from({length:10},(_,index)=>{
+  slotNodes=Array.from({length:22},(_,index)=>{
     const node=text(bar,'button','');
-    text(node,'kbd',String((index+1)%10));text(node,'i','');text(node,'strong','');text(node,'small','');text(node,'span','').className='cd';
+    text(node,'kbd',slotKey(index));text(node,'i','');text(node,'strong','');text(node,'small','');text(node,'span','').className='cd';
     node.addEventListener('click',event=>{
       const action = slotAction(index);
       weaponAction(action);
     });
-    node.addEventListener('contextmenu',event=>{ const action = slotAction(index); if (action === 'rocketPick' || action === 'ammoPick') { event.preventDefault(); openSlotPicker(action === 'rocketPick' ? 'rocket' : 'ammo'); } });
     return node;
   });
   window.gameShow = show; // a fő prototípus paneljei (proto-adat.js) innen olvassák ki a Bolt és a Raktár valódi kártyáit
-  document.querySelectorAll('[data-system]').forEach(node=>node.addEventListener('click',()=>{
-    show(node.dataset.system);
+  window.gameOpen = tab => {
+    show(tab);
     if (!dialog.open) {keys.clear();heldBoost=false;dialog.show();} // nem modális: a méhsejt menü nyitott panel mellett is kattintható
-  }));
+  };
+  document.querySelectorAll('[data-system]').forEach(node=>node.addEventListener('click',()=>window.gameOpen(node.dataset.system)));
   $('system-close').addEventListener('click',()=>dialog.close());
   addEventListener('keydown',event=>{ if (event.key==='Escape' && dialog.open) { event.preventDefault(); event.stopImmediatePropagation(); dialog.close(); } },true);
   dialog.addEventListener('close',()=>{document.querySelectorAll('[data-system]').forEach(node=>node.classList.remove('active-tab'));window.ugFrame?.();});

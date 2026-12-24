@@ -53,37 +53,55 @@
 
     // ---------- oldalmenü ----------
     const menu = make('nav', {id: 'ug-menu'}, main); menu.setAttribute('aria-label', 'Menü');
-    const sys = s => document.querySelector(`.system-buttons [data-system="${s}"]`);
     const month = String(new Date().getMonth() + 1).padStart(2, '0');
-    // Ércraktár: a vázlatban külön méhsejt; a játékban az ércek a Raktárban vannak, ezért azt nyitja
-    const cargoBtn = sys('cargo'), erc = make('button', {type: 'button'}); erc.addEventListener('click', () => cargoBtn?.click()); // a gombot előre megfogjuk: később átkerül a menübe
-    // sorrend a fő prototípus (docs/gui-vazlatok/panel-hud.html) szerint: Hajó · Kereskedés · Világ · Pilóta · Történet
-    const list = [
-      [$id('menu-hangar'), 'hangar', 'Hangár'], [sys('equip'), 'dokk', 'Szerelődokk'], [sys('cargo'), 'raktar', 'Raktár'], [erc, 'ercraktar', 'Ércraktár'], [sys('craft'), 'muhely', 'Műhely'],
-      [sys('shop'), 'bolt', 'Bolt'], [sys('station'), 'telep', 'Telep'], [sys('cauldron'), 'ust', 'Csillagüst'],
-      [sys('map'), 'terkep', 'Térkép'], [sys('gates'), 'kapuk', 'Kapuk'], [sys('war'), 'haboru', 'Háború'],
-      [sys('rank'), 'rang', 'Rang'], [sys('pet'), 'seged', 'Segéd'], [$id('ug-event'), 'esemeny', 'Esemény']
+    // Sanyi 2026-12-24: 15 helyett 10 gomb. Egy gomb több lapot fog össze, a lapok felül, egy közös fülsorban vannak.
+    // [ikonfájl, név, [[fül, cél]…]]; cél: 'p:lap:alfül' = a fő prototípus panelje (proto.js), 's:lap' = játékfül (flight-systems.js show)
+    const GOMBOK = [
+      ['hangar', 'Hangár', [['Hajók', 'p:hangar:0'], ['Szerelődokk', 'p:dokk:0'], ['Drónok', 'p:dokk:1']]],
+      ['raktar', 'Raktár', [['Felszerelések', 'p:raktar:0'], ['Lőszer és rakéták', 'p:raktar:1'], ['Egyebek', 'p:raktar:2'], ['Ércek', 'p:ercraktar:0'], ['Finomított anyagok', 'p:ercraktar:1'], ['Szörnyanyagok', 'p:ercraktar:2'], ['Alkatrészek', 'p:ercraktar:3'], ['Kapu- és térképdarabok', 'p:ercraktar:4']]],
+      ['muhely', 'Műhely', [['Összeszerelés', 'p:muhely:0'], ['Fejlesztés', 'p:muhely:1'], ['Szétszedés', 'p:muhely:2'], ['Csillagtelep', 's:station']]],
+      ['bolt', 'Bolt', [['Játékbeli', 'p:bolt:0'], ['Prémium (Ft)', 'p:bolt:1']]],
+      ['ust', 'Csillagüst', [['Csillagüst', 's:cauldron']]],
+      ['terkep', 'Térkép', [['Galaxis', 'p:terkep:0'], ['Szektor', 'p:terkep:1'], ['Névsor', 'p:terkep:2'], ['Bónuszkapuk', 's:gates'], ['Háború', 's:war']]],
+      ['rang', 'Rang', [['Rangom', 's:rank'], ['Rangsor', 's:ladder'], ['Címek', 's:titles']]],
+      ['kepzes', 'Pilótaképzés', [['Pilótaképzés', 's:skills']]],
+      ['tarsak', 'Társak', [['Szárnysegéd', 's:pet'], ['E.C.H.O.', 'p:echo:0']]],
+      ['robot', 'Robotpilóta', [['Robotpilóta', 's:robot']]],
+      ['esemeny', 'Esemény', [['Havi esemény', 's:event'], ['Krónika', 's:chronicle']]]
     ];
-    const ERCI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path d="M20 4l10 8-3 14H13L10 12z" fill="#8ff0ff"/><path d="M20 4l-2 22h-5L10 12z" fill="#3aa8c8"/><path d="M8 30h24l-3 6H11z" fill="#ffd77a"/></svg>');
-    // Szerelődokk ikon (a vázlatból: fogaskerék + csavarkulcs)
-    const DOKKI = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke="#8ff0ff" stroke-width="2.6" stroke-linecap="round"><circle cx="15" cy="15" r="6"/><path d="M15 5v3M15 22v3M5 15h3M22 15h3M8 8l2 2M20 20l2 2M22 8l-2 2M8 22l2-2"/><path d="M22 24l10 10" stroke-width="4"/><path d="M29 19a6 6 0 0 0 7 7l-3-1-2-2-1-3z" fill="#ffd77a" stroke="#ffd77a" stroke-width="1.5"/></g></svg>');
-    const items = list.filter(([b]) => b);
-    items.forEach(([btn, file, label]) => {
-      btn.className = 'mh' + (file === 'esemeny' ? ' ev' : ''); btn.setAttribute('aria-label', label); btn.title = '';
-      btn.innerHTML = `<img src="${file === 'dokk' ? DOKKI : file === 'ercraktar' ? ERCI : (file === 'esemeny' ? UI + 'honap/' + month : UI + 'ikon/' + file) + '.png'}" alt=""><span class="tip">${label}</span>`;
-      btn.dataset.f = file; // a fő prototípus panelje (proto.js) ezzel azonosítja
-      // Sanyi 2026-12-20: a panel a fő prototípusból jön (proto.js); amelyik fül már át van emelve, azt az nyitja meg, nem a régi
-      btn.addEventListener('click', e => {
-        // a régi fülre kattintva a vázlatpanel csukódjon be, hogy ne legyen kettő nyitva egyszerre
-        if (window.proto && !(window.PROTO_KESZ || []).includes(file)) { if (window.proto.cur) window.proto.close(); return; }
-        if (!window.proto || !(window.PROTO_KESZ || []).includes(file)) return;
-        e.stopImmediatePropagation(); e.preventDefault();
-        $id('systems')?.open && $id('systems').close(); $id('hangar')?.open && $id('hangar').close();
-        menu.querySelectorAll('.mh.active-tab').forEach(b => b.classList.remove('active-tab'));
-        window.proto.cur === file ? window.proto.close() : window.proto.open(file);
-      }, true);
-      menu.append(btn);
+    const lapja = cel => cel.split(':').slice(0, 2).join(':'), csoport = lap => GOMBOK.find(g => g[2].some(f => lapja(f[1]) === lapja(lap)));
+    window.ugCim = lap => csoport(lap)?.[1] || '';
+    window.ugFulek = (lap, sub = 0) => { const g = csoport(lap); if (!g || g[2].length < 2) return ''; const most = lap[0] === 'p' ? lap + ':' + sub : lap;
+      const f = g[2].map(([nev, cel]) => lap[0] === 'p' ? `<span data-ful="${cel}" class="${cel === most ? 'on' : ''}">${nev}</span>` : `<button type="button" data-ful="${cel}"${cel === most ? ' aria-current="page"' : ''}>${nev}</button>`).join('');
+      return lap[0] === 'p' ? `<div class="subs">${f}</div>` : f; };
+    const aktiv = fajl => menu.querySelectorAll('.mh').forEach(b => b.classList.toggle('active-tab', b.dataset.g === fajl));
+    window.ugNyit = cel => { // egy lap megnyitása bárhonnan; mindig csak egy panel van nyitva
+      const [t, lap, sub] = cel.split(':'), s = $id('systems'), h = $id('hangar'), g = csoport(cel);
+      if (h?.open) h.close();
+      if (t === 'p') { if (s?.open) s.close(); aktiv(''); window.proto?.open(lap, +sub || 0); }
+      else { if (window.proto?.cur) window.proto.close(); aktiv(g?.[0]); window.gameOpen?.(lap); requestAnimationFrame(() => window.ugFrame?.()); }
+    };
+    const items = GOMBOK;
+    GOMBOK.forEach(([file, label, fulek]) => {
+      const btn = make('button', {type: 'button', className: 'mh' + (file === 'esemeny' ? ' ev' : '')}, menu); btn.setAttribute('aria-label', label);
+      btn.innerHTML = `<img src="${(file === 'esemeny' ? UI + 'honap/' + month : UI + 'ikon/' + (file === 'ust' ? 'csillagust' : file)) + '.png'}" alt=""><span class="tip">${label}</span>`;
+      btn.dataset.g = file;
+      const lapok = [...new Set(fulek.filter(f => f[1][0] === 'p').map(f => f[1].split(':')[1]))];
+      btn.dataset.f = lapok[0] || file; btn.dataset.m = lapok.join(' ') || file; // a fő prototípus panelje (proto.js) ezzel azonosítja
+      btn.addEventListener('click', () => { // a nyitott lap gombja bezár, a többi az első fülét nyitja
+        if (btn.classList.contains('active-tab') && $id('systems')?.open) return $id('systems').close();
+        if (btn.classList.contains('on') && window.proto?.cur) return window.proto.close();
+        window.ugNyit(fulek[0][1]);
+      });
     });
+    $id('systems')?.addEventListener('close', () => { if (!$id('systems').open) aktiv(''); }); // a close esemény késve jön: ha közben új lap nyílt, marad a kijelölés
+    // a fülek, és a játék többi gombja (szünet, radar), ami régi lapot nyitna: mind ide vezet
+    const REGI = {equip: 'p:dokk:0', cargo: 'p:raktar:0', craft: 'p:muhely:0', shop: 'p:bolt:0', map: 'p:terkep:0', station: 's:station', cauldron: 's:cauldron', gates: 's:gates', war: 's:war', rank: 's:rank', pet: 's:pet', event: 's:event'};
+    document.addEventListener('click', e => {
+      const ful = e.target.closest?.('[data-ful]')?.dataset.ful, regi = !ful && REGI[e.target.closest?.('[data-system]')?.dataset.system];
+      if (!ful && !regi) return;
+      e.stopImmediatePropagation(); e.preventDefault(); window.ugNyit(ful || regi);
+    }, true);
     const tab = make('button', {id: 'ug-menu-tab', type: 'button'}, main);
     let closed = localStorage.getItem('ujgui-menu') === 'zarva';
     function layoutMenu() {
@@ -180,8 +198,15 @@
           const row = (k, v) => { const d = make('div', {className: 'license-row'}, body); make('span', {textContent: k}, d); make('b', {textContent: v}, d); };
           row('Térkép', $id('sector')?.textContent || '');
           row('Tapasztalat', ($id('xp-text')?.textContent || '').replace(/^.*?·\s*/, ''));
-          row('Becsület', $id('honor')?.textContent || '');
           const xb = make('div', {className: 'ug-xp'}, body); make('span', {}, xb).style.width = $id('xp-fill')?.style.width || '0';
+          // becsület: mínuszban piros, és a csík azt mutatja, mennyire van közel az áruló határ (Sanyi 2026-12-24)
+          const hon = Math.round(profile.honor || 0), left = hon - traitorHonor, bad = hon < 0, traitor = left <= 0;
+          row(bad ? '⚠ Becsület' : 'Becsület', (hon > 0 ? '+' : hon < 0 ? '−' : '') + fmt(Math.abs(hon)));
+          body.lastElementChild.classList.add('ug-hon', bad ? 'bad' : hon > 0 ? 'good' : 'zero');
+          if (bad) {
+            const hb = make('div', {className: 'ug-xp ug-honbar'}, body); make('span', {}, hb).style.width = Math.min(100, hon / traitorHonor * 100) + '%';
+            make('small', {className: 'ug-honnote', textContent: traitor ? 'Áruló vagy: a saját flottád is rád lő. Még ' + fmt(1 - left) + ' becsület kell a visszatéréshez.' : 'Még ' + fmt(left) + ' veszteség, és áruló leszel.'}, body);
+          }
         }
         return r;
       };
@@ -193,11 +218,17 @@
     const prof = make('div', {id: 'ug-profile', hidden: true}, main);
     if (badge) {
       badge.title = 'Profil (pilótaengedély)'; badge.setAttribute('role', 'button'); badge.tabIndex = 0;
+      let seen = '';
+      const fill = () => { // nyitva fél másodpercenként frissül; csak akkor rajzol újra, ha változott valami
+        try { refreshLobby(); } catch (e) {}
+        const src = $id('license-body'), now = (src?.innerHTML || '').replace(/_\d+/g, ''); // a jelvényrajzok sorszáma nélkül
+        if (now === seen && prof.children.length) return; seen = now;
+        prof.innerHTML = '<h3>Pilótaengedély</h3>'; if (src) prof.append(...[...src.children].map(n => n.cloneNode(true)));
+      };
+      setInterval(() => { if (!prof.hidden) fill(); }, 500);
       const open = () => {
         if (!prof.hidden) { prof.hidden = true; return; }
-        try { refreshLobby(); } catch (e) {}
-        const src = $id('license-body');
-        prof.innerHTML = '<h3>Pilótaengedély</h3>'; if (src) prof.append(...[...src.children].map(n => n.cloneNode(true)));
+        fill();
         const r = badge.getBoundingClientRect(); prof.style.left = Math.round(r.left) + 'px'; prof.style.top = Math.round(r.bottom + 8) + 'px';
         prof.hidden = false;
       };

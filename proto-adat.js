@@ -2,7 +2,7 @@
 // A proto.js a vázlat kódja egy az egyben; ami benne kitalált adat volt (hajók, raktár, konfigok, pénz), azt innen kapja,
 // és amit a panelen csinálsz (beszerelés, vásárlás, beszállás), az itt a játék saját szabályai szerint történik.
 // PROTO_KESZ: azok a menüpontok, amelyeket már a vázlat panelje nyit (a többi a mostani játékfül, az új keretben).
-window.PROTO_KESZ = ['hangar', 'dokk', 'raktar', 'ercraktar', 'bolt', 'muhely', 'terkep'];
+window.PROTO_KESZ = ['hangar', 'dokk', 'raktar', 'ercraktar', 'bolt', 'muhely', 'terkep', 'echo'];
 window.PD = (() => {
   const T = ['I', 'II', 'III', 'IV', 'V', 'VI'];
   const icon = f => f ? 'items/icons/' + f + '.png' : '';
@@ -142,7 +142,7 @@ window.PD = (() => {
   }
   // ---------- Kártyák (Raktár, Ércraktár, Bolt): a vázlat kártyája [név, ikon, fokozat, van, ár, fajta, leírás] + a játék műveletei ----------
   const romanTier = n => { const m = / (I|II|III|IV|V|VI)(?:\b|$)/.exec(n); return m ? T.indexOf(m[1]) + 1 : 1; };
-  function iconInfo(ic) { const p = iconPngFor(ic); return p ? {img:icon(p[0]), tier:p[1] || 0} : {svg:svgIcon(ic), tier:0}; }
+  function iconInfo(ic) { const p = iconPngFor(ic); return p ? {img:icon(p[0]), tier:p[1] || 0} : {svg:/<svg[^>]*><\/svg>/.test(svgIcon(ic)) ? '' : svgIcon(ic), tier:0}; }
   function mk(name, ic, have, o = {}) {
     const ii = iconInfo(ic), eqk = /^eq_(.+)$/.exec(ic)?.[1], tier = o.tier || (eqk && equipByKey[eqk] ? itemTier(equipByKey[eqk]) : ii.tier || romanTier(name));
     const price = o.price || 0, cr = o.crystals || 0, x = [name, 'lada', Math.max(1, Math.min(6, tier)), have, price || cr, o.kind || '', o.desc || ''];
@@ -196,7 +196,6 @@ window.PD = (() => {
     const lo = []; for (const g of gear) { const n = profile.stock?.[g.action] || 0; if (n > 0 && g.action !== 'laser') lo.push(mk(g.name, g.action, n, {kind:/rak|rocket|^r[a-z]/.test(g.action) ? 'Rakéta' : 'Lőszer', desc:rowsText(typeof itemStats === 'function' ? itemStats(g.action) : [])})); }
     const KN = {pirateKey:'Kalózkulcs', starKey:'Csillagkulcs', bossKey:'Bosskulcs'}, egy = [];
     for (const [k, n] of Object.entries(profile.keys || {})) if (n > 0) egy.push(mk(KN[k] || k, k === 'pirateKey' ? 'key' : k, n, {kind:'Kulcs'}));
-    if (profile.boxes) egy.push(mk('Felvett láda', 'chest', profile.boxes, {kind:'Láda', desc:'begyűjtött ládák'}));
     return [['Felszerelések', fel], ['Lőszer és rakéták', lo], ['Egyebek', egy]].filter(s => s[1].length);
   }
   function runCard(x, q) { if (!x.run) return; if (x.single || q <= 1) x.run(); else buyMany(x.run, q); }

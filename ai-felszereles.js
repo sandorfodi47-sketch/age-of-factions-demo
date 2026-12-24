@@ -30,18 +30,18 @@ function aiEquip(unit, p, level) {
       show:{laser:true, shield:g.mira >= 3, drive:g.mira >= 5, armor:g.mod > 0}}; }
   return unit;
 }
-function aiTakeLoot(unit) {
-  const d = unit.loot, p = aiRoster?.[unit.aiId]; if (!d) return;
-  drops = drops.filter(x => x !== d); burst(d.x, d.y, '#ffd27a', 6);
-  if (p) { p.xp += d.box || d.bonus ? 40 : 15; p.exp = (p.exp || 0) + 10; }
-  unit.loot = null; unit.nextJob = 0;
-}
 function aiGearStep(unit, dt) {
+  if (unit.aiId !== undefined) { // gépi pilóta: a játékos szabálya (13 pajzs/mp 3,3 mp nyugalom után; saját anyahajónál +45 pajzs és +12 élet; a lemezt venni kell)
+    const base = maps[sector].base, calm = elapsed - (unit.hitAt ?? -99) > 3.3;
+    if (calm) unit.shield = Math.min(unit.maxShield, unit.shield + 13 * dt);
+    if (base && base.faction === unit.faction && distance(unit, base) < baseRange) { unit.shield = Math.min(unit.maxShield, unit.shield + 45 * dt); unit.hp = Math.min(unit.maxHp, unit.hp + 12 * dt); }
+  } else {
   // a pajzs magától visszatölt, ha 4 mp-ig nem éri találat; a páncél nem, azt csak a saját bázison javítják
   if (unit.maxShield && elapsed - (unit.hitAt ?? -99) > 4) unit.shield = Math.min(unit.maxShield, unit.shield + unit.maxShield * .03 * dt);
   const base = maps[sector].base;
   if (unit.armor < unit.armorMax && base && base.faction === unit.faction && distance(unit, base) < 560 && elapsed - (unit.hitAt ?? -99) > 4)
     unit.armor = Math.min(unit.armorMax, unit.armor + unit.armorMax * .05 * dt);
+  }
   const m = unit.mira; if (!m) return;
   if (m.down > 0) { m.down -= dt; if (m.down <= 0 && !unit.combatTarget) { m.down = 0; m.hp = m.maxHp; m.shield = m.maxShield; m.x = unit.x; m.y = unit.y; } else m.down = Math.max(.01, m.down); return; }
   const foe = unit.combatTarget?.hp > 0 && !(unit.combatTarget === player && playerCloak) ? unit.combatTarget : null;
@@ -54,10 +54,11 @@ function aiGearStep(unit, dt) {
   const want = foe ? bearing(m, foe) : gap > 20 ? a : unit.angle, turn = Math.atan2(Math.sin(want - m.angle), Math.cos(want - m.angle));
   m.angle += clamp(turn, -6 * dt, 6 * dt); m.flash = Math.max(0, m.flash - dt); m.cool -= dt;
   if (elapsed - m.hitAt > 4) m.shield = Math.min(m.maxShield, m.shield + m.maxShield * .08 * dt);
-  if (foe && m.cool <= 0 && distance(m, foe) < detectionRadius(unit) + 60) {
-    m.cool = 1.4 + Math.random() * .5;
+  const own = unit.kit; // gépi pilótánál a beletett lézer számít, fél mp-enként, mint a tiédnél
+  if (foe && (!own || own.petA) && m.cool <= 0 && distance(m, foe) < (own ? 650 : detectionRadius(unit) + 60)) {
+    m.cool = own ? .5 : 1.4 + Math.random() * .5;
     const aim = bearing(m, foe); // kb. a hajó sebzésének negyede
-    fire(m, aim, foe === player, foe, (foe === player ? unit.hit ?? 12 : unit.unitHit ?? 1.4) * .25 * (1 + Math.floor(m.level / 2) * .02), '#7dffd0');
+    fire(m, aim, foe === player, foe, own ? (foe === player || foe.faction !== undefined ? own.petP : own.petA) : (foe === player ? unit.hit ?? 12 : unit.unitHit ?? 1.4) * .25 * (1 + Math.floor(m.level / 2) * .02), '#7dffd0');
     const shot = shots[shots.length - 1]; shot.from = unit; if (shot.hostile) shot.attacker = unit;
     shot.aimed = true; shot.life = 1; shot.vx = Math.cos(aim) * 780; shot.vy = Math.sin(aim) * 780;
   }

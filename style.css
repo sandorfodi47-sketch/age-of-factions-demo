@@ -55,7 +55,7 @@ button.ship-card[aria-pressed=true]{border-color:#8bffe3;color:#b5fff0;backgroun
 .rank-ladder li.current{background:#5ff0d022;color:#fff;outline:1px solid #5ff0d088}
 .rank-note{font-size:var(--fs1);color:#9fb3c6}
 
-#own-marker{width:5px;height:5px;border-radius:50%}
+#own-level{font-style:normal;font-weight:700;color:#9fb4c8;font-size:.85em}#own-place svg{width:17px;height:18px;display:block}#own-place:empty,#own-title:empty{display:none}#own-title svg{width:20px;height:21px;display:block}#own-title svg.wide{width:28px}
 
 #open-starmap{width:100%;margin-top:5px;padding:4px 2px;font:700 var(--fs1) system-ui,sans-serif}
 .starmap{grid-column:1/-1}
@@ -125,11 +125,11 @@ header{padding:7px 12px;gap:14px}
 .pilot-text{display:grid;gap:2px;min-width:0}
 .pilot-line{display:flex;align-items:center;gap:6px;font-weight:800;font-size:var(--fs1);color:#eef7ff;white-space:nowrap;letter-spacing:.02em}
 .rank-badge{display:inline-grid;vertical-align:middle}
-.rank-badge svg{width:20px;height:20px;display:block}
-.rank-badge.big svg{width:32px;height:32px}
+.rank-badge svg{width:23px;height:24px;display:block}.rank-badge svg.wide{width:33px}
+.rank-badge.big svg{width:54px;height:56px}.rank-badge.big svg.wide{width:76px}
 .rank-title{display:flex;align-items:center;gap:8px}
-#own-rank svg{width:15px;height:15px;display:block}
-.rank-ladder li span svg{width:22px;height:22px;display:block}
+#own-rank svg{width:21px;height:22px;margin:-2px 0;display:block}#own-rank svg.wide{width:30px}
+.rank-ladder li span svg{width:33px;height:34px;display:block;margin:auto}.rank-ladder li span svg.wide{width:46px}
 #sector{font-size:var(--fs1);letter-spacing:.14em;color:#97b1cb;text-transform:uppercase}
 .xp-bar{width:180px;height:5px;background:#18233a;border-radius:3px;overflow:hidden}
 #xp-fill{display:block;height:100%;width:0;background:linear-gradient(90deg,#8e6bff,#ff6fc8);transition:width .3s}
