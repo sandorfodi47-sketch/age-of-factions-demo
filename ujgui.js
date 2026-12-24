@@ -98,7 +98,7 @@
     // a fülek, és a játék többi gombja (szünet, radar), ami régi lapot nyitna: mind ide vezet
     const REGI = {equip: 'p:dokk:0', cargo: 'p:raktar:0', craft: 'p:muhely:0', shop: 'p:bolt:0', map: 'p:terkep:0', station: 's:station', cauldron: 's:cauldron', gates: 's:gates', war: 's:war', rank: 's:rank', pet: 's:pet', event: 's:event'};
     document.addEventListener('click', e => {
-      const ful = e.target.closest?.('[data-ful]')?.dataset.ful, regi = !ful && REGI[e.target.closest?.('[data-system]')?.dataset.system];
+      const ful = e.target.closest?.('[data-ful]')?.dataset.ful, regi = !ful && (e.target.closest?.('#open-hangar,#menu-hangar') ? 'p:hangar:0' : REGI[e.target.closest?.('[data-system]')?.dataset.system]); // a régi Hangár gomb is az új hangárt nyitja
       if (!ful && !regi) return;
       e.stopImmediatePropagation(); e.preventDefault(); window.ugNyit(ful || regi);
     }, true);

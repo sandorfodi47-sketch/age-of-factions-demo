@@ -443,3 +443,8 @@ body.ujgui .quickbar :is(#skill,#weapon-slots) .cd{inset:4%!important;clip-path:
 #chat form{display:flex;border-top:1px solid #6cbcff40}#chat input{flex:1;min-width:0;padding:8px;border:0;background:#0a1322;color:#fff;font:inherit}#chat .emo{padding:0 10px;font-size:19px}#chat [type=submit]{padding:0 12px;background:#17304d;font-weight:700}
 #chat :focus-visible{outline:2px solid #ffd23c;outline-offset:-2px}
 @media(max-width:1500px){#chat{bottom:120px;width:290px}}@media(max-height:560px){#chat .log{height:80px}}
+/* kezdőlap (Sanyi 2026-12-24): a menü a méhsejteké, a régi gombsorból csak a Frakció és a Történet marad; nyitott ablak alatt nincs átlátszó felirat */
+body.ujgui .lobby-menu [data-system],body.ujgui #overlay .lobby-menu #open-hangar{display:none}body.ujgui .lobby-menu{grid-template-columns:1fr 1fr}
+@media(min-width:761px){body.ujgui #overlay{padding-left:150px}}
+body.ug-open #overlay .lobby{visibility:hidden}
+body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibility:hidden}
