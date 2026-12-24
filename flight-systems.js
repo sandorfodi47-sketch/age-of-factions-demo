@@ -1760,7 +1760,7 @@ function buildCpuToggles(content, text) {
   const row = document.createElement('div'); row.className = 'skill-actions equip-row';
   for (const c of owned) {
     const b = document.createElement('button'); b.type = 'button';
-    // a javítórobot ki-be kapcsolható; a processzor be- vagy kiszerelhető (hajónként 2 hely, Mindenségen 4)
+    // a javítórobot ki-be kapcsolható; a processzor be- vagy kiszerelhető (helyek: cpuSlots)
     const on = () => c.key === 'repair' ? !profile.cpuOff?.repair : cpuOn(c.key);
     b.textContent = c.name + (on() ? ' · BE' : ' · KI');
     b.addEventListener('click', () => { if (c.key === 'repair') profile.cpuOff = {...profile.cpuOff, repair: on()}; else if (!cpuInstall(c.key, !on()) && !on() && gearOf(hull).cpus.length >= cpuSlots(hull)) notify('Tele a processzorhelyek (' + cpuSlots(hull) + '): előbb vegyél ki egyet'); saveProfile(); b.textContent = c.name + (on() ? ' · BE' : ' · KI'); });
@@ -2264,9 +2264,10 @@ icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" str
 const slotTable = {...{"szikra": [1, 1], "uj_smaragdsiklo": [7, 7], "uj_hangyaleso": [9, 9], "uj_saska": [5, 5], "uj_ormanyos": [4, 4], "uj_imakarom": [11, 11], "uj_zummogo": [3, 3], "uj_lombszarny": [6, 6], "uj_ikervilla": [8, 8], "uj_ikerhordo": [10, 10], "uj_voros_tartalyos": [7, 7], "uj_rezsolyom": [15, 15], "uj_homoki_futar": [13, 13], "uj_aranyollo": [14, 14], "uj_pajzskorong": [15, 15], "uj_ordarda": [15, 15], "uj_viharkarom": [15, 15], "uj_hattyu": [15, 15], "uj_ikerpajzs": [15, 15], "uj_szarvasbogar": [15, 15], "uj_szitakoto": [15, 15], "uj_forgoszel": [15, 15], "uj_holdkapu": [15, 15], "uj_hosiraly": [15, 15], "uj_gyuruszarny": [15, 15], "uj_torlevel": [15, 15], "uj_haromszel": [15, 15]}, ...Object.fromEntries(['tok','jeg','tojas','nap','arny','sziv','sakura','mely','denever','fenyo','csillag','skarabeusz'].flatMap(g => [[`ev_${g}_a`,[6,6]],[`ev_${g}_b`,[9,9]]])), swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10], nova_rozsdafark:[4,4], nova_sarlo:[4,5], nova_deltaszel:[5,5], nova_esthajnal:[5,6], nova_albatrosz:[7,7], nova_napsolyom:[8,8], nova_jegvilla:[9,9], nova_smaragdiv:[10,10], nova_aranykarom:[12,12]};
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 // Sanyi 2026-12-20 (Szerelődokk, fő prototípus): a hajtóműnek külön helye van (nem a pajzsgenerátorok közt),
-// és a processzoroknak is: hajónként 2, a Mindenségen 4. Csak a beszerelt processzor működik.
+// és a processzoroknak is. Csak a beszerelt processzor működik.
 function driveSlots(type) { return type === 'mindenseg' ? 4 : 2; }
-function cpuSlots(type) { return type === 'mindenseg' ? 4 : 2; }
+// processzorhely (Sanyi 2026-12-24: „a 2 kevés”): kis hajó 4, közepes 6, nagy 8, Mindenség 10 (mind elfér); a helyek rajza: worker/proto_dokk.py
+function cpuSlots(type) { const n = shipSlots(type)[0]; return type === 'mindenseg' ? 10 : n <= 6 ? 4 : n <= 12 ? 6 : 8; }
 function isDrive(key) { const e = equipByKey[key]; return !!e && e.kind === 'gen' && !e.shield && !!e.speed; }
 function gearList(gear, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? gear.lasers : isDrive(key) ? gear.drives : gear.gens; }
 function slotsFor(type, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? shipSlots(type)[0] : isDrive(key) ? driveSlots(type) : shipSlots(type)[1]; }
