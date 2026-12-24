@@ -2462,9 +2462,18 @@ refreshFormationIcons();
 function droneLevel(d) { let level = 1; while (level < droneMaxLevel && (d.xp || 0) >= droneLevelXp[level]) level++; return level; }
 function droneBonus(d) { return 1 + (droneLevel(d) - 1) * .02; }
 function droneSet(skin) { const list = drones(); return list.length > 0 && list.every(d => d.skin === skin); }
-function lampasPrice() { return 7500 + 2500 * drones().filter(d => d.type === 'lampas').length; }
-function canAddDrone(type) { const list = drones(); if (list.length >= maxDrones) return false; if (type === 'dongo' || type === 'mennyko') return !list.some(d => d.type === type); return list.filter(d => d.type === 'pille' || d.type === 'lampas').length < 8; }
-function addDrone(type) { drones().push({type, xp:0, items:[], skin:''}); }
+// Tartalék drónok (Sanyi 2026-12-24): a leszerelt vagy a 8 fölött vett drónok; nem repülnek és nem fejlődnek, de a szintjük megmarad
+const maxPerDroneType = 10; // Sanyi: minden típusból legfeljebb 10 vehető (a fent lévők és a tartalék együtt)
+function droneStore() { return profile.droneStore ||= []; }
+function droneOwned(type) { return [...drones(), ...droneStore()].filter(d => d.type === type).length; }
+function droneFits(type, except = -1) { // felkerülhet-e a hajó mellé (except: ennek a helyére)
+  const list = drones().filter((d, i) => i !== except); if (list.length >= maxDrones) return false;
+  if (type === 'dongo' || type === 'mennyko') return !list.some(d => d.type === type);
+  return list.filter(d => d.type === 'pille' || d.type === 'lampas').length < 8;
+}
+function lampasPrice() { return 7500 + 2500 * [...drones(), ...droneStore()].filter(d => d.type === 'lampas').length; }
+function canAddDrone(type) { if (type === 'dongo' || type === 'mennyko') return droneFits(type) && !droneStore().some(d => d.type === type); return droneOwned(type) < maxPerDroneType; }
+function addDrone(type) { (droneFits(type) ? drones() : droneStore()).push({type, xp:0, items:[], skin:''}); }
 function droneGear(kind) { const out = []; for (const d of drones()) for (const key of d.items) { const item = equipByKey[key]; if (item && (kind === 'laser' ? item.kind === 'laser' : kind === 'shield' ? item.shield : item.speed)) out.push([item, droneBonus(d)]); } return out; }
 function droneXp(amount) { for (const d of drones()) { const before = droneLevel(d); d.xp = (d.xp || 0) + amount; if (droneLevel(d) > before) notify(droneTypes[d.type].name + ' drón · ' + droneLevel(d) + '. szint'); } }
 function droneFill(d, kind) {
@@ -4508,7 +4517,7 @@ function buildSystems() {
       text(content,'p','A drónok a hajód körül repülnek. Mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető (Felszerelés lap). Harcban szintet lépnek (1–10), és nagyobbak, erősebbek, díszesebbek lesznek.').className='skill-tip';
       grid=cardGrid(content);
       for (const type of ['pille','lampas']) { const t=droneTypes[type], price=type==='pille'?t.price:0, crystals=type==='lampas'?lampasPrice():0;
-        itemCard(grid,{icon:droneIcon(type),name:t.name+' drón',have:drones().filter(d=>d.type===type).length,price,crystals,info:[['Helyek',t.slots+' (lézer, pajzs vagy hajtómű)'],['Szintek','1–10: tapasztalat 0 / 100 / 200 / 400 / 800 / 1600 / 3200 / 6400 / 12 800 / 25 600'],['Szintenként','+2% a beletett tárgyra, nagyobb drón'],['Korlát','Pille és Lámpás együtt legfeljebb 8, összesen 10 drón']],
+        itemCard(grid,{icon:droneIcon(type),name:t.name+' drón',have:drones().filter(d=>d.type===type).length,price,crystals,info:[['Helyek',t.slots+' (lézer, pajzs vagy hajtómű)'],['Szintek','1–10: tapasztalat 0 / 100 / 200 / 400 / 800 / 1600 / 3200 / 6400 / 12 800 / 25 600'],['Szintenként','+2% a beletett tárgyra, nagyobb drón'],['Korlát','típusonként 10 vehető; egyszerre legfeljebb 8 Pille vagy Lámpás repül veled']],
           disabled:!canAddDrone(type)||profile.credits<price||profile.crystals<crystals,buy:()=>{ if (!canAddDrone(type)||profile.credits<price||profile.crystals<crystals) return; profile.credits-=price; profile.crystals-=crystals; addDrone(type); saveProfile(); notify(t.name+' drón megvéve · a Felszerelés lapon töltheted fel'); redraw(); }});
       }
       for (const [skin,sk] of Object.entries(droneSkins)) { const need=drones().filter(d=>d.skin!==skin).length, cost=need*sk.crystals;

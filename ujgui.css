@@ -484,3 +484,13 @@ body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibi
 /* Hangár: a kijelölt hajó görgetés közben is fent marad */
 @media (min-width:1100px) and (min-height:640px){#p .hero:has(.hinfo){position:sticky;top:0;z-index:6;background:#262a30;box-shadow:0 12px 20px -6px #000b}}
 #p .go.away{background:#2d3239!important;color:#ffd76a!important;border:1px solid #ffd76a88}
+/* tartalék drónok (Szerelődokk · Drónok) */
+#p .dspare{margin-top:14px;padding-top:12px;border-top:1px solid #5c646e88;text-align:left}
+#p .dspare h3{margin:0 0 6px;font:700 13px system-ui;letter-spacing:.06em;color:#e4e7eb}
+#p .dsp1 img{transform:rotate(90deg)}
+#p .dsoff{width:100%;margin-top:10px;padding:9px 10px;font-size:13px}
+#p .dsgo{width:100%;padding:8px 10px;font-size:13px}
+#p .dg{touch-action:none}
+#p .dg,#p .fl[data-dsel]{user-select:none;-webkit-user-select:none}
+#p .dg.ddt .dcard{stroke:#8ff0ff!important;stroke-width:.6!important;fill:#8ff0ff33!important}
+#p .fl.ddt,#p .dspare.ddt{outline:2px solid #8ff0ff;outline-offset:2px}
