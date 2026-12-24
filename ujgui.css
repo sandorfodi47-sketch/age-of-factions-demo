@@ -351,19 +351,21 @@ body.ujgui .quickbar #ug-pagebox>button svg{width:calc(var(--hx)*.5)!important;h
 
 /* Szorosabb gyorssáv (Sanyi 2026-12-24): a gombkép két üres széle (18/256) levágva, 2 képpont rés; a Tűz és az Állj kicsit balra, külön a tíz helytől */
 body.ujgui .quickbar{--bw:round(calc(var(--hx)*.8672),1px);left:round(50%,1px);transform:translateX(round(-50%,1px))}
-body.ujgui .quickbar #weapon-slots{grid-template-columns:calc(var(--bw) + 12px) repeat(10,var(--bw))!important;grid-auto-rows:var(--hx)!important;gap:2px!important}
+body.ujgui .quickbar #weapon-slots{grid-template-columns:calc(var(--bw) + 30px) repeat(10,var(--bw))!important;grid-auto-rows:var(--hx)!important;gap:2px!important}
 body.ujgui .quickbar #weapon-slots button:nth-child(n),body.ujgui .quickbar #ug-pagebox>button:nth-child(n){width:var(--bw)!important;height:var(--hx)!important;background-size:auto 100%!important}
 body.ujgui .quickbar #ug-pagebox>button:nth-child(n){margin:0!important}
 body.ujgui .quickbar #ug-pagebox{gap:2px!important;margin-left:8px!important}
 body.ujgui .quickbar #weapon-slots button.lead{transform:none;justify-self:start}
-body.ujgui .quickbar #slot-cats{gap:2px;margin-bottom:2px}
+body.ujgui .quickbar #slot-cats{gap:2px;margin-bottom:2px;padding-left:calc(var(--bw) + 32px)} /* a tíz hely fölött középen: a Tűz/Állj oszlop és a köz (30 + 2 képpont) kimarad */
 body.ujgui .quickbar #slot-cats button{width:round(calc(var(--hx)*.8*.8672),1px)!important;height:round(calc(var(--hx)*.8),1px)!important;background-size:auto 100%!important}
 body.ujgui .quickbar #slot-cats i,body.ujgui .quickbar #slot-cats #ug-gear img{width:calc(var(--hx)*.5)!important;height:calc(var(--hx)*.5)!important}
 body.ujgui .quickbar #skill{margin-right:8px!important}
 
 /* Gombkeret (Sanyi 2026-12-24: „elvileg ugyanaz, de mégse, a lentiek torzak”): ugyanaz a kép, mint a bal oldali menüé (normal/kijelolt/aktiv.png, csak az üres széle levágva), és minden gomb egész képpontos méretű, mert tört méretnél a vékony vonalak recések lettek */
 body.ujgui .quickbar :is(#weapon-slots,#slot-cats,#ug-pagebox) button:nth-child(n){background-image:var(--gk,url(icons/ui/alap/gomb-kek.png))!important;background-size:100% 100%!important}
-body.ujgui .quickbar :is(#weapon-slots button:is(.armed,.lead-stop),#skill){--gk:url(icons/ui/alap/gomb-sarga.png)}
+body.ujgui .quickbar :is(#weapon-slots .lead-stop,#skill){--gk:url(icons/ui/alap/gomb-sarga.png)}
+/* zöld: ami ki van választva vagy használatban van (flight-systems.js slotInUse) */
+body.ujgui .quickbar #weapon-slots button.inuse:nth-child(n){--gk:url(icons/ui/alap/gomb-zold.png);filter:drop-shadow(0 0 2px #3dff8a) drop-shadow(0 0 5px #3dff8a99)!important}
 body.ujgui .quickbar :is(#weapon-slots,#slot-cats,#ug-pagebox) button:hover{--gk:url(icons/ui/alap/gomb-vilagos.png)}
 body.ujgui .quickbar #skill{background:var(--gk) center/100% 100% no-repeat!important;clip-path:none!important;opacity:1!important}
 body.ujgui .quickbar #skill::before{display:none!important}

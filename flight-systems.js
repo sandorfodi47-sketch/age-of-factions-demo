@@ -2792,6 +2792,21 @@ const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'R
 const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP', heal:'+'};
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
 function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
+// Zöld keret (Sanyi 2026-12-24): ami ki van választva vagy épp használatban van: a betöltött lézercella, a kiválasztott rakéta,
+// a Tűz, amíg lő (különben az Állj), és ami még hat (hajtómű, hatótáv-chip, álcázás, Villámpajzs)
+function slotInUse(action) {
+  if (!action) return false;
+  if (action === 'fire') return autoFire;
+  if (action === 'stop') return !autoFire;
+  if (laserAmmo.includes(action)) return action === laserMode;
+  if (rocketTypes[action] || salvoTypes[action]) return action === selectedRocket();
+  if (action === 'boost') return (player?.boost || 0) > 0;
+  if (typeof elapsed !== 'number') return false;
+  if (action === 'rangechip') return rangeChipUntil > elapsed;
+  if (action === 'cpucloak') return Boolean(playerCloak);
+  if (action === 'instaShield') return (player?.invuln || 0) > elapsed;
+  return false;
+}
 function refreshSlots() {
   window.slotClearIcon?.();
   slotNodes.forEach((button,index)=>{
@@ -2829,6 +2844,7 @@ function refreshSlots() {
     button.title = item ? item.name : 'Üres hely';
     button.setAttribute('aria-label',slotKey(index) + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
   });
+  slotNodes.forEach(button => button.classList.toggle('inuse', slotInUse(button.dataset.action)));
 }
 // töltődés: a fogyóeszközöknél a közös újratöltés, a hajtóműnél a saját ideje
 // csak ezek használják a közös újratöltést (bomba, akna, javító, tűzijáték, EMP és a többi fogyóeszköz); a hazaugrás, chipek, pajzs nem
@@ -2836,7 +2852,7 @@ function sharedDelayItem(action) { return !['homejump', 'rangechip', 'cpucloak',
 // töltődés-árnyék a helyeken
 function slotCooldowns() {
   slotNodes.forEach(button => {
-    let action = button.dataset.action;
+    let action = button.dataset.action; button.classList.toggle('inuse', slotInUse(action));
     if (action === 'fire' || action === 'stop') { button.style.setProperty('--cd', '0'); return; }
     if (action === 'ammoPick') action = laserMode;
     if (action === 'rocketPick') action = selectedRocket();

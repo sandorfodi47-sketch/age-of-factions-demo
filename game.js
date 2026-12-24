@@ -1405,7 +1405,7 @@ function render() {
     if (near) drawAiMira(enemy, ctx);
     pilotLabel(enemy); monsterLabel(enemy);
     drawUnitBars(enemy);
-    if (selected === enemy) ring(enemy.x, enemy.y, 28, '#ff9a76');
+    if (selected === enemy) ring(enemy.x, enemy.y, 28, '#5dff9a'); // a kijelölt célpont köre is zöld
     hexShield(enemy);
   }
   for (const shot of shots) {
