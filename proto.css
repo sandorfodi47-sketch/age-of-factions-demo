@@ -120,6 +120,15 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .icard em{font-style:normal;color:var(--gold)}
 #p .icard:hover{filter:brightness(1.2)}
 #p .icard.ch{border-color:#fff;box-shadow:0 0 10px var(--tc)}
+#p .rtop{position:sticky;top:-12px;z-index:3;display:flex;flex-direction:column;gap:6px;margin:0;padding:12px 0 6px;background:var(--bg1)}
+#p .rtop .nowin{grid-template-columns:minmax(0,1fr)}
+#p .rtop .selbox .go{padding:7px 10px}
+#p .ibox{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;padding:10px;border:2px solid var(--tc);border-radius:8px;background:color-mix(in srgb,var(--tc) 14%,var(--n0))}
+#p .ibox img{width:44px;height:44px;object-fit:contain}
+#p .ibox b{display:block;font-size:14px;color:#fff}
+#p .ibox small{display:block;color:#c5d0da!important;font-weight:600;font-size:12px;letter-spacing:0!important;line-height:1.35;text-transform:none}
+#p .ibox p{grid-column:1/-1;margin:0;font-size:13px;line-height:1.4;color:#e4e7eb}
+#p .ibox .go{grid-column:1/-1;padding:8px 0;width:100%}
 #p .selbox{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--bd);background:var(--bg2)}
 .pghost.snap{transition:left .09s ease-out,top .09s ease-out;box-shadow:0 0 26px var(--tc);transform:translate(-50%,-50%) scale(1.08)}
 .pghost.in{transition:transform .17s cubic-bezier(.5,0,.7,.4),opacity .17s;transform:translate(-50%,-50%) scale(.82);opacity:.6}

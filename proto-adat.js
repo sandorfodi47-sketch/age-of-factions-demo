@@ -87,7 +87,19 @@ window.PD = (() => {
     if (profile.cpu?.repair && profile.cpuOff?.repair) STASH[put(reg(rName(profile.cpu.repair), 'repair', profile.cpu.repair + 1, 'javitorobot-' + T[profile.cpu.repair - 1].toLowerCase(), {lv:profile.cpu.repair}))] = 1;
     for (let i = 0; i < 6; i++) { const n = modsFree(i); if (n > 0) STASH[put(reg(aName(i), 'armor', i + 1, 'fejlett-pancel-' + T[i].toLowerCase(), {i}))] = n; }
     const SLOTS = {laser:['Lézerek', nl], shield:['Pajzsgenerátorok', ng], drive:['Hajtóművek', driveSlots(k)], cpu:['Processzorok', cpuSlots(k)], plate:['Páncéllemezek', boxes], pod:['Rakétavető', 1], repair:['Javítórobot', 1], armor:['Páncélmodul', 1]};
-    return {c, IT, ITF, STASH, SLOTS, gear};
+    // leírás minden tárgyhoz (a Raktár-oszlop kártyájára kattintva látszik)
+    const ITD = {}, bot = l => l.still ? 'magától javít, ha állsz, nem lősz, és 3 mp-ig nem ér találat' : 'menet közben is javít, ha 3 mp-ig nem ér találat';
+    for (const [n, b] of Object.entries(BY)) {
+      let d = '';
+      if (b.kind === 'cpu') d = cpuList.find(x => x.key === b.key)?.text;
+      else if (b.key) d = equipByKey[b.key]?.text;
+      else if (b.kind === 'plate') d = plateTiers[b.i].v * 10 + ' páncélpont lemezenként, egy helyre 3 lemez fér';
+      else if (b.kind === 'armor') d = '−' + (armorModPct[b.i] * 100).toLocaleString('hu-HU') + '% sebzés, amíg van páncél';
+      else if (b.kind === 'pod') d = launchers[b.lv].size + ' rakétás sorozat' + (launcherText(launchers[b.lv]) ? ' · ' + launcherText(launchers[b.lv]) : '');
+      else if (b.kind === 'repair') d = bot(repairBots[b.lv]) + ' · teljes javítás ' + repairBots[b.lv].time + ' mp alatt';
+      if (d) ITD[n] = d[0].toUpperCase() + d.slice(1);
+    }
+    return {c, IT, ITF, ITD, STASH, SLOTS, gear};
   }
   // beszerelés: a vázlat kockájába (fajta, hely) a név szerinti tárgy
   function fit(k, ci, kind, idx, name) {

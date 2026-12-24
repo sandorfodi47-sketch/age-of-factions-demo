@@ -302,6 +302,12 @@ document.addEventListener('pointerup',e=>{if(!ddrag)return;const d=ddrag,t=d.g&&
  const to=t.dataset.dsel!==undefined&&t.dataset.dsel!==''?+t.dataset.dsel:null
  let r='';if(d.s!==undefined){if(to!==null)r=PD.dswap(to,d.s);else if(t.dataset.dempty!==undefined)r=PD.dmount(d.s,+t.dataset.dempty)}else if(to!==null)r=PD.dmove(d.i,to);else if(t.dataset.dempty!==undefined)r=PD.dplace(d.i,+t.dataset.dempty);else if(t.dataset.dstash)r=PD.dstore(d.i)
  if(r)toast(r);pick=choice=null;if(to===null)dsel=DEMPTY=null;render()},snap?170:0)})
+// a Raktárban kattintott (vagy a kijelölt helyen lévő) tárgy leírása (Sanyi 2026-12-24: „nincs info, nem frissül, ha rákattintok”)
+let ITD=null
+const idesc=x=>ITD?ITD[x]||'':(Object.values(DATA).flat().flatMap(s=>s[1]).find(r=>r[0]===x)||[])[6]||''
+function putKey(x,dr){if(dr){if(dsel===null||!DRONES[dsel])return null;const j=DRONES[dsel].s.indexOf(null);return j<0?null:'dr.'+dsel+'.'+j}const k=IT[x][0],i=(CFG[cfg][k]||[]).findIndex(f=>!f);return i<0?null:k+'.'+i}
+function ibox(x,dr,kind){const y=IT[x];if(!y)return '';const n=STASH[x]||0,c=x===choice,free=c&&!pick&&kind?putKey(x,dr):null
+ return `<div class="ibox" style="--tc:var(--t${y[1]})">${ITF[x]?`<img src="${ITI(x)}" alt="">`:'<i></i>'}<span><b>${x}</b><small>${KIND[y[0]]} · ${y[1]}. fokozat<br>${c?n+' db a Raktárban':'beszerelve'}</small></span>${idesc(x)?`<p>${idesc(x)}</p>`:''}${free?`<button class="go" data-put="${free}">Felszerelés</button>`:c&&!pick&&kind?'<p class="have">Nincs üres hely. Cseréhez kattints egy nagy kockára.</p>':''}</div>`}
 function rakt(kind,dr){if(!dr&&kind==='design')return desPanel(0);if(dr&&DDES)return desPanel(1)
 const it=Object.entries(STASH).filter(([x,n])=>n>0&&IT[x]&&(dr?['laser','shield','drive'].includes(IT[x][0]):IT[x][0]!=='drone'&&(!kind||IT[x][0]===kind)))
  let top=''
@@ -313,7 +319,8 @@ const it=Object.entries(STASH).filter(([x,n])=>n>0&&IT[x]&&(dr?['laser','shield'
   top=`<div class="selbox"><span class="have">${DRONES[+b].n} · ${+c2+1}. hely</span>${cur0?`<div class="nowin" style="--tc:var(--t${IT[cur0][1]})"><b>${ITF[cur0]?`<img class="sic" src="${ITI(cur0)}" alt="">`:''}${cur0}</b><button class="go off" data-un="1">Leszerelés</button></div>`:'<p class="have">Üres hely.</p>'}${choice?`<button class="go fit" data-fit="1">${cur0?'Csere: ':'Felszerelés: '}${choice}</button>`:''}</div>`}
  if(pick&&!pick.startsWith('dr.')){const [a,b]=pick.split('.'),cur0=CFG[cfg][a][+b]
   top=`<div class="selbox"><span class="have">${SLOTS[a][0]} · ${+b+1}. hely</span>${cur0?`<div class="nowin" style="--tc:var(--t${IT[cur0][1]})"><b>${ITF[cur0]?`<img class="sic" src="${ITI(cur0)}" alt="">`:''}${cur0}</b><button class="go off" data-un="1">Leszerelés</button></div>`:'<p class="have">Üres hely.</p>'}${choice?`<button class="go fit" data-fit="1">${cur0?'Csere: ':'Felszerelés: '}${choice}</button>`:''}</div>`}
- return `<aside class="stash rk ${kind?'':'ov'}"><h2>Raktár${kind?' · '+KIND[kind]:''}</h2>${top}<p class="have">${dr&&!kind?'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy drónt.':kind?'Húzd a tárgyat egy nagy kockába, vagy kattints egy nagy kockára, aztán a tárgyra. Ami már bent van, azt is áthúzhatod másik kockába, vagy vissza ide.':'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy fajtát.'}</p>
+ const cur1=pick?pickItem():null,ib=choice?ibox(choice,dr,kind):cur1?ibox(cur1,dr,kind):''
+ return `<aside class="stash rk ${kind?'':'ov'}"><h2>Raktár${kind?' · '+KIND[kind]:''}</h2>${ib||top?`<div class="rtop">${top}${ib}</div>`:''}<p class="have">${dr&&!kind?'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy drónt.':kind?'Húzd a tárgyat egy nagy kockába, vagy kattints egy nagy kockára, aztán a tárgyra. Ami már bent van, azt is áthúzhatod másik kockába, vagy vissza ide.':'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy fajtát.'}</p>
  <div class="igrid">${it.map(([x,n])=>`<div class="icard ${choice===x?'ch':''}" data-ch="${x}" data-drag="${x}" style="--tc:var(--t${IT[x][1]})">${ITF[x]?`<img src="${ITI(x)}" alt="" draggable="false">`:''}<b>${x}</b><em>×${n}</em></div>`).join('')||'<p class="have">Nincs ilyen szabad tárgy.</p>'}</div>${dr?spareBox():''}</aside>`}
 
 // ===== Kinézet fül (Sanyi, 2026-12-19): Hajó designok · Drón designok · M.I.R.A. designok. Csak külső, az erőn nem változtat. =====
@@ -478,7 +485,7 @@ function boltDrones(){return `<h2>Drónok</h2><div class="dshop">${['pille','lam
 function buyDrone(t){if(window.PD){toast(PD.buyDrone(t));return}if(dronOk(t))return toast(dronOk(t));const k=dcnt(t)+1;if(k===2){const f=DRONES.find(d=>d.t===t);if(f)f.n=DT[t][0]+' 1'}DRONES.push({t,lv:1,s:Array(DSLOT[t]).fill(null),n:DT[t][0]+(k>1?' '+k:''),uj:1});toast('Megvetted: '+DRONES.at(-1).n+' · a Szerelődokk → Drónok fülön szereled fel')}
 // a vázlat kitalált adatai helyett a játék valódi adatai (dist/proto-adat.js)
 function pdSync(){SHIPS=PD.ships();OWN=new Set(SHIPS.filter(x=>PD.owns(x.k)).map(x=>x.k));FLY=PD.fly();LEVEL=PD.level();PDMAX=PD.max()
- if(cur==='dokk'&&sub===1){DRONES=PD.droneList();DSPARE=PD.spares();FORM=PD.form();DSK=FLY==='mindenseg'?[...OWN][0]:FLY;DS=FLY==='mindenseg'?'m':'p';const d=PD.dock(FLY,PD.cfg());STASH=d.STASH;IT=d.IT;ITF=d.ITF}
+ if(cur==='dokk'&&sub===1){DRONES=PD.droneList();DSPARE=PD.spares();FORM=PD.form();DSK=FLY==='mindenseg'?[...OWN][0]:FLY;DS=FLY==='mindenseg'?'m':'p';const d=PD.dock(FLY,PD.cfg());STASH=d.STASH;IT=d.IT;ITF=d.ITF;ITD=d.ITD}
  if(cur==='bolt'){DRONES=PD.droneList();DSPARE=PD.spares();if(sub===0)DATA['bolt/0']=PD.harvest('shop',h=>/^Drónok/.test(h))}
  if(cur==='raktar')DATA.raktar=PD.raktar()
  if(cur==='muhely'&&sub===1){const u=PD.upPieces();IT=u.IT;ITF=u.ITF;PCS.length=0;PCS.push(...u.P);for(const k in UPL)delete UPL[k];Object.assign(UPL,u.UPL);Object.assign(MAT,u.M);Object.assign(MHAVE,u.H);if(USEL>=PCS.length)USEL=0}
@@ -486,7 +493,7 @@ function pdSync(){SHIPS=PD.ships();OWN=new Set(SHIPS.filter(x=>PD.owns(x.k)).map
  if(cur==='ercraktar')DATA.ercraktar=PD.harvest('cargo')
  if(cur==='dokk'&&sub===0){if(!PDinit){DS=FLY==='mindenseg'?'m':'p';if(FLY!=='mindenseg')DSK=FLY;cfg=PD.cfg();PDinit=1}
   if(DS==='p'&&!OWN.has(DSK))DSK=FLY==='mindenseg'?[...OWN][0]:FLY
-  const d=PD.dock(DS==='m'?'mindenseg':DSK,cfg);CFG=Array.from({length:10},(_,i)=>i===cfg?d.c:{});STASH=d.STASH;IT=d.IT;ITF=d.ITF;SLOTS=d.SLOTS}}
+  const d=PD.dock(DS==='m'?'mindenseg':DSK,cfg);CFG=Array.from({length:10},(_,i)=>i===cfg?d.c:{});STASH=d.STASH;IT=d.IT;ITF=d.ITF;ITD=d.ITD;SLOTS=d.SLOTS}}
 const fmt=n=>Math.floor(n).toLocaleString('hu-HU'),MONEY=()=>window.PD?PD.money():[210304390,230829276,1324],label=f=>MENU.find(x=>x[0]===f)[1]
 let cur=null,sel=-1,filt='Mind',flat=[],sub=0
 let menu=document.getElementById('ug-menu')||document.createElement('nav');const P=document.getElementById('p')
@@ -532,6 +539,7 @@ function dropItem(d,pk,di){if(!window.PD){if(pk&&!d.from)fitTo(pk,d.x);return}
 function fitTo(key,x){const [a,b,c2]=key.split('.');if(a==='dr'&&window.PD){toast(PD.dfit(+b,+c2,x));return}if(a!=='dr'&&window.PD){if(!IT[x]||IT[x][0]!==a){toast('Ide nem illik: '+x);return}toast(PD.fit(DS==='m'?'mindenseg':DSK,cfg,a,+b,x));return}if(a==='dr'){if(!IT[x]||!['laser','shield','drive'].includes(IT[x][0])){toast('Drónba lézer, pajzsgenerátor vagy hajtómű illik');return}DRONES[+b].s[+c2]=x;STASH[x]--;toast('Felszerelve: '+x);return}
  if(!IT[x]||IT[x][0]!==a){toast('Ide nem illik: '+x);return}
  const old=CFG[cfg][a][+b];if(old===x)return;if(old)STASH[old]=(STASH[old]||0)+1;CFG[cfg][a][+b]=x;STASH[x]--;toast((old?'Csere: '+old+' → ':'Felszerelve: ')+x)}
+const pickItem=()=>pkItem(pick)
 const pkItem=k=>{const [a,b,c]=k.split('.');return a==='dr'?DRONES[+b]?.s[+c]:CFG[cfg]?.[a]?.[+b]}
 const dropBox=e=>{const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.co[data-pk],.dg[data-dsel]');if(!el||!drag)return null;if(el.dataset.pk)return el.dataset.pk===drag.from?null:el;return drag.from&&drag.from.split('.')[1]===el.dataset.dsel?null:el}
 document.addEventListener('pointerdown',e=>{const f=e.target.closest('.co.f[data-pk]');if(f&&e.button<=0&&cur==='dokk'){const x=pkItem(f.dataset.pk);if(x&&IT[x])dragStart={x,from:f.dataset.pk,px:e.clientX,py:e.clientY};return}
@@ -557,10 +565,12 @@ function render0(){menu=document.getElementById('ug-menu')||menu
  if(window.PD){pdSync();pdKon()}
  menu.querySelectorAll('.mh').forEach(b=>{b.classList.toggle('on',(b.dataset.m||b.dataset.f).split(' ').includes(cur));b.style.transform=''})
  document.body.classList.toggle('p-open',!!cur);document.body.classList.toggle('ug-open',!!cur);if(!cur)return
+ const rkey=[cur,sub,zoom,dsel].join(),rtop=rkey===render.k?P.querySelector('.rk')?.scrollTop||0:0;render.k=rkey
  let dt="";const c=content();setTimeout(v3init)
  P.innerHTML=`<svg class="frame"></svg><div class="head"><div><small>${FAC[fi].n}</small><h1>${window.ugCim?.('p:'+cur)||label(cur)}</h1></div>
  <div class="money"><span class="chip lvc" title="A pilótád szintje">★ ${LEVEL}. szint</span><span class="chip"><i class="pz pzn" title="Napérme"></i>${fmt(MONEY()[0])}</span><span class="chip"><i class="pz pzc" title="Csillagszív"></i>${fmt(MONEY()[1])}</span><span class="chip"><i class="pz pzl" title="Lidércfény"></i>${fmt(MONEY()[2])}</span></div><button class="x" title="Bezárás (Esc)">✕</button></div>
  ${window.ugFulek?ugFulek('p:'+cur,sub):SUB[cur]?`<div class="subs">${SUB[cur].map((t,i)=>`<span data-s="${i}" class="${i===sub?'on':''}">${t}</span>`).join('')}</div>`:''}${/class="vv[^>]*data-src/.test(c+(dt=detail()))?v3sw():""}<div class="body"><div class="content">${c}</div>${dt}</div>`
+ if(rtop){const rk=P.querySelector('.rk');if(rk)rk.scrollTop=rtop}
  requestAnimationFrame(place)}
 // a kiválasztott méhsejt kicsúszik a panel bal szélére, a keret köré hajlik
 // a panel rögzített bal széléhez igazít (nyitáskor a beúszás miatt a mért hely még mozog)
@@ -667,7 +677,8 @@ if(f){setFac(+f.dataset.fac);return}}
  if(t.dataset.cfg){cfg=+t.dataset.cfg;if(window.PD){PD.pickCfg(cfg);cfg=PD.cfg()}pick=choice=null;return render()}
  if(t.dataset.ds==='m'&&window.PD&&!PD.owns('mindenseg'))return toast('A Mindenség még nincs meg: 60. szinttől vehető a Hangárban')
  if(t.dataset.ds){DS=t.dataset.ds;if(t.dataset.dsk)DSK=t.dataset.dsk;CFG=DS==='m'?CFGM:cfgFor(DSK);cfg=0;pick=choice=null;return render()}
- const pk=t.closest('[data-pk]');if(pk){pick=pick===pk.dataset.pk?null:pk.dataset.pk;if(pick&&!pick.startsWith('dr.'))zoom=pick.split('.')[0];if(pick&&pick.startsWith('dr.'))dsel=+pick.split('.')[1];choice=null;return render()}
+ const pk=t.closest('[data-pk]');if(pk){pick=pick===pk.dataset.pk?null:pk.dataset.pk;if(pick&&!pick.startsWith('dr.'))zoom=pick.split('.')[0];if(pick&&pick.startsWith('dr.'))dsel=+pick.split('.')[1];const pa=pick?.split('.')[0],cy=choice&&IT[choice]?.[0];if(!(pick&&cy&&(pa===cy||pa==='dr'&&['laser','shield','drive'].includes(cy))))choice=null;return render()}
+ const put=t.closest('[data-put]');if(put){fitTo(put.dataset.put,choice);pick=choice=null;return render()}
  const ch=t.closest('[data-ch]');if(ch){choice=choice===ch.dataset.ch?null:ch.dataset.ch;return render()}
  if((t.dataset.un||t.dataset.fit)&&window.PD&&pick&&pick.startsWith('dr.')){const [,b,c]=pick.split('.'),r=t.dataset.fit?PD.dfit(+b,+c,choice):PD.dunfit(+b,+c);if(r)toast(r);pick=choice=null;return render()}
  if((t.dataset.un||t.dataset.fit)&&window.PD&&pick&&!pick.startsWith('dr.')){const [a,b]=pick.split('.'),r=t.dataset.fit?PD.fit(DS==='m'?'mindenseg':DSK,cfg,a,+b,choice):PD.unfit(DS==='m'?'mindenseg':DSK,cfg,a,+b);if(r)toast(r);pick=choice=null;return render()}
