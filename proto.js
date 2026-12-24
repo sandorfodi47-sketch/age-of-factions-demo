@@ -412,7 +412,7 @@ function kinezet(){const L=kItems(),b=KBASE(),a=L[KON[KS]],s=L[KSEL[KS]],on=KON[
  <div class="kgrid">${L.map((x,i)=>(x.prem&&!L[i-1]?.prem?'<h3 class="kh">Prémium designok'+''+'</h3>':'')+`<button class="kcard ${i===KSEL[KS]?'sel':''}" data-ki="${i}" style="--kc:${x.c}"><div class="kpic">${v3('kc'+KS+'-'+i,x.g,x.pic)}</div><b>${x.n}</b><small>${x.e}</small>${i===KON[KS]?'<i>Aktív</i>':''}</button>`).join('')}</div></div></div>`}
 function dokk(){flat=[];
  if(sub===1)return droneDock()
- const c=CFG[cfg],x=DS==='m'?{n:'Mindenség',r:'Óriás anyahajó',lv:60,c:'#ffcb83'}:SHIPS.find(y=>y.k===DSK)
+ const c=CFG[cfg],x=DS==='m'?{n:'Mindenség',r:'Óriás anyahajó',lv:(typeof models!=='undefined'&&models.mindenseg?.level)||98,c:'#ffcb83'}:SHIPS.find(y=>y.k===DSK)
  // a modulok helye a hajórajzon (60×40-es rajz koordinátái)
  const T=a=>a.flatMap(([x,y])=>[[x,y],[x,40-y]]) // tükörpárok: felső és alsó oldal
  const MPM={laser:T([[33.2,7],[36,7],[38.8,7],[41.6,7],[32.8,10],[35.6,10],[38.4,10],[41.2,10]]),shield:T([[15.2,4],[18,4],[20.8,4],[13.6,12],[16.4,12],[19.2,12]]),drive:T([[13.2,15.2],[18,15.2]]),cpu:T([[42.4,16.8],[45.6,16.8]]),plate:T([[21.6,9.4],[24.4,9.4],[27.2,9.4],[30,9.4]]),pod:[[40,20]],repair:[[15.2,20]],armor:[[28.8,20]]}
@@ -420,7 +420,7 @@ function dokk(){flat=[];
  const avg=k=>[MP[k].reduce((a,p)=>a+p[0],0)/MP[k].length,MP[k].reduce((a,p)=>a+p[1],0)/MP[k].length]
  const HOT={laser:[33,3],plate:[42,9],cpu:[51,13.5],pod:[55,24],armor:[45,31],shield:[24,37],repair:[9,31],drive:[2.5,20]}
  const cnt=k=>c[k].filter(Boolean).length+' / '+c[k].length
- const cfgs=`<div class="cfgs">${CFG.map((_,i)=>`<button class="${i===cfg?'on':''}" data-cfg="${i}">${window.PD?(i===cfg?PD.cfgLabel(i):i+1):(i+1)+'. konfig'+(i?' · Bányászat':' · Harc')}</button>`).join('')}<span class="shsw">Hajó: <select class="dsel ${DS==='p'?'on':''}" title="Kis hajó → kis design" data-chg="dsk">${SHIPS.filter(y=>OWN.has(y.k)).map(y=>`<option value="${y.k}" ${DSK===y.k?'selected':''}>${y.n} · ${y.lv}. · kis design</option>`).join('')}</select><button class="${DS==='m'?'on':''}" data-ds="m" title="Méret 2,4 → nagy design (1,3 fölött)">Mindenség · ${(typeof models!=='undefined'&&models.mindenseg?.level)||98}.<small class="dsz">nagy design</small></button></span><span class="have">Válassz bal oldalt egy fajtát: a hajón lévő kis kockák csak mutatják a helyeket, a nagy kockákra kattinthatsz, vagy beléjük húzhatod a tárgyat a Raktárból.</span></div>`
+ const cfgs=`<div class="cfgs">${CFG.map((_,i)=>`<button class="${i===cfg?'on':''}" data-cfg="${i}">${window.PD?(i===cfg?PD.cfgLabel(i):i+1):(i+1)+'. konfig'+(i?' · Bányászat':' · Harc')}</button>`).join('')}<span class="shnev" title="Ezzel a hajóval repülsz. Hajót a Hangár Hajók lapján válthatsz."><b>${x.n}</b> ${x.lv}. szint</span><span class="have">Válassz bal oldalt egy fajtát: a hajón lévő kis kockák csak mutatják a helyeket, a nagy kockákra kattinthatsz, vagy beléjük húzhatod a tárgyat a Raktárból.</span></div>`
  const QS=SMk.Q,QB=SMk.Q*2 // a kocka mérete a 60×40-es rajzon; a rákattintott hely dupla akkora, újabb kattintásra visszamegy
  const shipDots=(act)=>Object.entries(MP).flatMap(([k,ps])=>ps.map((p,i)=>[k,p,i])).sort((a,b)=>(pick===a[0]+'.'+a[2])-(pick===b[0]+'.'+b[2])).map(([k,p,i])=>{const on=k===act,Q=QS,sel=pick===k+'.'+i,f=c[k][i],tc=f?`var(--t${IT[f][1]})`:'#8a96a3',tip=`<title>${SLOTS[k][0]} ${i+1}. hely${f?': '+f:' (üres)'}</title>`
   return `<g class="sq ${act&&!on?'dim':''} ${sel?'sel':''} ${f?'f':'e'}" style="--tc:${tc}" data-pk="${k}.${i}">${tip}<rect x="${p[0]-Q/2}" y="${p[1]-Q/2}" width="${Q}" height="${Q}" rx=".45"/>${f?`<image href="${ITI(f)}" x="${p[0]-Q/2+.25}" y="${p[1]-Q/2+.25}" width="${Q-.5}" height="${Q-.5}"/>`:`<text x="${p[0]}" y="${p[1]+Q*.28}" style="font-size:${Q*.8}px">+</text>`}</g>`}).join('')+callouts(act)
@@ -491,8 +491,7 @@ function pdSync(){SHIPS=PD.ships();OWN=new Set(SHIPS.filter(x=>PD.owns(x.k)).map
  if(cur==='muhely'&&sub===1){const u=PD.upPieces();IT=u.IT;ITF=u.ITF;PCS.length=0;PCS.push(...u.P);for(const k in UPL)delete UPL[k];Object.assign(UPL,u.UPL);Object.assign(MAT,u.M);Object.assign(MHAVE,u.H);if(USEL>=PCS.length)USEL=0}
  if(cur==='muhely'&&sub===0){const L=PD.recipes();RCP.length=0;RCP.push(...L);const [M,H]=PD.mats(L);Object.assign(MAT,M);for(const k in MHAVE)delete MHAVE[k];Object.assign(MHAVE,H);if(MSEL>=RCP.length)MSEL=0;if(MF!=='Mind'&&!RCP.some(r=>r[0]===MF))MF='Mind'}
  if(cur==='ercraktar')DATA.ercraktar=PD.harvest('cargo')
- if(cur==='dokk'&&sub===0){if(!PDinit){DS=FLY==='mindenseg'?'m':'p';if(FLY!=='mindenseg')DSK=FLY;cfg=PD.cfg();PDinit=1}
-  if(DS==='p'&&!OWN.has(DSK))DSK=FLY==='mindenseg'?[...OWN][0]:FLY
+ if(cur==='dokk'&&sub===0){DS=FLY==='mindenseg'?'m':'p';if(FLY!=='mindenseg')DSK=FLY;if(PDinit!==FLY){cfg=PD.cfg();pick=choice=null;PDinit=FLY}
   const d=PD.dock(DS==='m'?'mindenseg':DSK,cfg);CFG=Array.from({length:10},(_,i)=>i===cfg?d.c:{});STASH=d.STASH;IT=d.IT;ITF=d.ITF;ITD=d.ITD;SLOTS=d.SLOTS}}
 const fmt=n=>Math.floor(n).toLocaleString('hu-HU'),MONEY=()=>window.PD?PD.money():[210304390,230829276,1324],label=f=>MENU.find(x=>x[0]===f)[1]
 let cur=null,sel=-1,filt='Mind',flat=[],sub=0
@@ -675,8 +674,6 @@ if(f){setFac(+f.dataset.fac);return}}
  {const z=t.closest('[data-zoom]');if(z){zoom=z.dataset.zoom||null;if(pick&&pick.split('.')[0]!==zoom)pick=null;choice=null;return render()}}
  if(t.dataset.dv){DV=+t.dataset.dv;return render()}
  if(t.dataset.cfg){cfg=+t.dataset.cfg;if(window.PD){PD.pickCfg(cfg);cfg=PD.cfg()}pick=choice=null;return render()}
- if(t.dataset.ds==='m'&&window.PD&&!PD.owns('mindenseg'))return toast('A Mindenség még nincs meg: 60. szinttől vehető a Hangárban')
- if(t.dataset.ds){DS=t.dataset.ds;if(t.dataset.dsk)DSK=t.dataset.dsk;CFG=DS==='m'?CFGM:cfgFor(DSK);cfg=0;pick=choice=null;return render()}
  const pk=t.closest('[data-pk]');if(pk){pick=pick===pk.dataset.pk?null:pk.dataset.pk;if(pick&&!pick.startsWith('dr.'))zoom=pick.split('.')[0];if(pick&&pick.startsWith('dr.'))dsel=+pick.split('.')[1];const pa=pick?.split('.')[0],cy=choice&&IT[choice]?.[0];if(!(pick&&cy&&(pa===cy||pa==='dr'&&['laser','shield','drive'].includes(cy))))choice=null;return render()}
  const put=t.closest('[data-put]');if(put){fitTo(put.dataset.put,choice);pick=choice=null;return render()}
  const ch=t.closest('[data-ch]');if(ch){choice=choice===ch.dataset.ch?null:ch.dataset.ch;return render()}
@@ -712,7 +709,7 @@ addEventListener('keydown',e=>{const lb=document.getElementById('plb');if(e.key=
 const h=location.hash.slice(1);if(MENU.some(x=>x[0]===h)){cur=h;render()}
 addEventListener('resize',()=>{if(cur==='dokk'&&sub===1){window.BAYA=0;render()}})
 
-document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.chg)return;if(t.dataset.chg==='dsk'){DS='p';DSK=t.value;CFG=cfgFor(DSK);cfg=0;pick=choice=null}if(t.dataset.chg==='mlv')MLV=+t.value;render()})
+document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.chg)return;if(t.dataset.chg==='mlv')MLV=+t.value;render()})
 document.addEventListener('click',e=>{const t=e.target.closest('[data-clk]');if(!t)return;if(t.dataset.clk==='mopg')MOPG++;if(t.dataset.clk==='mopl')MOPL++;render()},true)
 window.proto={open(f,s=0){PDinit=0;if(typeof profile!=='undefined')setFac(profile.faction|0);cur=f;sel=-1;sub=s;pick=choice=null;zoom=null;filt='Mind';render()},close(){cur=null;render()},get cur(){return cur},render}
 })();

@@ -139,12 +139,16 @@ buildPet = function (content, text, redraw) {
   _buildPetNoArmor(content, text, redraw);
   const d = profile.pet; if (!d) return;
   const grids = content.querySelectorAll('.pet-slots'), after = grids[grids.length - 1]; if (!after) return;
-  const refit = canRefit(), box = document.createElement('div'); after.after(box);
+  const box = document.createElement('div'); after.after(box);
   const h = document.createElement('h4'); h.className = 'pet-slot-title'; h.textContent = 'Páncélmodul · ' + (d.armorMod ? 1 : 0) + ' / 1'; box.append(h);
   const grid = document.createElement('div'); grid.className = 'pet-slots'; box.append(grid);
-  const b = document.createElement('button'); b.type = 'button'; b.disabled = !refit; grid.append(b);
+  const b = document.createElement('button'); b.type = 'button'; grid.append(b);
   if (d.armorMod) { b.className = 'full'; b.innerHTML = svgIcon('armormod' + d.armorMod); b.title = 'Fejlett páncél ' + armorRoman[d.armorMod - 1] + ' · −' + String(armorModPct[d.armorMod - 1] * 100).replace('.', ',') + '% sebzés · kattints a kivételhez';
     b.addEventListener('click', () => { d.armorMod = 0; saveProfile(); redraw(); }); }
-  else { b.className = 'empty'; b.textContent = '+'; b.title = 'Üres hely · a legjobb szabad páncélmodul kerül bele';
-    b.addEventListener('click', () => { const own = [0, 1, 2, 3, 4, 5].filter(i => modsFree(i) > 0); const i = own.pop(); if (i === undefined) return notify('Nincs szabad páncélmodul · a Boltban veheted'); d.armorMod = i + 1; saveProfile(); redraw(); }); }
+  else { b.className = 'empty'; b.textContent = '+'; b.title = 'Üres hely · kattints és válassz';
+    b.addEventListener('click', () => { 
+      const a = armorState(), own = [5, 4, 3, 2, 1, 0].filter(i => modsFree(i) > 0), on = Object.entries(a.ships).filter(([, s]) => s.mod).map(([k]) => models[k]?.name).filter(Boolean);
+      const none = on.length ? 'Nincs szabad páncélmodulod: ami van, az már hajón ül (' + on.slice(0, 4).join(', ') + (on.length > 4 ? '…' : '') + '). Vedd ki onnan a Szerelődokkban, vagy vegyél újat a Boltban.' : 'Még nincs páncélmodulod. A Boltban vehetsz (Fejlett páncél I–VI).';
+      pickForSlot('Páncélmodul', own.map(i => ({key:i, icon:'armormod' + (i + 1), n:modsFree(i), name:'Fejlett páncél ' + armorRoman[i], text:'−' + String(armorModPct[i] * 100).replace('.', ',') + '% sebzés'})), i => { if (modsFree(i) > 0) d.armorMod = i + 1; saveProfile(); redraw(); }, none);
+    }); }
 };

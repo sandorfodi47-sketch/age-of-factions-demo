@@ -1381,7 +1381,35 @@ function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
   g.fillStyle = '#4aa8ff'; g.fillRect(pet.x - w / 2, y, w * pet.shield / Math.max(1, maxShield), h);
   g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, y + h + 1 / camera.scale, w * pet.hp / Math.max(1, maxHp), h);
 }
-// Szárnysegéd fül a Rendszerek ablakban
+// 3D-s képek a M.I.R.A. fülön (Sanyi 2026-12-25). A nagy kép az, ami repül: a mostani szint, kinézet és felszerelés.
+// Orral felfelé, eredeti arányban; amíg a modell nem töltődött be (vagy ha nem tölthető), a vonalas rajz látszik.
+function petHeadPic(cv) {
+  const d = profile.pet, g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const line = () => { g.setTransform(1, 0, 0, 1, W / 2, H / 2); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', H / 58); };
+  let tries = 0, drawn = false;
+  const step = () => {
+    const s = window.ship3d?.mira?.(Math.max(1, d.level), d.look || '', petShow());
+    if (s) { const w = Math.min(W, H) * .98; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); g.imageSmoothingQuality = 'high'; g.drawImage(s.img, -w / 2, -w / 2, w, w); cv.dataset.kep = '3d'; return; }
+    if (!drawn) { line(); drawn = true; }
+    if (tries++ < 80 && (tries < 3 || cv.isConnected)) setTimeout(step, 150);
+  };
+  step();
+}
+// a 15 szint kis képe: a modellekről készült képek (proto/mira), a szélükön lévő üres rész nélkül
+const petPics = {};
+function petLevelPic(cv, l) {
+  const p = petPics[l] ||= new Promise((ok, no) => { const im = new Image(); im.onload = () => {
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(im, 0, 0);
+    const a = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, x1 = 0, y0 = c.height, y1 = 0;
+    for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (a[(y * c.width + i) * 4 + 3] > 12) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    ok({c, x:x0, y:y0, w:x1 - x0 + 1, h:y1 - y0 + 1});
+  }; im.onerror = no; im.src = 'proto/mira/mira_' + String(l).padStart(2, '0') + '.png'; });
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const num = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#9fffd9'; g.font = 'bold 22px sans-serif'; g.textAlign = 'right'; g.shadowColor = '#000'; g.shadowBlur = 6; g.fillText(String(l), W - 7, H - 7); g.shadowBlur = 0; };
+  p.then(b => { const k = Math.min((H - 12) / b.w, (W - 12) / b.h); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); g.imageSmoothingQuality = 'high'; g.drawImage(b.c, b.x, b.y, b.w, b.h, -b.w * k / 2, -b.h * k / 2, b.w * k, b.h * k); num(); cv.dataset.kep = '3d'; })
+    .catch(() => { g.translate(W / 2, H / 2 - 4); g.rotate(-Math.PI / 2); petShape(g, l, '#7dffd0', 1.24 + l * .036); num(); });
+}
+// M.I.R.A. fül a Társak ablakban
 function buildPet(content, text, redraw) {
   const d = profile.pet, box = document.createElement('div'); box.className = 'pet-panel'; content.append(box);
   const btn = (label, fn, off) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !!off; b.addEventListener('click', () => { fn(); hud?.(); redraw(); }); return b; };
@@ -1393,8 +1421,7 @@ function buildPet(content, text, redraw) {
     return;
   }
   const head = document.createElement('div'); head.className = 'pet-head'; box.append(head);
-  const pic = document.createElement('canvas'); pic.width = 120; pic.height = 90; head.append(pic);
-  const g = pic.getContext('2d'); g.translate(60, 48); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', 1.55);
+  const pic = document.createElement('canvas'); pic.width = 300; pic.height = 300; head.append(pic); petHeadPic(pic);
   const info = document.createElement('div'); head.append(info);
   text(info, 'h3', petName(d) + ' · ' + d.level + '. szint' + (d.level >= petMaxLevel ? ' (max)' : ''));
   const state = pet.on ? 'Repül' : d.dead ? 'Lelőtték, javításra vár' : 'Hangárban';
@@ -1418,9 +1445,9 @@ function buildPet(content, text, redraw) {
     const grid = document.createElement('div'); grid.className = 'pet-slots'; box.append(grid);
     for (let n = 1; n <= all; n++) {
       const b = document.createElement('button'); b.type = 'button';
-      if (n <= list.length) { const key = list[n - 1]; b.className = 'full'; b.innerHTML = svgIcon('eq_' + key); b.title = equipByKey[key].name + ' · kattints a kivételhez'; b.disabled = !refit;
+      if (n <= list.length) { const key = list[n - 1]; b.className = 'full'; b.innerHTML = svgIcon('eq_' + key); b.title = equipByKey[key].name + ' · kattints a kivételhez';
         b.addEventListener('click', () => { list.splice(n - 1, 1); saveProfile(); redraw(); }); }
-      else if (n <= open) { b.className = 'empty'; b.textContent = '+'; b.title = 'Üres hely · kattints és válassz'; b.disabled = !refit;
+      else if (n <= open) { b.className = 'empty'; b.textContent = '+'; b.title = 'Üres hely · kattints és válassz';
         b.addEventListener('click', () => pickForSlot(title.split(' ')[0], equipItems.filter(it => (kind === 'laser' ? it.kind === 'laser' : it.kind === 'gen') && freeItems(it.key) > 0), key => { if (freeItems(key) > 0 && list.length < petSlotOpen(kind)) list.push(key); saveProfile(); redraw(); })); }
       else if (n === open + 1 && n <= max) { const c = petSlotCost(kind, n); b.className = 'buy'; b.innerHTML = '🔒<small>' + fmt(c) + '</small>'; b.title = 'Hely megnyitása: ' + fmt(c) + ' ' + crystalName; b.disabled = profile.crystals < c;
         b.addEventListener('click', () => { if (profile.crystals < c) return; profile.crystals -= c; if (kind === 'laser') d.openL = n; else d.openG = n; saveProfile(); notify('Új M.I.R.A.-hely nyitva'); redraw(); }); }
@@ -1436,8 +1463,8 @@ function buildPet(content, text, redraw) {
   }
   // kinézet szintenként: mind a 15, a mostani kiemelve
   const strip = document.createElement('div'); strip.className = 'pet-strip'; box.append(strip);
-  for (let l = 1; l <= petMaxLevel; l++) { const c = document.createElement('canvas'); c.width = 52; c.height = 60; c.title = l + '. szint'; if (l === Math.max(1, d.level)) c.className = 'now'; else if (l > d.level) c.className = 'later';
-    const x = c.getContext('2d'); x.translate(26, 28); x.rotate(-Math.PI / 2); petShape(x, l, '#7dffd0', .62 + l * .018); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#9fffd9'; x.font = 'bold 11px sans-serif'; x.textAlign = 'right'; x.fillText(String(l), 49, 57); strip.append(c); }
+  for (let l = 1; l <= petMaxLevel; l++) { const c = document.createElement('canvas'); c.width = 120; c.height = 132; c.title = l + '. szint'; if (l === Math.max(1, d.level)) c.className = 'now'; else if (l > d.level) c.className = 'later';
+    petLevelPic(c, l); strip.append(c); }
   const opt = document.createElement('fieldset'); opt.className = 'pet-opts'; text(opt, 'legend', 'Mit csináljon?'); box.append(opt);
   const o = petOpts();
   for (const [k, label] of petOptLabels) { const l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!o[k]; c.addEventListener('change', () => { o[k] = c.checked; pet.grab = null; saveProfile(); }); l.append(c, ' ' + label); opt.append(l); }
@@ -1450,6 +1477,8 @@ function buildPet(content, text, redraw) {
   const left = document.createElement('div'), right = document.createElement('div'); left.className = right.className = 'pet-col';
   for (const el of [...box.children]) (el.matches('.pet-head,.pet-bar,.pet-stats,.pet-strip,.pet-note') ? left : right).append(el);
   box.classList.add('two'); box.append(left, right);
+  // távol a bázistól a helyek nem cserélhetők: kattintásra kiírja, miért (eddig csak nem történt semmi)
+  if (!refit) box.addEventListener('click', e => { if (!e.target.closest('.pet-slots .full,.pet-slots .empty')) return; e.stopPropagation(); e.preventDefault(); pickForSlot('Most nem szerelhető', [], () => {}, 'Felszerelni csak a saját bázisod zöld körében lehet. Repülj haza az anyahajódhoz, és ott megy.'); }, true);
 }
 // drón teste: fémes, árnyalt test, a fajta színe csak csíkokban és a lencsében; fajtánként apró jegy, szintenként (1-6) új rész
 // Sanyi 2026-12-16: a 10 szint jól láthatóan eltér, minden szint új körvonalat ad (orr +X).
@@ -2598,20 +2627,20 @@ function canRefit() {
   return !!base && base.faction === profile.faction && Math.hypot(player.x - base.x, player.y - base.y) < baseRange;
 }
 // üres helyre kattintva: kis ablak a szabad (raktárban levő) tárgyakkal, abból választasz
-function pickForSlot(title, items, onPick) {
+function pickForSlot(title, items, onPick, none = 'Nincs ide illő szabad tárgy a raktárban. Újat a Boltban vehetsz.') {
   document.querySelector('.slot-pick')?.remove();
   const box = document.createElement('div'); box.className = 'item-info slot-pick';
   const h = document.createElement('h3'); h.textContent = title; box.append(h);
   const grid = document.createElement('div'); grid.className = 'slot-pick-grid';
   for (const item of items) {
     const b = document.createElement('button'); b.type = 'button';
-    b.innerHTML = '<i>' + svgIcon('eq_' + item.key) + '</i>';
-    const n = document.createElement('b'); n.textContent = item.name; const c = document.createElement('em'); c.textContent = '×' + freeItems(item.key);
+    b.innerHTML = '<i>' + svgIcon(item.icon || 'eq_' + item.key) + '</i>';
+    const n = document.createElement('b'); n.textContent = item.name; const c = document.createElement('em'); c.textContent = '×' + (item.n ?? freeItems(item.key));
     const t = document.createElement('small'); t.textContent = item.text; b.append(n, c, t);
     b.addEventListener('click', () => { box.remove(); onPick(item.key); });
     grid.append(b);
   }
-  if (!items.length) { const p = document.createElement('p'); p.className = 'skill-tip'; p.textContent = 'Nincs ide illő szabad tárgy a raktárban. Újat a Boltban vehetsz.'; grid.append(p); }
+  if (!items.length) { const p = document.createElement('p'); p.className = 'skill-tip'; p.textContent = none; grid.append(p); }
   box.append(grid);
   const close = document.createElement('button'); close.type = 'button'; close.textContent = 'Mégse'; close.addEventListener('click', () => box.remove()); box.append(close);
   (document.querySelector('dialog[open]') || document.body).append(box);
