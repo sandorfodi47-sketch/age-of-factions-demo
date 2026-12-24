@@ -1418,10 +1418,13 @@ function render() {
       for (const back of [0, .016]) { ctx.beginPath(); ctx.ellipse(shot.x - shot.vx * back, shot.y - shot.vy * back, 3, 8, a, 0, tau); ctx.stroke(); }
       continue;
     }
-    const tail = shot.ammo === 'x6' ? .034 : .022;
-    ctx.beginPath(); ctx.moveTo(shot.x - shot.vx * tail, shot.y - shot.vy * tail); ctx.lineTo(shot.x, shot.y); ctx.stroke();
-    if (shot.ammo) { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(shot.x, shot.y, shot.ammo === 'x6' ? 3.5 : 2, 0, tau); ctx.fill(); }
-    else { ctx.fillStyle = '#ffffffcc'; ctx.beginPath(); ctx.arc(shot.x, shot.y, 1.6, 0, tau); ctx.fill(); }
+    // lézersugár (Sanyi 2026-12-24: „miért van fehér pötty az elején?”): végig a cella színe, hátul elhalványul, középen világosabb csík; pötty nincs
+    const tail = shot.ammo === 'x6' ? .038 : .026, x0 = shot.x - shot.vx * tail, y0 = shot.y - shot.vy * tail, color = ctx.strokeStyle, w = ctx.lineWidth;
+    const line = (a, b) => { ctx.beginPath(); ctx.moveTo(x0 + (shot.x - x0) * a, y0 + (shot.y - y0) * a); ctx.lineTo(x0 + (shot.x - x0) * b, y0 + (shot.y - y0) * b); ctx.stroke(); };
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = .45; line(0, .5); ctx.globalAlpha = 1; line(.3, 1);
+    ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = .5; ctx.lineWidth = w * .36; line(.4, .94);
+    ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.strokeStyle = color;
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
