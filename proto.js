@@ -101,14 +101,16 @@ const ITG=x=>ITF[x]&&!/^(lemezlada|fejlett-pancel)/.test(ITF[x])?M3('item',ITF[x
 const PURSE=()=>typeof MONEY==='function'?MONEY():[210304390,230829276,1324],CANBUY=x=>LEVEL>=x.lv&&(x.g?PURSE()[0]>=x.g:PURSE()[1]>=x.cr)
 // a megvásárlás helyén ugyanaz a piros „pajzs”, mint a kártya árán (kattintásra felvillan)
 const LOCKB=x=>`<span class="go lockb" title="${LEVEL<x.lv?'A te szinted most '+LEVEL+'.':'Kevés a pénz'}">${LEVEL<x.lv?x.lv+'. szinttől vehető':'Kevés a pénz'}</span>`
-function shipCard(x,i){const own=OWN.has(x.k),fly=x.k===FLY,can=CANBUY(x),lock=!own&&!can;return `<div class="card ship ${sel===i?'sel':''} ${lock?'got':''}" data-i="${i}" style="--tc:${x.c}"><span class="tier">${x.lv}. SZINT</span><div class="pic">${v3('sc-'+x.k,SHIPG(x.k),`<img class="shipimg" src="${SHIPIMG(x.k)}" alt="">`)}</div><b>${x.n}</b><span class="have">${x.r}</span>${fly?'<span class="tag fly">● Üzemben</span>':own?'<button class="tag btn" data-a="valt">Beüzemelés</button>':`<span class="price ${can?'ok':'lock'}" title="${can?'Megveheted':LEVEL<x.lv?'Még '+x.lv+'. szint kell':'Kevés a pénz'}">${x.g?'<i></i>'+fmt(x.g):'<i class="pz pzc" title="Csillagszív"></i>'+fmt(x.cr)}</span>`}</div>`}
+// beüzemelni csak a saját anyahajónál vagy a kezdőképernyőn lehet: a gomb ezt előre kiírja
+const FREE=()=>!window.PD||!PD.refitOk||PD.refitOk()
+function shipCard(x,i){const own=OWN.has(x.k),fly=x.k===FLY,can=CANBUY(x),lock=!own&&!can;return `<div class="card ship ${sel===i?'sel':''} ${lock?'got':''}" data-i="${i}" style="--tc:${x.c}"><span class="tier">${x.lv}. SZINT</span><div class="pic">${v3('sc-'+x.k,SHIPG(x.k),`<img class="shipimg" src="${SHIPIMG(x.k)}" alt="">`)}</div><b>${x.n}</b><span class="have">${x.r}</span>${fly?'<span class="tag fly">● Üzemben</span>':own?(FREE()?'<button class="tag btn" data-a="valt">Beüzemelés</button>':'<span class="tag">A hangárban</span>'):`<span class="price ${can?'ok':'lock'}" title="${can?'Megveheted':LEVEL<x.lv?'Még '+x.lv+'. szint kell':'Kevés a pénz'}">${x.g?'<i></i>'+fmt(x.g):'<i class="pz pzc" title="Csillagszív"></i>'+fmt(x.cr)}</span>`}</div>`}
 function shipDetail(x){const own=OWN.has(x.k),fly=x.k===FLY,lock=!own&&LEVEL<x.lv
  return `<div class="detail" style="--tc:${x.c}"><div class="pic big"><img class="shipimg" src="${SHIPIMG(x.k)}" alt=""></div><h3>${x.n}</h3><p style="text-align:center">${x.r}</p>${bar('Páncél',x.hp,PDMAX.hp||421,'#ffb347')}${bar('Pajzs',x.sh,PDMAX.sh||270,'#5fe3ff')}${bar('Sebesség',x.sp,PDMAX.sp||330,'#4fd27a')}${bar('Lézer',x.dm,PDMAX.dm||3.75,'#ff5c5c')}
  <dl><dt>Hajó szintje</dt><dd>${x.lv}.</dd><dt>A te szinted</dt><dd class="myl">${LEVEL}.</dd><dt>Ár</dt><dd>${x.g?fmt(x.g)+' G':x.cr?fmt(x.cr)+' Csillagszív':'kezdő hajó'}</dd></dl>
  <div class="buy">${fly?'<p class="ok">● Üzemben</p>':own?'<button class="go" data-a="valt">Beszállás</button>':!CANBUY(x)?LOCKB(x):'<button class="go" data-a="vesz">Megvásárlás</button>'}</div></div>`}
 function hangarShips(){const own=SHIPS.filter(x=>OWN.has(x.k)).sort((a,b)=>(b.k===FLY)-(a.k===FLY)),buy=SHIPS.filter(x=>!OWN.has(x.k));flat=[...own,...buy]
  const x=flat[sel]||own[0],o=OWN.has(x.k),fly=x.k===FLY
- const act=fly?'<span class="tag fly big">● Üzemben</span>':o?'<button class="go" data-a="valt">Beüzemelés</button>':!CANBUY(x)?LOCKB(x):'<button class="go" data-a="vesz">Megvásárlás</button>'
+ const act=fly?'<span class="tag fly big">● Üzemben</span>':o?(FREE()?'<button class="go" data-a="valt">Beüzemelés</button>':'<button class="go away" data-a="valt">Beüzemelni az anyahajódnál lehet</button>'):!CANBUY(x)?LOCKB(x):'<button class="go" data-a="vesz">Megvásárlás</button>'
  return `<div class="hero" style="--tc:${x.c}"><div class="pic huge">${v3('sh-'+x.k,SHIPG(x.k),`<img class="shipimg" src="${SHIPIMG(x.k)}" alt="">`,'big')}</div><div class="hs"><h2 style="margin:4px 0 2px">${x.n}</h2><p class="have">${x.r} · ${x.lv}. szintű hajó</p>
  ${bar('Páncél',x.hp,PDMAX.hp||421,'#ffb347')}${bar('Pajzs',x.sh,PDMAX.sh||270,'#5fe3ff')}${bar('Sebesség',x.sp,PDMAX.sp||330,'#4fd27a')}${bar('Lézer',x.dm,PDMAX.dm||3.75,'#ff5c5c')}</div>
  <div class="hinfo"><dl><dt>Hajó szintje</dt><dd>${x.lv}.</dd><dt>A te szinted</dt><dd class="myl">${LEVEL}.</dd><dt>Helyek</dt><dd>${window.PD?PD.slotText(x.k):Math.round(x.hp/30)+' lézer · '+Math.round(x.sh/25)+' pajzs'}</dd>${x.ab?`<dt>Képesség (Q)</dt><dd>${x.ab}</dd>`:''}<dt>Ár</dt><dd>${x.g?fmt(x.g)+' G':x.cr?fmt(x.cr)+' Csillagszív':'kezdő hajó'}</dd></dl><div class="act">${act}</div></div></div>
@@ -590,7 +592,7 @@ function fejl(){if(!PCS.length)return `<div class="empty">Nincs fejleszthető t�
 function uUp(i){if(window.PD){toast(PD.upgrade(PCS[i],IT[PCS[i].n][0]));return}const p=PCS[i],c=upCost(IT[p.n][0],UPL[p.k]);if(!c)return;if(MHAVE[c.m]<c.a)return toast('Kevés a '+MAT[c.m][0]+': '+c.a+' kell, '+MHAVE[c.m]+' van');MHAVE[c.m]-=c.a;UPL[p.k]++;toast(p.n+' · '+UPL[p.k]+'. fok · +'+UPL[p.k]+'% '+UPK[IT[p.n][0]][1])}
 function mBuild(i){if(window.PD){toast(PD.mbuild(RCP[i]));return}const r=RCP[i];if(!rOk(r))return toast(rNo(r)||'Még hiányzik valami: '+Object.entries(r[3]).filter(([k,n])=>MHAVE[k]<n).map(([k,n])=>MAT[k][0]+' '+(n-MHAVE[k])).join(', '));for(const [k,n] of Object.entries(r[3]))MHAVE[k]-=n
  if(r[6]){DRONES.push({t:r[6],lv:1,s:Array(DSLOT[r[6]]).fill(null),n:DT[r[6]][0],uj:1});return toast(r[1]+' elkészült · a Szerelődokk → Drónok fülön szereled fel')}toast(r[1]+' elkészült · a Raktárba került')}
-function toast(t){const e=document.getElementById('ptoast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),1400)}
+function toast(t){const e=document.getElementById('ptoast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),Math.max(1800,t.length*65))}
 const FAC=[{n:'Astra Flotta',l:'A',c:'#71baff'},{n:'Verdán Szövetség',l:'V',c:'#80e9a1'},{n:'Karmazsin Kollektíva',l:'K',c:'#ff746e'}];let fi=0
 function setFac(i){fi=i;P.style.setProperty('--fc',FAC[i].c)}
 document.addEventListener('click',e=>{if(Date.now()-(window.dragJustEnded||0)<350)return;const t=e.target;if(!t.closest('#p,#plb'))return
@@ -648,7 +650,7 @@ if(f){setFac(+f.dataset.fac);return}}
  if(t.matches('.filters span')){filt=t.textContent;sel=-1;return render()}
  {const z=t.closest('.go.lockb');if(z){z.classList.remove('hit');void z.offsetWidth;z.classList.add('hit');return}}
  if(t.dataset.d){const i=t.parentNode.querySelector('input');i.value=Math.max(1,(+i.value||1)+(+t.dataset.d));return}
- if(t.dataset.a){const c=t.closest('.card'),x=c?flat[+c.dataset.i]:flat[sel];if(window.PD&&x&&x.ship){const r=PD.shipAct(t.dataset.a,x);if(r)toast(r);return render()}return toast(t.dataset.a==='valt'?'Beüzemelve: '+x.n:'Megvetted: '+x.n)}
+ if(t.dataset.a){const c=t.closest('.card'),x=c?flat[+c.dataset.i]:flat[sel];if(window.PD&&x&&x.ship){const r=PD.shipAct(t.dataset.a,x);if(r)toast(r);render();const j=flat.findIndex(y=>y&&y.ship&&y.k===x.k);if(j>=0&&j!==sel){sel=j;render()}return}return toast(t.dataset.a==='valt'?'Beüzemelve: '+x.n:'Megvetted: '+x.n)}
  if(t.dataset.sell&&window.PD&&flat[sel]&&flat[sel].sell){flat[sel].sell();return render()}
  if(t.matches('.go')&&window.PD&&flat[sel]&&flat[sel].run){const q=+(t.closest('.detail')?.querySelector('.qty input')?.value||1);PD.runCard(flat[sel],q);return render()}
  if(t.matches('.go')){return toast('Megvetted: '+t.closest('.detail').querySelector('input').value+' × '+flat[sel][0])}
@@ -656,8 +658,8 @@ if(f){setFac(+f.dataset.fac);return}}
  {const d=t.closest('.dsc'),dq=d&&d.querySelector('.price.lock');if(dq){dq.classList.remove('hit');void dq.offsetWidth;dq.classList.add('hit')}}
  {const z=t.closest('.card');if(z&&z.querySelector('.price.lock')){const i=z.dataset.i;setTimeout(()=>{const q=document.querySelector('.card[data-i="'+i+'"] .price.lock');if(q){q.classList.remove('hit');void q.offsetWidth;q.classList.add('hit')}},0)}}
   {const z=t.closest('[data-bf]');if(z){filt=z.dataset.bf;sel=-1;return render()}}
- const c=t.closest('.card');if(c){sel=+c.dataset.i;return render()}
- if(sel>=0&&!t.closest('.detail,.hero,.hinfo')){sel=-1;render()}})
+ const c=t.closest('.card');if(c){sel=+c.dataset.i;render();if(c.classList.contains('ship')){const h=document.querySelector('#p .hero');if(h&&getComputedStyle(h).position!=='sticky')setTimeout(()=>document.querySelector('#p .hero')?.scrollIntoView({block:'start'}),60)}return}
+ if(sel>=0&&!(cur==='hangar'&&sub===0)&&!t.closest('.detail,.hero,.hinfo')){sel=-1;render()}})
 addEventListener('keydown',e=>{const lb=document.getElementById('plb');if(e.key==='Escape'&&lb.classList.contains('on')){lb.classList.remove('on');return}if(e.key==='Escape'&&cur){cur=null;render()}})
 const h=location.hash.slice(1);if(MENU.some(x=>x[0]===h)){cur=h;render()}
 addEventListener('resize',()=>{if(cur==='dokk'&&sub===1){window.BAYA=0;render()}})

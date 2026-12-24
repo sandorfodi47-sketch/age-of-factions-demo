@@ -22,7 +22,9 @@ window.PD = (() => {
   function slotText(k) { const [l, g] = shipSlots(k); return l + ' lézer · ' + g + ' pajzs · ' + driveSlots(k) + ' hajtómű · ' + cpuSlots(k) + ' processzor'; }
   function shipAct(a, x) {
     const m = models[x.k];
-    if (!(mode === 'intro' || mode === 'over' || canRefit())) return 'Hajót váltani a saját anyahajód zöld körén belül vagy a kezdőképernyőn lehet';
+    // venni bárhol lehet (Sanyi 2026-12-24), beüzemelni csak a saját anyahajónál vagy a kezdőképernyőn
+    const free = mode === 'intro' || mode === 'over' || canRefit();
+    if (a !== 'vesz' && !free) return 'Beüzemelni a saját anyahajód zöld körén belül vagy a kezdőképernyőn tudod';
     if (a === 'vesz') {
       if (owns(x.k)) return '';
       if (pilotLevel() < (m.level ?? 1)) return 'Még ' + m.level + '. szint kell (most ' + pilotLevel() + '.)';
@@ -30,6 +32,7 @@ window.PD = (() => {
       if (g || c) return 'Hiányzik: ' + [g ? fmt(g) + ' G' : '', c ? fmt(c) + ' ' + crystalName : ''].filter(Boolean).join(' + ');
       profile.credits -= m.price || 0; profile.crystals -= m.crystals || 0; profile.ships.push(x.k);
       notify('Új hajó a hangárban · ' + m.name);
+      if (!free) { saveProfile(); hud(); return 'Megvetted: ' + m.name + ' · beüzemelni az anyahajódnál tudod'; }
     }
     if (x.k !== hull) leaveGear(cfgNo(), hull);
     hull = x.k; profile.hull = x.k; saveProfile();
@@ -330,5 +333,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();
