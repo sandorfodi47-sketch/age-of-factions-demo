@@ -2789,7 +2789,7 @@ function laserDamage(target) { return (models[hull].damage * laserFactor(target)
 const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
 // a lövedékek színe egy helyen: ilyen a lézer, a szorzó a cella fölött és a „kész” felirat is (Sanyi 2026-12-24)
 const ammoColors = {laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b', heal:'#4dff8a'};
-const slotColor = a => ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || (a === 'bomb' ? bombColor : a === 'emp' ? empColor : mineTypes[a]?.color || window.slotMarkColor?.(a) || '');
+const slotColor = a => (['rpierce', 'mpierce', 'mshield'].includes(a) && window.slotMarkColor?.(a)) || ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || (a === 'bomb' ? bombColor : a === 'emp' ? empColor : mineTypes[a]?.color || window.slotMarkColor?.(a) || '');
 const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6',
   rocket:'×1', rocket2:'×2', rocket3:'×4', rocket4:'×6', eco:'×2', hstrm:'×4'}; // rakétánál a Rakéta I sebzéséhez képest (5 · 10 · 20 · 30), sorozatnál rakétánként; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }

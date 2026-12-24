@@ -28,13 +28,14 @@
     uni:['#6fc3ff', '<circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'],
     alien:['#7dff8a', '<g stroke="#04101a" stroke-width="1"><path fill="#7dff8a" d="M2.6 .9 5.2 3.7Q8 2.8 10.8 3.7L13.4 .9 14.4 6.6Q14.8 11.6 11.8 14L10.2 12.4 8.8 14.8H7.2L5.8 12.4 4.2 14Q1.2 11.6 1.6 6.6Z"/></g><g fill="#04101a" stroke="none"><path d="M3.8 6.2 7 7.9Q6.4 10 4.8 9.4 3.6 8.6 3.8 6.2ZM12.2 6.2 9 7.9Q9.6 10 11.2 9.4 12.4 8.6 12.2 6.2Z"/></g>'], // kis szörnyfej
     pilot:['#ff8fa8', '<g fill="#ff8fa8" stroke="#04101a" stroke-width="1"><path d="M1.8 15.2C1.8 11 4.2 8.8 8 8.8s6.2 2.2 6.2 6.4z"/><circle cx="8" cy="4.5" r="3.7"/></g>'], // bábu: másik játékos
-    drain:['#5ff6f0', '<path fill="#5ff6f0" stroke="#04101a" stroke-width="1" d="M8 .8l6 2.2v4.4c0 3.9-2.7 6.5-6 7.9-3.3-1.4-6-4-6-7.9V3z"/><path d="M8 3.6v6.6M5 7.6l3 3 3-3" stroke="#04222e" stroke-width="1.9"/>'], // pajzs, befelé nyíllal: szívó
+    drain:['#5ff6f0', '<path d="M2.7 3.3L4.1 4.1L4.1 5.7L2.7 6.5L1.3 5.7L1.3 4.1ZM4.4 6.4L5.9 7.2L5.9 8.8L4.4 9.6L3.0 8.8L3.0 7.2ZM6.2 9.5L7.6 10.3L7.6 11.9L6.2 12.7L4.8 11.9L4.8 10.3ZM8.0 12.5L9.4 13.3L9.4 15.0L8.0 15.8L6.6 15.0L6.6 13.3ZM4.4 0.2L5.9 1.0L5.9 2.7L4.4 3.5L3.0 2.7L3.0 1.0ZM6.2 3.3L7.6 4.1L7.6 5.7L6.2 6.5L4.8 5.7L4.8 4.1ZM8.0 6.4L9.4 7.2L9.4 8.8L8.0 9.6L6.6 8.8L6.6 7.2ZM9.8 9.5L11.2 10.3L11.2 11.9L9.8 12.7L8.4 11.9L8.4 10.3ZM11.6 12.5L13.0 13.3L13.0 15.0L11.6 15.8L10.1 15.0L10.1 13.3ZM8.0 0.2L9.4 1.0L9.4 2.7L8.0 3.5L6.6 2.7L6.6 1.0ZM9.8 3.3L11.2 4.1L11.2 5.7L9.8 6.5L8.4 5.7L8.4 4.1ZM11.6 6.4L13.0 7.2L13.0 8.8L11.6 9.6L10.1 8.8L10.1 7.2ZM13.3 9.5L14.7 10.3L14.7 11.9L13.3 12.7L11.9 11.9L11.9 10.3Z" stroke="#04182a" stroke-width="2.2"/><path fill="#8fd4ff" stroke="none" d="M2.7 3.3L4.1 4.1L4.1 5.7L2.7 6.5L1.3 5.7L1.3 4.1ZM4.4 6.4L5.9 7.2L5.9 8.8L4.4 9.6L3.0 8.8L3.0 7.2ZM6.2 9.5L7.6 10.3L7.6 11.9L6.2 12.7L4.8 11.9L4.8 10.3ZM8.0 12.5L9.4 13.3L9.4 15.0L8.0 15.8L6.6 15.0L6.6 13.3ZM4.4 0.2L5.9 1.0L5.9 2.7L4.4 3.5L3.0 2.7L3.0 1.0ZM6.2 3.3L7.6 4.1L7.6 5.7L6.2 6.5L4.8 5.7L4.8 4.1ZM8.0 6.4L9.4 7.2L9.4 8.8L8.0 9.6L6.6 8.8L6.6 7.2ZM9.8 9.5L11.2 10.3L11.2 11.9L9.8 12.7L8.4 11.9L8.4 10.3ZM11.6 12.5L13.0 13.3L13.0 15.0L11.6 15.8L10.1 15.0L10.1 13.3ZM8.0 0.2L9.4 1.0L9.4 2.7L8.0 3.5L6.6 2.7L6.6 1.0ZM9.8 3.3L11.2 4.1L11.2 5.7L9.8 6.5L8.4 5.7L8.4 4.1ZM11.6 6.4L13.0 7.2L13.0 8.8L11.6 9.6L10.1 8.8L10.1 7.2ZM13.3 9.5L14.7 10.3L14.7 11.9L13.3 12.7L11.9 11.9L11.9 10.3Z"/>'], // a pajzscsík méhsejtes ikonja élesen újrarajzolva (a kép ekkorában elmosódik): pajzsszívó (Sanyi 2026-12-24)
     shield:['#5ff6f0', '<path d="M8 1.5l5.5 2v4c0 3.5-2.5 5.8-5.5 7-3-1.2-5.5-3.5-5.5-7v-4z"/>'],
+    refill:['#5ff6f0', '<path d="M8 1l6 2.1v4.3c0 3.8-2.7 6.2-6 7.6-3.3-1.4-6-3.8-6-7.6V3.1z" stroke-width="1.6"/><path d="M8 5v5.6M5.2 7.8h5.6" stroke="#7dff8a" stroke-width="1.6"/>'], // pajzstöltő: pajzsban vékony zöld kereszt (Sanyi 2026-12-24)
     ally:['#8dffb0', '<path d="M8 2.5v11M2.5 8h11"/>'],
     blind:['#fff3b0', '<path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6z" fill="#fff3b0"/>'],
     freeze:['#a8ecff', '<path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M6 2l2 2 2-2M6 14l2-2 2 2"/>'],
     slow:['#ffb03a', '<g fill="#ffb03a" stroke="none"><path d="M8.5 0L2 7.5h3.5l1.5-1.3 1.5 1.3 1-1L11.5 0z"/><path d="M4.5 9.5l1.5-1 1.5 1.3 2-1.5 4 .2L5.5 16l1.5-5.5z" transform="translate(1.5 0)"/></g>'],
-    pierce:['#ff7ad8', '<g fill="#ff7ad8" stroke="none"><path d="M7 .8L1.5 2.8v4.7c0 3.5 2 6 4.7 7.5L7.4 11 5 8.5l2.4-3z"/><path d="M9.2 .8l5.3 2v4.7c0 3.5-2.3 6.2-6 7.7L9.8 11 7.3 8.5l2.4-3z"/></g>'],
+    pierce:['#a9b7c6', '<g fill="#a9b7c6" stroke="none"><path d="M7 .8L1.5 2.8v4.7c0 3.5 2 6 4.7 7.5L7.4 11 5 8.5l2.4-3z"/><path d="M9.2 .8l5.3 2v4.7c0 3.5-2.3 6.2-6 7.7L9.8 11 7.3 8.5l2.4-3z"/></g>'],
     boom:['#ff9a3c', '<ellipse cx="8" cy="8" rx="7" ry="5.4" stroke-width="1.5"/><ellipse cx="8" cy="8" rx="4.1" ry="3" stroke-width="1.5"/><ellipse cx="8" cy="8" rx="1.4" ry=".9" fill="#ff9a3c" stroke-width=".8"/>'], // lökéshullám, a bomba robbanásának színében (Sanyi 2026-12-24)
     // minden eszköznek van jele (Sanyi 2026-12-24): áthúzott halvány bábu = álcázás, ház = haza, dupla nyíl = gyorsítás, távolság = hatótáv
     cloak:['#aab6c4', '<g fill="#aab6c4" fill-opacity=".6" stroke="#04101a" stroke-width="1"><path d="M1.8 15.2C1.8 11 4.2 8.8 8 8.8s6.2 2.2 6.2 6.4z"/><circle cx="8" cy="4.5" r="3.7"/></g><path d="M1.6 13.6L14.4 2.4" stroke="#04101a" stroke-width="3"/><path d="M1.6 13.6L14.4 2.4" stroke="#eef3f8" stroke-width="1.5"/>'],
@@ -43,6 +44,8 @@
     range:['#ffe08a', '<path d="M1.2 3.2v9.6M14.8 3.2v9.6M3.6 8h8.8M6 5.4L3.4 8 6 10.6M10 5.4L12.6 8 10 10.6" stroke-width="1.7"/>'],
     fx:['#ffcf4a', '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>']
   };
+  // törött pajzs: a páncéltörő a páncélcsík acélszürkéjében, a pajzsbontó a pajzscsík kékjében
+  marks.strip = ['#5fb2ff', marks.pierce[1].replace('#a9b7c6', '#5fb2ff')];
   // ugyanez a hullám az aknáé, a felfedő aknáé és a Zavaró impulzusé, mindegyik a saját robbanása színében
   for (const [k, c] of [['boommine', '#ffbc64'], ['boomreveal', '#e8e8ff'], ['boomemp', '#6ebeff']]) marks[k] = [c, marks.boom[1].replace('#ff9a3c', c)];
   // tűzijáték: szétnyíló szikrák, a kicsi, közepes és nagy egyre nagyobb
@@ -53,9 +56,9 @@
     ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
     rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],
     ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['drain', 'Pajzsot szív'], sar2:['drain', 'Sok pajzsot szív'], cbr:['drain', 'Sebez és pajzsot szív'],
-    bomb:['boom', 'Mindenkit sebez körülötted'], mine:['boommine', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['boomreveal', 'Elveszítik a célpontjukat'], emp:['boomemp', 'Elveszítenek szem elől'],
+    bomb:['boom', 'Mindenkit sebez körülötted'], mine:['boommine', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['strip', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['boomreveal', 'Elveszítik a célpontjukat'], emp:['boomemp', 'Elveszítenek szem elől'],
     fws:['fw1', 'Kicsi'], fwm:['fw2', 'Közepes'], fwl:['fw3', 'Nagy'],
-    homejump:['home', 'Haza az anyahajóhoz'], cpucloak:['cloak', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['range', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'shield', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['speed', 'Gyorsabb · 5 mp']
+    homejump:['home', 'Haza az anyahajóhoz'], cpucloak:['cloak', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['range', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'refill', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['speed', 'Gyorsabb · 5 mp']
   };
   function infoLine(a) {
     const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);
