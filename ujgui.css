@@ -359,6 +359,16 @@ body.ujgui .quickbar #weapon-slots button[data-mark=freeze]::after{background-im
 body.ujgui .quickbar #weapon-slots button[data-mark=slow]::after{background-image:var(--jel-slow)}
 body.ujgui .quickbar #weapon-slots button[data-mark=pierce]::after{background-image:var(--jel-pierce)}
 body.ujgui .quickbar #weapon-slots button[data-mark=boom]::after{background-image:var(--jel-boom)}
+body.ujgui .quickbar #weapon-slots button[data-mark=boommine]::after{background-image:var(--jel-boommine)}
+body.ujgui .quickbar #weapon-slots button[data-mark=boomreveal]::after{background-image:var(--jel-boomreveal)}
+body.ujgui .quickbar #weapon-slots button[data-mark=boomemp]::after{background-image:var(--jel-boomemp)}
+body.ujgui .quickbar #weapon-slots button[data-mark=cloak]::after{background-image:var(--jel-cloak)}
+body.ujgui .quickbar #weapon-slots button[data-mark=home]::after{background-image:var(--jel-home)}
+body.ujgui .quickbar #weapon-slots button[data-mark=speed]::after{background-image:var(--jel-speed)}
+body.ujgui .quickbar #weapon-slots button[data-mark=range]::after{background-image:var(--jel-range)}
+body.ujgui .quickbar #weapon-slots button[data-mark=fw1]::after{background-image:var(--jel-fw1)}
+body.ujgui .quickbar #weapon-slots button[data-mark=fw2]::after{background-image:var(--jel-fw2)}
+body.ujgui .quickbar #weapon-slots button[data-mark=fw3]::after{background-image:var(--jel-fw3)}
 body.ujgui .quickbar #weapon-slots button.empty{opacity:.75}
 body.ujgui .quickbar #ug-pagebox>button{font-size:calc(var(--hx)*.33)!important}
 body.ujgui .quickbar #ug-pagebox>button svg{width:calc(var(--hx)*.5)!important;height:calc(var(--hx)*.5)!important}

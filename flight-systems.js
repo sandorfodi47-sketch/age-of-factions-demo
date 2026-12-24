@@ -1561,7 +1561,7 @@ function startNova(from, range, damage, hits) {
 // és akit elér, azon 3 mp-ig villámlik a zavarás (addig nem céloz). A bomba és az aknák robbanása ugyanez a hullám,
 // a saját színükben, pontosan addig, ameddig sebeznek
 let empWaves = [], empMarks = [];
-const empRange = 600;
+const empRange = 600, empColor = '#6ebeff';
 function startWave(from, range, color, time, hits = []) {
   const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)).join(','), emp = range === empRange;
   empWaves.push({x:from.x, y:from.y, range, time, rgb, emp, age:0, hits:hits.map(unit => ({unit, at:distance(unit, from)}))});
@@ -2789,8 +2789,9 @@ function laserDamage(target) { return (models[hull].damage * laserFactor(target)
 const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
 // a lövedékek színe egy helyen: ilyen a lézer, a szorzó a cella fölött és a „kész” felirat is (Sanyi 2026-12-24)
 const ammoColors = {laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b', heal:'#4dff8a'};
-const slotColor = a => ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || (a === 'bomb' ? bombColor : mineTypes[a]?.color || '');
-const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6'}; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
+const slotColor = a => ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || (a === 'bomb' ? bombColor : a === 'emp' ? empColor : mineTypes[a]?.color || window.slotMarkColor?.(a) || '');
+const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6',
+  rocket:'×1', rocket2:'×2', rocket3:'×4', rocket4:'×6', eco:'×2', hstrm:'×4'}; // rakétánál a Rakéta I sebzéséhez képest (5 · 10 · 20 · 30), sorozatnál rakétánként; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
 function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
 // Zöld keret (Sanyi 2026-12-24): ami ki van választva vagy épp használatban van: a betöltött lézercella, a kiválasztott rakéta,
@@ -2822,7 +2823,7 @@ function refreshSlots() {
       button.querySelector('strong').textContent = action === 'ammoPick' ? (item?.name ?? 'Lőszer') + ' ▴' : action === 'rocketPick' ? (item?.name ?? 'Rakéta') + ' ▴' : fixedSlots[action];
       button.querySelector('small').textContent = amount;
       button.classList.remove('empty'); button.classList.toggle('out', amount === 0);
-      button.dataset.tag = action === 'ammoPick' ? ammoTags[laserMode] || '' : ''; button.dataset.mark = window.slotMark?.(shown) || '';
+      button.dataset.tag = ammoTags[shown] || ''; button.dataset.mark = window.slotMark?.(shown) || '';
       button.classList.toggle('armed', action === 'fire' && autoFire);
       button.classList.toggle('loaded', action === 'ammoPick');
       button.classList.toggle('rocket-sel', action === 'rocketPick');
@@ -2951,7 +2952,7 @@ function weaponAction(action) {
   }
   if (mineTypes[action]) { snd('akna'); mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
-  if (action==='emp') { snd('impulzus'); const hit = targets.filter(unit => unit.hp>0 && !isAlly(unit) && distance(unit,player)<empRange); for (const unit of hit) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; startWave(player, empRange, '#6ebeff', 1.15, hit); burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · ' + (hit.length ? hit.length + ' ellenfél elveszítette a célzást' : 'nincs ellenfél a közelben')); }
+  if (action==='emp') { snd('impulzus'); const hit = targets.filter(unit => unit.hp>0 && !isAlly(unit) && distance(unit,player)<empRange); for (const unit of hit) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; startWave(player, empRange, empColor, 1.15, hit); burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · ' + (hit.length ? hit.length + ' ellenfél elveszítette a célzást' : 'nincs ellenfél a közelben')); }
   saveProfile();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés

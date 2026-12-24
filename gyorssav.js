@@ -36,17 +36,26 @@
     slow:['#ffb03a', '<g fill="#ffb03a" stroke="none"><path d="M8.5 0L2 7.5h3.5l1.5-1.3 1.5 1.3 1-1L11.5 0z"/><path d="M4.5 9.5l1.5-1 1.5 1.3 2-1.5 4 .2L5.5 16l1.5-5.5z" transform="translate(1.5 0)"/></g>'],
     pierce:['#ff7ad8', '<g fill="#ff7ad8" stroke="none"><path d="M7 .8L1.5 2.8v4.7c0 3.5 2 6 4.7 7.5L7.4 11 5 8.5l2.4-3z"/><path d="M9.2 .8l5.3 2v4.7c0 3.5-2.3 6.2-6 7.7L9.8 11 7.3 8.5l2.4-3z"/></g>'],
     boom:['#ff9a3c', '<ellipse cx="8" cy="8" rx="7" ry="5.4" stroke-width="1.5"/><ellipse cx="8" cy="8" rx="4.1" ry="3" stroke-width="1.5"/><ellipse cx="8" cy="8" rx="1.4" ry=".9" fill="#ff9a3c" stroke-width=".8"/>'], // lökéshullám, a bomba robbanásának színében (Sanyi 2026-12-24)
+    // minden eszköznek van jele (Sanyi 2026-12-24): áthúzott halvány bábu = álcázás, ház = haza, dupla nyíl = gyorsítás, távolság = hatótáv
+    cloak:['#aab6c4', '<g fill="#aab6c4" fill-opacity=".6" stroke="#04101a" stroke-width="1"><path d="M1.8 15.2C1.8 11 4.2 8.8 8 8.8s6.2 2.2 6.2 6.4z"/><circle cx="8" cy="4.5" r="3.7"/></g><path d="M1.6 13.6L14.4 2.4" stroke="#04101a" stroke-width="3"/><path d="M1.6 13.6L14.4 2.4" stroke="#eef3f8" stroke-width="1.5"/>'],
+    home:['#8fd0ff', '<path d="M1.6 8.2L8 2l6.4 6.2" /><path fill="#8fd0ff" fill-opacity=".35" d="M3.7 7.6v6.2h8.6V7.6"/><path d="M8 13.6v-3"/>'],
+    speed:['#5fe3ff', '<path d="M2.6 3l5.2 5-5.2 5M8.2 3l5.2 5-5.2 5" stroke-width="2.4"/>'],
+    range:['#ffe08a', '<path d="M1.2 3.2v9.6M14.8 3.2v9.6M3.6 8h8.8M6 5.4L3.4 8 6 10.6M10 5.4L12.6 8 10 10.6" stroke-width="1.7"/>'],
     fx:['#ffcf4a', '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>']
   };
+  // ugyanez a hullám az aknáé, a felfedő aknáé és a Zavaró impulzusé, mindegyik a saját robbanása színében
+  for (const [k, c] of [['boommine', '#ffbc64'], ['boomreveal', '#e8e8ff'], ['boomemp', '#6ebeff']]) marks[k] = [c, marks.boom[1].replace('#ff9a3c', c)];
+  // tűzijáték: szétnyíló szikrák, a kicsi, közepes és nagy egyre nagyobb
+  for (const [k, c, z] of [['fw1', '#ffcf4a', .62], ['fw2', '#ff8ad8', .8], ['fw3', '#c79bff', 1]]) marks[k] = [c, '<g transform="translate(8 8) scale(' + z + ') translate(-8 -8)"><path d="M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4M2.9 2.9l2.8 2.8M10.3 10.3l2.8 2.8M13.1 2.9l-2.8 2.8M5.7 10.3l-2.8 2.8"/></g>'];
   const info = {
     laser:['uni', 'Univerzális · ×1'], pulse:['uni', 'Univerzális · ×2'], x3:['uni', 'Univerzális · ×3'], x4:['uni', 'Univerzális · ×4'], x6:['uni', 'Univerzális · ×6, a legerősebb'],
     ion:['drain', 'Pajzsot szív, a tiédet tölti'], xa:['alien', 'Szörny ellen ×3,5 · játékos ×2'], pvp:['pilot', 'Játékos ellen ×5 · szörny ×1'], heal:['ally', 'Csapattársat gyógyít'],
     ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
     rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],
     ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['drain', 'Pajzsot szív'], sar2:['drain', 'Sok pajzsot szív'], cbr:['drain', 'Sebez és pajzsot szív'],
-    bomb:['boom', 'Mindenkit sebez körülötted'], mine:['uni', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['fx', 'Elveszítik a célpontjukat'], emp:['fx', 'Elveszítenek szem elől'],
-    fws:['fx', 'Kicsi'], fwm:['fx', 'Közepes'], fwl:['fx', 'Nagy'],
-    homejump:['fx', 'Haza az anyahajóhoz'], cpucloak:['fx', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['fx', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'shield', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['fx', 'Gyorsabb · 5 mp']
+    bomb:['boom', 'Mindenkit sebez körülötted'], mine:['boommine', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['boomreveal', 'Elveszítik a célpontjukat'], emp:['boomemp', 'Elveszítenek szem elől'],
+    fws:['fw1', 'Kicsi'], fwm:['fw2', 'Közepes'], fwl:['fw3', 'Nagy'],
+    homejump:['home', 'Haza az anyahajóhoz'], cpucloak:['cloak', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['range', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'shield', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['speed', 'Gyorsabb · 5 mp']
   };
   function infoLine(a) {
     const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);
@@ -55,6 +64,7 @@
   // ugyanez a jel kicsiben a gyorssáv gombjain, a hatszög csúcsában (ujgui.css: data-mark); az általános célkereszt és villám nem mond semmit, az nem kerül ki
   const slotMarks = Object.keys(marks).filter(k => k !== 'uni' && k !== 'fx');
   for (const k of slotMarks) document.documentElement.style.setProperty('--jel-' + k, 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="' + marks[k][0] + '" stroke-width="' + (k === 'ally' ? 3.4 : 2) + '" stroke-linejoin="round" stroke-linecap="round">' + marks[k][1] + '</svg>') + '")');
+  window.slotMarkColor = a => { const m = info[a]?.[0]; return slotMarks.includes(m) ? marks[m][0] : ''; };
   window.slotMark = a => { const m = info[a]?.[0]; return slotMarks.includes(m) ? m : ''; };
   window.slotInfo = infoLine; // a gyorssávról nyíló cellalista is ezt mutatja
 
