@@ -431,7 +431,7 @@ function aiRefit(unit, p, k = aiKit(p), level = aiLevel(p)) { // vásárlás vag
   Object.assign(unit, {type:k.type, kit:k, level, name:p.name + ' · ' + level, title:p.name, rank:aiC(p).mark ? 1 : 0, heavy:level >= 10, maxHp:k.hp, hp:Math.max(1, k.hp * h), maxShield:k.shield, shield:k.shield * s, absorb:k.absorb, armor:k.armor, armorMax:k.armorMax, armorCut:k.cut, hit:k.shotP, unitHit:k.shotP});
   unit.gear = {drones:p.drones.map(d => ({type:d.type, level:droneLevel(d)})), formation:p.form || 'alap', mira:p.pet?.fuel > 0 ? Math.max(1, p.pet.level) : 0, plates:p.plates[0], slots:plateSlots(k.type), tier:p.plates[1], mod:p.mod, shield:1};
   if (!unit.gear.mira) unit.mira = null;
-  else { const hp = Math.round(k.hp * .6), sh = Math.round(k.shield * .4); unit.mira ||= {x:unit.x - 60, y:unit.y + 40, angle:0, hp, shield:sh, cool:1, flash:0, hitAt:-99, v:0, down:0}; Object.assign(unit.mira, {level:unit.gear.mira, maxHp:hp, maxShield:sh, hp:Math.min(unit.mira.hp, hp), shield:Math.min(unit.mira.shield, sh), show:{laser:k.petA > 0, shield:p.pet.level >= 3, drive:p.pet.level >= 5, armor:p.mod > 0}}); }
+  else { const hp = Math.round(k.hp * .6), sh = Math.round(k.shield * .4); unit.mira ||= {x:unit.x - 60, y:unit.y + 40, angle:0, hp, shield:sh, cool:1, flash:0, hitAt:-99, v:0, down:0}; Object.assign(unit.mira, {level:unit.gear.mira, maxHp:hp, maxShield:sh, armorMax:miraArmor(hp, p.mod), armor:Math.min(unit.mira.armor ?? Infinity, miraArmor(hp, p.mod)), hp:Math.min(unit.mira.hp, hp), shield:Math.min(unit.mira.shield, sh), show:{laser:k.petA > 0, shield:p.pet.level >= 3, drive:p.pet.level >= 5, armor:p.mod > 0}}); }
   aiC(p).fresh = false; unit.level = level;
 }
 function aiReconcile(scattered) {

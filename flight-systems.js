@@ -1208,6 +1208,12 @@ function petHpUpCost(n) { return 2500 * n; }                     // n. életfejl
 function petShieldBonus() { return Math.ceil(petLevel() / 2) * .02; } // páratlan szinteken +2% pajzs
 function petDamageBonus() { return Math.floor(petLevel() / 2) * .02; } // páros szinteken +2% sebzés
 function petMaxHp() { return Math.round(maxHp() * .6 * (1 + (profile.pet?.hpUp || 0) * .1)); } // élet: a boltban fejleszthető, szintenként egyszer
+// páncél (Sanyi 2026-12-25): a páncélmodul adja, fokozatonként az élet 10%-a (I. +10% … VI. +60%). A pajzs után, az élet előtt fogy.
+// Nem kopik el: ha 10 mp-ig nem éri találat, másodpercenként 3% visszatöltődik; a bázison indítva tele van. A gépi pilótákéra is ez érvényes.
+const miraArmor = (maxHp, mod) => mod ? Math.round(maxHp * .1 * mod) : 0;
+function petArmorMax() { return miraArmor(petMaxHp(), profile.pet?.armorMod); }
+function miraArmorRegen(m, max, dt) { m.armorMax = max; m.armor = Math.min(max, m.armor ?? max); if (elapsed - m.hitAt > 10) m.armor = Math.min(max, m.armor + max * .03 * dt); }
+function miraArmorHit(m, dmg) { const took = Math.min(m.armor || 0, dmg); if (took > 0) m.armor -= took; return dmg - took; }
 function petMaxShield() {
   if (!profile.pet) return 0; const sum = petGear().gens.reduce((t, k) => t + (equipByKey[k]?.shield || 0), 0);
   return Math.round(models[hull].shield * .5 * (.2 + .8 * Math.min(4, Math.sqrt(sum / 2000))) * (1 + petShieldBonus()));
@@ -1223,6 +1229,7 @@ function petShotDamage(target, ammo) {
 function petFuelUse() { return .5 + petLevel() * .08; }             // üzemanyag másodpercenként
 function petRepairCost() { return 1000 + petLevel() * 1500; }
 // a játékos M.I.R.A.-t lát; a régi mentésekben még „Szárnysegéd” a neve (Sanyi 2026-12-25)
+const petNameMax = 9, petNameClean = s => [...String(s).replace(/[<>&\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim()].slice(0, petNameMax).join('').trim(); // saját név: 1–9 karakter
 const petName = d => !d.name || d.name === 'Szárnysegéd' ? 'M.I.R.A.' : d.name;
 // mit csináljon: pipával állítható (M.I.R.A. fül)
 const petOptLabels = [['fight','Harcoljon (a célpontodra lő)'], ['guard','Védjen (arra lő, aki rád lő, ha nincs célpontod)'], ['heal','Gyógyítson (Javító lézerrel tölti az életedet)'], ['loot','Érceket és zsákmányt szedjen'], ['bonus','Fényládákat szedjen'], ['wisp','Lidércfényeket szedjen'], ['chest','Kincsesládákat nyisson (ha van kulcs)']];
@@ -1239,18 +1246,18 @@ function petWants(drop) {
 function petToggle() {
   const d = profile.pet;
   if (!d) { notify('Még nincs M.I.R.A.-d · Társak → M.I.R.A.'); return; }
-  if (pet.on) { pet.on = false; d.hp = pet.hp; notify('M.I.R.A. visszatért a hangárba'); saveProfile(); return; }
+  if (pet.on) { pet.on = false; d.hp = pet.hp; d.armorHp = pet.armor; notify(petName(d) + ' visszatért a hangárba'); saveProfile(); return; }
   if (d.dead) { notify('A M.I.R.A.-t lelőtték · előbb javítsd meg (Társak → M.I.R.A.)'); return; }
   if (d.fuel <= 0) { notify('Nincs üzemanyag a M.I.R.A.-ban'); return; }
   pet.on = true; pet.x = player.x - 60; pet.y = player.y + 40; pet.angle = player.angle;
-  pet.hp = Math.min(petMaxHp(), d.hp ?? petMaxHp()); pet.shield = petMaxShield(); pet.cool = .5;
+  pet.hp = Math.min(petMaxHp(), d.hp ?? petMaxHp()); pet.shield = petMaxShield(); pet.armor = canRefit() ? petArmorMax() : Math.min(petArmorMax(), d.armorHp ?? petArmorMax()); pet.cool = .5;
   notify(petName(d) + ' indul (' + d.level + '. szint)');
 }
 function petGainXp(points) {
   const d = profile.pet; if (!d || !pet.on || d.level >= petMaxLevel) return;
   d.xp += points;
   while (d.level < petMaxLevel && d.xp >= petXpNeed(d.level + 1)) {
-    d.level++; pet.hp = petMaxHp(); pet.shield = petMaxShield();
+    d.level++; pet.hp = petMaxHp(); pet.shield = petMaxShield(); pet.armor = petArmorMax();
     notify('M.I.R.A. ' + d.level + '. szint! ' + (d.level % 2 ? '+2% pajzs' : '+2% sebzés') + ' · új helyek nyithatók, élet fejleszthető');
     burst(pet.x, pet.y, '#7dffd0', 24);
   }
@@ -1258,7 +1265,7 @@ function petGainXp(points) {
 function petStep(dt) {
   const d = profile.pet; if (!d) return;
   if (!pet.on) { if (!d.dead && d.hp !== undefined) d.hp = Math.min(petMaxHp(), d.hp + petMaxHp() * .02 * dt); return; } // hangárban lassan gyógyul
-  if (player.hp <= 0) { pet.on = false; d.hp = pet.hp; return; }
+  if (player.hp <= 0) { pet.on = false; d.hp = pet.hp; d.armorHp = pet.armor; return; }
   const opts = petOpts();
   let target = opts.fight && selected?.hp > 0 && !isAlly(selected) && distance(player, selected) < 700 ? selected : null;
   let firing = target && (autoFire || selected.combatTarget === player);
@@ -1267,7 +1274,7 @@ function petStep(dt) {
   if (!firing && (!pet.grab || !drops.includes(pet.grab) || distance(pet.grab, player) > 700)) pet.grab = drops.filter(dr => distance(dr, player) < 600 && petWants(dr)).sort((a, b) => distance(a, pet) - distance(b, pet))[0] || null;
   if (firing) pet.grab = null;
   d.fuel = Math.max(0, d.fuel - petFuelUse() * dt * (firing ? 1.5 : 1));
-  if (d.fuel <= 0) { pet.on = false; d.hp = pet.hp; notify('Elfogyott a M.I.R.A. üzemanyaga, leállt'); saveProfile(); return; }
+  if (d.fuel <= 0) { pet.on = false; d.hp = pet.hp; d.armorHp = pet.armor; notify('Elfogyott a M.I.R.A. üzemanyaga, leállt'); saveProfile(); return; }
   // a hajó bal-felső oldalán repül, hogy a névfelirat ne takarja
   const goal = pet.grab || {x:player.x - 82, y:player.y - 34}, gap = distance(pet, goal);
   // nyugodt tempó tehetetlenséggel: lassan gyorsul és lassít; gyűjtéskor 100, követéskor a hajó sebessége
@@ -1282,6 +1289,7 @@ function petStep(dt) {
   const want = firing ? bearing(pet, target) : gap > 20 ? bearing(pet, goal) : player.angle;
   let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
   if (elapsed - pet.hitAt > 4) pet.shield = Math.min(petMaxShield(), pet.shield + petMaxShield() * .08 * dt);
+  miraArmorRegen(pet, petArmorMax(), dt);
   pet.flash = Math.max(0, pet.flash - dt);
   pet.healBeam = Math.max(0, (pet.healBeam || 0) - dt); pet.healCool = (pet.healCool || 0) - dt;
   if (opts.heal && petMeds() && pet.healCool <= 0 && player.hp > 0 && player.hp < maxHp() && distance(pet, player) < 420) {
@@ -1303,8 +1311,8 @@ function petHitTest(shot) {
   if (!pet.on || distance(shot, pet) > (pet.shield > 0 ? 24 : 17)) return false;
   shot.life = 0; pet.hitAt = elapsed; pet.flash = .2;
   let dmg = shot.damage * (1 - petArmorReduce()); const took = Math.min(pet.shield, dmg * petAbsorb()); pet.shield -= took; dmg -= took; // páncélmodul: %-os csökkentés; a pajzs a sebzés egy részét elnyeli
-  pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
-  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; burst(pet.x, pet.y, '#ffb378', 26);
+  dmg = miraArmorHit(pet, dmg); pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
+  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; delete profile.pet.armorHp; burst(pet.x, pet.y, '#ffb378', 26);
     if (cpuOn('petRepair') && profile.credits >= petRepairCost()) { profile.credits -= petRepairCost(); profile.pet.dead = false; profile.pet.hp = petMaxHp(); notify('A M.I.R.A.-t lelőtték · a M.I.R.A.-javító megjavította (' + fmt(petRepairCost()) + ' G)'); }
     else notify('⚠ A M.I.R.A.-t lelőtték! Javítás: Társak → M.I.R.A.');
     saveProfile(); }
@@ -1359,6 +1367,14 @@ function drawPet(g) {
   if (!pet.on || !profile.pet) return;
   if (pet.healBeam > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pet.healBeam * 3; g.strokeStyle = '#4dff8a'; g.lineWidth = 2.5; g.shadowColor = '#4dff8a'; g.shadowBlur = 10; g.beginPath(); g.moveTo(pet.x, pet.y); g.lineTo(player.x, player.y); g.stroke(); g.restore(); }
   drawPetBody(g, pet, petLevel(), profile.pet.look || '', petShow(), petMaxShield(), petMaxHp());
+  drawPetName(g, pet, petLevel(), petName(profile.pet), '#9fffd9');
+}
+// a csíkok a test alatt kezdődnek (a nagy szintű M.I.R.A. hosszabb), a neve a csíkok alatt van (Sanyi 2026-12-25)
+function petBarY(lvl) { const l = Math.max(1, lvl); return Math.max(24, (26 + (l - 1) * 1.1) * (1.15 + l * .05) / 2 + 5); }
+function drawPetName(g, m, lvl, name, color) {
+  const z = 1 / camera.scale, y = m.y + petBarY(lvl) + (m.armorMax > 0 ? 3 : 2) * 3.6 * z + 10 * z;
+  g.save(); g.font = '700 ' + 12 * z + 'px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 3.5 * z; g.strokeStyle = '#050910dd'; g.fillStyle = color;
+  g.strokeText(name, m.x, y); g.fillText(name, m.x, y); g.restore();
 }
 // közös rajzoló: a te M.I.R.A.-d és a gépi pilótáké
 function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
@@ -1376,10 +1392,11 @@ function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
   g.restore();
   if (pet.shield > 0 && pet.flash > 0) { g.strokeStyle = 'rgba(120,180,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(pet.x, pet.y, 24, 0, Math.PI * 2); g.stroke(); }
   if (!bars) return;
-  const w = 34 / camera.scale, h = 2.6 / camera.scale, y = pet.y + 24;
-  g.fillStyle = '#0009'; g.fillRect(pet.x - w / 2, y, w, h * 2 + 1 / camera.scale);
+  const w = 34 / camera.scale, h = 2.6 / camera.scale, y = pet.y + petBarY(lvl), arm = pet.armorMax > 0, hpY = y + (h + 1 / camera.scale) * (arm ? 2 : 1); // pajzs · páncél (ha van) · élet, mint a hajónál
+  g.fillStyle = '#0009'; g.fillRect(pet.x - w / 2, y, w, hpY - y + h);
+  if (arm) { g.fillStyle = armorColor; g.fillRect(pet.x - w / 2, y + h + 1 / camera.scale, w * Math.min(1, pet.armor / pet.armorMax), h); }
   g.fillStyle = '#4aa8ff'; g.fillRect(pet.x - w / 2, y, w * pet.shield / Math.max(1, maxShield), h);
-  g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, y + h + 1 / camera.scale, w * pet.hp / Math.max(1, maxHp), h);
+  g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, hpY, w * pet.hp / Math.max(1, maxHp), h);
 }
 // 3D-s képek a M.I.R.A. fülön (Sanyi 2026-12-25). A nagy kép az, ami repül: a mostani szint, kinézet és felszerelés.
 // Orral felfelé, eredeti arányban; amíg a modell nem töltődött be (vagy ha nem tölthető), a vonalas rajz látszik.
@@ -1424,12 +1441,22 @@ function buildPet(content, text, redraw) {
   const pic = document.createElement('canvas'); pic.width = 300; pic.height = 300; head.append(pic); petHeadPic(pic);
   const info = document.createElement('div'); head.append(info);
   text(info, 'h3', petName(d) + ' · ' + d.level + '. szint' + (d.level >= petMaxLevel ? ' (max)' : ''));
+  // névadás: 1–9 karakter; üresen marad az eddigi név
+  const form = document.createElement('form'), inp = document.createElement('input'), ok = document.createElement('button'); form.className = 'pet-name';
+  inp.type = 'text'; inp.value = petName(d); inp.maxLength = petNameMax; inp.autocomplete = 'off'; inp.spellcheck = false; inp.setAttribute('aria-label', 'A M.I.R.A. neve, 1–9 karakter'); inp.title = 'Név: 1–9 karakter';
+  ok.type = 'submit'; ok.textContent = 'Átnevezés';
+  const check = () => { const n = petNameClean(inp.value); ok.disabled = !n || n === petName(d); }; check(); inp.addEventListener('input', check);
+  for (const t of ['keydown', 'keyup']) inp.addEventListener(t, e => { if (e.key !== 'Escape') e.stopPropagation(); }); // gépelés közben ne lőjön, ne nyisson panelt
+  form.addEventListener('submit', e => { e.preventDefault(); const n = petNameClean(inp.value); if (!n) return; d.name = n; saveProfile(); notify('Új név: ' + n); redraw(); });
+  form.append(inp, ok); info.append(form);
   const state = pet.on ? 'Repül' : d.dead ? 'Lelőtték, javításra vár' : 'Hangárban';
   text(info, 'p', 'Állapot: ' + state);
   const bar = (label, value, max, color) => { const row = document.createElement('div'); row.className = 'pet-bar'; row.innerHTML = '<span></span><div><i></i></div>'; row.querySelector('span').textContent = label; const i = row.querySelector('i'); i.style.width = Math.max(0, Math.min(100, value / Math.max(1, max) * 100)) + '%'; i.style.background = color; box.append(row); };
   const hpNow = pet.on ? pet.hp : d.dead ? 0 : (d.hp ?? petMaxHp());
   bar('Élet ' + fmt(hpNow) + ' / ' + fmt(petMaxHp()), hpNow, petMaxHp(), '#5dff8a');
   bar('Pajzs ' + fmt(petMaxShield()), pet.on ? pet.shield : petMaxShield(), petMaxShield(), '#4aa8ff');
+  const armMax = petArmorMax(), armNow = d.dead ? 0 : pet.on ? Math.min(armMax, pet.armor ?? armMax) : canRefit() ? armMax : Math.min(armMax, d.armorHp ?? armMax);
+  if (armMax) bar('Páncél ' + fmt(armNow) + ' / ' + fmt(armMax), armNow, armMax, armorColor);
   const lo = petXpNeed(d.level), hi = petXpNeed(d.level + 1);
   if (d.level < petMaxLevel) bar('Tapasztalat ' + fmt(Math.max(0, d.xp - lo)) + ' / ' + fmt(hi - lo), Math.max(0, d.xp - lo), hi - lo, '#ffd23c');
   bar('Üzemanyag ' + fmt(d.fuel) + ' (≈ ' + Math.floor(d.fuel / petFuelUse() / 60) + ' perc)', d.fuel, 20000, '#ff9a3c');

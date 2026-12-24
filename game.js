@@ -1641,7 +1641,7 @@ $('start').addEventListener('click', () => {
   setMode('play');
 });
 // önműködő mentés: 10 mp-enként és a lap elhagyásakor/bezárásakor (a hely és az élet is)
-function autoSave() { if (typeof player === 'undefined' || !player) return; if (mode !== 'defeat' && player.hp > 0) profile.resume = {sector, x:Math.round(player.x), y:Math.round(player.y), hp:Math.round(player.hp), shield:Math.round(player.shield || 0)}; if (pet.on && profile.pet) profile.pet.hp = pet.hp; saveProfile(); }
+function autoSave() { if (typeof player === 'undefined' || !player) return; if (mode !== 'defeat' && player.hp > 0) profile.resume = {sector, x:Math.round(player.x), y:Math.round(player.y), hp:Math.round(player.hp), shield:Math.round(player.shield || 0)}; if (pet.on && profile.pet) { profile.pet.hp = pet.hp; profile.pet.armorHp = pet.armor; } saveProfile(); }
 setInterval(() => { if (mode === 'play') autoSave(); }, 10000);
 addEventListener('pagehide', autoSave);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') autoSave(); });

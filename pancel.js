@@ -118,7 +118,7 @@ function armorShop(content, text, cardGrid, redraw) {
   for (let i = 0; i < 6; i++) {
     const price = armorModPrice[i];
     itemCard(grid, {single:true, icon:'armormod' + (i + 1), name:'Fejlett páncél ' + armorRoman[i], price, have:a.mods[i] || 0,
-      info:[['Fokozat', (i + 1) + '. · ' + tierNames[i]], ['Sebzéscsökkentés', String(armorModPct[i] * 100).replace('.', ',') + '%, amíg van páncél'], ['Hely', 'hajónként 1, a M.I.R.A.-ra is'], ['Kopás', 'nem kopik']],
+      info:[['Fokozat', (i + 1) + '. · ' + tierNames[i]], ['Sebzéscsökkentés', String(armorModPct[i] * 100).replace('.', ',') + '%, amíg van páncél'], ['Hely', 'hajónként 1, a M.I.R.A.-ra is'], ['A M.I.R.A.-n', '+' + (i + 1) * 10 + '% páncélpont (az életéhez mérve)'], ['Kopás', 'nem kopik']],
       disabled:profile.credits < price,
       buy:() => { if (profile.credits < price) return; profile.credits -= price; a.mods[i]++; const s = shipArmor(); if (!s.mod && canRefit()) s.mod = i + 1; saveProfile(); notify('Fejlett páncél ' + armorRoman[i] + ' megvéve'); redraw(); }});
   }
@@ -143,12 +143,12 @@ buildPet = function (content, text, redraw) {
   const h = document.createElement('h4'); h.className = 'pet-slot-title'; h.textContent = 'Páncélmodul · ' + (d.armorMod ? 1 : 0) + ' / 1'; box.append(h);
   const grid = document.createElement('div'); grid.className = 'pet-slots'; box.append(grid);
   const b = document.createElement('button'); b.type = 'button'; grid.append(b);
-  if (d.armorMod) { b.className = 'full'; b.innerHTML = svgIcon('armormod' + d.armorMod); b.title = 'Fejlett páncél ' + armorRoman[d.armorMod - 1] + ' · −' + String(armorModPct[d.armorMod - 1] * 100).replace('.', ',') + '% sebzés · kattints a kivételhez';
-    b.addEventListener('click', () => { d.armorMod = 0; saveProfile(); redraw(); }); }
+  if (d.armorMod) { b.className = 'full'; b.innerHTML = svgIcon('armormod' + d.armorMod); b.title = 'Fejlett páncél ' + armorRoman[d.armorMod - 1] + ' · −' + String(armorModPct[d.armorMod - 1] * 100).replace('.', ',') + '% sebzés · +' + fmt(petArmorMax()) + ' páncélpont · kattints a kivételhez';
+    b.addEventListener('click', () => { d.armorMod = 0; delete d.armorHp; pet.armor = 0; saveProfile(); redraw(); }); }
   else { b.className = 'empty'; b.textContent = '+'; b.title = 'Üres hely · kattints és válassz';
     b.addEventListener('click', () => { 
       const a = armorState(), own = [5, 4, 3, 2, 1, 0].filter(i => modsFree(i) > 0), on = Object.entries(a.ships).filter(([, s]) => s.mod).map(([k]) => models[k]?.name).filter(Boolean);
       const none = on.length ? 'Nincs szabad páncélmodulod: ami van, az már hajón ül (' + on.slice(0, 4).join(', ') + (on.length > 4 ? '…' : '') + '). Vedd ki onnan a Szerelődokkban, vagy vegyél újat a Boltban.' : 'Még nincs páncélmodulod. A Boltban vehetsz (Fejlett páncél I–VI).';
-      pickForSlot('Páncélmodul', own.map(i => ({key:i, icon:'armormod' + (i + 1), n:modsFree(i), name:'Fejlett páncél ' + armorRoman[i], text:'−' + String(armorModPct[i] * 100).replace('.', ',') + '% sebzés'})), i => { if (modsFree(i) > 0) d.armorMod = i + 1; saveProfile(); redraw(); }, none);
+      pickForSlot('Páncélmodul', own.map(i => ({key:i, icon:'armormod' + (i + 1), n:modsFree(i), name:'Fejlett páncél ' + armorRoman[i], text:'+' + (i + 1) * 10 + '% páncél · −' + String(armorModPct[i] * 100).replace('.', ',') + '% sebzés'})), i => { if (modsFree(i) > 0) { d.armorMod = i + 1; delete d.armorHp; pet.armor = petArmorMax(); } saveProfile(); redraw(); }, none);
     }); }
 };

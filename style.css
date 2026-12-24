@@ -363,6 +363,7 @@ h2{font-size:var(--fs3)}
 .pet-head{display:flex;gap:14px;align-items:center}
 .pet-head canvas{width:clamp(110px,40%,180px);height:auto;flex:none;background:radial-gradient(circle,#123444,#06121a);border:1px solid #7dffd044;border-radius:10px}
 .pet-head h3{margin:0 0 4px}
+.pet-name{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.pet-name input{width:11ch;box-sizing:content-box;min-width:0;padding:6px 8px;font:600 14px system-ui;color:#fff;background:#0a1c24;border:1px solid #7dffd066;border-radius:6px}.pet-name input:focus{outline:2px solid #7dffd0}.pet-name button{padding:6px 10px}.pet-name button:disabled{opacity:.45}
 .pet-bar{display:grid;grid-template-columns:230px 1fr;align-items:center;gap:10px;font-size:13px}
 .pet-bar div{height:10px;background:#0008;border:1px solid #ffffff22;border-radius:5px;overflow:hidden}
 .pet-bar i{display:block;height:100%}

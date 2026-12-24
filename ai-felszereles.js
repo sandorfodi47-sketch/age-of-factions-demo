@@ -26,7 +26,7 @@ function aiEquip(unit, p, level) {
   unit.armor = g.plates * plateTiers[g.tier].v; unit.armorMax = g.plates ? g.slots * plateTiers[g.tier].v : 0;
   unit.armorCut = g.mod ? armorModPct[g.mod - 1] : 0;
   if (g.mira) { const hp = Math.round(unit.maxHp * .6), sh = Math.round(unit.maxShield * .4);
-    unit.mira = {x:unit.x - 60, y:unit.y + 40, angle:0, level:g.mira, hp, maxHp:hp, shield:sh, maxShield:sh, cool:1 + Math.random(), flash:0, hitAt:-99, v:0, down:0,
+    unit.mira = {x:unit.x - 60, y:unit.y + 40, angle:0, level:g.mira, hp, maxHp:hp, shield:sh, maxShield:sh, cool:1 + Math.random(), flash:0, hitAt:-99, v:0, down:0, armorMax:miraArmor(hp, g.mod), armor:miraArmor(hp, g.mod),
       show:{laser:true, shield:g.mira >= 3, drive:g.mira >= 5, armor:g.mod > 0}}; }
   return unit;
 }
@@ -43,7 +43,7 @@ function aiGearStep(unit, dt) {
     unit.armor = Math.min(unit.armorMax, unit.armor + unit.armorMax * .05 * dt);
   }
   const m = unit.mira; if (!m) return;
-  if (m.down > 0) { m.down -= dt; if (m.down <= 0 && !unit.combatTarget) { m.down = 0; m.hp = m.maxHp; m.shield = m.maxShield; m.x = unit.x; m.y = unit.y; } else m.down = Math.max(.01, m.down); return; }
+  if (m.down > 0) { m.down -= dt; if (m.down <= 0 && !unit.combatTarget) { m.down = 0; m.hp = m.maxHp; m.shield = m.maxShield; m.armor = m.armorMax; m.x = unit.x; m.y = unit.y; } else m.down = Math.max(.01, m.down); return; }
   const foe = unit.combatTarget?.hp > 0 && !(unit.combatTarget === player && playerCloak) ? unit.combatTarget : null;
   const grab = !foe && unit.loot && drops.includes(unit.loot) && distance(m, unit.loot) < 260 ? unit.loot : null;
   const goal = grab || {x:unit.x - 82, y:unit.y - 34}, gap = distance(m, goal), a = bearing(m, goal);
@@ -54,6 +54,7 @@ function aiGearStep(unit, dt) {
   const want = foe ? bearing(m, foe) : gap > 20 ? a : unit.angle, turn = Math.atan2(Math.sin(want - m.angle), Math.cos(want - m.angle));
   m.angle += clamp(turn, -6 * dt, 6 * dt); m.flash = Math.max(0, m.flash - dt); m.cool -= dt;
   if (elapsed - m.hitAt > 4) m.shield = Math.min(m.maxShield, m.shield + m.maxShield * .08 * dt);
+  miraArmorRegen(m, m.armorMax || 0, dt);
   const own = unit.kit; // gépi pilótánál a beletett lézer számít, fél mp-enként, mint a tiédnél
   if (foe && (!own || own.petA) && m.cool <= 0 && distance(m, foe) < (own ? 650 : detectionRadius(unit) + 60)) {
     m.cool = own ? .5 : 1.4 + Math.random() * .5;
@@ -68,7 +69,7 @@ function aiMiraHit(shot, unit) {
   const m = unit.mira; if (!m || m.down > 0 || shot.rocket || shot.heal || shot.drain || distance(shot, m) > (m.shield > 0 ? 24 : 17)) return false;
   shot.life = 0; m.hitAt = elapsed; m.flash = .2;
   if (shot.credit && !isAlly(unit)) { unit.combatTarget = player; unit.provoked = elapsed + 15; }
-  let dmg = (shot.damage ?? 1) * (1 - unit.armorCut); const took = Math.min(m.shield, dmg * .5); m.shield -= took; m.hp = Math.max(0, m.hp - (dmg - took));
+  let dmg = (shot.damage ?? 1) * (1 - unit.armorCut); const took = Math.min(m.shield, dmg * .5); m.shield -= took; m.hp = Math.max(0, m.hp - miraArmorHit(m, dmg - took));
   burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
   if (!m.hp) { m.down = 30; burst(m.x, m.y, '#ffb378', 26); if (shot.credit) notify('Lelőtted ' + (unit.title || unit.name) + ' M.I.R.A.-ját'); }
   return true;
@@ -82,7 +83,10 @@ function drawAiDrones(unit, surface) {
   g.spots ||= formationSpots(g.formation, g.drones.length, (30 * size + 16) * .6);
   drawDroneSwarm(unit, surface, g.drones, () => g.spots, g.turn ||= {a:null, t:0, s:1}, true);
 }
+// a gépi pilóták is elnevezik a M.I.R.A.-jukat (Sanyi 2026-12-25): 1–9 karakter, pilótánként mindig ugyanaz
+const aiMiraNames = 'Szikra Bogár Tücsök Morzsa Pötty Csavar Rozsda Villám Zizi Bika Kavics Mázli Sólyom Fürge Árnyék Pixel Bitang Huncut Zsömle Tappancs Mirmur Kormos Hópihe Parázs Karom Vakond Borsó Dió Mogyoró Szellő Cirmos Tüsök Rakonc Bodza Nyíl Fogas Dongó Sün Rigócska Kacsa Mák Paprika Retek Gombóc Lángos Pogácsa Kakaó Szafír Topáz Ónix Króm Titi Bolygó Kométa Nova-7 Omega Delta Orion Vega Lyra Zeta R-2 K-9 X-14 MM-3 Turbó Fecske Bagoly Hiúz Farkas Medve Róka Vidra Borz Csóka Varjú Szúnyog Darázs Pók Hangya Tigris Puma Cápa Delfin Manó Kobold Goblin Törpe Lord Báró Herceg Kapitány Bandi Pisti Lajcsi Jenő Béla Gizi Manci Zsuzsi Rozi'.split(' ');
+function aiMiraName(unit) { let n = unit.aiId; if (n === undefined) { n = 0; for (const c of String(unit.name)) n = n * 31 + c.codePointAt(0) >>> 0; } return aiMiraNames[(n * 37 + 11) % aiMiraNames.length]; }
 function drawAiMira(unit, surface) {
   const m = unit.mira; if (!m || m.down > 0) return;
-  drawPetBody(surface, m, m.level, '', m.show, m.maxShield, m.maxHp, unit === selected || m.hp < m.maxHp || m.shield < m.maxShield);
+  drawPetBody(surface, m, m.level, '', m.show, m.maxShield, m.maxHp); drawPetName(surface, m, m.level, m.name ||= aiMiraName(unit), '#d5e2ee'); // Sanyi 2026-12-25: mások M.I.R.A.-ján is mindig látszik az élet, a páncél és a pajzs
 }
