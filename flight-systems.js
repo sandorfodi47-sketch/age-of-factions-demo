@@ -3785,7 +3785,7 @@ function unitBars(x, y, hp, maxHp, shield, maxShield, width=46, armor=0, maxArmo
     ctx.fillStyle='#ffc552'; ctx.fillRect(left, armY, width*Math.max(0,Math.min(1,armor/maxArmor)), 3);
   }
   ctx.fillStyle='#1a2b1f'; ctx.fillRect(left, hpY, width, 3);
-  ctx.fillStyle = hp/maxHp > .5 ? '#5dff7a' : hp/maxHp > .25 ? '#ffd23c' : '#ff5a4a';
+  ctx.fillStyle = hp/maxHp > .25 ? '#5dff7a' : '#ff5a4a'; // sárga nincs: az a páncél színe (Sanyi 2026-12-24)
   ctx.fillRect(left, hpY, width*Math.max(0,Math.min(1,hp/maxHp)), 3);
   ctx.restore();
 }
