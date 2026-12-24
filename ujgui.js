@@ -33,7 +33,8 @@
     const gearBtn = document.querySelector('.system-buttons [data-system="gear"]');
     if (page && qb) {
       const box = make('div', {id: 'ug-pagebox'}, qb);
-      if (gearBtn) { gearBtn.id = 'ug-gear'; gearBtn.innerHTML = `<img src="${UI}ikon/sav.png" alt="">`; box.append(gearBtn); }
+      // Sanyi 2026-12-24: a sáv legördülős beállító ablaka megszűnt (mindent húzni lehet); a Teszt lap gombja a Beállításokban van
+      if (gearBtn) { gearBtn.dataset.system = 'test'; gearBtn.id = 'set-test'; gearBtn.textContent = 'Teszt'; gearBtn.title = 'Teszt'; gearBtn.setAttribute('aria-label', 'Teszt'); gearBtn.addEventListener('click', () => { $id('settings-panel').hidden = true; }); $id('settings-panel').append(gearBtn); }
       box.append(page);
       // Sanyi: a kamera-középre és a konfiguráció is ide, a gyorssáv végére, négyes hatszögcsoportba
       const cam = $id('center-camera'), cfgBtn = $id('config-current');

@@ -4492,9 +4492,9 @@ function buildSystems() {
     refreshFormationIcons();
     if (buyBatch) { batchShow = () => show(tab); return; }
     content.replaceChildren();
-    $('system-title').textContent={gear:'Gyorssáv',shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor',titles:'Címek',robot:'Robotpilóta',pet:'Szárnysegéd',event:'Esemény',chronicle:'Esemény'}[tab];
+    $('system-title').textContent={shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor',titles:'Címek',robot:'Robotpilóta',pet:'Szárnysegéd',event:'Esemény',chronicle:'Esemény'}[tab];
     // Új panel (Sanyi, 2026-12-20): a régi fülsor helyett fejléc (frakció, cím, szint, pénzek) és a csoporton belüli alfülek; a fülek a bal oldali méhsejt menüből nyílnak
-    const subGroups=[[['gear','Gyorssáv'],['test','Teszt']]], cim=window.ugCim?.('s:'+tab); // a többi lap közös fülsora: ujgui.js (ugFulek)
+    const subGroups=[], cim=window.ugCim?.('s:'+tab); // a többi lap közös fülsora: ujgui.js (ugFulek)
     if (cim) $('system-title').textContent=cim;
     const grp=subGroups.find(g=>g.some(x=>x[0]===tab)), subs=$('system-subs');
     const fulek=grp?'':window.ugFulek?.('s:'+tab)||'';
@@ -4528,20 +4528,6 @@ function buildSystems() {
     if (tab === 'equip') { buildEquip(content, text, () => show('equip')); return; }
     if (tab === 'skills') { buildSkillTree(content, text, () => show('skills')); return; }
     // a pénzek és a frakció már a fejlécben vannak
-    if (tab==='gear') {
-      profile.slots.forEach((action,index)=>{
-        const row=document.createElement('label');
-        row.textContent=(index<10 ? 'Felső sor · ' : 'Alsó sor · ')+slotKey(index)+' · ';
-        const select=document.createElement('select');
-        select.setAttribute('aria-label','Gyorshely '+slotKey(index));
-        for (const item of [{name:'Üres',action:''},{name:'Cellaválasztó',action:'ammoPick'},{name:'Rakétaválasztó',action:'rocketPick'},...gear]) {
-          const option=text(select,'option',item.name);option.value=item.action;
-        }
-        select.value=action;
-        select.addEventListener('change',()=>{profile.slots[index]=select.value;saveProfile();refreshSlots();});
-        row.append(select);content.append(row);
-      });
-    }
     if (tab==='test') {
       // tesztcsomag: 1 G-ért 10 000 000 G és 10 000 000 Csillagszív, legfeljebb 100-szor
       const used = profile.testPacks || 0, left = 100 - used;

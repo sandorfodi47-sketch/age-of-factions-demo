@@ -143,7 +143,6 @@
       const b = document.createElement('button'); b.type = 'button'; b.title = c.name; b.setAttribute('aria-label', c.name);
       b.innerHTML = '<i>' + svgIcon(c.icon) + '</i>'; b.addEventListener('click', () => { openCat(i, b); b.blur(); }); row.append(b);
     });
-    const set = document.getElementById('ug-gear'); if (set) row.append(set); // a sáv beállítása is ide, a választó végére
     clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.id = 'slot-clear'; clearBtn.addEventListener('click', wipe); row.append(clearBtn); clearIcon();
     slotNodes[20].classList.add('lead', 'lead-fire'); slotNodes[21].classList.add('lead', 'lead-stop');
     slotNodes.forEach((node, i) => {

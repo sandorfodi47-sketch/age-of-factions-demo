@@ -323,7 +323,7 @@ function aiOff(p, dt, bySector) {
     if (c.trip == null) {
       const to = aiNextHop(p.sector, p.goal), gate = maps[p.sector].gates.find(g => g.to === to), a = maps[p.sector].gates.find(g => g.to === p.from) || maps[p.sector].base || {x:width / 2, y:height / 2};
       if (!gate) { p.goal = null; return; }
-      c.trip = Math.hypot(gate.x - a.x, gate.y - a.y) / k.speed + 3; c.tripTo = to;
+      c.trip = c.trip0 = Math.hypot(gate.x - a.x, gate.y - a.y) / k.speed + 3; c.tripTo = to;
     }
     c.trip -= dt; if (c.trip <= 0) aiHop(p, c.tripTo); return;
   }
@@ -607,3 +607,29 @@ function buildLadder(content, text, redraw) {
   text(content, 'p', 'Jellem: ⛏ békés gyűjtögető, ⚖ vegyes, ⚔ harcias. A cél mindenkinél ugyanaz: a legjobb hajó és felszerelés.').className = 'skill-tip';
   text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), a frakció három legjobb gépi pilótája 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
 }
+
+// ----- a galaxistérkép élő adatai (galaxis.html, beágyazva): pályánként érc, lények, kapuk, és a 150 gépi pilóta valódi helye és dolga -----
+function aiDolga(p) {
+  if (p.dead > 0) return ['javul', 'roncsa javítás alatt'];
+  if (p.dock > 0) return ['javul', 'a dokkban'];
+  if (p.goal !== null && p.goal !== undefined && p.goal !== p.sector) return ['uton', 'úton: ' + maps[p.goal].name];
+  const c = aiC(p); if (c.heal) return ['javul', 'javíttatja a hajóját'];
+  if (maps[p.sector].bossMap) return ['harcol', 'a Leviatánra vadászik'];
+  const unit = p.sector === sector && targets.find(t => t.aiId === p.id && !t.left), foe = unit && unit.combatTarget;
+  if (foe && foe.hp > 0 && (foe === player || foe.faction !== undefined)) return ['harcol', 'pilótával harcol'];
+  if (unit ? foe && foe.hp > 0 : c.job) return ['vadaszik', 'szörnyre vadászik'];
+  return ['gyujt', 'gyűjtöget'];
+}
+const galaxisPalyak = () => maps.map((m, i) => aiIn(i, () => {
+  const nev = list => [...new Set(list.map(t => models[t].name))];
+  return {nev:m.name, szerep:atlas[i].role, frakcio:m.faction ?? null, veszely:m.danger, erc:m.mineral, ercNev:oreNames[m.mineral], xenorit:!!m.bossMap,
+    lenyek:m.bossMap ? ['A Leviatán hívei'] : nev([...sectorPool()].sort((a, b) => b[1] - a[1]).map(([t]) => t)), foellenseg:m.bossMap ? [models.leviathan.name] : nev(sectorBosses()), kapuk:m.gates.map(g => g.to)};
+}));
+window.galaxisAdat = () => {
+  aiInit();
+  return {itt:sector, te:{f:profile.faction, n:'Te'}, frakciok:factions.map(f => ({nev:f.name, b:f.letter, szin:f.color})), palyak:galaxisPalyak.memo ||= galaxisPalyak(),
+    pilotak:aiRoster.map(p => {
+      const [mit, szoveg] = aiDolga(p), c = aiC(p), megy = mit === 'uton' ? aiNextHop(p.sector, p.goal) : null;
+      return {id:p.id, n:p.name, f:p.faction, hol:p.sector, mit, szoveg, megy, ut:megy === null ? 0 : c.trip > 0 && c.trip0 ? Math.max(0, Math.min(1, 1 - c.trip / c.trip0)) : .1};
+    })};
+};
