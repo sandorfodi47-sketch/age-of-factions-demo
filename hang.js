@@ -112,11 +112,11 @@ function sndPeak(name) {
 }
 const sndAmmo = {laser:['lezer1'], pulse:['lezer2'], x3:['lezer3'], x4:['lezer4'], x6:['lezer6'], ion:['szivo'], pvp:['pvp'], xa:['szorny']}; // cella: melyik lézerhang, milyen magasságon
 function sndLaser(ammo) { const [n, pitch] = sndAmmo[ammo] || ['lezer1']; snd(n, null, pitch); }
-function sndPickup(d) { snd(d.chest || d.event ? 'kincs' : d.bonus || d.box || d.hunter ? 'lada' : d.wisp ? 'liderc' : 'erc', d); }
+function sndPickup(d) { snd(d.chest || d.event ? 'kincs' : d.bonus || d.box || d.hunter ? 'lada' : d.wisp ? 'liderc' : 'lada', d); }
 function sndFoeHit(u, mine, damage) { if (damage < .5) return; /* a folyamatos égetés ne kattogjon */ const on = shieldUp(u) ? 'pajzs' : u.armor > 0 ? 'pancel' : ''; if (on) snd(on, u, 1.15, mine ? .55 : .3); } // a hajótestnél elég a lézer hangja (Sanyi)
 document.addEventListener('click', e => { if (e.target.closest?.('button,select,[role="button"],[role="tab"]')) snd('katt'); });
 addEventListener('load', () => { // Beállítások: némítás és hangerő
   const box = $('set-sound'), bar = $('set-volume'); box.checked = hudSettings.sound !== false; bar.value = hudSettings.volume ?? 60;
-  box.addEventListener('change', () => { hudSettings.sound = box.checked; saveHudSettings(); sndSetVolume(); snd('erc'); });
-  bar.addEventListener('input', () => { hudSettings.volume = +bar.value; if (+bar.value) { hudSettings.sound = true; box.checked = true; } saveHudSettings(); sndSetVolume(); snd('erc'); });
+  box.addEventListener('change', () => { hudSettings.sound = box.checked; saveHudSettings(); sndSetVolume(); snd('lada'); });
+  bar.addEventListener('input', () => { hudSettings.volume = +bar.value; if (+bar.value) { hudSettings.sound = true; box.checked = true; } saveHudSettings(); sndSetVolume(); snd('lada'); });
 });
