@@ -344,8 +344,8 @@ body.ujgui .quickbar #weapon-slots kbd{top:calc(var(--hx)*.06)!important;font-si
 body.ujgui .quickbar #weapon-slots .lead kbd{font-size:max(7px,calc(var(--hx)*.17))!important}
 body.ujgui .quickbar #weapon-slots small{bottom:calc(var(--hx)*.08)!important;font-size:max(9px,calc(var(--hx)*.225))!important;text-shadow:0 1px 2px #000,0 0 3px #000}
 body.ujgui .quickbar #weapon-slots button[data-tag]:not([data-tag=""])::after{top:calc(var(--hx)*.24)!important;right:calc(var(--hx)*.04)!important;font-size:max(7.5px,calc(var(--hx)*.18))!important}
-/* kis jel a gombon: szörnyfej = szörny ellen, bábu = másik játékos ellen, pajzs nyíllal = szívó (a rajz a gyorssav.js-ben) */
-body.ujgui .quickbar #weapon-slots button[data-mark]:not([data-mark=""])::after{content:"";position:absolute;z-index:1;top:calc(var(--hx)*.13);right:calc(var(--hx)*.05);width:max(15px,calc(var(--hx)*.38));height:max(15px,calc(var(--hx)*.38));background-position:center;background-size:contain;background-repeat:no-repeat}
+/* kis jel a gombon: szörnyfej = szörny ellen, bábu = másik játékos ellen, pajzs nyíllal = szívó (a rajz a gyorssav.js-ben); a hatszög fölött ül (Sanyi 2026-12-24), ezért nagyobb a sorköz (--sor) */
+body.ujgui .quickbar #weapon-slots button[data-mark]:not([data-mark=""])::after{content:"";position:absolute;z-index:1;top:calc(var(--jel)*-.96);left:calc(50% - var(--jel)/2);width:var(--jel);height:var(--jel);background-position:center;background-size:contain;background-repeat:no-repeat}
 /* a gombok betűje (1–0, F1–F10) nem látszik a hatszögeken (Sanyi 2026-12-24); a súgóban ott van, a Space marad */
 body.ujgui .quickbar #weapon-slots button:not(.lead) kbd{display:none!important}
 body.ujgui .quickbar #weapon-slots button[data-mark=alien]::after{background-image:var(--jel-alien)}
@@ -357,13 +357,13 @@ body.ujgui .quickbar #ug-pagebox>button svg{width:calc(var(--hx)*.5)!important;h
 @media(min-width:1200px) and (min-height:640px){body.ujgui:not(.ug-open):not(.p-open) .quickbar #skill{width:round(calc(var(--hx)*1.65),1px)!important;height:round(calc(var(--hx)*1.9),1px)!important;font-size:calc(var(--hx)*.225)!important}body.ujgui:not(.ug-open):not(.p-open) .quickbar #skill i svg{width:calc(var(--hx)*.42)!important;height:calc(var(--hx)*.42)!important}}
 
 /* Szorosabb gyorssáv (Sanyi 2026-12-24): a gombkép két üres széle (18/256) levágva, 2 képpont rés; a Tűz és az Állj kicsit balra, külön a tíz helytől */
-body.ujgui .quickbar{--bw:round(calc(var(--hx)*.8672),1px);left:round(50%,1px);transform:translateX(round(-50%,1px))}
-body.ujgui .quickbar #weapon-slots{grid-template-columns:calc(var(--bw) + 30px) repeat(10,var(--bw))!important;grid-auto-rows:var(--hx)!important;gap:2px!important}
+body.ujgui .quickbar{--jel:round(max(14px,calc(var(--hx)*.4)),1px);--sor:calc(var(--jel) + 3px);--bw:round(calc(var(--hx)*.8672),1px);left:round(50%,1px);transform:translateX(round(-50%,1px))}
+body.ujgui .quickbar #weapon-slots{grid-template-columns:calc(var(--bw) + 30px) repeat(10,var(--bw))!important;grid-auto-rows:var(--hx)!important;gap:var(--sor) 2px!important}
 body.ujgui .quickbar #weapon-slots button:nth-child(n),body.ujgui .quickbar #ug-pagebox>button:nth-child(n){width:var(--bw)!important;height:var(--hx)!important;background-size:auto 100%!important}
 body.ujgui .quickbar #ug-pagebox>button:nth-child(n){margin:0!important}
-body.ujgui .quickbar #ug-pagebox{gap:2px!important;margin-left:8px!important}
+body.ujgui .quickbar #ug-pagebox{gap:var(--sor)!important;margin-left:8px!important}
 body.ujgui .quickbar #weapon-slots button.lead{transform:none;justify-self:start}
-body.ujgui .quickbar #slot-cats{gap:2px;margin-bottom:2px;padding-left:calc(var(--bw) + 32px)} /* a tíz hely fölött középen: a Tűz/Állj oszlop és a köz (30 + 2 képpont) kimarad */
+body.ujgui .quickbar #slot-cats{gap:2px;margin-bottom:var(--sor);padding-left:calc(var(--bw) + 32px)} /* a tíz hely fölött középen: a Tűz/Állj oszlop és a köz (30 + 2 képpont) kimarad */
 body.ujgui .quickbar #slot-cats button{width:round(calc(var(--hx)*.8*.8672),1px)!important;height:round(calc(var(--hx)*.8),1px)!important;background-size:auto 100%!important}
 body.ujgui .quickbar #slot-cats i,body.ujgui .quickbar #slot-cats #ug-gear img{width:calc(var(--hx)*.5)!important;height:calc(var(--hx)*.5)!important}
 body.ujgui .quickbar #skill{margin-right:8px!important}
