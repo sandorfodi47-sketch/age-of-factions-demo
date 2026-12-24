@@ -641,18 +641,22 @@ function designFit(unit, sp) {
   if (unit !== player || shipFile(unit) === unit.type || unit.type === 'admin') return 1;
   const own = window.ship3d.sprite(unit.type, ''); return own ? own.span / sp.span : 1;
 }
+// a fúvókák helye a hajó saját rendszerében (3D hajónál a modell valódi hajtóműveiből)
+function enginePoints(unit) {
+  const look = shipLooks[unit.type]; let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
+  if (look && window.ship3d && hudSettings.ships3d !== false) {
+    const sp = window.ship3d.sprite(shipFile(unit), '');
+    if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
+  }
+  return pts;
+}
+const flameLen = 4.6, flameWide = 1.8; // Sanyi 2026-12-24: „icipicit kisebb láng” (előtte 6.8 és 2.3)
 function exhaust(unit, accent, level, k, hostile) {
   // a képen kívüli hajók nem gyártanak szikrát (különben elfogy a keret, és a saját hajód lángja nem fér be)
   const cs = camera.scale || 1, cx = camera.centerX ?? player.x, cy = camera.centerY ?? player.y;
   if (unit !== player && (Math.abs(unit.x - cx) > innerWidth / cs * .6 + 120 || Math.abs(unit.y - cy) > innerHeight / cs * .6 + 120)) return;
   // a láng a rajzolt (finoman forduló) irányt követi, nem az azonnalit: kanyarban így nem szakad le a fúvókáról
-  const va = unit.viewAngle ?? unit.angle, c = Math.cos(va), s = Math.sin(va), look = shipLooks[unit.type];
-  // 3D hajónál a láng a modell valódi hajtóműveiből jön (Sanyi: csak ahol a hajtómű körei vannak)
-  let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
-  if (look && window.ship3d && hudSettings.ships3d !== false) {
-    const sp = window.ship3d.sprite(shipFile(unit), '');
-    if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
-  }
+  const va = unit.viewAngle ?? unit.angle, c = Math.cos(va), s = Math.sin(va), pts = enginePoints(unit);
   // Sanyi 2026-12-20: mindenkinek ugyanekkora (kicsi) lángja van, a sebességtől függetlenül (a teljes gáz lángja túl nagy volt)
   level = .4;
   // Sanyi (2026-12-19): ugyanez a láng, csak kicsiben: rövid szikracsóva
@@ -660,10 +664,10 @@ function exhaust(unit, accent, level, k, hostile) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
       const sp = random(60, 140) * (.5 + level) * .25, d = va + Math.PI + random(-.18, .18);
-      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level) * .4, random(1.6, 3.4) * k * .55, 3, unit === player);
+      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level) * .22, random(1.6, 3.4) * k * .42, 3, unit === player);
     }
     // kerek izzás helyett kis, hegyes lángnyelv fúvókánként (Sanyi mintája, 2026-12-19): a kerek foltok egy nagy felhővé olvadtak
-    const fl = (4 + level * 7) * k * (.85 + Math.random() * .3), fw = 2.3 * k, bx = -c, by = -s;
+    const fl = flameLen * k * (.85 + Math.random() * .3), fw = flameWide * k, bx = -c, by = -s;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(nx, ny, nx + bx * fl, ny + by * fl);
     g.addColorStop(0, '#ffffffee'); g.addColorStop(.35, accent + 'cc'); g.addColorStop(1, accent + '00');
@@ -1538,6 +1542,38 @@ $('skill').addEventListener('click', () => useSkill());
 $('menu-hangar').addEventListener('click', () => $('open-hangar').click());
 $('settings-btn').addEventListener('click', () => { $('settings-panel').hidden = !$('settings-panel').hidden; });
 $('settings-close').addEventListener('click', () => { $('settings-panel').hidden = true; });
+// drónok távolsága (Sanyi 2026-12-24): bal szélen az eredeti hely, jobbra húzva legfeljebb kétszer olyan messze
+{
+  const bar = $('set-dronefar'), show = () => { $('set-dronefar-text').textContent = +bar.value ? '+' + bar.value + '%' : 'eredeti'; };
+  bar.value = hudSettings.droneFar || 0; show();
+  bar.addEventListener('input', () => { hudSettings.droneFar = +bar.value; show(); saveHudSettings(); });
+}
+// próbagombok (Sanyi 2026-12-24): szint fel és le (1–98), G és Csillagszív
+document.querySelector('#settings-panel .set-grid').addEventListener('click', event => {
+  const b = event.target.closest('button'); if (!b) return;
+  if (b.dataset.lv) { const n = Math.max(1, Math.min(98, pilotLevel() + +b.dataset.lv)); profile.experience = levelExperience(n); notify('Pilótaszint: ' + n); }
+  if (b.dataset.g) { profile.credits += +b.dataset.g; notify('+' + fmt(+b.dataset.g) + ' G'); }
+  if (b.dataset.c) { profile.crystals += +b.dataset.c; notify('+' + fmt(+b.dataset.c) + ' ' + crystalName); }
+  saveProfile(); hud(); if (window.proto?.cur) window.proto.render();
+});
+// „Mindent elölről” (Sanyi 2026-12-24): te és a gépi pilóták is nulláról indultok. Az előző játék félrekerül, egyszer visszahozható.
+{
+  const keys = () => [profileKey, aiStoreKey()], old = '-elozo', put = (k, v) => v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v);
+  let job = null;
+  const ask = (title, body, yes, danger, run) => { $('reset-title').textContent = title; $('reset-text').textContent = body; $('reset-yes').textContent = yes; $('reset-yes').classList.toggle('danger', danger); job = run; $('reset-dialog').showModal(); $('reset-no').focus(); };
+  const swap = make => {
+    autoSave(); saveProfile(); aiSave();
+    const now = keys().map(k => localStorage.getItem(k)), next = make();
+    try { keys().forEach((k, i) => put(k + old, now[i])); } // előbb a félretétel; ha nem fér el, semmi nem törlődik
+    catch { notify('Nem sikerült félretenni a mostani játékot, ezért nem nulláztam'); return; }
+    saveLock = true; keys().forEach((k, i) => put(k, next[i])); sessionStorage.removeItem('elo-vissza'); location.reload();
+  };
+  $('set-undo').hidden = !localStorage.getItem(profileKey + old);
+  $('set-reset').addEventListener('click', () => ask('Mindent elölről?', 'Te és mind a 150 gépi pilóta nulláról indultok: pénz, szint, hajók, felszerelés, rang és ranglista is. A mostani játékod félrekerül, és itt a Beállításokban visszahozhatod.', 'Igen, elölről', true, () => swap(() => [null, null])));
+  $('set-undo').addEventListener('click', () => ask('Visszahozod az előző játékot?', 'Az előző játékod jön vissza a gépi pilótákkal együtt. A mostani kerül félre a helyére, így később vissza is válthatsz.', 'Igen, hozd vissza', false, () => swap(() => keys().map(k => localStorage.getItem(k + old)))));
+  $('reset-no').addEventListener('click', () => $('reset-dialog').close());
+  $('reset-yes').addEventListener('click', () => { $('reset-dialog').close(); job?.(); });
+}
 $('set-allbars').checked = hudSettings.allBars;
 $('set-log').checked = hudSettings.log;
 $('set-allbars').addEventListener('change', event => { hudSettings.allBars = event.target.checked; saveHudSettings(); });

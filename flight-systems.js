@@ -1514,10 +1514,21 @@ function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1;
   const spread = Math.max(.05, Math.min(.6, profile.droneSpread || .6)); // csúszkával állítható távolság (Sanyi: 5–60%)
-  drawDroneSwarm(unit, surface, list, now => formationSpots(profile.formation || 'alap', list.length, (30 * size + 16) * spread, now), droneTurn);
+  drawDroneSwarm(unit, surface, list, now => formationSpots(profile.formation || 'alap', list.length, (30 * size + 16) * spread, now), droneTurn, false, 1 + (hudSettings.droneFar || 0) / 100);
+}
+// Sanyi 2026-12-24: a hajó mögötti drónok ne lógjanak a hajtóműlángba, a hátsók legyenek távolabb.
+// Az egész hátsó rész együtt csúszik hátrébb (elöl semmi nem mozdul), így az alakzat formája és a drónok köze megmarad.
+const flameGap = 9; // ennyi hely marad a láng vége és a drón között
+function clearFlame(unit, spots, half) {
+  const k = models[unit.type]?.size || 1, pts = enginePoints(unit); if (!pts.length) return spots;
+  const back = Math.min(...pts.map(p => p[0])) * k - flameLen * 1.15 * k - half - flameGap, side = Math.max(...pts.map(p => Math.abs(p[1]))) * k + flameWide * k + half;
+  // a láng sávjának széle puha, hogy a forgó és hullámzó alakzatok ne ugráljanak
+  const push = Math.max(0, ...spots.map(([x, y]) => x < 0 ? (x - back) * Math.max(0, Math.min(1, (side + 8 - Math.abs(y)) / 8)) : 0));
+  const deep = .35 * Math.max(...spots.map(([x, y]) => Math.hypot(x, y)));
+  return push ? spots.map(([x, y]) => x < 0 ? [x - push * Math.min(1, -x / deep), y] : [x, y]) : spots;
 }
 // közös rajzoló: a te drónjaid és a gépi pilótáké (ai-felszereles.js); droneTurn: a raj saját fordulási állapota
-function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false) {
+function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false, far = 1) {
   const now = performance.now() / 1000;
   const gap = now - droneTurn.t, dt = Math.min(.1, Math.max(0, gap)); droneTurn.t = now;
   if (droneTurn.a === null || gap > 1) { droneTurn.a = unit.angle; droneTurn.s = 1; } // szünet vagy ugrás után a helyükön
@@ -1525,8 +1536,9 @@ function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false) 
   droneTurn.a += Math.sign(diff) * Math.min(Math.abs(diff), (1.2 + Math.abs(diff) * 1.6) * dt); // kb. 1 mp egy teljes fordulat
   const squeeze = 1 - .6 * Math.min(1, Math.abs(diff) / 1.1);
   droneTurn.s += (squeeze - droneTurn.s) * Math.min(1, dt * (squeeze < droneTurn.s ? 9 : 3)); // gyorsan összemegy, lassan nyílik szét
-  const turn = droneTurn.a, ss = droneTurn.s;
-  const spots = spotsAt(now).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
+  const turn = droneTurn.a, ss = droneTurn.s * far;
+  const half = Math.max(...list.map(d => 34 * (droneSize3d[d.type]?.[(d.level || droneLevel(d)) - 1] || .6) / 2));
+  const spots = clearFlame(unit, spotsAt(now), half).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
     const level = d.level || droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);
@@ -2086,7 +2098,9 @@ function gainMerit(experience, honor) {
   else if (after.index<before.index) notify('Lefokozás · '+after.name);
   else if (pilotLevel()>level) { profile.crystals += 100; snd('szint'); notify('Szintlépés · '+pilotLevel()+'. szint · +100 '+crystalName); }
 }
+let saveLock = false; // nullázás közben semmi nem írhatja vissza a régi mentést
 function saveProfile() {
+  if (saveLock) return;
   try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
   refreshSlots();
 }

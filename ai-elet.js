@@ -31,7 +31,7 @@ function aiInit() {
   }
   aiMarks();
 }
-function aiSave() { try { localStorage.setItem(aiStoreKey(), JSON.stringify({v:2, list:aiRoster, boss:aiBoss}, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)); } catch {} }
+function aiSave() { if (saveLock) return; try { localStorage.setItem(aiStoreKey(), JSON.stringify({v:2, list:aiRoster, boss:aiBoss}, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)); } catch {} }
 // helyezés a frakción belül (1. arany, 2. ezüst, 3. bronz), a játékossal együtt: rangpontból, tehát ki kell érdemelni (legalább Pilóta rang kell hozzá)
 // mark: csak a gépi pilóták sorrendje, a csatapontnál és a háborúnál számít
 let aiMyPlace = 0;

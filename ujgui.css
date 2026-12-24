@@ -451,3 +451,31 @@ body.ujgui .lobby-menu [data-system],body.ujgui #overlay .lobby-menu #open-hanga
 body.ug-open #overlay .lobby{visibility:hidden}
 body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibility:hidden}
 #plb img.jobb{transform:rotate(90deg)}
+
+/* Beállítások az új stílusban + „Mindent elölről” (2026-12-24) */
+#settings-panel{right:64px;width:310px;min-width:0;gap:6px;padding:14px 16px 16px;background:linear-gradient(#2d3239f7,#20252cf7);border:1px solid #71baff88;border-radius:12px;box-shadow:0 0 0 1px #0b1622,0 14px 34px #000a;color:#e4e7eb;font:14px system-ui;z-index:20}
+#settings-panel .set-head{display:flex;align-items:center;justify-content:space-between}
+#settings-panel h3{font:800 18px system-ui;color:#fff}
+#settings-panel h4{margin:8px 0 0;padding-top:9px;border-top:1px solid #5c646e88;font:700 11px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#8fc4f5}
+#settings-panel label{justify-content:space-between;gap:12px;min-height:32px;cursor:pointer}
+#settings-panel button{min-height:38px;padding:8px 12px;border:1px solid #5c80a0;border-radius:8px;background:#0b1622;color:#e4e7eb;font:700 14px system-ui;cursor:pointer}
+#settings-panel button:hover{background:#16314a}
+#settings-panel #settings-close{width:34px;min-height:34px;padding:0;border-radius:50%}
+#settings-panel input[type=checkbox]{appearance:none;flex:none;width:40px;height:22px;margin:0;border-radius:11px;border:1px solid #5c646e;background:#0b1622;position:relative;cursor:pointer;transition:background .15s}
+#settings-panel input[type=checkbox]::after{content:'';position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#a9bacb;transition:transform .15s}
+#settings-panel input[type=checkbox]:checked{background:#8ff0ff;border-color:#8ff0ff}
+#settings-panel input[type=checkbox]:checked::after{transform:translateX(18px);background:#06202a}
+#settings-panel input[type=range]{flex:1;min-width:0;max-width:150px;accent-color:#8ff0ff}
+#settings-panel :focus-visible,#reset-dialog :focus-visible{outline:2px solid #fff;outline-offset:2px}
+#settings-panel #set-reset,#reset-dialog .danger{border-color:#ff6b6b;background:#4a1b20;color:#ffdcdc}
+#settings-panel #set-reset:hover,#reset-dialog .danger:hover{background:#6b242b}
+#reset-dialog{width:min(430px,92vw);padding:22px;border:1px solid #71baff88;border-radius:14px;background:#262b32;color:#e4e7eb;font:15px/1.5 system-ui}
+#reset-dialog::backdrop{background:#000a}
+#reset-dialog h3{margin:0 0 8px;font:800 20px system-ui;color:#fff}
+#reset-dialog p{margin:0 0 18px}
+#reset-dialog div{display:flex;gap:10px;justify-content:flex-end}
+#reset-dialog button{min-height:42px;padding:8px 18px;border:1px solid #5c80a0;border-radius:8px;background:#0b1622;color:#e4e7eb;font:700 15px system-ui;cursor:pointer}
+#settings-panel{max-height:calc(100vh - 104px);overflow-y:auto}
+#settings-panel .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#settings-panel .set-grid button{padding:6px 8px;font-size:13px}
+#settings-panel .set-far b{display:block;font-size:12px;color:#8ff0ff}
