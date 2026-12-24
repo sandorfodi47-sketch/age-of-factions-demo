@@ -138,6 +138,11 @@
           + '<span class="chip" title="Lidércfény"><img src="items/icons/lidercfeny.png" alt="">' + fmt(profile.wisp || 0) + '</span>';
       } catch (e) {}
     }
+    let moneyKey = '';
+    window.ugMoney = () => {
+      const p = panels.find(q => q.open), k = p ? p.id + '|' + profile.credits + '|' + profile.crystals + '|' + (profile.wisp || 0) + '|' + pilotLevel() : '';
+      if (k !== moneyKey) { moneyKey = k; if (p) ugHead(p); }
+    };
     if (hang) new MutationObserver(() => { hangBtn?.classList.toggle('active-tab', hang.open); if (hang.open) { ugHead(hang); if ($id('systems')?.open) $id('systems').close(); } requestAnimationFrame(ugFrame); }).observe(hang, {attributes: true, attributeFilter: ['open']});
     $id('systems')?.addEventListener('toggle', () => { if ($id('systems').open && hang?.open && !hang.matches(':modal')) hang.close(); });
     function ugFrame() {

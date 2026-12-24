@@ -262,6 +262,13 @@ function reset() {
   seedSector();hud();updateGatePanel();refreshSlots();
 }
 
+// A felső pénzkijelző. A saveProfile is hívja, így minden vásárlás után azonnal csökken, nyitott ablaknál is
+function moneyHud() {
+  $('hud-credits').textContent = fmt(profile.credits);
+  $('hud-crystals').textContent = fmt(profile.crystals || 0);
+  $('hud-wisp').textContent = fmt(profile.wisp || 0);
+  window.ugMoney?.(); // a nyitott ablak fejléce is
+}
 function hud() {
   configButtons();
   $('sector').textContent = maps[sector].name;
@@ -280,9 +287,7 @@ function hud() {
   const xpText = level + '. szint · ' + fmt(profile.experience - low) + ' / ' + fmt(high - low) + ' TP';
   if ($('xp-text').textContent !== xpText) $('xp-text').textContent = xpText;
   $('honor').textContent = fmt(profile.honor);
-  $('hud-credits').textContent = fmt(profile.credits);
-  $('hud-crystals').textContent = fmt(profile.crystals || 0);
-  $('hud-wisp').textContent = fmt(profile.wisp || 0);
+  moneyHud();
   $('hp').max = maxHp();
   $('shield').max = shieldCapacity();
   for (const name of ['hp', 'shield']) {

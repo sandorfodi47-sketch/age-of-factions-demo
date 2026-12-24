@@ -2103,7 +2103,7 @@ let saveLock = false; // nullázás közben semmi nem írhatja vissza a régi me
 function saveProfile() {
   if (saveLock) return;
   try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
-  refreshSlots();
+  refreshSlots(); window.moneyHud?.();
 }
 // ===== Felvétel: minden, amit egy zsákmány ad, egyetlen sorba kerül (Sanyi kérése) =====
 let pickupBatch = null;
