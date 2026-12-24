@@ -149,7 +149,7 @@ header{padding:7px 12px;gap:14px}
 #target-panel small{display:block;font-size:var(--fs1);color:#a9bdd3;margin:1px 0 4px}
 .tbar{position:relative;width:180px;height:10px;background:#16233a;margin-top:3px}
 .tbar span{display:block;height:100%;transition:width .15s}
-.tbar.shield span{background:#5aa8ff}.tbar.hull span{background:#5dff7a}.tbar.armor span{background:#ffc552}
+.tbar.shield span{background:#5aa8ff}.tbar.hull span{background:#5dff7a}.tbar.armor span{background:#a9b7c6}
 .tbar em{position:absolute;inset:0;font:700 var(--fs1)/1.1 ui-monospace,monospace;text-align:center;color:#fff;font-style:normal;text-shadow:0 0 2px #000,0 0 2px #000}
 .ship-panel{display:flex;gap:10px;align-items:center;flex:none}
 .ship-panel canvas{width:84px;height:56px;background:#050910aa;border:1px solid #78e7ef30}

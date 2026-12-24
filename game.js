@@ -328,7 +328,7 @@ function hudFrame() {
     $('target-name').style.color = ally ? '#8dffb0' : '#ffb09a';
     $('target-sub').textContent = (pilot ? factions[t.faction].name + (ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m' + aiGearText(t);
     const maxHp = t.maxHp || t.hp, maxShield = t.maxShield || 0;
-    $('target-hp').style.width = (t.hp / maxHp * 100) + '%';
+    $('target-hp').style.width = (t.hp / maxHp * 100) + '%'; $('target-hp').style.background = hpColor(t.hp / maxHp);
     const k = t.scale || 1, num = v => k > 1 ? fmt(Math.round(v * k)) : Math.ceil(v); // világboss: milliós kijelzés
     $('target-hp-text').textContent = num(t.hp) + ' / ' + num(maxHp);
     $('target-shield-bar').hidden = !maxShield;
