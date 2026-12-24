@@ -265,7 +265,7 @@ body.ug-open #slot-cats,body.p-open #slot-cats{visibility:hidden}
 @media(max-width:760px),(max-height:560px){body.ujgui .quickbar{--hx:30px}body.ujgui .quickbar #skill{width:52px!important;height:60px!important}#slot-picker .rows{grid-auto-flow:row;grid-template-rows:none}}
 #slot-picker.cat i svg,#slot-picker.ammo i svg{width:32px;height:32px}#slot-picker.ammo button{grid-template-columns:16px 32px 1fr auto}
 #slot-picker.cat b{font-weight:700}
-#slot-picker em.mire{display:flex;align-items:center;gap:4px;color:#b4c9da}#slot-picker em.mire svg{flex:none;width:15px;height:15px}
+#slot-picker em.mire{display:flex;align-items:center;gap:4px;color:#b4c9da}#slot-picker em.mire svg{flex:none;width:15px;height:15px}#slot-picker em.mire b.szorzo{flex:none;display:inline;font:800 14px/15px system-ui;text-shadow:0 0 2px #000}
 
 /* ===== Görgetősáv mindenhol a játék stílusában (Sanyi 2026-12-24: a fehér sáv nem illett ide) ===== */
 *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--fc,#71baff) 45%,#3a4654) transparent}

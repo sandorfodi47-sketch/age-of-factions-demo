@@ -48,7 +48,7 @@
   // tűzijáték: szétnyíló szikrák, a kicsi, közepes és nagy egyre nagyobb
   for (const [k, c, z] of [['fw1', '#ffcf4a', .62], ['fw2', '#ff8ad8', .8], ['fw3', '#c79bff', 1]]) marks[k] = [c, '<g transform="translate(8 8) scale(' + z + ') translate(-8 -8)"><path d="M8 .8v4M8 11.2v4M.8 8h4M11.2 8h4M2.9 2.9l2.8 2.8M10.3 10.3l2.8 2.8M13.1 2.9l-2.8 2.8M5.7 10.3l-2.8 2.8"/></g>'];
   const info = {
-    laser:['uni', 'Univerzális · ×1'], pulse:['uni', 'Univerzális · ×2'], x3:['uni', 'Univerzális · ×3'], x4:['uni', 'Univerzális · ×4'], x6:['uni', 'Univerzális · ×6, a legerősebb'],
+    laser:['uni', 'Univerzális'], pulse:['uni', 'Univerzális'], x3:['uni', 'Univerzális'], x4:['uni', 'Univerzális'], x6:['uni', 'Univerzális · a legerősebb'],
     ion:['drain', 'Pajzsot szív, a tiédet tölti'], xa:['alien', 'Szörny ellen ×3,5 · játékos ×2'], pvp:['pilot', 'Játékos ellen ×5 · szörny ×1'], heal:['ally', 'Csapattársat gyógyít'],
     ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
     rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],
@@ -59,7 +59,9 @@
   };
   function infoLine(a) {
     const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);
-    return text && '<em class="mire"><svg viewBox="0 0 16 16" fill="none" stroke="' + marks[mark][0] + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + marks[mark][1] + '</svg>' + text + '</em>';
+    // a sima cellák és rakéták itt is a sáv színes szorzóját kapják (Sanyi 2026-12-24)
+    if (ammoTags[a]) return '<em class="mire"><b class="szorzo" style="color:' + slotColor(a) + '">' + ammoTags[a] + '</b>' + text + '</em>';
+    return text && '<em class="mire"><svg viewBox="0 0 16 16" fill="none" stroke="' + marks[mark][0] + '" stroke-width="' + (mark === 'ally' ? 3.4 : 2) + '" stroke-linejoin="round" stroke-linecap="round">' + marks[mark][1] + '</svg>' + text + '</em>';
   }
   // ugyanez a jel kicsiben a gyorssáv gombjain, a hatszög csúcsában (ujgui.css: data-mark); az általános célkereszt és villám nem mond semmit, az nem kerül ki
   const slotMarks = Object.keys(marks).filter(k => k !== 'uni' && k !== 'fx');
@@ -86,7 +88,7 @@
       const amount = amountOf(item.action), row = document.createElement('button'); row.type = 'button';
       row.className = (item.action === laserMode || item.action === selectedRocket() ? 'on' : '') + (amount === 0 ? ' out' : '');
       row.innerHTML = '<i>' + iconOf(item.action) + '</i><span></span><small></small>';
-      row.querySelector('span').innerHTML = '<b></b>' + infoLine(item.action); row.querySelector('b').textContent = item.name;
+      row.querySelector('span').innerHTML = '<b></b>' + infoLine(item.action); row.querySelector('span > b').textContent = item.name;
       row.querySelector('small').textContent = typeof amount === 'number' ? fmt(amount) : amount;
       row.addEventListener('pointerdown', e => begin(e, item.action, -1));
       row.addEventListener('click', e => { e.stopPropagation(); if (performance.now() - dragEnd < 300) return; if (pickNames[item.action]) notify('Húzd a gyorssáv egyik helyére'); else use(item.action); });
