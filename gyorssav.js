@@ -37,7 +37,7 @@
     fx:['#ffcf4a', '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>']
   };
   const info = {
-    laser:['uni', 'Univerzális · ×1'], pulse:['uni', 'Univerzális · ×2'], x3:['uni', 'Univerzális · ×3'], x4:['uni', 'Univerzális · ×4'], x6:['uni', 'Univerzális · ×6, lassabban tölt'],
+    laser:['uni', 'Univerzális · ×1'], pulse:['uni', 'Univerzális · ×2'], x3:['uni', 'Univerzális · ×3'], x4:['uni', 'Univerzális · ×4'], x6:['uni', 'Univerzális · ×6, a legerősebb'],
     ion:['shield', 'Pajzsot szív, a tiédet tölti'], xa:['alien', 'Szörny ellen ×3,5 · játékos ×2'], pvp:['pilot', 'Játékos ellen ×5 · szörny ×1'], heal:['ally', 'Csapattársat gyógyít'],
     ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
     rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],

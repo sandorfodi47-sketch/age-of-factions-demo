@@ -39,7 +39,7 @@ function fightSalvos(u, spend, hit, turn = 0) {
   return spend === 2 || models[u.type]?.boss ? ['ubr', 'hstrm', 'eco'] : ['eco', 'hstrm'];
 }
 // az első, amiből van; a Viharcella két lövés közt tölt, addig a következő jó cella megy
-function fightPick(list, stock, storm = true) { return list.find(a => stock[a] >= 1 && (a !== 'x6' || storm)) || 'laser'; }
+function fightPick(list, stock) { return list.find(a => stock[a] >= 1) || 'laser'; }
 
 // ----- gépi pilóták: a jellemük, a pénzük és a helyzetük dönti el, mennyire spórolnak -----
 function aiSpend(p, desperate) {
@@ -55,8 +55,7 @@ function aiFight(unit, p, target) { // [költekezés, egy sima lövés sebzése,
 }
 function aiFireCell(unit, p, target) {
   const [spend, hit, time] = aiFight(unit, p, target);
-  const cell = fightPick(fightCells(target, spend, hit, time, unit.kit.cadence * laserBurstPace + laserReloadTime / laserMagSize), p.stock, !((unit.storm || 0) > elapsed));
-  if (cell === 'x6') unit.storm = elapsed + unit.kit.cadence * 2;
+  const cell = fightPick(fightCells(target, spend, hit, time, unit.kit.cadence * laserBurstPace + laserReloadTime / laserMagSize), p.stock);
   return cell;
 }
 function aiSalvo(unit, p, target, aim) { // sorozatrakéta: csak annak, aki vett rakétavetőt; ugyanaz a töltés és sebzés, mint a tiéd
@@ -79,7 +78,7 @@ function aiOffCell(p, m, k) {
   const need = (m.hp + m.shield) / k.shotA, n = Math.min(Math.floor(p.stock[cell]), Math.ceil(need / mult)); return {cell, n, fight:full * (n + Math.max(0, need - n * mult)) / Math.max(need, 1)};
 }
 function aiDuelPower(p) { // párbajban a legjobb megmaradt cella erejével lő
-  const [cell, mult] = [['pvp', 5], ['x4', 4], ['x6', 3.8], ['x3', 3], ['pulse', 2]].find(([a]) => p.stock[a] >= 60) || [];
+  const [cell, mult] = [['x6', 6], ['pvp', 5], ['x4', 4], ['x3', 3], ['pulse', 2]].find(([a]) => p.stock[a] >= 60) || [];
   if (!cell) return 1; p.stock[cell] -= 60; return mult;
 }
 // utánpótlás: mindenki a saját vagyonához mérve vesz; aki gyűjtöget, kevesebbet, de annak is telik rá
@@ -108,7 +107,7 @@ function robotSpend(target) { // a vegyes helyzet szerint dönt: bajban és főe
 function robotCell(target) { // minden lövés előtt (laserShot)
   if (!robotAuto() || !(target?.hp > 0)) return;
   const time = R.at === target ? R.time - (R.fightT ?? R.time) : 0, list = fightCells(target, robotSpend(target), laserDamage(target), time, models[hull].cadence * laserBurstPace + laserReloadTime / laserMagSize);
-  R.wants = list; const cell = fightPick(list, profile.stock, elapsed >= stormReady);
+  R.wants = list; const cell = fightPick(list, profile.stock);
   if (cell === laserMode) return; laserMode = cell;
   if ((R.drawAt || 0) <= R.time) { R.drawAt = R.time + .5; refreshSlots(); }
 }

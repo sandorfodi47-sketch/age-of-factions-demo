@@ -68,10 +68,9 @@ const gear = [
   {name:'Pajzstöltő III', icon:'P', action:'shieldup3'},
   {name:'Hajtómű', icon:'H', action:'boost'}
 ];
-// Lézerlőszer (TERV 5/g): szorzó a lézersebzésre. A Viharcella lassan tölt, közben egyes cellával lő.
+// Lézerlőszer (TERV 5/g): szorzó a lézersebzésre. A Viharcella is minden lövésnél a sajátját lövi (Sanyi 2026-12-24).
 const laserAmmo = ['laser','pulse','x3','x4','x6','ion','xa','pvp','heal'];
 const ammoMult = {laser:1, pulse:2, x3:3, x4:4, x6:6, ion:2, xa:3.5, pvp:1, heal:1};
-let stormReady = 0;
 function randomAmmo() { const r = Math.random(); return r<.4 ? 'pulse' : r<.65 ? 'x3' : r<.8 ? 'ion' : r<.93 ? 'x4' : 'x6'; }
 const startingStock = {repair2:0, repair3:0, shieldup1:0, shieldup2:0, shieldup3:0, heal:0, pulse:30, x3:0, x4:0, x6:0, xa:0, pvp:0, ion:24, mpierce:0, mshield:0, mslow:0, mreveal:0, emp:0, homejump:0, cpucloak:0, rangechip:0, fws:0, fwm:0, fwl:0, rocket2:0, rocket3:0, rocket4:0, rslow:0, rblind:0, rfreeze:0, rpierce:0, eco:0, hstrm:0, ubr:0, sar1:0, sar2:0, obr:0, cbr:0, rocket:8, bomb:3, mine:4, repair:3};
 // Egységes árlista (TERV 5/d): a DarkOrbit-értékek fele. G = Galaktikus érme, a Csillagszív a ritka fizetőeszköz.
@@ -1696,7 +1695,6 @@ function itemStats(key) {
   const sec = n => String(Math.round(n * 100) / 100).replace('.', ',') + ' mp', cad = models[hull]?.cadence || .15;
   if (ammoMult[key]) {
     const rows = [['Fajta', 'lézerlőszer'], ['Sebzésszorzó', '×' + String(ammoMult[key]).replace('.', ',')], ['Lövésidő', sec(cad) + ' (a hajód üteme)']];
-    if (key === 'x6') rows.push(['Töltés', sec(cad * 2) + ' lövésenként, közben egyes cellával lősz']);
     if (key === 'ion') rows.push(['Hatás', 'a célpont pajzsát szívja, a te pajzsodat tölti']);
     if (key === 'xa') rows.push(['Kinek', 'szörnyek ellen erős']);
     if (key === 'pvp') rows.push(['Kinek', 'pilóták ellen 5× sebzés']);
@@ -2857,7 +2855,7 @@ function slotCooldowns() {
     if (action === 'ammoPick') action = laserMode;
     if (action === 'rocketPick') action = selectedRocket();
     const own = actionCooldown(action);
-    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : action === 'x6' ? Math.max(0, stormReady - (typeof elapsed === 'number' ? elapsed : 0)) / (models[hull].cadence * 2) : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : (rocketTypes[action] || salvoTypes[action]) ? rocketDelay / rocketDelayMax : sharedDelayItem(action) ? weaponDelay / weaponDelayMax : 0;
+    const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : (rocketTypes[action] || salvoTypes[action]) ? rocketDelay / rocketDelayMax : sharedDelayItem(action) ? weaponDelay / weaponDelayMax : 0;
     button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
@@ -3025,9 +3023,7 @@ function laserShot(target) {
     laserMode='laser'; refreshSlots();
   }
   if (laserMode === 'heal') { healShot(target); return; }
-  // Viharcella: saját, lassabb töltés; amíg tölt, egyes cellával lő
-  const ammo = laserMode==='x6' && elapsed < stormReady ? 'laser' : laserMode;
-  if (ammo==='x6') stormReady = elapsed + models[hull].cadence * 2;
+  const ammo = laserMode;
   if (ammo!=='laser') { profile.stock[ammo]--; refillAmmo(ammo); saveProfile(); }
   setCloak(false);
   const pilot = target.faction!==undefined;
