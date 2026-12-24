@@ -461,7 +461,7 @@ function gainCrystals(amount, reason) {
 const profileKey = 'viharfal-profile-v1' + (document.documentElement.dataset.pilot ? ':' + document.documentElement.dataset.pilot : '');
 function loadProfile() {
   const base = {start0:true, faction:0, factionChosen:false, experience:0, credits:10000, econ2:true, minerals:[0,0,0], alloy:0, glowstone:0, dust:0, xenit:0, gateEnergy:0, keys:{pirateKey:0, starKey:0, bossKey:0}, launcher:0, mats:{}, parts:{}, gateParts:0, mapParts:0, gatesBuilt:{}, gatesDone:{}, cpu:{}, cpuOff:{}, items:{}, equip:{}, gearStart:false, skills:{}, logbooks:0, pilotPoints:0, respecs:0, hardAlloy:0, starSteel:0, crystals:0, ships:['szikra'], hull:'szikra', laser:0, shield:0, boxes:0, honor:0, pilotKills:0, allyKills:0,
-    rewards:[], stock:{...startingStock}, slots:['ammoPick','rocketPick','mine','repair','boost','bomb',...Array(14).fill('')], bar2:true, bar3:true, gear10:true, zero1:true};
+    rewards:[], stock:{...startingStock}, slots:['laser','rocket','mine','repair','boost','bomb',...Array(14).fill('')], bar2:true, bar3:true, gear10:true, zero1:true, bar4:true};
   try {
     const saved = JSON.parse(localStorage.getItem(profileKey));
     // Sanyi 2026-12-24: „legyen minden 0-ról ismét”. A régi mentés egyszer félrekerül (…-regi), és új pilóta indul.
@@ -484,6 +484,11 @@ function loadProfile() {
       if (!saved.bar3) {
         merged.slots.splice(0, 4, 'fire', 'stop', 'ammoPick', 'rocketPick');
         merged.slots = [...merged.slots.slice(2, 10), '', '', ...merged.slots.slice(10)]; merged.bar3 = true;
+      }
+      // Sanyi 2026-12-24: a sávra a felső választóból húzod le, ami kell; a demó megkezdett mentéseiben a két régi lenyíló választó helyére igazi eszköz kerül
+      if (document.documentElement.dataset.pilot === 'vendeg' && !saved.bar4) {
+        for (const [pick, item] of [['ammoPick', 'laser'], ['rocketPick', 'rocket']]) { const i = merged.slots.indexOf(pick); if (i >= 0) merged.slots[i] = merged.slots.includes(item) ? '' : item; }
+        merged.bar4 = true;
       }
       // Régi mentés átváltása az új árskálára: G ×10, Csillagszív ×70 (a Titán 350 → 25 000 aránya)
       if (!saved.econ2) { merged.credits = Math.round(merged.credits*10); merged.crystals = Math.round(merged.crystals*70); merged.econ2 = true; }
