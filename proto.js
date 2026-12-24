@@ -287,19 +287,21 @@ function desPanel(m){KS=m;const L=kItems(),a=L[KON[m]]
 function spareBox(){const how=dsel!==null?'Kattints arra, amelyikre kicseréled, vagy húzd rá a képen egy drónra.':DEMPTY!==null?'Kattints arra, amelyiket felszereled.':'Húzd a képen egy üres helyre, vagy arra a drónra, amelyiket cseréled.'
  return `<div class="dspare" data-dstash="1"><h3>Tartalék drónok · ${DSPARE.length}</h3>${DSPARE.length?`<p class="have">${how}</p><div class="igrid">${DSPARE.map((d,i)=>`<div class="icard dsp1" data-dspare="${i}" style="--tc:${DT[d.t][1]}"><img src="${DIMG(d)}" alt="" draggable="false"><b>${d.n}</b><em>${d.lv}. szint</em></div>`).join('')}</div>`:`<p class="have">Még nincs. Ha a Boltban másik drónt veszel, vagy leszerelsz egyet, ide kerül, és innen cserélheted.</p><button class="go dsgo" data-go="bolt">Boltba</button>`}</div>`}
 let ddrag=null
-document.addEventListener('dragstart',e=>{if(e.target.closest?.('.dg,[data-dspare]'))e.preventDefault()})
+document.addEventListener('dragstart',e=>{if(e.target.closest?.('.dg,[data-dspare],.co'))e.preventDefault()})
 document.addEventListener('pointerdown',e=>{if(cur!=='dokk'||sub!==1||e.button>0)return;const s=e.target.closest('[data-dspare]'),g=e.target.closest('.dg[data-dsel],.fl[data-dsel]');if(s)ddrag={s:+s.dataset.dspare,x:e.clientX,y:e.clientY};else if(g&&g.dataset.dsel!=='')ddrag={i:+g.dataset.dsel,x:e.clientX,y:e.clientY}})
 const ddTarget=e=>{const el=document.elementFromPoint(e.clientX,e.clientY);return el&&(el.closest('.dg,.fl[data-dsel],.fl[data-dempty]')||(el.closest('.stash')&&document.querySelector('[data-dstash]')))}
 document.addEventListener('pointermove',e=>{if(!ddrag)return
- if(!ddrag.g){if(Math.hypot(e.clientX-ddrag.x,e.clientY-ddrag.y)<6)return;const d=ddrag.s!==undefined?DSPARE[ddrag.s]:DRONES[ddrag.i];if(!d){ddrag=null;return}const g=document.createElement('div');g.className='ghost';g.style.setProperty('--tc',DT[d.t][1]);g.innerHTML=`<img src="${DIMG(d)}" alt="" style="transform:rotate(90deg)">`;document.body.appendChild(g);ddrag.g=g}
- ddrag.g.style.left=e.clientX+'px';ddrag.g.style.top=e.clientY+'px'
- document.querySelectorAll('.ddt').forEach(n=>n.classList.remove('ddt'));const t=ddTarget(e);if(t&&t.dataset.dsel!==''&&!(ddrag.s!==undefined&&t.dataset.dstash))t.classList.add('ddt')})
-const ddEnd=()=>{ddrag?.g?.remove();ddrag=null;document.querySelectorAll('.ddt').forEach(n=>n.classList.remove('ddt'))}
+ if(!ddrag.g){if(Math.hypot(e.clientX-ddrag.x,e.clientY-ddrag.y)<6)return;const d=ddrag.s!==undefined?DSPARE[ddrag.s]:DRONES[ddrag.i];if(!d){ddrag=null;return}const g=document.createElement('div');g.className='pghost';g.style.setProperty('--tc',DT[d.t][1]);const cr=document.querySelector('.dg .dcard'),w=cr?Math.max(44,cr.getBoundingClientRect().width):64;g.style.width=g.style.height=w+'px';g.innerHTML=`<img src="${DIMG(d)}" alt="" style="transform:rotate(90deg);width:${w*.78}px;height:${w*.78}px">`;document.body.appendChild(g);ddrag.g=g;if(ddrag.i!==undefined)document.querySelector(`.dg[data-dsel="${ddrag.i}"]`)?.classList.add('dfrom')}
+ document.querySelectorAll('.ddt').forEach(n=>n.classList.remove('ddt'));const t=ddTarget(e);if(t&&t.dataset.dsel!==''&&!(ddrag.s!==undefined&&t.dataset.dstash))t.classList.add('ddt')
+ const own=t&&ddrag.i!==undefined&&t.dataset.dsel===String(ddrag.i),r=own?null:t?.querySelector('.dcard')?.getBoundingClientRect();ddrag.g.classList.toggle('snap',!!r);ddrag.g.style.left=(r?r.x+r.width/2:e.clientX)+'px';ddrag.g.style.top=(r?r.y+r.height/2:e.clientY)+'px'})
+const ddEnd=keep=>{if(keep!==true)ddrag?.g?.remove();ddrag=null;document.querySelectorAll('.ddt,.dfrom').forEach(n=>n.classList.remove('ddt','dfrom'))}
 document.addEventListener('pointercancel',ddEnd)
-document.addEventListener('pointerup',e=>{if(!ddrag)return;const d=ddrag,t=d.g&&ddTarget(e);ddEnd();if(!d.g)return;window.dragJustEnded=Date.now();if(!t||!window.PD)return
+document.addEventListener('pointerup',e=>{if(!ddrag)return;const d=ddrag,t=d.g&&ddTarget(e),snap=!!(t&&d.g&&d.g.classList.contains('snap'));ddEnd(snap);if(!d.g)return;window.dragJustEnded=Date.now();if(!t||!window.PD){d.g.remove();return}
+ if(snap)d.g.classList.add('in')
+ setTimeout(()=>{d.g.remove()
  const to=t.dataset.dsel!==undefined&&t.dataset.dsel!==''?+t.dataset.dsel:null
  let r='';if(d.s!==undefined){if(to!==null)r=PD.dswap(to,d.s);else if(t.dataset.dempty!==undefined)r=PD.dmount(d.s,+t.dataset.dempty)}else if(to!==null)r=PD.dmove(d.i,to);else if(t.dataset.dempty!==undefined)r=PD.dplace(d.i,+t.dataset.dempty);else if(t.dataset.dstash)r=PD.dstore(d.i)
- if(r)toast(r);pick=choice=null;if(to===null)dsel=DEMPTY=null;render()})
+ if(r)toast(r);pick=choice=null;if(to===null)dsel=DEMPTY=null;render()},snap?170:0)})
 function rakt(kind,dr){if(!dr&&kind==='design')return desPanel(0);if(dr&&DDES)return desPanel(1)
 const it=Object.entries(STASH).filter(([x,n])=>n>0&&IT[x]&&(dr?['laser','shield','drive'].includes(IT[x][0]):IT[x][0]!=='drone'&&(!kind||IT[x][0]===kind)))
  let top=''
@@ -311,7 +313,7 @@ const it=Object.entries(STASH).filter(([x,n])=>n>0&&IT[x]&&(dr?['laser','shield'
   top=`<div class="selbox"><span class="have">${DRONES[+b].n} · ${+c2+1}. hely</span>${cur0?`<div class="nowin" style="--tc:var(--t${IT[cur0][1]})"><b>${ITF[cur0]?`<img class="sic" src="${ITI(cur0)}" alt="">`:''}${cur0}</b><button class="go off" data-un="1">Leszerelés</button></div>`:'<p class="have">Üres hely.</p>'}${choice?`<button class="go fit" data-fit="1">${cur0?'Csere: ':'Felszerelés: '}${choice}</button>`:''}</div>`}
  if(pick&&!pick.startsWith('dr.')){const [a,b]=pick.split('.'),cur0=CFG[cfg][a][+b]
   top=`<div class="selbox"><span class="have">${SLOTS[a][0]} · ${+b+1}. hely</span>${cur0?`<div class="nowin" style="--tc:var(--t${IT[cur0][1]})"><b>${ITF[cur0]?`<img class="sic" src="${ITI(cur0)}" alt="">`:''}${cur0}</b><button class="go off" data-un="1">Leszerelés</button></div>`:'<p class="have">Üres hely.</p>'}${choice?`<button class="go fit" data-fit="1">${cur0?'Csere: ':'Felszerelés: '}${choice}</button>`:''}</div>`}
- return `<aside class="stash rk ${kind?'':'ov'}"><h2>Raktár${kind?' · '+KIND[kind]:''}</h2>${top}<p class="have">${dr&&!kind?'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy drónt.':kind?'Húzd a tárgyat egy nagy kockába, vagy kattints egy nagy kockára, aztán a tárgyra. Ha van benne valami, kattintásra leszerelheted.':'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy fajtát.'}</p>
+ return `<aside class="stash rk ${kind?'':'ov'}"><h2>Raktár${kind?' · '+KIND[kind]:''}</h2>${top}<p class="have">${dr&&!kind?'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy drónt.':kind?'Húzd a tárgyat egy nagy kockába, vagy kattints egy nagy kockára, aztán a tárgyra. Ami már bent van, azt is áthúzhatod másik kockába, vagy vissza ide.':'Ez csak áttekintés. Felszereléshez válassz bal oldalt egy fajtát.'}</p>
  <div class="igrid">${it.map(([x,n])=>`<div class="icard ${choice===x?'ch':''}" data-ch="${x}" data-drag="${x}" style="--tc:var(--t${IT[x][1]})">${ITF[x]?`<img src="${ITI(x)}" alt="" draggable="false">`:''}<b>${x}</b><em>×${n}</em></div>`).join('')||'<p class="have">Nincs ilyen szabad tárgy.</p>'}</div>${dr?spareBox():''}</aside>`}
 
 // ===== Kinézet fül (Sanyi, 2026-12-19): Hajó designok · Drón designok · M.I.R.A. designok. Csak külső, az erőn nem változtat. =====
@@ -459,7 +461,7 @@ function droneDock(){const x=SHIPS.find(y=>y.k===DSK),N=DRONES.length
  let co=''
  const d=dsel!==null?DRONES[dsel]:null
  const fo=FORMS.find(f=>f[0]===FORM)
- const fgrid=formOpen?`<div class="fgrid">${FORMS.map(([k,n,t])=>`<button class="fcard ${k===FORM?'on':''}" data-form="${k}">${window.PD&&PD.formSvg?PD.formSvg(k):`<svg viewBox="-34 -24 68 48">${formationSpots(k,10,GR,0).map(([a,b])=>`<polygon points="${HXP(a*10/GR,b*10/GR,2.4)}"/>`).join('')}<path d="M7 0L-5 -4.5L-3 0L-5 4.5z"/></svg>`}<b>${n}</b><span>${t}</span></button>`).join('')}</div>`:''
+ const fgrid=formOpen?`<div class="fgrid">${FORMS.map(([k,n,t])=>{const lack=window.PD&&PD.formLack?PD.formLack(k):'';return `<button class="fcard ${k===FORM?'on':''} ${lack?'nem':'van'}" data-form="${k}"><i class="fvan" title="${lack?'Még nincs meg':k===FORM?'Ez az aktív alakzat':'Megvan'}">${k===FORM?'<u>Aktív</u>':''}<svg viewBox="0 0 40 44"><path class="hk" d="M20 2L37 12V32L20 42L3 32V12z"/><path class="hb" d="M20 6.5L33 14.2V29.8L20 37.5L7 29.8V14.2z"/><path class="hf" d="M20 6.5L33 14.2V19Q20 24 7 19V14.2z"/><path class="hj" d="${lack?'M14 16L26 28M26 16L14 28':'M12.5 22.5L18 28.5L28 16'}"/></svg></i>${window.PD&&PD.formSvg?PD.formSvg(k):`<svg viewBox="-34 -24 68 48">${formationSpots(k,10,GR,0).map(([a,b])=>`<polygon points="${HXP(a*10/GR,b*10/GR,2.4)}"/>`).join('')}<path d="M7 0L-5 -4.5L-3 0L-5 4.5z"/></svg>`}<b>${n}</b><span>${t}</span>${lack?`<em class="fhol">${lack}</em>`:''}</button>`}).join('')}</div>`:''
  return `<div class="cfgs"><button class="fbtn ${formOpen?'on':''}" data-fopen="1">Alakzat: <b>${fo[1]}</b> ▾</button><span class="dinfo"><b>${d?d.n:'Drónok · '+N+' / 10'}</b> ${d?d.lv+'. szint · '+d.s.length+' hely · +'+(d.lv-1)*2+'% a beletett tárgyakra':fo[2]+' · legfeljebb 8 Pille vagy Lámpás, 1 Dongó, 1 Mennykő'}</span><span class="have">Kattints egy drónra (bal oldalt vagy a képen): jobb oldalt feljönnek a helyei, ezekbe húzhatod a lézert, a pajzsgenerátort vagy a hajtóművet a Raktárból. A drónokat is húzhatod: üres helyre vagy egymásra.</span></div><div class="dock dk3">${flist}<div class="bay" style="--tc:${x.c}"><div class="bship dr" style="--sk:${shipK*FK};--tx:${(CX-MX)*FK/VW*100}%;--ty:${(CY-MY)*FK/VH*100}%"><img class="shimg" src="${DIMGK(DS==='m'?'mindenseg':x.k)}" alt=""><svg class="sdots" viewBox="${30-VW/2} ${20-VH/2} ${VW} ${VH}">${body}${co}</svg></div>${fgrid}</div>${DEMPTY!==null?emptyPanel():rakt(d?'drone':null,true)}</div>`}
 // üres drónhely: honnan szerzel ide drónt (Pille, Lámpás: Bolt; Dongó, Mennykő: Műhely, összeszerelés), a keretek szerint
 const dcnt=t=>DRONES.filter(d=>d.t===t).length,PILLEAR=[50000,75000,110000,170000,250000,380000,570000,850000],LAMPASAR=[7500,11000,17000,25000,38000,57000,85000,128000],pilleAr=()=>PILLEAR[Math.min(7,dcnt('pille'))],lampasAr=()=>LAMPASAR[Math.min(7,dcnt('lampas'))] // Sanyi (2026-12-19): darabonként kb. másfélszeresére drágul (hosszú távú játék)
@@ -517,23 +519,35 @@ function detail(){const x=flat[sel];if(cur==='terkep')return '';if(cur==='muhely
  return `<div class="detail" style="--tc:var(--t${x.col||t})"><div class="slot big3">${v3('dt-'+n,x.img||x.svg?x.glb||null:NGLB(n),(x.img||!x.svg&&NIMG(n))?`<img class="iimg" src="${x.img||NIMG(n)}" alt="">`:x.svg?x.svg:`<svg viewBox="0 0 40 40">${ico[ic]}</svg>`,'big')}</div><h3>${n}</h3><p>${d}</p><dl>${x.nt?"":`<dt>Fokozat</dt><dd style="color:var(--t${x.col||t})">${T[t-1]}</dd>`}<dt>Fajta</dt><dd>${k}</dd><dt>Van</dt><dd>${x.hv||(x.single&&!have?"nincs":fmt(have))}</dd>${p?`<dt>Ár</dt><dd class="price" style="justify-content:flex-end"><i class="${x.cur==='c'?'pz pzc':''}"></i>${fmt(p)}</dd>`:''}</dl>${PLK(x)===' lock'?`<div class="buy"><span class="go lockb" title="Kevés a pénz">Kevés a pénz</span></div>`:x.run||x.sell?PDBUY(x):p?`<div class="buy"><div class="qty"><button data-d="-1">−</button><input value="1"><button data-d="1">+</button></div><button class="go">Vétel</button></div>`:'<p style="text-align:center;color:var(--t2)">Megvan ✓</p>'}</div>`}
 // Húzd és ejtsd: Raktár-kártyáról a hajó kockájára vagy egy helykártyára
 let dragStart=null,ghost=null
+// hová került: pk = kocka, di = drón a képen (az első üres helyére)
+function dropItem(d,pk,di){if(!window.PD){if(pk&&!d.from)fitTo(pk,d.x);return}
+ const F=d.from?.split('.'),P=pk?.split('.');let r=''
+ if(P&&!F)return fitTo(pk,d.x)
+ if(P)r=P[0]==='dr'?PD.dcarry(+F[1],+F[2],+P[1],+P[2]):PD.moveFit(DS==='m'?'mindenseg':DSK,cfg,P[0],+F[1],+P[1])
+ else if(F)r=PD.dcarry(+F[1],+F[2],+di)
+ else{const j=DRONES[+di].s.indexOf(null);if(j<0)r='Ez a drón már tele van';else return fitTo('dr.'+di+'.'+j,d.x)}
+ if(r)toast(r)}
 function fitTo(key,x){const [a,b,c2]=key.split('.');if(a==='dr'&&window.PD){toast(PD.dfit(+b,+c2,x));return}if(a!=='dr'&&window.PD){if(!IT[x]||IT[x][0]!==a){toast('Ide nem illik: '+x);return}toast(PD.fit(DS==='m'?'mindenseg':DSK,cfg,a,+b,x));return}if(a==='dr'){if(!IT[x]||!['laser','shield','drive'].includes(IT[x][0])){toast('Drónba lézer, pajzsgenerátor vagy hajtómű illik');return}DRONES[+b].s[+c2]=x;STASH[x]--;toast('Felszerelve: '+x);return}
  if(!IT[x]||IT[x][0]!==a){toast('Ide nem illik: '+x);return}
  const old=CFG[cfg][a][+b];if(old===x)return;if(old)STASH[old]=(STASH[old]||0)+1;CFG[cfg][a][+b]=x;STASH[x]--;toast((old?'Csere: '+old+' → ':'Felszerelve: ')+x)}
-document.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-drag]');if(!c||e.button>0)return;if(cur==='dokk'&&sub===1?dsel===null:!zoom)return toast(sub===1?'A „Mind” csak áttekintés: válassz bal oldalt egy drónt':'A „Mind” csak áttekintés: válassz bal oldalt egy fajtát');dragStart={x:c.dataset.drag,px:e.clientX,py:e.clientY}})
+const pkItem=k=>{const [a,b,c]=k.split('.');return a==='dr'?DRONES[+b]?.s[+c]:CFG[cfg]?.[a]?.[+b]}
+const dropBox=e=>{const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.co[data-pk],.dg[data-dsel]');if(!el||!drag)return null;if(el.dataset.pk)return el.dataset.pk===drag.from?null:el;return drag.from&&drag.from.split('.')[1]===el.dataset.dsel?null:el}
+document.addEventListener('pointerdown',e=>{const f=e.target.closest('.co.f[data-pk]');if(f&&e.button<=0&&cur==='dokk'){const x=pkItem(f.dataset.pk);if(x&&IT[x])dragStart={x,from:f.dataset.pk,px:e.clientX,py:e.clientY};return}
+ const c=e.target.closest('[data-drag]');if(!c||e.button>0)return;if(cur==='dokk'&&sub===1?dsel===null:!zoom)return toast(sub===1?'A „Mind” csak áttekintés: válassz bal oldalt egy drónt':'A „Mind” csak áttekintés: válassz bal oldalt egy fajtát');dragStart={x:c.dataset.drag,px:e.clientX,py:e.clientY}})
 document.addEventListener('pointermove',e=>{if(!dragStart)return
  if(!drag){if(Math.hypot(e.clientX-dragStart.px,e.clientY-dragStart.py)<6)return
-  drag={x:dragStart.x,kind:IT[dragStart.x][0]};choice=null;render()
+  drag={x:dragStart.x,from:dragStart.from,kind:IT[dragStart.x][0]};choice=null;if(drag.from)pick=null;render();if(drag.from)document.querySelectorAll('.co').forEach(c=>{c.classList.add('still');if(c.dataset.pk===drag.from)c.classList.add('cfrom')})
   ghost=document.createElement('div');ghost.className='pghost';ghost.style.setProperty('--tc',`var(--t${IT[drag.x][1]})`);ghost.innerHTML=ITF[drag.x]?`<img src="${ITI(drag.x)}" alt="">`:drag.x;document.body.appendChild(ghost);const cr=document.querySelector('.co rect');if(cr){const w=cr.getBoundingClientRect().width,u=w/6;ghost.style.width=ghost.style.height=w+'px';ghost.style.borderRadius=.6*u+'px';ghost.style.borderWidth=Math.max(1.5,.4*u)+'px';ghost.querySelector('img')?.style.setProperty('width',w*.72+'px');ghost.querySelector('img')?.style.setProperty('height',w*.72+'px')}}
  document.querySelectorAll('.drop').forEach(n=>n.classList.remove('drop'))
- const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.co.e[data-pk]');if(el)el.classList.add('drop')
- const r=el?.querySelector('rect').getBoundingClientRect()
+ const el=dropBox(e);if(el)el.classList.add(el.dataset.pk?'drop':'ddt');document.querySelectorAll('.ddt').forEach(n=>n!==el&&n.classList.remove('ddt'))
+ const r=el&&(el.querySelector('rect')||el).getBoundingClientRect()
  ghost.classList.toggle('snap',!!r);ghost.style.left=(r?r.x+r.width/2:e.clientX)+'px';ghost.style.top=(r?r.y+r.height/2:e.clientY)+'px'})
 document.addEventListener('pointerup',e=>{if(!drag){dragStart=null;return}
- const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('.co[data-pk]'),d=drag,g=ghost;ghost=null
+ const el=dropBox(e),out=document.elementFromPoint(e.clientX,e.clientY)?.closest('.stash'),d=drag,g=ghost;ghost=null
  drag=null;dragStart=null;window.dragJustEnded=Date.now()
- if(el&&el.classList.contains('e')){const pk=el.dataset.pk;g.classList.add('in');setTimeout(()=>{g.remove();fitTo(pk,d.x);pick=null;render();document.querySelectorAll('.co').forEach(c=>c.classList.add(c.dataset.pk===pk?'pop':'still'))},170);return}
- g?.remove();if(el)toast('Ez a hely foglalt: kattints rá, és előbb szereld le');pick=null;render()})
+ if(el){const pk=el.dataset.pk,di=el.dataset.dsel;g.classList.add('in');setTimeout(()=>{g.remove();dropItem(d,pk,di);pick=null;render();document.querySelectorAll('.co').forEach(c=>c.classList.add(c.dataset.pk===pk?'pop':'still'))},170);return}
+ g?.remove();if(d.from&&out&&window.PD){const [a,b,c]=d.from.split('.'),r=a==='dr'?PD.dunfit(+b,+c):PD.unfit(DS==='m'?'mindenseg':DSK,cfg,a,+b);if(r)toast(r)}pick=null;render()})
+document.addEventListener('pointercancel',()=>{if(!drag&&!dragStart)return;ghost?.remove();ghost=drag=dragStart=null;render()})
 const SCR='.content,.bgrid,.flist,.kgrid,.mlist,.fgrid,.rk,.mside',RSIG=()=>[...P.querySelectorAll('h1,.subs .on,.filters .on,.flist>.on')].map(e=>e.textContent).join('|')
 function render(){const s0=RSIG(),y=[...P.querySelectorAll(SCR)].map(e=>[e.className.split(' ')[0],e.scrollTop]);render0();if(!cur||RSIG()!==s0)return
  const n={};for(const [k,t] of y){n[k]=(n[k]??-1)+1;if(t){const e=P.querySelectorAll('.'+k)[n[k]];if(e)e.scrollTop=t}}}
@@ -631,7 +645,7 @@ if(f){setFac(+f.dataset.fac);return}}
  if(t.closest('#plb')){if(!t.closest('.lbc')&&t.closest('.lbx'))return;document.getElementById('plb').classList.remove('on');return}
  if(t.dataset.go){cur=t.dataset.go;sub=0;pick=choice=null;return render()}
  if(t.closest('[data-fopen]')){formOpen=!formOpen;return render()}
- {const z=t.closest('[data-form]');if(z&&window.PD){formOpen=false;toast(PD.setForm(z.dataset.form));return render()}if(z){FORM=z.dataset.form;formOpen=false;toast('Alakzat: '+FORMS.find(f=>f[0]===FORM)[1]);return render()}}
+ {const z=t.closest('[data-form]');if(z&&window.PD){if(!PD.formLack(z.dataset.form))formOpen=false;toast(PD.setForm(z.dataset.form));return render()}if(z){FORM=z.dataset.form;formOpen=false;toast('Alakzat: '+FORMS.find(f=>f[0]===FORM)[1]);return render()}}
  {const z=t.closest('[data-msel]');if(z){MSEL=+z.dataset.msel;return render()}}
  {const z=t.closest('[data-mf]');if(z&&cur==='muhely'){MF=z.dataset.mf;return render()}}
  {const z=t.closest('[data-usel]');if(z){USEL=+z.dataset.usel;return render()}}

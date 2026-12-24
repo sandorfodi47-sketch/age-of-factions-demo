@@ -41,8 +41,13 @@ function equip(scene, file) {
   for (const s of [1, -1]) {
     const points = [];
     for (let x = -32; x <= 36; x += 2) for (let z = 0; z <= 32; z += 2) { const h = hit(x, z, s); if (h && (s < 0 || !['plasma', 'hot', 'faction', 'vent'].includes(h.m)) && hit(x - 2, z, s) && hit(x + 1, z, s)) points.push(h); }
+    // Sanyi 2026-12-24: a pajzsgenerátor a hajó testén legyen, a pilótafülke mögött, ne az orrán az üveg előtt
+    const glass = []; if (s > 0) for (let x = -32; x <= 36; x += 1) { const h = hit(x, 0, 1); if (h && /^(plasma|canopy|faction)/.test(h.m)) glass.push(x); }
+    const cabin = glass.filter(x => glass.includes(x - 1) && glass.includes(x + 1)); // legalább 3 egység hosszú üveg, a kis lámpák nem számítanak
+    let nose = Infinity, long = 0; for (let i = 0; i < cabin.length;) { let j = i; while (cabin[j + 1] === cabin[j] + 1) j++; if (j - i + 1 >= long) { long = j - i + 1; nose = cabin[i]; } i = j + 1; } // a fülke a leghosszabb üveg
     const choose = center => { let best, score = -Infinity;
       for (const h of points) { if (center ? h.z !== 0 : h.z < 4) continue; let v = -Math.abs(h.x + 3) * .22 - Math.abs(h.z - 8) * .21 - Math.abs(h.y) * .04;
+        if (center) { if (h.x > nose) v -= 90; if (cabin.some(x => Math.abs(x - h.x) < 4)) v -= 8; v -= Math.max(0, h.x - 2) * .4; }
         for (const c of body.children) if (c.userData.kind === 'drive' && Math.abs(c.position.x - h.x) < 5 && Math.abs(Math.abs(c.position.z) - h.z) < 4) v -= 30;
         if (v > score) { score = v; best = h; } }
       if (best) used.push(best); return best; };

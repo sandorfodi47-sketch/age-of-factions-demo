@@ -47,6 +47,15 @@ window.PD = (() => {
   const lName = (lv, f) => launcherName(lv, f);
   const lIcon = (lv, f) => ['raketaveto-i', 'raketaveto-ii', 'sarkanyveto', 'harmas-orveny'][lv - 1] + '-' + (f || 1);
   const rName = lv => repairBots[lv].name, pName = i => 'Páncéllemez ' + T[i], aName = i => 'Fejlett páncél ' + T[i];
+  // Melyik kockában mi van (Sanyi 2026-12-24): a tárgy ott marad, ahová húzták. A játék listái hézag nélküliek maradnak,
+  // a kockák sorrendje külön, a host.at-ban van, és mindig a valódi listához igazodik (ami már nincs meg, kiesik; ami új, az első üres kockába kerül)
+  function settle(host, kind, list, n) {
+    const at = host.at ||= {}, old = at[kind] || [], rest = [...list], out = Array(n).fill(null);
+    for (let i = 0; i < n; i++) { const j = old[i] === null || old[i] === undefined ? -1 : rest.indexOf(old[i]); if (j >= 0) { out[i] = old[i]; rest.splice(j, 1); } }
+    for (const x of rest) { const p = out.indexOf(null); if (p >= 0) out[p] = x; }
+    return at[kind] = out;
+  }
+  const drop1 = (list, key) => { const i = list.indexOf(key); if (i >= 0) list.splice(i, 1); };
   let BY = {}; // név → {kind, key/level/index}
   function reg(name, kind, tier, file, ref) { BY[name] = {kind, ...ref}; return [name, kind, tier, file]; }
   function dock(k, ci) {
@@ -55,15 +64,15 @@ window.PD = (() => {
     const cfgs = loadouts();
     const gear = cfgs[ci].ships[k] ? (cfgNo() === ci + 1 ? gearOf(k) : cfgs[ci].ships[k]) : (cfgNo() === ci + 1 ? gearOf(k) : {lasers:[], gens:[], drives:[], cpus:[]});
     gear.drives ||= []; gear.cpus ||= [];
-    const [nl, ng] = shipSlots(k), pad = (a, n) => Array.from({length:n}, (_, i) => a[i] ?? null);
+    const [nl, ng] = shipSlots(k), seat = (kind, list, n, f) => settle(gear, kind, list, n).map(x => x === null ? null : f(x));
     const eq = key => { const e = equipByKey[key]; return put(reg(e.name, e.kind === 'laser' ? 'laser' : isDrive(key) ? 'drive' : 'shield', itemTier(e), iconPng['eq_' + key], {key})); };
     const a = shipArmor(k), plates = [];
     for (let i = 5; i >= 0; i--) for (let n = 0; n < a.plates[i]; n++) plates.push(i);
-    const boxes = Math.ceil(plateSlots(k) / 3), plateSl = Array.from({length:boxes}, (_, j) => plates[j * 3] !== undefined ? put(reg(pName(plates[j * 3]), 'plate', plates[j * 3] + 1, 'lemezlada-' + (plates[j * 3] + 1) + '-3db', {i:plates[j * 3]})) : null);
+    const boxes = Math.ceil(plateSlots(k) / 3), plateSl = settle(a, 'plate', plates.filter((_, j) => j % 3 === 0), boxes).map(i => i !== null ? put(reg(pName(i), 'plate', i + 1, 'lemezlada-' + (i + 1) + '-3db', {i})) : null);
     const lv = profile.launcher, rp = profile.cpu?.repair && !profile.cpuOff?.repair ? profile.cpu.repair : 0;
     const c = {
-      laser: pad(gear.lasers.map(eq), nl), shield: pad(gear.gens.map(eq), ng), drive: pad(gear.drives.map(eq), driveSlots(k)),
-      cpu: pad(gear.cpus.map(key => { const cp = cpuList.find(x => x.key === key); return cp ? put(reg(cp.name, 'cpu', CPUT[key] || 4, iconPng['cpu_' + key], {key})) : null; }), cpuSlots(k)),
+      laser: seat('laser', gear.lasers, nl, eq), shield: seat('shield', gear.gens, ng, eq), drive: seat('drive', gear.drives, driveSlots(k), eq),
+      cpu: seat('cpu', gear.cpus, cpuSlots(k), key => { const cp = cpuList.find(x => x.key === key); return cp ? put(reg(cp.name, 'cpu', CPUT[key] || 4, iconPng['cpu_' + key], {key})) : null; }),
       plate: plateSl,
       pod: [lv ? put(reg(lName(lv, launcherTier()), 'pod', launcherTier(), lIcon(lv, launcherTier()), {lv, f:launcherTier(), on:1})) : null],
       repair: [rp ? put(reg(rName(rp), 'repair', rp + 1, 'javitorobot-' + T[rp - 1].toLowerCase(), {lv:rp})) : null],
@@ -88,9 +97,9 @@ window.PD = (() => {
     if (!b || b.kind !== kind) return 'Ide nem illik: ' + name;
     const old = d.c[kind][idx];
     if (old) unfit(k, ci, kind, idx, true);
-    if (kind === 'laser' || kind === 'shield' || kind === 'drive') { const list = gearList(g, b.key), max = slotsFor(k, b.key); if (list.length >= max) return 'Tele a helyek'; list.splice(Math.min(idx, list.length), 0, b.key); }
-    else if (kind === 'cpu') { if (g.cpus.length >= cpuSlots(k)) return 'Tele a processzorhelyek'; g.cpus.splice(Math.min(idx, g.cpus.length), 0, b.key); }
-    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), room = plateSlots(k) - platesOn(k), n = Math.min(3, room, st.plates[b.i]); if (n < 1) return 'Nincs több hely a lemezeknek'; st.plates[b.i] -= n; s.plates[b.i] += n; }
+    if (kind === 'laser' || kind === 'shield' || kind === 'drive') { const list = gearList(g, b.key), max = slotsFor(k, b.key); if (list.length >= max) return 'Tele a helyek'; list.push(b.key); g.at[kind][idx] = b.key; }
+    else if (kind === 'cpu') { if (g.cpus.length >= cpuSlots(k)) return 'Tele a processzorhelyek'; g.cpus.push(b.key); g.at.cpu[idx] = b.key; }
+    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), room = plateSlots(k) - platesOn(k), n = Math.min(3, room, st.plates[b.i]); if (n < 1) return 'Nincs több hely a lemezeknek'; st.plates[b.i] -= n; s.plates[b.i] += n; s.at.plate[idx] = b.i; }
     else if (kind === 'pod') { const sp = profile.spareLaunchers || [], j = sp.findIndex(([l, f]) => l === b.lv && f === b.f); if (j < 0) return 'Nincs ilyen a Raktárban'; sp.splice(j, 1); if (profile.launcher) sp.push([profile.launcher, launcherTier()]); profile.launcher = b.lv; profile.launcherF = b.f; profile.spareLaunchers = sp; }
     else if (kind === 'repair') { profile.cpuOff = {...profile.cpuOff, repair:false}; }
     else if (kind === 'armor') { if (modsFree(b.i) < 1) return 'Nincs szabad'; shipArmor(k).mod = b.i + 1; }
@@ -101,13 +110,23 @@ window.PD = (() => {
     if (cfgNo() !== ci + 1) switchConfigNow(ci + 1);
     const d = dock(k, ci), g = d.gear, old = d.c[kind][idx];
     if (!old) return '';
-    if (kind === 'laser') g.lasers.splice(idx, 1); else if (kind === 'shield') g.gens.splice(idx, 1); else if (kind === 'drive') g.drives.splice(idx, 1); else if (kind === 'cpu') g.cpus.splice(idx, 1);
-    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), i = BY[old].i, n = Math.min(3, s.plates[i]); s.plates[i] -= n; st.plates[i] += n; if (!platesOn(k)) s.wear = 0; }
+    const list = {laser:g.lasers, shield:g.gens, drive:g.drives, cpu:g.cpus}[kind];
+    if (list) { drop1(list, BY[old].key); g.at[kind][idx] = null; }
+    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), i = BY[old].i, n = Math.min(3, s.plates[i]); s.plates[i] -= n; st.plates[i] += n; s.at.plate[idx] = null; if (!platesOn(k)) s.wear = 0; }
     else if (kind === 'pod') { (profile.spareLaunchers ||= []).push([profile.launcher, launcherTier()]); profile.launcher = 0; }
     else if (kind === 'repair') profile.cpuOff = {...profile.cpuOff, repair:true};
     else if (kind === 'armor') shipArmor(k).mod = 0;
     if (!quiet) save();
     return 'Leszerelve: ' + old;
+  }
+  // egyik kockából a másikba: üresre áttevés, foglaltra csere
+  function moveFit(k, ci, kind, i, j) {
+    if (!refitOk()) return NOREFIT;
+    if (cfgNo() !== ci + 1) switchConfigNow(ci + 1);
+    const d = dock(k, ci), name = d.c[kind][i], at = (kind === 'plate' ? shipArmor(k) : d.gear).at?.[kind];
+    if (!name || !at || i === j || !(j >= 0 && j < at.length)) return '';
+    const other = d.c[kind][j]; [at[i], at[j]] = [at[j], at[i]]; save();
+    return other ? 'Helyet cseréltek' : name + ' · ' + (j + 1) + '. hely';
   }
   // a dokkban a konfiguráció gombja az aktív konfigurációt is váltja (amit látsz, azzal repülsz) – a 5 mp-es várakozás nélkül, mert a dokkban vagy
   function switchConfigNow(n) { if (cfgNo() === n) return; leaveGear(cfgNo(), hull); profile.config = n; gearOf(hull); configButtons?.(); }
@@ -115,22 +134,39 @@ window.PD = (() => {
   function pickCfg(i) { if (refitOk()) switchConfigNow(i + 1); else switchConfig(i + 1); save(); }
   function cfgLabel(i) { const n = loadouts()[i].name; return (i + 1) + '. konfig' + (n ? ' · ' + n : ''); }
   // ---------- Drónok (a játék drónjai: típus, szint, a beletett lézer / pajzsgenerátor / hajtómű) ----------
+  function dseat(d) { return settle(d, 'items', d.items, droneTypes[d.type].slots); }
   function droneList() {
     const seen = {}, places = dronePlaces();
     return drones().map((d, i) => { const t = droneTypes[d.type]; seen[d.type] = (seen[d.type] || 0) + 1;
-      return {t:d.type, p:places[i], lv:droneLevel(d), n:t.name + ' ' + seen[d.type], s:Array.from({length:t.slots}, (_, j) => d.items[j] && equipByKey[d.items[j]] ? equipByKey[d.items[j]].name : null)}; });
+      return {t:d.type, p:places[i], lv:droneLevel(d), n:t.name + ' ' + seen[d.type], s:dseat(d).map(key => key && equipByKey[key] ? equipByKey[key].name : null)}; });
   }
   function dfit(i, j, name) {
     if (!refitOk()) return NOREFIT;
     const d = drones()[i], b = BY[name]; if (!d || !b || !b.key) return 'Drónba lézer, pajzsgenerátor vagy hajtómű illik';
     if (freeItems(b.key) < 1) return 'Nincs szabad ' + name;
-    const old = d.items[j]; if (j < d.items.length) d.items[j] = b.key; else d.items.push(b.key);
+    const at = dseat(d), old = at[j]; if (old) drop1(d.items, old); d.items.push(b.key); at[j] = b.key;
     save(); return (old ? 'Csere: ' + equipByKey[old].name + ' → ' : 'Felszerelve: ') + name;
   }
-  function dunfit(i, j) { if (!refitOk()) return NOREFIT; const d = drones()[i], old = d?.items[j]; if (!old) return ''; d.items.splice(j, 1); save(); return 'Leszerelve: ' + equipByKey[old].name; }
+  function dunfit(i, j) { if (!refitOk()) return NOREFIT; const d = drones()[i], at = d && dseat(d), old = at?.[j]; if (!old) return ''; drop1(d.items, old); at[j] = null; save(); return 'Leszerelve: ' + equipByKey[old].name; }
+  // tárgy áthúzása: ugyanabban a drónban másik kockába, vagy másik drónba (j2 nélkül az első üres helyére)
+  function dcarry(i, j, i2, j2) {
+    if (!refitOk()) return NOREFIT;
+    const a = drones()[i], b = drones()[i2]; if (!a || !b) return '';
+    const A = dseat(a), B = a === b ? A : dseat(b), key = A[j]; if (!key) return '';
+    if (j2 === undefined) { if (a === b) return ''; j2 = B.indexOf(null); if (j2 < 0) return 'Ez a drón már tele van'; }
+    if (a === b && j === j2) return '';
+    const other = B[j2]; [A[j], B[j2]] = [other, key];
+    if (a !== b) { drop1(a.items, key); b.items.push(key); if (other) { drop1(b.items, other); a.items.push(other); } }
+    save(); return other ? 'Helyet cseréltek' : equipByKey[key].name + ' · ' + droneTypes[b.type].name + ' ' + (j2 + 1) + '. hely';
+  }
   let formReady = 0;
+  // '' = megvan, különben hogy honnan szerezhető meg
+  function formLack(key) {
+    if (ownsFormation(key)) return '';
+    const f = droneFormations[key]; return f?.price ? 'Bolt · ' + fmt(f.price) + ' G' : f?.crystals ? 'Bolt · ' + fmt(f.crystals) + ' ' + crystalName : 'Műhelyben rakható össze';
+  }
   function setForm(key) {
-    if (!ownsFormation(key)) return 'Ez az alakzat még nincs meg: a Műhelyben rakhatod össze';
+    if (!ownsFormation(key)) return 'Ez az alakzat még nincs meg · ' + formLack(key);
     const now = performance.now() / 1000; if (formReady > now) return 'Alakzatváltás ' + Math.ceil(formReady - now) + ' mp múlva';
     formReady = now + 3; profile.formation = key; save(); return 'Alakzat: ' + droneFormations[key].name;
   }
@@ -139,7 +175,7 @@ window.PD = (() => {
   function dstore(i) {
     if (!refitOk()) return NOREFIT;
     const d = drones()[i]; if (!d) return '';
-    dronePlaces(); drones().splice(i, 1); delete d.pos; d.items = []; droneStore().push(d); save(); // a beletett tárgyak visszakerülnek a raktárba
+    dronePlaces(); drones().splice(i, 1); delete d.pos; delete d.at; d.items = []; droneStore().push(d); save(); // a beletett tárgyak visszakerülnek a raktárba
     return droneTypes[d.type].name + ' leszerelve, a tartalékban van';
   }
   function dmount(s, place) { // place: a kiválasztott üres hely
@@ -153,7 +189,7 @@ window.PD = (() => {
     const old = drones()[i], d = droneStore()[s]; if (!old || !d) return '';
     if (!droneFits(d.type, i)) return d.type === 'pille' || d.type === 'lampas' ? 'Már fent van 8 Pille vagy Lámpás: ezek közül cserélj egyet' : 'Már van fent ' + droneTypes[d.type].name;
     // a tárgyak és a burkolat a helyen maradnak; ami nem fér az új drónba, visszakerül a raktárba
-    d.items = old.items.slice(0, droneTypes[d.type].slots); old.items = []; [d.skin, old.skin] = [old.skin, d.skin]; dronePlaces(); d.pos = old.pos; delete old.pos;
+    d.items = old.items.slice(0, droneTypes[d.type].slots); old.items = []; [d.skin, old.skin] = [old.skin, d.skin]; dronePlaces(); d.pos = old.pos; delete old.pos; d.at = old.at; delete old.at;
     drones()[i] = d; droneStore()[s] = old; save(); return 'Csere: ' + droneTypes[old.type].name + ' → ' + droneTypes[d.type].name;
   }
   function dmove(i, j) { const a = drones()[i], b = drones()[j]; if (i === j || !a || !b) return ''; dronePlaces(); [a.pos, b.pos] = [b.pos, a.pos]; save(); return 'Helyet cseréltek'; }
@@ -378,5 +414,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();

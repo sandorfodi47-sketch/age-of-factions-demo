@@ -494,3 +494,19 @@ body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibi
 #p .dg,#p .fl[data-dsel]{user-select:none;-webkit-user-select:none}
 #p .dg.ddt .dcard{stroke:#8ff0ff!important;stroke-width:.6!important;fill:#8ff0ff33!important}
 #p .fl.ddt,#p .dspare.ddt{outline:2px solid #8ff0ff;outline-offset:2px}
+#p .co.f{cursor:grab;touch-action:none}
+#p .co.cfrom,#p .dg.dfrom{opacity:.35}
+/* alakzatok: megvan (zöld pipa) / nincs meg (piros X, halvány) */
+#p .fgrid .fcard{position:relative}
+#p .fcard .fvan{position:absolute;top:5px;right:6px;display:flex;align-items:center;gap:5px;font-style:normal}
+#p .fcard .fvan u{font:700 11px system-ui;text-decoration:none;color:#8dffab}
+#p .fcard .fvan svg{width:30px;height:33px;margin:0;flex:none;filter:drop-shadow(0 0 5px var(--jel))}
+#p .fcard.van .fvan{--jel:#35e06a;--jel2:#0c5a2a}
+#p .fcard.nem .fvan{--jel:#ff4a42;--jel2:#6a1210}
+#p .fcard .fvan .hk{fill:#0b131d;stroke:var(--jel);stroke-width:2;stroke-linejoin:round}
+#p .fcard .fvan .hb{fill:var(--jel2);stroke:none}
+#p .fcard .fvan .hf{fill:var(--jel);opacity:.38;stroke:none}
+#p .fcard .fvan .hj{fill:none;stroke:#fff;stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}
+#p .fcard.nem>svg{opacity:.3;filter:grayscale(1)}
+#p .fcard.nem>b,#p .fcard.nem>span{opacity:.5}
+#p .fcard .fhol{display:block;margin-top:5px;font:600 11.5px system-ui;font-style:normal;color:#ffd77a}
