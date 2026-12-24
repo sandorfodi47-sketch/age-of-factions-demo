@@ -53,6 +53,14 @@ const soundBank = {
   szint:[.5, 0, c => { sndNotes(c, 'triangle', [523, 659, 784], .1, .22, .18); [1047, 1319, 1568].forEach(n => sndTone(c, 'triangle', n, n, .75, .12, .3, .02)); }],
   katt:[.04, .02, c => { sndTone(c, 'sine', 950, 700, .035, .11); }]
 };
+// szörnyek támadásai (Sanyi 2026-12-25): minden fajtának állandó hangja van
+Object.assign(soundBank, {
+  kopes:[.08, .1, c => { sndHiss(c, 'lowpass', 1400, 300, 1.4, .13, .3); sndTone(c, 'sine', 300, 95, .17, .26); }],
+  hanghullam:[.12, .05, c => { sndTone(c, 'sine', 190, 330, .34, .24, 0, .04); sndTone(c, 'sine', 285, 480, .3, .11, .03, .04); }],
+  szilank:[.08, .08, c => { sndTone(c, 'triangle', 2100, 1250, .13, .13); sndHiss(c, 'highpass', 5000, 7000, .8, .08, .1); }],
+  golyo:[.08, .06, c => { sndTone(c, 'square', 210, 520, .13, .08); sndTone(c, 'sine', 620, 240, .2, .17, .04); }],
+  tuz:[.08, .08, c => { sndHiss(c, 'bandpass', 900, 260, .8, .28, .38, 0, .02); sndTone(c, 'sine', 150, 70, .2, .18); }]
+});
 for (const n of ['lezer1', 'lezer2', 'lezer3', 'lezer4', 'lezer6', 'szivo', 'pvp', 'szorny']) soundBank[n] = [.05, .02, soundBank.lezer[2]]; // cellánként külön hang (Sanyi: az 1–4. lézerhang)
 const sound = {ctx:null, out:null, last:{}, voices:0, samples:{}};
 function sndLoadAll() { for (const name of Object.keys(soundFiles)) { const file = soundPicked(name); soundLoad(sound.ctx, file).then(x => { if (soundPicked(name) === file) sound.samples[name] = x; }).catch(e => console.warn('Hang', file, e)); } }

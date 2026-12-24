@@ -840,7 +840,7 @@ function update(dt) {
       shot.vx = Math.cos(a) * sp; shot.vy = Math.sin(a) * sp;
       if (Math.random() < .5) glowSpark(shot.x, shot.y, -shot.vx * .1, -shot.vy * .1, '#ff8a3c', .35, 2, 3);
     }
-    else if ((!shot.hostile && !shot.wild || shot.aimed) && shot.target?.hp > 0) {
+    else if ((!shot.hostile && !shot.wild || shot.aimed) && shot.target?.hp > 0 && !(shot.prey && shot.target === player && (playerCloak || skillActive('cloak')))) {
       const angle = bearing(shot, shot.target);
       const speed = Math.hypot(shot.vx, shot.vy);
       shot.vx = Math.cos(angle) * speed;
@@ -1412,6 +1412,7 @@ function render() {
   }
   for (const shot of shots) {
     if (shot.rocket) { drawRocketTrail(ctx, shot); continue; }
+    if (shot.style) { drawMonsterShot(ctx, shot); continue; }
     ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
     ctx.lineWidth = shot.ammo === 'x6' ? 6 : shot.hostile && !shot.ammo ? 2 : 3;
     ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = shot.ammo === 'x6' ? 18 : 10;

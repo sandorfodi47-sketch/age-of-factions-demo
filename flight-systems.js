@@ -3479,6 +3479,56 @@ function traderStep(unit, dt) {
   unit.x = clamp(unit.x + Math.cos(aim) * speed * dt, 18, width - 18);
   unit.y = clamp(unit.y + Math.sin(aim) * speed * dt, 18, height - 18);
 }
+// ===== A szörnyek lövése (Sanyi 2026-12-25): követi a célt, mint a játékosé, de az erejük szerint más =====
+// aim: ennyi eséllyel talál mozgó célt (álló célt mindig), speed: a lövedék sebessége, pace: a két lövés közti idő szorzója, dmg: a sebzés szorzója (amióta talál, kisebbet üt)
+const monsterGrades = {gyenge:{aim:.5, speed:430, pace:1, dmg:.9}, kozepes:{aim:.62, speed:520, pace:.95, dmg:.75}, eros:{aim:.75, speed:620, pace:.85, dmg:.65}, boss:{aim:.88, speed:720, pace:.7, dmg:.5}};
+function monsterGrade(unit) {
+  const m = models[unit.type] || {};
+  return monsterGrades[m.boss ? 'boss' : unit.heavy || unit.rank >= 4 ? 'eros' : (m.tough || 0) >= 5 ? 'kozepes' : 'gyenge'];
+}
+// Minden fajta mindig ugyanazzal támad; a szint és a rang csak az erejét változtatja (Sanyi 2026-12-25)
+const monsterAttacks = {
+  kopes:['slime', 'blot', 'swampbeast', 'leech', 'slimequeen', 'ev_tojas', 'ev_skarabeusz'],
+  hanghullam:['whalet', 'spacewhale', 'leviathanSpawn', 'ev_mely', 'ev_denever', 'ev_sziv'],
+  szilank:['crystalspider', 'crystalmother', 'jegpenge', 'ev_jeg', 'ev_fenyo', 'ev_sakura'],
+  golyo:['hivewarden', 'cubehive', 'hive', 'wraith', 'ev_arny', 'ev_csillag'],
+  tuz:['ember', 'ravager', 'ev_tok', 'ev_nap']
+}; // aki nincs a listában (kalózok, zsoldosok, drónok, gépek): lézer
+const monsterAttackOf = {}; for (const kind in monsterAttacks) for (const type of monsterAttacks[kind]) monsterAttackOf[type] = kind;
+function monsterAttack(type) { return monsterAttackOf[type] || monsterAttackOf[String(type).replace(/[1-4]$/, '')] || 'lezer'; }
+function drawMonsterShot(g, shot) {
+  const a = Math.atan2(shot.vy, shot.vx), c = shot.color, t = elapsed * 9 + (shot.life || 0), disc = (x, y, r, color, alpha = 1) => { g.globalAlpha = alpha; g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, tau); g.fill(); };
+  g.save(); g.translate(shot.x, shot.y); g.rotate(a); g.shadowBlur = 0; g.lineCap = 'round';
+  if (shot.style === 'kopes') { // nyálkacsepp, mögötte leszakadó cseppek
+    disc(-1, 0, 8, c, .22); disc(-10, Math.sin(t) * 2, 3, c, .8); disc(-16, Math.cos(t) * 2.5, 2, c, .6);
+    g.globalAlpha = 1; g.fillStyle = c; g.beginPath(); g.moveTo(-10, 0); g.quadraticCurveTo(-3, -5.5, 2, -5); g.arc(2, 0, 5, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(-3, 5.5, -10, 0); g.fill();
+    disc(3, -1.8, 1.5, '#ffffff', .75);
+  } else if (shot.style === 'hanghullam') { // egymás mögött táguló ívek
+    g.strokeStyle = c; for (let i = 0; i < 3; i++) { g.globalAlpha = 1 - i * .28; g.lineWidth = 2.6 - i * .6; g.beginPath(); g.arc(-13 - i * 5, 0, 15 - i * 2.4 + Math.sin(t - i) * .8, -.72, .72); g.stroke(); }
+  } else if (shot.style === 'szilank') { // éles kristály, fényes éllel
+    g.globalAlpha = .25; g.fillStyle = c; g.beginPath(); g.moveTo(8, 0); g.lineTo(-20, -2.5); g.lineTo(-20, 2.5); g.fill();
+    g.globalAlpha = 1; g.beginPath(); g.moveTo(11, 0); g.lineTo(-1, -4.2); g.lineTo(-9, 0); g.lineTo(-1, 4.2); g.closePath(); g.fill();
+    g.fillStyle = '#ffffff'; g.globalAlpha = .7; g.beginPath(); g.moveTo(11, 0); g.lineTo(-1, -4.2); g.lineTo(-3, 0); g.fill();
+  } else if (shot.style === 'golyo') { // energiagolyó körülötte cikázó szikrával
+    disc(0, 0, 10, c, .22); disc(0, 0, 5.5, c); disc(0, 0, 2.6, '#ffffff', .9);
+    g.globalAlpha = .9; g.strokeStyle = c; g.lineWidth = 1.3; for (let i = 0; i < 3; i++) { const b = t * 1.4 + i * 2.1; g.beginPath(); g.moveTo(Math.cos(b) * 5, Math.sin(b) * 5); g.lineTo(Math.cos(b + .35) * 8, Math.sin(b + .35) * 8); g.lineTo(Math.cos(b + .1) * 11, Math.sin(b + .1) * 11); g.stroke(); }
+  } else { // tűzgolyó lobogó csóvával
+    for (let i = 3; i > 0; i--) disc(-i * 5.5, Math.sin(t * 1.6 + i) * 1.8, 5.2 - i * 1.1, i > 1 ? '#ff5a1f' : c, .75 - i * .14);
+    disc(0, 0, 9, '#ff7a2a', .25); disc(0, 0, 5.4, c); disc(1, 0, 3, '#fff2b8');
+  }
+  g.restore(); g.globalAlpha = 1;
+}
+function monsterFire(unit, aim, target, damage, moving) {
+  const g = monsterGrade(unit), miss = Math.random() > 1 - (1 - g.aim) * Math.min(1, moving / 60);
+  // a mellé menő lövés láthatóan a cél mellett húz el
+  const angle = miss ? aim + (Math.random() < .5 ? -1 : 1) * Math.atan2(75 + Math.random() * 45, Math.max(60, distance(unit, target))) : aim;
+  if (target === player || target.aiId !== undefined) damage *= g.dmg;
+  const kind = unit.faction === undefined ? monsterAttack(unit.type) : 'lezer';
+  fire(unit, angle, target === player, target, damage, unit.faction === undefined ? models[unit.type]?.color : undefined, kind === 'lezer' ? undefined : kind);
+  const shot = shots[shots.length - 1]; if (kind !== 'lezer') shot.style = kind;
+  if (!shot.hostile && !shot.wild) return;
+  shot.vx = Math.cos(angle) * g.speed; shot.vy = Math.sin(angle) * g.speed; shot.prey = true; shot.aimed = !miss; shot.life = miss ? .9 : 1.3;
+}
 function pilotStep(unit, dt) {
   if (unit.gear) aiGearStep(unit, dt); // drón, M.I.R.A., pajzs, páncél
   if (unit.titan) { titanStep(unit, dt); return; }
@@ -3502,6 +3552,9 @@ function pilotStep(unit, dt) {
     unit.combatTarget=candidates.sort((a,b)=>distance(unit,a)-distance(unit,b))[0] ?? null;
   }
   const target=unit.combatTarget;
+  // milyen gyorsan mozog a célpont (a kitérés esélyéhez)
+  const moving=target && unit.seen===target && dt>0 ? distance(target,{x:unit.seenX,y:unit.seenY})/dt : 0;
+  if (target) { unit.seen=target; unit.seenX=target.x; unit.seenY=target.y; }
   const patrol={x:home.x+Math.cos(elapsed*.28+unit.phase)*48,y:home.y+Math.sin(elapsed*.28+unit.phase)*36};
   const aim=bearing(unit,target ?? patrol);
   unit.angle=aim;
@@ -3521,8 +3574,8 @@ function pilotStep(unit, dt) {
   if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
     if (transit && target===player) unit.attacker=true;
     const dmg=target===player || target.aiId!==undefined ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4); // a szörny a gépi pilótát is ugyanakkorát üti, mint a játékost
-    if (!(unit.blind>0 && Math.random()<.4)) fire(unit,aim,target===player,target,dmg);
-    unit.cooldown=enemyCooldown(unit, random(1.05,2.4));
+    if (!(unit.blind>0 && Math.random()<.4)) monsterFire(unit,aim,target,dmg,moving);
+    unit.cooldown=enemyCooldown(unit, random(1.05,2.4))*monsterGrade(unit).pace;
   }
 }
 // ===== Titánok: ritka, nagyon nehéz főellenségek (Sanyi kérése: 4-5 perces csaták) =====
