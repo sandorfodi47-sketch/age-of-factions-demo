@@ -1505,19 +1505,19 @@ function render() {
     if (!(unit.hp > 0)) continue;
     if (unit.worldBoss || models[unit.type]?.boss) { // boss: nagy piros kör fehér szegéllyel, villog
       if (Math.sin(elapsed * 6) > -.3) { rDot(unit, 2.8, '#ff2a5a'); radar.strokeStyle = '#fff'; radar.lineWidth = .5; radar.stroke(); }
-    } else if (factions[unit.faction]) rTri(unit, 3.4, unit.faction === profile.faction ? '#4aa8ff' : '#ff4a4a', unit.angle || 0); // pilóták: kék szövetséges, piros ellenség
+    } else if (factions[unit.faction]) rTri(unit, 4.6, unit.faction === profile.faction ? '#4aa8ff' : '#ff4a4a', unit.angle || 0); // pilóták: kék szövetséges, piros ellenség
     else rDot(unit, 1.2, '#ffa040');                            // kalóz, lény, drón: narancs kör
   }
   // M.I.R.A.-k: a gazda színével, kis kétágú M.I.R.A.-alak (Sanyi választása, 2026-12-25). A hajó mellett repül, ezért a jele legalább annyira
   // kijjebb kerül, hogy a hajó nagyobb jele ne takarja el
   const rMira = (m, owner, c) => { const ox = RX(owner), oy = RY(owner); let x = RX(m), y = RY(m), far = Math.hypot(x - ox, y - oy);
     if (far < 6) { const a = far > .01 ? Math.atan2(y - oy, x - ox) : Math.PI; x = ox + Math.cos(a) * 6; y = oy + Math.sin(a) * 6; }
-    radar.save(); radar.translate(x, y); radar.rotate(m.angle || 0); radar.scale(1.2, 1.2); radar.fillStyle = c; radar.strokeStyle = '#000'; radar.lineWidth = .3;
+    radar.save(); radar.translate(x, y); radar.rotate(m.angle || 0); radar.scale(.9, .9); radar.fillStyle = c; radar.strokeStyle = '#000'; radar.lineWidth = .3;
     radar.beginPath(); radar.moveTo(2.9, -1.25); radar.lineTo(.5, -1.65); radar.arc(0, 0, 1.65, -1.2, 1.2, true); radar.lineTo(2.9, 1.25); radar.lineTo(1.1, .55); radar.lineTo(1.1, -.55); radar.closePath(); radar.fill(); radar.stroke();
     radar.beginPath(); radar.arc(0, 0, .65, 0, tau); radar.fillStyle = '#04161a'; radar.fill(); radar.restore(); };
   for (const unit of targets) if (unit.hp > 0 && unit.mira && !(unit.mira.down > 0) && factions[unit.faction]) rMira(unit.mira, unit, unit.faction === profile.faction ? '#4aa8ff' : '#ff4a4a');
   if (pet.on) rMira(pet, player, '#4dff88');
-  if (player.hp > 0) rTri(player, 3.9, '#4dff88', player.angle || 0); // te: zöld nyíl
+  if (player.hp > 0) rTri(player, 5.2, '#4dff88', player.angle || 0); // te: zöld nyíl
 }
 
 function resize() {
