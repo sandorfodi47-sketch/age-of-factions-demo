@@ -94,6 +94,38 @@ function equip(scene, file) {
   scene.updateMatrixWorld(true);
 }
 
+// Ahol a modellben nincs bejelölve a hajtómű (eseményhajók, prémium kinézetek, Szikra), ott a hátrafelé néző izzó lapokból keressük meg a fúvókákat
+function findEngines(root) {
+  const T = THREE, box = new T.Box3().setFromObject(root), len = box.max.x - box.min.x, mid = (box.min.z + box.max.z) / 2, found = {}, event = !!root.getObjectByName('crest');
+  const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), n = new T.Vector3(), e = new T.Vector3();
+  root.traverse(o => {
+    if (!o.isMesh || !o.visible || o.userData.kind || o.parent?.userData.kind) return;
+    const g = o.geometry, p = g.attributes.position, ix = g.index, mats = Array.isArray(o.material) ? o.material : [o.material], total = ix ? ix.count : p.count;
+    for (const part of g.groups.length ? g.groups : [{start:0, count:total, materialIndex:0}]) {
+      const name = /^(hot|plasma|steel|carbon)/.exec(mats[part.materialIndex]?.name || '')?.[1]; if (!name) continue;
+      for (let i = part.start; i < Math.min(total, part.start + part.count); i += 3) {
+        const at = (v, k) => v.fromBufferAttribute(p, ix ? ix.getX(k) : k).applyMatrix4(o.matrixWorld); at(a, i); at(b, i + 1); at(c, i + 2);
+        n.subVectors(b, a).cross(e.subVectors(c, a)); const area = n.length() / 2; if (!area || n.x / (area * 2) > -.75) continue; // csak ami hátrafelé néz
+        const x = (a.x + b.x + c.x) / 3, z = (a.z + b.z + c.z) / 3; if (x > box.min.x + len * (event ? .4 : .55)) continue;
+        const list = found[name] ||= []; let q = list.find(q => Math.hypot(q.x - x, q.z - z) < len * .05);
+        if (!q) list.push(q = {x, z, area:0}); q.x = (q.x * q.area + x * area) / (q.area + area); q.z = (q.z * q.area + z * area) / (q.area + area); q.area += area;
+      }
+    }
+  });
+  // eseményhajó: nincs izzó fúvóka, a hátul kiálló két sötét hajtóműcső vége számít
+  const tube = [...(found.steel || []), ...(found.carbon || [])].filter(q => Math.abs(q.z - mid) > len * .04 && Math.abs(q.z - mid) < len * .24);
+  const back = Math.min(...tube.map(q => q.x)) + len * .1, ends = tube.filter(q => q.x < back).sort((q, w) => q.x - w.x).filter((q, i, all) => !all.slice(0, i).some(w => Math.abs(w.z - q.z) < len * .05));
+  const list = event ? ends : found.hot || found.plasma; if (!list?.length) return [];
+  const top = Math.max(...list.map(q => q.area));
+  return list.filter(q => q.area > top * .3).sort((q, w) => q.x - w.x).slice(0, 6).map(q => [q.x, q.z]);
+}
+// a hajó valódi körvonala 48 irányban a kép közepétől, a modell hosszához mérve (0 = orr, óramutató szerint): ez alá kerül a név és a csíkok
+function outline(sp) {
+  if (sp.reach) return sp.reach;
+  const size = sp.img.width, d = sp.img.getContext('2d').getImageData(0, 0, size, size).data, out = Array(48).fill(0), cs = out.map((_, i) => [Math.cos(i * Math.PI / 24), Math.sin(i * Math.PI / 24)]), step = Math.max(1, Math.round(size / 96));
+  for (let y = 0; y < size; y += step) for (let x = 0; x < size; x += step) if (d[(y * size + x) * 4 + 3] > 100) { const u = (x / size - .5) * sp.span, v = (y / size - .5) * sp.span; for (let i = 0; i < 48; i++) { const r = u * cs[i][0] + v * cs[i][1]; if (r > out[i]) out[i] = r; } }
+  return sp.reach = out;
+}
 function render(gltf, hide = '') {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff, .85));
@@ -107,6 +139,7 @@ function render(gltf, hide = '') {
   // a hajtóművek (Codex engine_ pontjai) helye a felülnézeti képen, a modell hosszához mérve: a láng csak innen jön
   const engines = []; root.updateMatrixWorld(true);
   root.traverse(o => { if (/^engine_/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); engines.push([(v.x - c.x) / s.x, (v.z - c.z) / s.x]); } });
+  if (!engines.length) engines.push(...findEngines(root).map(([x, z]) => [(x - c.x) / s.x, (z - c.z) / s.x]));
   // felülről nézünk le: képernyő jobbra = +X (orr), lefelé = +Z (jobb szárny)
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4);
   cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
@@ -307,4 +340,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, outline, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

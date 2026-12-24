@@ -256,7 +256,22 @@ function aiDecide(p) {
 // kapuugrás: a boss-térképre csak Bosskulccsal, és az el is használódik
 function aiHop(p, to) {
   if (maps[to].bossMap) { if (!(p.keys.bossKey > 0)) { p.goal = null; return false; } p.keys.bossKey--; p.bossRuns++; p.saveKey = false; }
-  p.from = p.sector; p.sector = to; aiC(p).trip = null; if (p.goal === to) p.goal = null; if (p.war?.to === to) p.war = null; return true;
+  p.from = p.sector; p.sector = to; aiC(p).trip = null; aiC(p).hopAt = elapsed; if (p.goal === to) p.goal = null; if (p.war?.to === to) p.war = null; return true;
+}
+// Sanyi 2026-12-24: amikor te ugrasz, a kapuhoz tartó vagy már ugró gépi pilóta onnan folytatja, ahol látod, és utánad jön a túloldalra
+function aiLeaveSector() {
+  for (const unit of targets) {
+    const p = unit.aiId === undefined ? null : aiRoster[unit.aiId]; if (!p || p.dead || p.sector !== sector || unit.left || !(unit.hp > 0)) continue;
+    aiWriteBack(unit, p); if (p.goal === null || p.goal === sector || unit.combatTarget) continue;
+    const hop = aiNextHop(sector, p.goal), gate = maps[sector].gates.find(g => g.to === hop); if (!gate) continue;
+    aiC(p).trip = Math.max(0, distance(unit, gate) - 70) / unit.kit.speed + (unit.jump ?? 3); aiC(p).tripTo = hop;
+  }
+}
+// aki nemrég ugrott át, az a kapunál van, vagy annyira jutott tőle, amennyi ideje megérkezett
+function aiJustArrived(p) {
+  const since = elapsed - (aiC(p).hopAt ?? -99); if (!(since >= 0 && since < 25) || !maps[sector].gates.some(g => g.to === p.from)) return null;
+  const at = aiArrivalPoint(p, p.from), far = Math.max(0, since - 2) * aiKit(p).speed * .5, dir = Math.atan2(height / 2 - at.y, width / 2 - at.x) + (Math.random() - .5);
+  return {...at, x:at.x + Math.cos(dir) * far, y:at.y + Math.sin(dir) * far};
 }
 // út a szektorok között az ugrókapukon át; a boss-térképen nem lehet átvágni
 function aiNextHop(from, to) {
@@ -426,7 +441,7 @@ function aiReconcile(scattered) {
   targets = targets.filter(unit => { if (unit.aiId === undefined) return true; const p = aiRoster[unit.aiId], ok = p.sector === sector && !p.dead && unit.hp > 0 && !unit.left; if (ok) seen.add(p.id); return ok; });
   for (const p of aiRoster) {
     if (p.dead || p.dock > 0 || p.sector !== sector || seen.has(p.id)) continue;
-    const at = p.back ? {...p.back} : scattered ? {...farSpot(300)} : aiArrivalPoint(p, p.from);
+    const at = p.back ? {...p.back} : scattered ? aiJustArrived(p) || {...farSpot(300)} : aiArrivalPoint(p, p.from);
     targets.push(aiUnit(p, at)); p.respawned = false; p.back = null;
   }
 }

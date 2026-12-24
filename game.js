@@ -641,6 +641,19 @@ function designFit(unit, sp) {
   if (unit !== player || shipFile(unit) === unit.type || unit.type === 'admin') return 1;
   const own = window.ship3d.sprite(unit.type, ''); return own ? own.span / sp.span : 1;
 }
+// meddig ér a hajó képe lefelé (side = 1) vagy felfelé (side = -1) a közepétől, a pillanatnyi fordulásával; finoman követi, hogy a név ne ugráljon
+function hullReach(unit, side = 1) {
+  const model = models[unit.type], look = shipLooks[unit.type], sp = look && window.ship3d && hudSettings.ships3d !== false && window.ship3d.sprite(shipFile(unit), '');
+  if (!sp) return 22;
+  const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, k = (model.size || 1) * variant, va = unit.viewAngle ?? unit.angle;
+  const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), dir = Math.atan2(side * Math.cos(va), side * Math.sin(va));
+  const at = ((dir / tau * 48) % 48 + 48) % 48, i = Math.floor(at), pts = window.ship3d.outline(sp), reach = pts[i] + (pts[(i + 1) % 48] - pts[i]) * (at - i);
+  const goal = (reach * (x1 - x0) * designFit(unit, sp) + side * Math.sin(va) * (x0 + x1) / 2) * k, key = side > 0 ? 'reachDown' : 'reachUp';
+  const now = performance.now(), dt = Math.min(.1, (now - (unit[key + 'At'] ?? 0)) / 1000); unit[key + 'At'] = now;
+  return unit[key] = unit[key] === undefined || dt >= .1 ? goal : unit[key] + (goal - unit[key]) * (1 - Math.exp(-dt * 7));
+}
+// ennyivel kerül lejjebb a név és a csík, hogy ne lógjon a hajóra (kis hajónál 0, marad a megszokott helyén)
+const plateDrop = unit => Math.max(0, hullReach(unit) + 4 - 22);
 // a fúvókák helye a hajó saját rendszerében (3D hajónál a modell valódi hajtóműveiből)
 function enginePoints(unit) {
   const look = shipLooks[unit.type]; let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
@@ -704,6 +717,7 @@ function finishJump() {
   // a boss-térkép kapuja a teleportáláskor nézi meg a Bosskulcsot (és ott von le egyet)
   if (maps[transit.gate.to].bossMap && !((profile.keys.bossKey || 0) > 0)) { notify('Nincs Bosskulcsod · az ugrás megszakadt'); transit = null; return; }
   const previous = sector;
+  aiLeaveSector();
   sectorStates[previous] = {targets, drops, wave, nextWave, mines};
   sector = transit.gate.to; snd('ugras');
   if (maps[sector].bossMap) { profile.keys.bossKey = Math.max(0, (profile.keys.bossKey || 0) - 1); saveProfile(); notify('Leviatán-mélység · elhasználtál 1 Bosskulcsot. Előbb a 30 hívőt kell legyőzni, csak utánuk jön a boss'); }
@@ -1278,7 +1292,7 @@ function renderOwnPilot() {
   const y = (player.y - camera.y) * camera.scale;
   ownPilotLabel.hidden = mode !== 'play' || !player.hp || x < 0 || x > viewWidth || y < 0 || y > viewHeight;
   if (ownPilotLabel.hidden) return;
-  ownPilotLabel.style.transform = 'translate(' + x + 'px,' + (y + 22 * camera.scale + 5) + 'px) translateX(-50%)';
+  ownPilotLabel.style.transform = 'translate(' + x + 'px,' + (y + (22 + plateDrop(player)) * camera.scale + 5) + 'px) translateX(-50%)';
 
   const faction = factions[profile.faction];
   if (ownFaction.textContent !== faction.letter) {
@@ -1416,8 +1430,9 @@ function render() {
     if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
     hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
-    unitBars(player.x, player.y + 22 + 34 / camera.scale, player.hp, maxHp(), player.shield, shieldCapacity(), 50, armorPoints(), platesOn() ? armorMax() : 0);
-    formationBadge(player.x - 39, player.y + 22 + 34 / camera.scale + 6); // alakzatjel a csík előtt
+    const barY = player.y + 22 + plateDrop(player) + 34 / camera.scale;
+    unitBars(player.x, barY, player.hp, maxHp(), player.shield, shieldCapacity(), 50, armorPoints(), platesOn() ? armorMax() : 0);
+    formationBadge(player.x - 39, barY + 6); // alakzatjel a csík előtt
 
   }
   novaDraw(ctx);
@@ -1571,6 +1586,24 @@ document.querySelector('#settings-panel .set-grid').addEventListener('click', ev
   $('set-undo').hidden = !localStorage.getItem(profileKey + old);
   $('set-reset').addEventListener('click', () => ask('Mindent elölről?', 'Te és mind a 150 gépi pilóta nulláról indultok: pénz, szint, hajók, felszerelés, rang és ranglista is. A mostani játékod félrekerül, és itt a Beállításokban visszahozhatod.', 'Igen, elölről', true, () => swap(() => [null, null])));
   $('set-undo').addEventListener('click', () => ask('Visszahozod az előző játékot?', 'Az előző játékod jön vissza a gépi pilótákkal együtt. A mostani kerül félre a helyére, így később vissza is válthatsz.', 'Igen, hozd vissza', false, () => swap(() => keys().map(k => localStorage.getItem(k + old)))));
+  // mentés fájlba és vissza (Sanyi 2026-12-24): másik gépre vagy böngészőbe is átvihető
+  $('set-export').addEventListener('click', () => {
+    autoSave(); saveProfile(); aiSave();
+    const [me, ai] = keys().map(k => localStorage.getItem(k)); if (!me) { notify('Még nincs mit letölteni'); return; }
+    const d = new Date(), two = n => String(n).padStart(2, '0'), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({jatek:'age-of-factions', v:1, mikor:d.toISOString(), pilota:JSON.parse(me), gepi:ai ? JSON.parse(ai) : null})], {type:'application/json'}));
+    a.download = 'age-of-factions-mentes-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '_' + two(d.getHours()) + two(d.getMinutes()) + '.json';
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); notify('Mentés letöltve: ' + a.download);
+  });
+  $('set-import').addEventListener('click', () => { $('set-file').value = ''; $('set-file').click(); });
+  $('set-file').addEventListener('change', async () => {
+    const file = $('set-file').files[0]; if (!file) return;
+    let data = null; try { data = JSON.parse(await file.text()); } catch {}
+    const p = data?.pilota;
+    if (data?.jatek !== 'age-of-factions' || !p || typeof p !== 'object' || !Array.isArray(p.ships) || !Number.isFinite(p.credits)) { notify('Ez a fájl nem Age of Factions mentés, nem változott semmi'); return; }
+    const when = new Date(data.mikor), day = isNaN(when) ? '' : ' (' + when.toLocaleString('hu-HU', {dateStyle:'medium', timeStyle:'short'}) + ')';
+    ask('Betöltöd ezt a mentést?', 'A fájlban lévő pilóta' + day + ': ' + fmt(p.credits) + ' G, ' + fmt(p.crystals || 0) + ' ' + crystalName + ', ' + p.ships.length + ' hajó. A mostani játékod félrekerül, és az „Előző játék visszahozása” gombbal visszahozhatod.', 'Igen, töltsd be', false, () => swap(() => [JSON.stringify(p), data.gepi ? JSON.stringify(data.gepi) : null]));
+  });
   $('reset-no').addEventListener('click', () => $('reset-dialog').close());
   $('reset-yes').addEventListener('click', () => { $('reset-dialog').close(); job?.(); });
 }

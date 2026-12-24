@@ -819,7 +819,7 @@ function drawRangeChip(g) {
     g.shadowBlur = 0; g.globalAlpha = .05 * fade; g.fillStyle = color; g.beginPath(); g.arc(player.x, player.y, r, 0, Math.PI * 2); g.fill();
     g.globalAlpha = .9 * fade; g.fillStyle = color; g.fillText(label + ' · ' + Math.round(r), player.x, player.y - r - 6 / camera.scale);
   }
-  g.globalAlpha = .85 * fade; g.fillStyle = '#dff6ff'; g.fillText('Hatótáv-chip · ' + Math.ceil(left) + ' mp', player.x, player.y + 74 / camera.scale);
+  g.globalAlpha = .85 * fade; g.fillStyle = '#dff6ff'; g.fillText('Hatótáv-chip · ' + Math.ceil(left) + ' mp', player.x, player.y + plateDrop(player) + 74 / camera.scale);
   g.restore();
 }
 icons.homejump = '<path d="M12 3l9 8h-3v9h-4v-6h-4v6H6v-9H3z" fill="#5aa8ff" stroke="#dff2ff" stroke-width="1"/><path d="M2 21l4-4M5 22l3-3" stroke="#ffd23c" stroke-width="1.6"/>';
@@ -3729,7 +3729,7 @@ function drawUnitBars(unit) {
   const pilot = unit.faction!==undefined;
   if (!pilot && unit!==selected && !hudSettings.allBars) return;   // szörnynél csak kijelöléskor (beállítható)
   const size = (models[unit.type]?.size || 1) * (unit.rank>1 && !pilot ? (unit.rank===8 ? 1.5 : 1.25) : 1);
-  const y = pilot ? unit.y + 44 : unit.y + 24*size + 6;
+  const y = pilot ? unit.y + 44 + plateDrop(unit) : unit.y + 24*size + 6;
   unitBars(unit.x, y, unit.hp, unit.maxHp || unit.hp, unit.shield || 0, unit.maxShield || 0, pilot ? 46 : Math.max(40, 34*size), unit.armor || 0, unit.armorMax || 0);
   if (pilot && unit.gear?.drones.length) formationBadge(unit.x - 37, y + 9, unit.gear.formation, unit.gear.drones.length);
 }
@@ -3758,7 +3758,7 @@ function pilotLabel(unit) {
   if (place) tail.push([plateImage('p' + place, () => placeBadge(place)), 14]);
   if (attacking || farming) tail.push([plateImage(attacking ? 'fight' : 'farm', () => actIcons[attacking ? 'fight' : 'farm']), 12]);
   const title = p && aiC(p).title; if (title) tail.push([titlePlate(title), 17]);
-  const y = unit.y + 32, gap = 5;
+  const drop = plateDrop(unit), y = unit.y + 32 + drop, gap = 5;
   ctx.save();
   ctx.textAlign='left'; ctx.textBaseline='middle';
   ctx.font='bold 10px system-ui'; const lw = level ? ctx.measureText(level).width + gap : 0;
@@ -3772,9 +3772,9 @@ function pilotLabel(unit) {
   ctx.fillStyle = foe === player && attacking ? '#ff6b6b' : isAlly(unit) ? '#6cbcff' : '#eef7ff'; ctx.font='bold 12px system-ui'; ctx.fillText(name,x,y); x += w + gap;
   if (level) { ctx.fillStyle='#9fb4c8'; ctx.font='bold 10px system-ui'; ctx.fillText(level,x,y+.5); x += lw; }
   draw(tail);
-  if (unit === selected) drawTitle(unit.x, unit.y + 65, title);
+  if (unit === selected) drawTitle(unit.x, unit.y + 65 + drop, title);
   if (unit.combatTarget === player) {
-    const markerY = unit.y - 28;
+    const markerY = unit.y - Math.max(28, hullReach(unit, -1) + 6);
     polygon([[unit.x - 4, markerY - 5], [unit.x + 4, markerY - 5], [unit.x, markerY]], '#ff454b');
   }
   ctx.restore();

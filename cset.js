@@ -63,7 +63,7 @@ function chatDraw(g) {
   chat.bubbles = chat.bubbles.filter(b => now - b.at < b.long && b.unit.hp > 0 && (b.unit === player || targets.includes(b.unit)));
   for (const b of chat.bubbles) {
     const age = now - b.at, rise = Math.min(1, age / 160); g.save(); g.globalAlpha = Math.min(rise, (b.long - age) / 400);
-    g.translate(b.unit.x, b.unit.y - Math.max(30, shieldRadius(b.unit)) - 10 * k); g.scale(k * (.7 + .3 * rise), k * (.7 + .3 * rise)); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.translate(b.unit.x, b.unit.y - Math.max(30, shieldRadius(b.unit), hullReach(b.unit, -1)) - 10 * k); g.scale(k * (.7 + .3 * rise), k * (.7 + .3 * rise)); g.textAlign = 'center'; g.textBaseline = 'middle';
     const own = b.unit === player, edge = factions[b.unit.faction ?? profile.faction]?.color || '#fff';
     if (!b.lines) { g.font = '600 15px "Segoe UI",system-ui,sans-serif'; b.lines = []; if (b.big) b.lines.push(b.text); else { let line = ''; for (let word of b.text.split(' ')) { while (g.measureText(word).width > 210) { let n = word.length; while (n > 1 && g.measureText(word.slice(0, n)).width > 210) n--; if (line) { b.lines.push(line); line = ''; } b.lines.push(word.slice(0, n)); word = word.slice(n); } const next = line ? line + ' ' + word : word; if (g.measureText(next).width > 210) { b.lines.push(line); line = word; } else line = next; } if (line) b.lines.push(line); } }
     g.font = b.big ? '30px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif' : '600 15px "Segoe UI",system-ui,sans-serif';
