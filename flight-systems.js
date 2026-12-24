@@ -764,7 +764,7 @@ function mineBlast(mine) {
     if (type === 'mslow') { unit.slowed = 5; unit.slowAmount = .5; }
     if (type === 'mreveal') { unit.combatTarget = null; unit.nextDecision = 3; }
   }
-  snd('nagyrobban', mine, 1.2, .8); burst(mine.x, mine.y, mineTypes[type].color, type === 'mine' && skillMaxed('blast2') ? 34 : 16);
+  startWave(mine, radius, mineTypes[type].color, .38); snd('nagyrobban', mine, 1.2, .8); burst(mine.x, mine.y, mineTypes[type].color, type === 'mine' && skillMaxed('blast2') ? 34 : 16);
 }
 function launchFirework(size) {
   if (!player) return;
@@ -1558,7 +1558,59 @@ function startNova(from, range, damage, hits) {
   novas.push({x:from.x, y:from.y, range, damage, age:0, time:.6, hits:hits.map(unit => ({unit, at:distance(unit, from)}))});
   for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; glowSpark(from.x, from.y, Math.cos(a) * range * 1.6, Math.sin(a) * range * 1.6, i % 2 ? '#ffd23c' : '#ff7a2a', .6, 7, 1.2); }
 }
+// Zavaró impulzus (Sanyi 2026-12-24: „nem láttam a hatótávot vagy a hullámot”): kék lökéshullám fut ki a teljes hatótávig,
+// és akit elér, azon 3 mp-ig villámlik a zavarás (addig nem céloz). A bomba és az aknák robbanása ugyanez a hullám,
+// a saját színükben, pontosan addig, ameddig sebeznek
+let empWaves = [], empMarks = [];
+const empRange = 600;
+function startWave(from, range, color, time, hits = []) {
+  const rgb = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16)).join(','), emp = range === empRange;
+  empWaves.push({x:from.x, y:from.y, range, time, rgb, emp, age:0, hits:hits.map(unit => ({unit, at:distance(unit, from)}))});
+  const n = emp ? 40 : 26;
+  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, v = range / time * (emp ? .4 : .8) + range / time * Math.random() * .7; glowSpark(from.x, from.y, Math.cos(a) * v, Math.sin(a) * v, i % 2 ? '#fff6e0' : color, time * .9, emp ? 7 : 8, 1.2); }
+}
+function empRadius(n) { return n.range * (1 - (1 - Math.min(1, n.age / n.time)) ** 2); }
+function empStep(dt) {
+  for (const n of empWaves) {
+    n.age += dt; const radius = empRadius(n);
+    for (const h of n.hits) if (!h.done && radius >= h.at) { h.done = true; if (h.unit.hp > 0) { if (n.emp) empMarks.push({unit:h.unit, left:3}); burst(h.unit.x, h.unit.y, '#8fd0ff', 16); } }
+  }
+  empWaves = empWaves.filter(n => n.age < n.time + (n.emp ? .7 : .35));
+  for (const m of empMarks) m.left -= dt;
+  empMarks = empMarks.filter(m => m.left > 0 && m.unit.hp > 0 && targets.includes(m.unit));
+}
+// cikcakkos villámív egy kör mentén
+function empArc(surface, x, y, radius, from, sweep, jag) {
+  surface.beginPath();
+  for (let i = 0; i <= 8; i++) { const a = from + sweep * i / 8, r = radius + (i % 8 ? (Math.random() - .5) * jag : 0); surface[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); }
+  surface.stroke();
+}
+function empDraw(surface) {
+  for (const n of empWaves) {
+    const t = Math.min(1, n.age / n.time), radius = empRadius(n), fade = n.age < n.time ? 1 : Math.max(0, 1 - (n.age - n.time) / (n.emp ? .7 : .35)), dark = n.emp ? '8,40,96' : '50,20,8', w = n.emp ? 1 : .6;
+    const ring = (r, width, color) => { surface.strokeStyle = color; surface.lineWidth = width; surface.beginPath(); surface.arc(n.x, n.y, r, 0, Math.PI * 2); surface.stroke(); };
+    surface.save(); surface.lineCap = surface.lineJoin = 'round';
+    // sötét alap, hogy világos háttér előtt is látszódjon
+    ring(radius, (20 - 8 * t) * w, 'rgba(' + dark + ',' + .5 * fade + ')');
+    const g = surface.createRadialGradient(n.x, n.y, radius * .5, n.x, n.y, radius);
+    g.addColorStop(0, 'rgba(' + n.rgb + ',0)'); g.addColorStop(.7, 'rgba(' + n.rgb + ',' + .16 * fade + ')'); g.addColorStop(1, 'rgba(' + n.rgb + ',' + .5 * fade + ')');
+    surface.fillStyle = g; surface.beginPath(); surface.arc(n.x, n.y, radius, 0, Math.PI * 2); surface.fill();
+    surface.globalCompositeOperation = 'lighter';
+    ring(radius, (9 - 4 * t) * w, 'rgba(' + n.rgb + ',' + .9 * fade + ')'); ring(radius, 3 * w, 'rgba(250,250,255,' + fade + ')');
+    if (t > .25) ring(radius * .8, 3 * w, 'rgba(' + n.rgb + ',' + .45 * fade * (1 - t * .5) + ')');
+    if (n.emp) surface.strokeStyle = 'rgba(200,235,255,' + .85 * fade + ')'; surface.lineWidth = 2.5;
+    if (n.emp) for (let i = 0; i < 9; i++) empArc(surface, n.x, n.y, radius - 10, i / 9 * Math.PI * 2 + n.age * 1.5, .38, 34);
+    surface.restore();
+  }
+  for (const m of empMarks) {
+    const u = m.unit, r = (u.r || u.radius || 24) + 16, fade = Math.min(1, m.left / .6);
+    surface.save(); surface.lineCap = surface.lineJoin = 'round';
+    for (const [w, c] of [[6, 'rgba(8,40,96,' + .45 * fade + ')'], [2.2, 'rgba(150,215,255,' + fade + ')']]) { surface.strokeStyle = c; surface.lineWidth = w; for (let i = 0; i < 3; i++) empArc(surface, u.x, u.y, r, i * 2.09 + m.left * 5, 1.25, 12); }
+    surface.restore();
+  }
+}
 function novaStep(dt) {
+  empStep(dt);
   for (const n of novas) {
     n.age += dt; const radius = n.range * Math.min(1, 1 - (1 - n.age / n.time) ** 3);
     for (const h of n.hits) if (!h.done && radius >= h.at) { h.done = true; if (h.unit.hp > 0) { damageUnit(h.unit, n.damage, true, true); burst(h.unit.x, h.unit.y, '#ffb347', 14); } }
@@ -1566,6 +1618,7 @@ function novaStep(dt) {
   novas = novas.filter(n => n.age < n.time + .35);
 }
 function novaDraw(surface) {
+  empDraw(surface);
   for (const n of novas) {
     const t = Math.min(1, n.age / n.time), radius = n.range * (1 - (1 - t) ** 3), fade = n.age < n.time ? 1 : Math.max(0, 1 - (n.age - n.time) / .35);
     surface.save(); surface.globalCompositeOperation = 'lighter';
@@ -2875,12 +2928,12 @@ function weaponAction(action) {
   weaponDelay=weaponDelayMax=.65;
   if (action==='bomb') {
     bombFx.push({x:player.x, y:player.y, life:.7});
-    burst(player.x,player.y,'#ffbb77',38); snd('nagyrobban');
+    startWave(player, 135, '#ff9a3c', .4); burst(player.x,player.y,'#ffbb77',38); snd('nagyrobban');
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
   if (mineTypes[action]) { snd('akna'); mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
-  if (action==='emp') { snd('impulzus'); for (const unit of targets) if (unit.hp>0 && !isAlly(unit) && distance(unit,player)<600) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · az ellenfelek elveszítették a célzást'); }
+  if (action==='emp') { snd('impulzus'); const hit = targets.filter(unit => unit.hp>0 && !isAlly(unit) && distance(unit,player)<empRange); for (const unit of hit) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; startWave(player, empRange, '#6ebeff', 1.15, hit); burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · ' + (hit.length ? hit.length + ' ellenfél elveszítette a célzást' : 'nincs ellenfél a közelben')); }
   saveProfile();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés
