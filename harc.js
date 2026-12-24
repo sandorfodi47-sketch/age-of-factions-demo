@@ -67,7 +67,7 @@ function aiSalvo(unit, p, target, aim) { // sorozatrakéta: csak annak, aki vett
   p.stock[key] -= n; unit.salvoTurn = (unit.salvoTurn || 0) + 1; unit.scool = elapsed + salvoCool * (p.launcher >= 2 ? .8 : 1);
   for (let i = 0; i < n; i++) {
     fire(unit, aim + (i - (n - 1) / 2) * .22, target === player, target, v.hit && Math.random() > v.hit ? 0 : dmg, v.color, 'raketa');
-    const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = 'salvo'; shot.drain = !!v.drain && fightShield(target) > 0; if (v.leech) shot.leech = v.leech; rocketLaunch(shot, i % 2 ? 1 : -1, i);
+    const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = 'salvo'; shot.model = key; shot.drain = !!v.drain && fightShield(target) > 0; if (v.leech) shot.leech = v.leech; rocketLaunch(shot, i % 2 ? 1 : -1, i);
   }
   return true;
 }
@@ -86,7 +86,7 @@ function aiDuelPower(p) { // párbajban a legjobb megmaradt cella erejével lő
 function aiArms(p, buy) {
   const spend = aiSpend(p), rich = p.c > 20000 ? 10 : p.c > 5000 ? 4 : p.c > 1500 ? 2 : 1, saving = p.saveKey && !p.keys.bossKey && p.c < 3500;
   if (!p.launcher && p.g > 600000) { p.g -= launchers[1].price; p.launcher = 1; }
-  if ((p.launcher || 0) < 2 && p.c > 20000 && !saving) { p.c -= launchers[2].crystals; p.launcher = 2; }
+  if ((p.launcher || 0) < 2 && p.c > 40000 && !saving) { p.c -= Math.round(launchers[2].crystals * tierPrice[2]); p.launcher = 2; } // Rakétavető III, ugyanannyiért, mint neked
   buy(market, 'rocket', 20 + 20 * spend, .2); if (p.g > 60000) buy(market, 'rocket2', 20 + 20 * spend, .1);
   if (p.launcher) { buy(market, 'eco', 20 + 20 * spend, .12); if (spend) buy(market, 'sar1', 20, .08); }
   if (p.keys.bossKey) buy(crystalMarket, 'xa', 1500, .5);

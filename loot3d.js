@@ -93,6 +93,7 @@ function sprite(file, frame = 0, frames = 1) {
   const holder = new THREE.Group(); root.position.sub(c); holder.add(root);
   const upright = sz.y > sz.x * 1.3 && sz.y > sz.z * 1.3;
   if (upright) holder.rotation.z = -Math.PI / 2;
+  else if (/^(sorozatraketa|jegeso|szornyirto|pajzsszivo-sorozat-ii?|pilotavadasz|viharszivo)$/.test(file)) holder.rotation.y = Math.PI; // a sorozatrakéták orra a modellben balra áll
   sScene.add(holder); holder.updateMatrixWorld(true);
   const b2 = new THREE.Box3().setFromObject(holder), s2 = b2.getSize(new THREE.Vector3()), half = Math.max(s2.x, s2.z) / 2 * 1.08;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4); cam.position.set(0, 1000, 0); cam.up.set(0, 0, -1); cam.lookAt(0, 0, 0);

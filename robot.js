@@ -26,7 +26,8 @@ const robotCollect = {feny:['Fényládák', 'bonus'], roncs:['Roncsládák, vad�
 const robotFoes = {kicsi:'Kisebb szörnyek', nagy:'Nehéz szörnyek', kaloz:'Kalózok', esemeny:'Eseményszörnyek', boss:'Főellenségek, titánok', pilota:'Ellenséges pilóták', kereskedo:'Teherhordók (−50 becsület)'};
 const robotRules = {lo:'Lője le', hagy:'Hagyja békén', kerul:'Kerülje el'};
 const robotHeals = {
-  repair:['Javító', '+30 élet, a készletedből', 'repair'],
+  repair:['Javító I–III', 'életet tölt a készletedből, a sérüléshez illőt választja', 'repair'],
+  shieldup:['Pajzstöltő I–III', 'harc közben pajzsot tölt a készletedből', 'shieldup1'],
   emp:['Zavaró impulzus', 'a támadók elvesztik a célzást', 'emp'],
   insta:['Villámpajzs', '3 mp sebezhetetlenség, CPU, 10 akna és 100 ' + rareOre + ' kell hozzá', 'instaShield'],
   homejump:['Hazaugró', 'azonnal az anyahajóhoz ugrik', 'homejump']
@@ -38,7 +39,7 @@ function robotState() {
   if (!robotModes[c.mode]) c.mode = 'tamado';
   fill('gy', {feny:true, roncs:true, erc:true, liderc:true, esemeny:true, kincs:false});
   fill('foe', {kicsi:'lo', nagy:'lo', kaloz:'lo', esemeny:'lo', boss:'kerul', pilota:'hagy', kereskedo:'hagy'});
-  fill('heal', {}); for (const [k, p] of [['repair', 60], ['emp', 40], ['insta', 30], ['homejump', 15]]) c.heal[k] ||= {on:k === 'repair', p};
+  fill('heal', {}); for (const [k, p] of [['repair', 60], ['shieldup', 25], ['emp', 40], ['insta', 30], ['homejump', 15]]) c.heal[k] ||= {on:k === 'repair' || k === 'shieldup', p};
   fill('flee', {to:'ott', p:35, back:90}); fill('death', {o:'auto', max:5});
   if (!Array.isArray(c.maps)) c.maps = [];
   if (!c.v2) { c.v2 = true; if (!c.ammo || c.ammo === 'laser') { c.ammo = 'auto'; c.rocket = true; } if (c.flee.to === 'haza') c.flee.to = 'ott'; c.cargo = c.cargo === false ? 'nem' : 'tomor'; } // 2026-12-24: okos lőszer, helyben javítás, tömörítés
@@ -126,16 +127,24 @@ function robotHold() { if (autoFire) { autoFire = false; refreshSlots(); } }
 const robotSkip = (thing, sec) => R.skip.set(thing, R.time + sec);
 const robotSkipped = thing => (R.skip.get(thing) || 0) > R.time;
 // ----- gyógyítás, védelem -----
+// a legnagyobb töltő, ami még nem megy kárba; ha csak nagyobb van, az is jó
+const robotFixes = {repair:['repair3', 'repair2', 'repair'], shieldup:['shieldup3', 'shieldup2', 'shieldup1']};
+const robotFixStock = k => robotFixes[k].reduce((n, a) => n + (profile.stock[a] || 0), 0);
+function robotFix(k) {
+  const max = k === 'repair' ? maxHp() : shieldCapacity(), lost = max - (k === 'repair' ? player.hp : player.shield);
+  const can = robotFixes[k].filter(a => profile.stock[a] > 0 && fixWait(a) <= 0); return can.find(a => fixAmount(a, max) <= lost * 1.2) || can.at(-1);
+}
 function robotItems(c) {
   const life = player.hp / maxHp() * 100, hot = elapsed - (player.hitAt ?? -99) < 3, want = (k, wait) => c.heal[k].on && life < (k === 'repair' && R.flee === 'tavol' ? Math.max(c.heal[k].p, c.flee.back) : c.heal[k].p) && (R.used[k] || 0) <= R.time && (R.used[k] = R.time + wait);
-  if (weaponDelay <= 0 && profile.stock.repair > 0 && !(canRefit() && !hot) && want('repair', 1)) weaponAction('repair');
+  if (weaponDelay <= 0 && robotFix('repair') && !(canRefit() && !hot) && want('repair', 1)) weaponAction(robotFix('repair'));
   if (!hot) return;
+  if (weaponDelay <= 0 && c.heal.shieldup.on && player.shield < shieldCapacity() * c.heal.shieldup.p / 100 && robotFix('shieldup')) weaponAction(robotFix('shieldup'));
   if (cpuOn('instaShield') && instaReady <= elapsed && profile.stock.mine >= 10 && profile.xenit >= 100 && want('insta', 5)) useInstaShield();
   if (weaponDelay <= 0 && profile.stock.emp > 0 && want('emp', 10)) weaponAction('emp');
   if (profile.stock.homejump > 0 && !canRefit() && want('homejump', 20)) { weaponAction('homejump'); if (canRefit()) R.flee = 'haza'; }
 }
 // tud-e a helyszínen javítani: Javítórobot, vagy van még Javító a készletben
-const robotMends = c => profile.cpu?.repair && !profile.cpuOff?.repair || c.heal.repair.on && profile.stock.repair > 0;
+const robotMends = c => profile.cpu?.repair && !profile.cpuOff?.repair || c.heal.repair.on && robotFixStock('repair') > 0;
 // ----- döntés, másodpercenként ötször -----
 function robotThink(c) {
   const foes = targets.filter(u => u.hp > 0 && !isAlly(u)), rule = u => c.foe[robotGroup(u)], life = player.hp / maxHp() * 100;
@@ -338,13 +347,13 @@ function robotPill() {
 }
 // ----- a bolt Prémium (Ft) lapjának robotkártyája (proto.js hívja) -----
 function robotPremium() {
-  const s = robotState(), n = s.hours, price = n => fmt(robotForint[n - 1]) + ' Ft';
+  const s = robotState(), n = s.hours, price = n => fmt(robotForint[n - 1]) + '\u00a0Ft';
   return '<h2>Robotpilóta idő</h2><p class="have">Naponta 1 óra ingyen jár, és még 1 óra G-ért is vehető. Ha ennél is több kell, itt a csomag; a vett idő nem jár le, és csak repülés közben fogy.</p><div class="pgrid"><div class="pcard robot-prem" style="--pc:#6cbcff"><h3>Orion–7</h3><div class="pin"><img src="icons/robot/orion-portre.webp?v=2" alt=""><div><label>Mennyi idő? <select data-robot-hours>'
     + robotHours.map(h => '<option value="' + h + '"' + (h === n ? ' selected' : '') + '>' + h + ' óra · ' + price(h) + '</option>').join('') + '</select></label><small data-robot-rate>' + robotRate(n) + '</small></div></div><div class="pbuy"><span class="pft">' + price(n) + '</span><button data-prem="Robotpilóta · ' + n + ' óra">Megveszem</button></div></div></div>';
 }
-function robotRate(n) { return 'óránként ' + fmt(robotForint[n - 1] / n) + ' Ft'; }
+function robotRate(n) { return 'óránként ' + fmt(robotForint[n - 1] / n) + '\u00a0Ft'; }
 document.addEventListener('change', e => { const sel = e.target.closest?.('[data-robot-hours]'); if (!sel) return;
-  const s = robotState(), card = sel.closest('.robot-prem'); s.hours = +sel.value; saveProfile(); card.querySelector('.pft').textContent = fmt(robotForint[s.hours - 1]) + ' Ft'; card.querySelector('[data-robot-rate]').textContent = robotRate(s.hours); card.querySelector('[data-prem]').dataset.prem = 'Robotpilóta · ' + s.hours + ' óra'; });
+  const s = robotState(), card = sel.closest('.robot-prem'); s.hours = +sel.value; saveProfile(); card.querySelector('.pft').textContent = fmt(robotForint[s.hours - 1]) + '\u00a0Ft'; card.querySelector('[data-robot-rate]').textContent = robotRate(s.hours); card.querySelector('[data-prem]').dataset.prem = 'Robotpilóta · ' + s.hours + ' óra'; });
 // ----- beállítólap -----
 function buildRobot(content, text, redraw) {
   const s = robotState(), c = s.cfg, make = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; parent.append(e); return e; };
@@ -370,7 +379,7 @@ function buildRobot(content, text, redraw) {
     if (done) make('em', '', gold).textContent = 'mára megvetted'; else btn(gold, fmt(price) + ' G', () => { if (s.goldDay > 0 || profile.credits < price) return; profile.credits -= price; s.goldDay = 1; add(1, 'G-ért'); }, '', profile.credits < price);
     const box = line('Csomag', 'ha ennél is több kell, nem jár le'), sel = pick(box, robotHours.map(n => [n, n + ' óra']), s.hours, v => { s.hours = +v; paint(); }), cost = () => robotHirePrice * s.hours;
     const ft = btn(box, '', () => window.ugNyit?.('p:bolt:1')), cs = btn(box, '', () => { if (profile.crystals < cost()) return; profile.crystals -= cost(); add(s.hours, 'Csillagszívért'); });
-    const paint = () => { ft.textContent = fmt(robotForint[s.hours - 1]) + ' Ft'; cs.textContent = fmt(cost()) + ' ' + crystalName; cs.disabled = profile.crystals < cost(); };
+    const paint = () => { ft.textContent = fmt(robotForint[s.hours - 1]) + '\u00a0Ft'; cs.textContent = fmt(cost()) + ' ' + crystalName; cs.disabled = profile.crystals < cost(); };
     sel.setAttribute('aria-label', 'Hány óra'); paint();
   }
   const report = R.on ? robotReport() : s.last?.text; if (report) make('p', 'rb-note', head.lastChild).textContent = (R.on ? 'Eddig ' : 'Legutóbb (' + s.last.why.toLowerCase() + ') ') + report;
@@ -409,7 +418,7 @@ function buildRobot(content, text, redraw) {
   const hp = part('Élet és javítás'), healKeys = Object.keys(robotHeals);
   quickAll(hp, healKeys.every(k => c.heal[k].on), healKeys.every(k => !c.heal[k].on), v => healKeys.forEach(k => { c.heal[k].on = v; }));
   for (const [k, [name, tip, icon]] of Object.entries(robotHeals)) { const l = make('div', 'rb-line', hp), h = c.heal[k];
-    tick(l, h.on, name + '<small>' + tip + (k === 'insta' ? '' : ' · van: ' + fmt(profile.stock[icon] || 0)) + '</small>', () => { h.on = !h.on; }, icon); const r = make('label', '', l); r.append('ennyi élet alatt '); pick(r, percent, h.p, v => { h.p = +v; }).disabled = !h.on; }
+    tick(l, h.on, name + '<small>' + tip + (k === 'insta' ? '' : ' · van: ' + fmt(robotFixes[k] ? robotFixStock(k) : profile.stock[icon] || 0)) + '</small>', () => { h.on = !h.on; }, icon); const r = make('label', '', l); r.append(k === 'shieldup' ? 'ennyi pajzs alatt ' : 'ennyi élet alatt '); pick(r, percent, h.p, v => { h.p = +v; }).disabled = !h.on; }
   { const l = make('div', 'rb-line', hp); make('span', '', l).textContent = 'Ha kevés az élete'; const r = make('label', '', l);
     pick(r, [['ott', 'javítson ott, ahol van; ha nem tud, haza'], ['tavol', 'csak félrehúzódva javítson'], ['haza', 'menjen haza javítani'], ['nem', 'harcoljon tovább']], c.flee.to, v => { c.flee.to = v; }); pick(r, percent.map(([n]) => [n, n + '% alatt']), c.flee.p, v => { c.flee.p = +v; }); pick(r, [60, 75, 90, 100].map(n => [n, n + '%-ig javít']), c.flee.back, v => { c.flee.back = +v; }); }
   make('p', 'rb-note', hp).textContent = 'Az életet a Javítórobot vagy a Javító bárhol visszatölti, a pajzs magától töltődik. Új páncéllemez viszont csak az anyahajónál kerül fel.';

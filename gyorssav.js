@@ -44,7 +44,7 @@
     ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['shield', 'Pajzsot szív'], sar2:['shield', 'Sok pajzsot szív'], cbr:['shield', 'Sebez és pajzsot szív'],
     bomb:['uni', 'Mindenkit sebez körülötted'], mine:['uni', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['fx', 'Elveszítik a célpontjukat'], emp:['fx', 'Elveszítenek szem elől'],
     fws:['fx', 'Kicsi'], fwm:['fx', 'Közepes'], fwl:['fx', 'Nagy'],
-    homejump:['fx', 'Haza az anyahajóhoz'], cpucloak:['fx', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['fx', 'Mutatja a lőtávodat'], repair:['ally', '+30 élet azonnal'], boost:['fx', 'Gyorsabb · 5 mp']
+    homejump:['fx', 'Haza az anyahajóhoz'], cpucloak:['fx', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['fx', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'shield', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['fx', 'Gyorsabb · 5 mp']
   };
   function infoLine(a) {
     const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);

@@ -188,7 +188,9 @@ function aiShop(p) {
 // fogyóeszközök: javító, rakéta, lőszer, páncéllemez, üzemanyag; csak a vagyon kis részéből
 function aiSupply(p) {
   const buy = (list, action, target, share) => { const row = list.find(r => r[0] === action); if (!row) return; const cur = list === market ? 'g' : 'c'; let left = p[cur] * share; while ((p.stock[action] || 0) < target && left >= row[2]) { p[cur] -= row[2]; left -= row[2]; aiGive(p, action, row[1]); } };
-  buy(market, 'repair', p.g > 50000 ? 12 : 5, .3);
+  buy(market, 'repair', p.g > 50000 ? 12 : 5, .3); buy(market, 'shieldup1', p.g > 50000 ? 6 : 2, .1);
+  if (p.g > 100000) for (const a of ['repair2', 'shieldup2']) buy(market, a, 6, .1);
+  if (p.g > 1000000) for (const a of ['repair3', 'shieldup3']) buy(market, a, 6, .1);
   aiArms(p, buy); // cellák, rakéták, rakétavető: harc.js
   const slots = plateSlots(p.hull); let tier = p.plates[1];
   while (tier < 5 && slots * plateTiers[tier + 1].price < p.g * .05) tier++;
@@ -266,12 +268,19 @@ function aiNextHop(from, to) {
 }
 
 // ----- a nem látott szektorok: ugyanazok az ütemek, árak és jutalmak, rajzolás nélkül -----
+// a gépi pilóta élet- vagy pajzstöltője: előbb a legerősebb, ugyanazzal a várakozással, mint a játékosé; a visszatöltött mennyiség, 0, ha nincs
+function aiFix(p, what, max) {
+  const c = aiC(p), list = what === 'hp' ? ['repair3', 'repair2', 'repair'] : ['shieldup3', 'shieldup2', 'shieldup1'];
+  for (const a of list) { const cool = fixItems[a].cool; if (!(p.stock[a] > 0) || cool && c['fix' + what] > 0) continue; p.stock[a]--; if (cool) c['fix' + what] = cool; return fixAmount(a, max); }
+  return 0;
+}
 function aiHurt(p, dmg, spot) { // igaz, ha belehalt
   const k = aiKit(p); dmg *= 1 - k.cut; const c = aiC(p); c.quiet = 0;
   const sh = p.s * k.shield, took = Math.min(sh, dmg * k.absorb); p.s = (sh - took) / Math.max(1, k.shield); dmg -= took;
   if (p.plates[0] > 0 && dmg > 0) { const v = plateTiers[p.plates[1]].v, a = p.plates[0] * v, t = Math.min(a, dmg); p.plates[0] = (a - t) / v; dmg -= t; if (!p.plates[0]) aiDirty(p); }
   p.h -= dmg / k.hp;
-  while (p.h < .45 && p.h > 0 && p.stock.repair > 0) { p.stock.repair--; p.h = Math.min(1, p.h + 30 / k.hp); }
+  while (p.h < .45 && p.h > 0) { const n = aiFix(p, 'hp', k.hp); if (!n) break; p.h = Math.min(1, p.h + n / k.hp); }
+  if (p.s < .25 && p.h > 0 && k.shield > 0) p.s = Math.min(1, p.s + aiFix(p, 'shield', k.shield) / k.shield);
   if (p.h <= 0) { aiDie(p, spot); return true; }
   return false;
 }
@@ -285,11 +294,12 @@ function aiDuel(a, b) {
 }
 function aiOff(p, dt, bySector) {
   const c = aiC(p), k = aiKit(p), home = factionHome(p.faction);
+  c.fixhp = (c.fixhp || 0) - dt; c.fixshield = (c.fixshield || 0) - dt;
   c.quiet = (c.quiet ?? 9) + dt; if (c.quiet > 3.3) p.s = Math.min(1, p.s + 13 * dt / Math.max(1, k.shield));
   if (maps[p.sector].bossMap && p.goal === null) return; // ezt az aiBossSim viszi
   const healing = p.h < aiStyles[aiStyle(p)].flee || c.heal;
   if (healing) { // haza kell mennie: élet csak a saját anyahajónál, javítóval vagy javítás után nő
-    if (p.stock.repair > 0) { p.stock.repair--; p.h = Math.min(1, p.h + 30 / k.hp); }
+    p.h = Math.min(1, p.h + aiFix(p, 'hp', k.hp) / k.hp);
     c.heal = p.h < .95;
     if (p.sector === home) { c.trip = null; if (c.heal) { p.h = Math.min(1, p.h + 12 * dt / k.hp); p.s = Math.min(1, p.s + 45 * dt / Math.max(1, k.shield)); if (p.h >= .95) { c.heal = false; aiDecide(p); } return; } }
     else if (c.heal) p.goal = home;
@@ -481,7 +491,10 @@ function aiBrain(unit, dt) {
   if (unit.slowed > 0) unit.slowed -= dt; if (unit.blind > 0) unit.blind -= dt;
   unit.rcool -= dt; unit.cooldown -= dt; if (unit.reload > 0 && (unit.reload -= dt) <= 0) unit.mag = laserMagSize;
   unit.boost = Math.max(0, (unit.boost || 0) - dt); unit.fixIn = (unit.fixIn || 0) - dt; if (p.goal === null) p.stay -= dt;
-  if (unit.hp < unit.maxHp * .5 && unit.fixIn <= 0 && p.stock.repair > 0) { p.stock.repair--; unit.fixIn = .65; unit.hp = Math.min(unit.maxHp, unit.hp + 30); for (let i = 0; i < 4; i++) glowSpark(unit.x, unit.y, (Math.random() - .5) * 60, (Math.random() - .5) * 60 - 20, '#4dff8a', .5, 2.5, .7); }
+  c.fixhp = (c.fixhp || 0) - dt; c.fixshield = (c.fixshield || 0) - dt;
+  if (unit.shield < unit.maxShield * .25 && unit.combatTarget && unit.fixIn <= 0) { const n = aiFix(p, 'shield', unit.maxShield); if (n) { unit.fixIn = .65; unit.shield = Math.min(unit.maxShield, unit.shield + n); burst(unit.x, unit.y, '#4fd8ff', 12); } }
+  const mend = unit.hp < unit.maxHp * .5 && unit.fixIn <= 0 ? aiFix(p, 'hp', unit.maxHp) : 0;
+  if (mend) { unit.fixIn = .65; unit.hp = Math.min(unit.maxHp, unit.hp + mend); for (let i = 0; i < 4; i++) glowSpark(unit.x, unit.y, (Math.random() - .5) * 60, (Math.random() - .5) * 60 - 20, '#4dff8a', .5, 2.5, .7); }
   if ((unit.thinkIn -= dt) <= 0) { unit.thinkIn = .4 + Math.random() * .3; aiThink(unit, p); k = unit.kit; }
   if (unit.loot) { if (!drops.includes(unit.loot)) unit.loot = null; else if (distance(unit, unit.loot) < 32) aiTakeLoot(unit); }
   // kapu: odarepül, 3 mp-ig tölt az ugrás, közben egy helyben áll, mint a játékos

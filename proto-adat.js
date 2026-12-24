@@ -5,7 +5,7 @@
 window.PROTO_KESZ = ['hangar', 'dokk', 'raktar', 'ercraktar', 'bolt', 'muhely', 'terkep', 'echo'];
 window.PD = (() => {
   const T = ['I', 'II', 'III', 'IV', 'V', 'VI'];
-  const icon = f => f ? 'items/icons/' + f + '.png' : '';
+  const icon = f => f ? 'items/icons/' + f + '.png?v=' + iconVer : '';
   const playable = (k, m) => m.hp && !m.eventBeast && !m.admin && (!m.eventShip || profile.ships.includes(k)) && window.PROTO_SLOTMAP?.[k];
   const owns = k => profile.ships.includes(k);
   const refitOk = () => typeof canRefit !== 'function' || mode === 'intro' || mode === 'over' || canRefit();
@@ -41,7 +41,7 @@ window.PD = (() => {
   // ---------- Szerelődokk ----------
   // a vázlat fajtái → a játék tárolói. Név = a tárgy játékbeli neve; IT[név] = [fajta, fokozat], ITF[név] = ikonfájl
   const CPUT = {rocketTurbo:4, autoRocket:5, ammoBuy:3, mine1:4, mine2:6, cargo2:3, rocketBuy:3, instaShield:5, petRepair:4, jumper:6};
-  const lName = (lv, f) => launchers[lv].name + (f > 1 ? ' · ' + T[f - 1] + '. fok' : '');
+  const lName = (lv, f) => launcherName(lv, f);
   const lIcon = (lv, f) => ['raketaveto-i', 'raketaveto-ii', 'sarkanyveto', 'harmas-orveny'][lv - 1] + '-' + (f || 1);
   const rName = lv => repairBots[lv].name, pName = i => 'Páncéllemez ' + T[i], aName = i => 'Fejlett páncél ' + T[i];
   let BY = {}; // név → {kind, key/level/index}
@@ -142,17 +142,76 @@ window.PD = (() => {
   }
   // ---------- Kártyák (Raktár, Ércraktár, Bolt): a vázlat kártyája [név, ikon, fokozat, van, ár, fajta, leírás] + a játék műveletei ----------
   const romanTier = n => { const m = / (I|II|III|IV|V|VI)(?:\b|$)/.exec(n); return m ? T.indexOf(m[1]) + 1 : 1; };
-  function iconInfo(ic) { const p = iconPngFor(ic); return p ? {img:icon(p[0]), tier:p[1] || 0} : {svg:/<svg[^>]*><\/svg>/.test(svgIcon(ic)) ? '' : svgIcon(ic), tier:0}; }
+  // kinézetek: nagy kép a 3D-modellből, és maga a forgatható modell (Codex Event72 csomag)
+  function lookInfo(ic) {
+    const m3 = f => new URL(f, location.href).href; let m = /^look_(.+)$/.exec(ic);
+    if (m) return {img:'items/events/' + m[1] + '-drone.png', g:m3('proto/m3/premium/ev-' + m[1] + '-drone.glb'), tier:0};
+    if (m = /^evs_ev_(.+)_([ab])$/.exec(ic)) return {img:'items/events/' + m[1] + (m[2] === 'a' ? '-small' : '-large') + '.png', g:m3('ships3d/ev_' + m[1] + '_' + m[2] + '.glb'), tier:0};
+    if (m = /^drone_(pille|lampas|dongo|mennyko)(\d+)$/.exec(ic)) { const f = m[1] + '-' + m[2].padStart(2, '0'); return {img:'items/drones/' + f + '.png', g:m3('proto/m3/drone/' + f + '.glb'), tier:0}; }
+    return null;
+  }
+  // a kártya színe (Sanyi: amiből 3 fokozat van, az zöld, kék, lila): 2: zöld, kék · 3: + lila · 4: szürke, zöld, kék, lila, mint a modelljük · 6: mind a hat; ami egyféle, szürke
+  const famTiers = {'Javító':3, 'Pajzstöltő':3, 'Turbóakna':2, 'Pajzsszívó sorozat':2, 'Rakéta':4, 'Javítórobot':4};
+  const famColor = {'Kis tűzijáték':2, 'Közepes tűzijáték':3, 'Nagy tűzijáték':4, 'Kettős cella':2, 'Hármas cella':3, 'Négyes cella':4, 'Viharcella':6, 'Kalózkulcs':2, 'Csillagkulcs':3, 'Bosskulcs':4};
+  function tierColor(name) {
+    const n = name.replace(/ [×(].*$/, ''), q = / · (\S+)$/.exec(n)?.[1], qi = q ? tierNames.findIndex(x => x.toLowerCase() === q.toLowerCase()) : -1; if (qi >= 0) return qi + 1;
+    if (famColor[n]) return famColor[n];
+    const m = /^(.+) (I|II|III|IV)$/.exec(n), c = m && famTiers[m[1]]; return c ? (c === 4 ? [1, 2, 3, 4] : [2, 3, 4])[T.indexOf(m[2])] : 0;
+  }
+  // Drónalakzat a boltban (Sanyi 2026-12-24): mindegyik a saját formáját mutatja, 10 drónnal, a hajó jobbra néz – ugyanaz a jel, mint a Drónok lapon
+  // a képhez a széthúzott, eredeti formából indulunk (repülés közben szorosabban állnak), és egyik drón sem lóghat a másikra vagy a hajóra
+  function formSpread(key) {
+    const p = formationSpotsMirror(key, 10, 10, 0).map(q => [...q]), G = 6.2, IN = 9.5;
+    let gap = Infinity; p.forEach((a, i) => p.forEach((b, j) => { const l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (j < i && l > .01) gap = Math.min(gap, l); }));
+    const ext = Math.max(...p.map(q => Math.hypot(...q))), k = ext <= 14 && gap >= G ? 1 : Math.min(G / gap, 23 / ext); /* a tág kör (Védőburok) tág marad */ p.forEach(q => { q[0] *= k; q[1] *= k; });
+    p.forEach((a, i) => { if (p.some((b, j) => j < i && Math.hypot(a[0] - b[0], a[1] - b[1]) < .01)) { const l = Math.hypot(...a) || 1; a[0] *= (l + G) / l; a[1] *= (l + G) / l; } }); // két drón egy helyen: a második kijjebb
+    for (let it = 0; it < 300; it++) {
+      const mv = p.map(() => [0, 0]);
+      for (let i = 0; i < p.length; i++) for (let j = 0; j < i; j++) {
+        let dx = p[i][0] - p[j][0], dy = p[i][1] - p[j][1], l = Math.hypot(dx, dy); if (l >= G) continue;
+        if (l < .01) { dx = p[i][0] < 0 ? -1 : 1; dy = 0; l = 1; }
+        const m = (G - l) / 4 / l; mv[i][0] += dx * m; mv[i][1] += dy * m; mv[j][0] -= dx * m; mv[j][1] -= dy * m;
+      }
+      p.forEach((q, i) => { q[0] += mv[i][0]; q[1] += mv[i][1]; const l = Math.hypot(...q) || 1; if (l < IN) { q[0] *= IN / l; q[1] *= IN / l; } });
+    }
+    return p;
+  }
+  function formSvg(key) {
+    const sp = formSpread(key), xs = sp.map(p => p[0]).concat(-6, 8), ys = sp.map(p => p[1]).concat(-6, 6);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, h = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + (key === 'forgokerek' ? 9 : 4);
+    // a Forgókerék álló képe ugyanaz, mint a Pajzsgyűrűé: két ív nyíl mutatja, hogy forog
+    const R = Math.max(...sp.map(p => Math.hypot(...p))) + 5.5, ar = d => { const q = a => [R * Math.cos(a), R * Math.sin(a)].map(v => v.toFixed(2)).join(' '); return '<path d="M' + q(d) + 'A' + R.toFixed(2) + ' ' + R.toFixed(2) + ' 0 0 1 ' + q(d + 1.7) + '" style="fill:none;stroke:#7fd6ff;stroke-width:1.3;stroke-linecap:round"/><path d="M-2 -2.4L2.4 0L-2 2.4z" style="fill:#7fd6ff" transform="translate(' + q(d + 1.75).replace(' ', ',') + ') rotate(' + ((d + 1.75) * 180 / Math.PI + 90).toFixed(0) + ')"/>'; };
+    const hex = ([x, y]) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 3 * k + Math.PI / 6; return (x + 2.7 * Math.cos(a)).toFixed(2) + ',' + (y + 2.7 * Math.sin(a)).toFixed(2); }).join(' ');
+    return '<svg class="formsvg" viewBox="' + [cx - h, cy - h, 2 * h, 2 * h].map(v => v.toFixed(2)).join(' ') + '" width="100%" height="100%" role="img" aria-label="Drónalakzat">'
+      + sp.map(p => '<polygon points="' + hex(p) + '" fill="#16486a" stroke="#7fd6ff" stroke-width=".8" stroke-linejoin="round"/>').join('')
+      + '<path d="M6 0L-4.4 -4L-2.4 0L-4.4 4z" fill="#ffd36b" stroke="#7a5310" stroke-width=".5" stroke-linejoin="round"/>' + (key === 'forgokerek' ? ar(-2.4) + ar(.74) : '') + '</svg>';
+  }
+  function iconInfo(ic) { const lk = lookInfo(ic); if (lk) return lk; if (/^form_/.test(ic) && droneFormations[ic.slice(5)]) return {svg:formSvg(ic.slice(5)), tier:0}; const p = iconPngFor(ic); return p ? {f:p[0], img:icon(p[0]), tier:p[1] || 0} : {svg:/<svg[^>]*><\/svg>/.test(svgIcon(ic)) ? '' : svgIcon(ic), tier:0}; }
   function mk(name, ic, have, o = {}) {
     const ii = iconInfo(ic), eqk = /^eq_(.+)$/.exec(ic)?.[1], tier = o.tier || (eqk && equipByKey[eqk] ? itemTier(equipByKey[eqk]) : ii.tier || romanTier(name));
     const price = o.price || 0, cr = o.crystals || 0, x = [name, 'lada', Math.max(1, Math.min(6, tier)), have, price || cr, o.kind || '', o.desc || ''];
-    Object.assign(x, {img:ii.img, svg:ii.svg ? ii.svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="100%" height="100%"') : '', cur:!price && cr ? 'c' : '', run:o.run, sell:o.sell, sellText:o.sellText, act:o.act, dis:o.dis, single:o.single});
+    Object.assign(x, {col:/^launcher/.test(ic) && o.tier || tierColor(name), g:ii.g, glb:ii.g || (ii.f && !/^(fejlett-pancel|lemezlada)/.test(ii.f) && !window.PROTO_NOG?.has(ii.f) ? new URL('items/glb/' + ii.f + '.glb', location.href).href : null), hv:o.hv || '', img:ii.img, svg:ii.svg ? ii.svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="100%" height="100%"') : '', cur:!price && cr ? 'c' : '', run:o.run, sell:o.sell, sellText:o.sellText, act:o.act, dis:o.dis, single:o.single});
+    x.nt = !!(useRow(ic) || /^form_/.test(ic)) && !/(^|\s)(I|II|III|IV|V|VI)(\s|$)/.test(name); // aminek nincs fokozata, arra nem írunk római számot
     return x;
   }
   const rowsText = rows => (rows || []).filter(r => r && r[1] !== '' && r[1] != null).map(r => r[0] + ': ' + r[1]).join(' · ');
   // a játék saját lapjait (Bolt, Ércraktár) a háttérben felépíttetjük, és a kártyáikat átvesszük – így minden ár, darabszám és vétel a játéké
   // a Bolt szűrői a vázlat szerint néhány fő csoport (nem minden szakasz külön gomb)
+  // Fogyóeszközök sorai (Sanyi 2026-12-24: „ha már van élet, külön sor legyen a pajzs”): [szűrő, cím, cikkek a sor rendjében]
+  const useRows = [
+    ['Rakéta', 'Rakéták', ['rocket', 'rocket2', 'rocket3', 'rocket4', 'rslow', 'rblind', 'rfreeze', 'rpierce']],
+    ['Rakéta', 'Sorozatrakéták (rakétavető kell hozzájuk)', ['eco', 'hstrm', 'ubr', 'sar1', 'sar2', 'obr', 'cbr']],
+    ['Lőszer', 'Lőszerek (lézercellák)', ['laser', 'pulse', 'x3', 'x4', 'x6', 'ion', 'xa', 'pvp', 'heal']],
+    ['Akna és bomba', 'Aknák és bombák', ['bomb', 'mine', 'mpierce', 'mshield', 'mslow', 'mreveal', 'emp']],
+    ['Élet', 'Élettöltők', ['repair', 'repair2', 'repair3']],
+    ['Pajzs', 'Pajzstöltők', ['shieldup1', 'shieldup2', 'shieldup3']],
+    ['Egyéb', 'Tűzijáték', ['fws', 'fwm', 'fwl']],
+    ['Egyéb', 'Kulcsok és Xyrium', ['key', 'xenit']]
+  ];
+  const useRow = ic => useRows.find(r => r[2].includes(ic));
   function group(title, ic) {
+    if (useRow(ic)) return useRow(ic)[0];
+    if (/^launcher/.test(ic)) return 'Rakétavető';
     const t = title.toLowerCase();
     if (/rakétavető/.test(t)) return 'Rakétavető';
     if (/lőszer|rakéta/.test(t)) return /^r|rocket/.test(ic) ? 'Rakéta' : 'Lőszer';
@@ -172,17 +231,25 @@ window.PD = (() => {
       let h = grid.previousElementSibling; while (h && h.tagName !== 'H3') h = h.previousElementSibling;
       const title = (h ? h.textContent : '').trim();
       if (!skip(title)) {
-        let sec = out.find(x => x[0] === title); if (!sec) out.push(sec = [title, []]);
+        const row = tab === 'shop' && /^(Lőszer és rakéták|Kristálybolt)$/.test(title) && useRow(o.icon);
+        // egy címen belül két fajta: külön sor (Sanyi 2026-12-24)
+        const head = row ? row[1] : /^Generátorok/.test(title) ? (isDrive(o.icon.slice(3)) ? 'Hajtóművek' : 'Pajzsgenerátorok') + ' (a római szám a fokozat)'
+          : /lemezládák/.test(title) ? 'Páncél: lemezládák, ' + /_(\d+)$/.exec(o.icon)[1] + ' db-os (a szín a fokozat)' : title;
+        let sec = out.find(x => x[0] === head); if (!sec) out.push(sec = [head, []]);
+        if (row) sec.row = row;
         const fajta = (o.info || []).find(r => r[0] === 'Fajta')?.[1];
-        sec[1].push(mk(o.name + (o.qty ? ' ' + o.qty : ''), o.icon, typeof o.have === 'number' ? o.have : 0,
-          {price:o.price, crystals:o.crystals, kind:group(title, o.icon), desc:(typeof o.have === 'string' && o.have ? o.have + ' · ' : '') + rowsText(o.info), fajta, run, sell, sellText:o.sellText, act:o.action, dis:o.disabled, single:o.single}));
+        const it = mk(o.name + (o.qty ? ' ' + o.qty : ''), o.icon, typeof o.have === 'number' ? o.have : 0,
+          {price:o.price, crystals:o.crystals, kind:group(title, o.icon), desc:(typeof o.have === 'string' && o.have ? o.have + ' · ' : '') + rowsText(o.info), fajta, tier:o.tier, run, sell, sellText:o.sellText, act:o.action, dis:o.disabled, single:o.single, hv:typeof o.have === 'string' ? o.have : ''});
+        it.ord = row ? row[2].indexOf(o.icon) : 0; sec[1].push(it);
       }
       return card;
     };
     const dlg = document.getElementById('systems'), wasOpen = dlg?.open;
     try { window.gameShow(tab); } finally { itemCard = orig; }
     if (!wasOpen) document.querySelectorAll('[data-system].active-tab').forEach(n => n.classList.remove('active-tab'));
-    return out.filter(s => s[1].length);
+    for (const s of out) if (s.row) s[1].sort((a, b) => a.ord - b.ord);
+    const place = s => !s.row ? 50 : s.row[0] === 'Egyéb' ? 90 : useRows.indexOf(s.row);
+    return out.filter(s => s[1].length).sort((a, b) => place(a) - place(b));
   }
   function raktar() {
     const fel = [];
@@ -193,7 +260,7 @@ window.PD = (() => {
     if (profile.cpu?.repair) fel.push(mk(rName(profile.cpu.repair), 'repair', 1, {kind:'Javítórobot', tier:profile.cpu.repair + 1, desc:profile.cpuOff?.repair ? 'a Raktárban' : 'beszerelve'}));
     armorState().plates.forEach((n, i) => { if (n > 0) fel.push(mk(pName(i), 'platebox' + (i + 1) + '_3', n, {kind:'Páncéllemez', tier:i + 1, desc:'szabad lemez · ' + plateTiers[i].v * 10 + ' páncélpont darabonként'})); });
     armorState().mods.forEach((n, i) => { if (n > 0) fel.push(mk(aName(i), 'armormod' + (i + 1), n, {kind:'Páncélmodul', tier:i + 1, desc:'−' + (armorModPct[i] * 100).toLocaleString('hu-HU') + '% sebzés, amíg van páncél · szabad: ' + modsFree(i)})); });
-    const lo = []; for (const g of gear) { const n = profile.stock?.[g.action] || 0; if (n > 0 && g.action !== 'laser') lo.push(mk(g.name, g.action, n, {kind:/rak|rocket|^r[a-z]/.test(g.action) ? 'Rakéta' : 'Lőszer', desc:rowsText(typeof itemStats === 'function' ? itemStats(g.action) : [])})); }
+    const lo = []; for (const g of gear) { const n = profile.stock?.[g.action] || 0; if (n > 0 && g.action !== 'laser') lo.push(mk(g.name, g.action, n, {kind:useRow(g.action)?.[0] || 'Lőszer', desc:rowsText(typeof itemStats === 'function' ? itemStats(g.action) : [])})); }
     const KN = {pirateKey:'Kalózkulcs', starKey:'Csillagkulcs', bossKey:'Bosskulcs'}, egy = [];
     for (const [k, n] of Object.entries(profile.keys || {})) if (n > 0) egy.push(mk(KN[k] || k, k === 'pirateKey' ? 'key' : k, n, {kind:'Kulcs'}));
     return [['Felszerelések', fel], ['Lőszer és rakéták', lo], ['Egyebek', egy]].filter(s => s[1].length);
@@ -216,8 +283,8 @@ window.PD = (() => {
       if (!dr && !fm) continue; // Sanyi: az Összeszerelésben csak az van, ami a vázlatban (drónok, alakzat)
       const grp = dr ? 'Drónok' : fm ? 'Alakzat' : r.launcher || /^Rakétavető/.test(r.name) ? 'Rakétavető' : /×/.test(r.name) ? 'Lőszer' : 'Felszerelés';
       const img = dr ? 'dr:' + dr : fm ? 'form:' + fm : fileOf(r.launcher ? 'launcher' + r.launcher : /^Rakétavető/.test(r.name) ? 'launcher2' : /Javítórobot/.test(r.name) ? 'repair' : /lézer/.test(r.name) ? 'eq_laser3' : /Pajzs/.test(r.name) ? 'eq_shield4' : /Hármas/.test(r.name) ? 'x3' : /Pajzsszívó/.test(r.name) ? 'ion' : /Viharcella/.test(r.name) ? 'x6' : 'ubr');
-      const why = dr ? droneWhy(dr) : r.can && !r.can() ? 'már megvan, vagy most nem rakható össze' : '';
-      const x = [grp, r.name, img, {...r.need}, r.credits || 0, dr ? '2 hely (lézer, pajzsgenerátor vagy hajtómű). Legfeljebb 1 lehet.' : fm ? 'Drónalakzat: így állnak a drónjaid a hajó körül. ' + (droneFormations[fm]?.text || '') : 'Kapsz: ' + r.name, dr || ''];
+      const why = dr ? droneWhy(dr) : r.launcher && r.can && !r.can() ? (profile.launcher === r.launcher ? 'már fel van szerelve' : 'előbb szerelj fel egy Rakétavető II-t') : r.can && !r.can() ? 'már megvan, vagy most nem rakható össze' : '';
+      const x = [grp, r.name, img, {...r.need}, r.credits || 0, dr ? '2 hely (lézer, pajzsgenerátor vagy hajtómű). Legfeljebb 1 lehet.' : fm ? 'Drónalakzat: így állnak a drónjaid a hajó körül. ' + (droneFormations[fm]?.text || '') : r.launcher ? launchers[r.launcher].size + ' rakéta egyszerre · ' + launcherText(launchers[r.launcher]) + '. A mostani rakétavetőd a tartalékba kerül.' : 'Kapsz: ' + r.name, dr || ''];
       x.why = why; x.okv = !why && Object.entries(r.need).every(([k, n]) => matHave(k) >= n) && profile.credits >= (r.credits || 0);
       x.build = () => { for (const [k, n] of Object.entries(r.need)) { if (monsterMats[k]) profile.mats[k] -= n; else profile.parts[k] -= n; } profile.credits -= r.credits || 0; r.give(); return r.name + ' elkészült'; };
       out.push(x);
@@ -263,5 +330,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();
