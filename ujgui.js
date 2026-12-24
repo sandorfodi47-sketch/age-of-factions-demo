@@ -301,13 +301,14 @@
         const cd = parseFloat(shown.style.getPropertyValue('--cd')) || 0, name = slotName(shown);
         info.querySelector('b').textContent = name + (cd > 0 ? ' · újratöltés' : ' · kész');
         info.querySelector('span').style.width = ((1 - cd) * 100) + '%';
+        info.style.setProperty('--szin', shown.style.getPropertyValue('--szin') || '#7dff9a'); // a felirat a cella, rakéta színét kapja
         const age = performance.now() - shownAt;
         info.style.opacity = name && (cd > 0 || age < 2500) ? 1 : 0;
       } else info.style.opacity = 0;
       // ha a gyorssáv a bal alsó sávokra lógna, jobbra tolódik
       if (qb) { const vr = vit.getBoundingClientRect(), w = qb.offsetWidth, left = Math.max(innerWidth / 2 - w / 2, vr.right + 18);
         const want = Math.round(left + w / 2) + 'px'; if (qb.style.left !== want) qb.style.left = want; }
-      const q = qb?.getBoundingClientRect(); if (q) { info.style.bottom = (innerHeight - q.top + 6) + 'px'; info.style.left = (q.left + q.width / 2) + 'px'; }
+      const q = qb?.getBoundingClientRect(); if (q) { info.style.bottom = (innerHeight - q.top + 6) + 'px'; const h = document.querySelectorAll('#weapon-slots button'), e = h[0]?.getBoundingClientRect(), v = h[9]?.getBoundingClientRect(); info.style.left = (v?.width ? (e.left + v.right) / 2 : q.left + q.width / 2) + 'px'; } // a felirat a választó sor és a tíz hely közepén (Sanyi 2026-12-24)
       // Megtámadtak!
       let t = -9, sel = null, now = 0; try { t = p.hitAt ?? -9; sel = selected; now = elapsed; } catch (e) {}
       const by = p.lastHitBy, inPlay = (() => { try { return mode === 'play'; } catch (e) { return true; } })();

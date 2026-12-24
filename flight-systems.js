@@ -2787,7 +2787,10 @@ function shieldCapacity() { return Math.round(formation().shield * (models[hull]
 function laserDamage(target) { return (models[hull].damage * laserFactor(target)) * (1 + launcherBonus('dmg')); }
 // harci kockák: a Tűz és az Állj a sorok előtt áll, a két választó bárhová tehető
 const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
-const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', heal:'+'}; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
+// a lövedékek színe egy helyen: ilyen a lézer, a szorzó a cella fölött és a „kész” felirat is (Sanyi 2026-12-24)
+const ammoColors = {laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b', heal:'#4dff8a'};
+const slotColor = a => ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || '';
+const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6'}; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
 function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
 // Zöld keret (Sanyi 2026-12-24): ami ki van választva vagy épp használatban van: a betöltött lézercella, a kiválasztott rakéta,
@@ -2842,6 +2845,7 @@ function refreshSlots() {
     button.title = item ? item.name : 'Üres hely';
     button.setAttribute('aria-label',slotKey(index) + ' · ' + (item?.name ?? 'Üres') + (amount!==undefined ? ' · '+amount : ''));
   });
+  slotNodes.forEach(button => { const a = button.dataset.action, c = slotColor(a === 'ammoPick' ? laserMode : a === 'rocketPick' ? selectedRocket() : a); if (c) button.style.setProperty('--szin', c); else button.style.removeProperty('--szin'); });
   slotNodes.forEach(button => button.classList.toggle('inuse', slotInUse(button.dataset.action)));
 }
 // töltődés: a fogyóeszközöknél a közös újratöltés, a hajtóműnél a saját ideje
@@ -3038,7 +3042,7 @@ function laserShot(target) {
   if (critical) damage *= 2;
   // lövésszín a minta szerint: csupa Szikra III-mal kék (1×, 2×) vagy zöld (3×)
   const topLasers = gearOf(hull).lasers.length > 0 && gearOf(hull).lasers.every(key => key === 'laser3');
-  const color = critical ? '#e8f6ff' : {laser: topLasers ? '#ff7a6a' : '#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b'}[ammo];
+  const color = critical ? '#e8f6ff' : ammo === 'laser' && topLasers ? '#ff7a6a' : ammoColors[ammo];
   fire(player,bearing(player,target),false,target,damage,color);
   const shot = shots[shots.length-1]; shot.ammo = ammo; shot.drain = drain; sndLaser(ammo);
   if (cpuOn('autoRocket') && profile.lastRocket && profile.stock[profile.lastRocket] > 0 && target === selected && fireRocket(profile.lastRocket, true)) { refillRockets(profile.lastRocket); refreshSlots(); }

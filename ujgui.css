@@ -46,7 +46,7 @@ body.ujgui #skill.active{filter:drop-shadow(0 0 10px #ffd23c)}
 /* kiválasztott eszköz neve és töltése a gyorssáv fölött */
 #ug-slotinfo{position:fixed;left:50%;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none;transition:opacity .4s}
 #ug-slotinfo b{display:block;font:800 17px system-ui;color:#8dffb0;text-shadow:0 0 8px #2fcf72,0 1px 3px #000;white-space:nowrap}
-#ug-slotinfo div{width:230px;height:5px;margin:4px auto 0;border-radius:3px;background:#ffffff1a}
+#ug-slotinfo div{width:230px;height:2px;margin:4px auto 0;border-radius:3px;background:#ffffff1a}
 #ug-slotinfo div span{display:block;height:100%;border-radius:3px;background:#8dffb0}
 
 /* rejthető oldalmenü, méhsejt-cikcakk */
@@ -343,14 +343,21 @@ body.ujgui .quickbar #weapon-slots .lead i,body.ujgui .quickbar #weapon-slots .l
 body.ujgui .quickbar #weapon-slots kbd{top:calc(var(--hx)*.06)!important;font-size:max(10px,calc(var(--hx)*.21))!important;color:#d3e4f5!important;text-shadow:0 1px 2px #000,0 0 3px #000}
 body.ujgui .quickbar #weapon-slots .lead kbd{font-size:max(7px,calc(var(--hx)*.17))!important}
 body.ujgui .quickbar #weapon-slots small{bottom:calc(var(--hx)*.08)!important;font-size:max(9px,calc(var(--hx)*.225))!important;text-shadow:0 1px 2px #000,0 0 3px #000}
-body.ujgui .quickbar #weapon-slots button[data-tag]:not([data-tag=""])::after{top:calc(var(--hx)*.24)!important;right:calc(var(--hx)*.04)!important;font-size:max(7.5px,calc(var(--hx)*.18))!important}
+/* a cella szorzója (×1–×6) ugyanott ül, ahol a jelek: a hatszög csúcsában (Sanyi 2026-12-24) */
+body.ujgui .quickbar #weapon-slots button[data-tag]:not([data-tag=""])::after{top:calc(var(--jel)*-.48)!important;left:0!important;right:0!important;text-align:center;font:800 max(11px,calc(var(--hx)*.29))/var(--jel) system-ui!important;color:var(--szin,#ffe08a);text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000!important;z-index:1}
 /* kis jel a gombon: szörnyfej = szörny ellen, bábu = másik játékos ellen, pajzs nyíllal = szívó (a rajz a gyorssav.js-ben); a hatszög csúcsában ül, félig fölötte (Sanyi 2026-12-24), ezért nagyobb a sorköz (--sor) */
-body.ujgui .quickbar #weapon-slots button[data-mark]:not([data-mark=""])::after{content:"";position:absolute;z-index:1;top:calc(var(--jel)*-.48);left:calc(50% - var(--jel)/2);width:var(--jel);height:var(--jel);background-position:center;background-size:contain;background-repeat:no-repeat}
+body.ujgui .quickbar #weapon-slots button[data-mark]:not([data-mark=""])::after{content:"";position:absolute;z-index:1;top:calc(var(--jel)*-.48);left:calc(50% - var(--jel)/2);width:var(--jel);height:var(--jel);background-position:center;background-size:contain;background-repeat:no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000)}
 /* a gombok betűje (1–0, F1–F10) nem látszik a hatszögeken (Sanyi 2026-12-24); a súgóban ott van, a Space marad */
 body.ujgui .quickbar #weapon-slots button:not(.lead) kbd{display:none!important}
 body.ujgui .quickbar #weapon-slots button[data-mark=alien]::after{background-image:var(--jel-alien)}
 body.ujgui .quickbar #weapon-slots button[data-mark=pilot]::after{background-image:var(--jel-pilot)}
 body.ujgui .quickbar #weapon-slots button[data-mark=drain]::after{background-image:var(--jel-drain)}
+body.ujgui .quickbar #weapon-slots button[data-mark=shield]::after{background-image:var(--jel-shield)}
+body.ujgui .quickbar #weapon-slots button[data-mark=ally]::after{background-image:var(--jel-ally)}
+body.ujgui .quickbar #weapon-slots button[data-mark=blind]::after{background-image:var(--jel-blind)}
+body.ujgui .quickbar #weapon-slots button[data-mark=freeze]::after{background-image:var(--jel-freeze)}
+body.ujgui .quickbar #weapon-slots button[data-mark=slow]::after{background-image:var(--jel-slow)}
+body.ujgui .quickbar #weapon-slots button[data-mark=pierce]::after{background-image:var(--jel-pierce)}
 body.ujgui .quickbar #weapon-slots button.empty{opacity:.75}
 body.ujgui .quickbar #ug-pagebox>button{font-size:calc(var(--hx)*.33)!important}
 body.ujgui .quickbar #ug-pagebox>button svg{width:calc(var(--hx)*.5)!important;height:calc(var(--hx)*.5)!important}
@@ -527,3 +534,5 @@ body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibi
 #p .card.vett{animation:vett .5s ease-out}
 @keyframes vett{0%{box-shadow:0 0 0 2px #3ee07a,0 0 26px #3ee07a}100%{box-shadow:0 0 0 0 #3ee07a00}}
 #p .price.cbuy>i{pointer-events:none}
+/* „Pajzsszívó · kész”: a felirat és a csík olyan színű, mint a cella lézere (Sanyi 2026-12-24) */
+body.ujgui #ug-slotinfo b{color:var(--szin,#7dff9a)!important;text-shadow:0 0 3px #000,0 0 8px var(--szin,#7dff9a)!important}body.ujgui #ug-slotinfo span{background:var(--szin,#7dff9a)!important}

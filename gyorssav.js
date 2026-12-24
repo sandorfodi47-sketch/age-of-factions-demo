@@ -51,9 +51,10 @@
     const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);
     return text && '<em class="mire"><svg viewBox="0 0 16 16" fill="none" stroke="' + marks[mark][0] + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + marks[mark][1] + '</svg>' + text + '</em>';
   }
-  // ugyanez a jel kicsiben a gyorssáv gombjain (ujgui.css: data-mark): mi ellen jó, illetve szívó
-  for (const k of ['alien', 'pilot', 'drain']) document.documentElement.style.setProperty('--jel-' + k, 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke-linejoin="round" stroke-linecap="round">' + marks[k][1] + '</svg>') + '")');
-  window.slotMark = a => { const m = info[a]?.[0]; return ['alien', 'pilot', 'drain'].includes(m) ? m : ''; };
+  // ugyanez a jel kicsiben a gyorssáv gombjain, a hatszög csúcsában (ujgui.css: data-mark); az általános célkereszt és villám nem mond semmit, az nem kerül ki
+  const slotMarks = Object.keys(marks).filter(k => k !== 'uni' && k !== 'fx');
+  for (const k of slotMarks) document.documentElement.style.setProperty('--jel-' + k, 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke="' + marks[k][0] + '" stroke-width="' + (k === 'ally' ? 3.4 : 2) + '" stroke-linejoin="round" stroke-linecap="round">' + marks[k][1] + '</svg>') + '")');
+  window.slotMark = a => { const m = info[a]?.[0]; return slotMarks.includes(m) ? m : ''; };
   window.slotInfo = infoLine; // a gyorssávról nyíló cellalista is ezt mutatja
 
   function use(action) {
