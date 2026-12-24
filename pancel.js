@@ -118,7 +118,7 @@ function armorShop(content, text, cardGrid, redraw) {
   for (let i = 0; i < 6; i++) {
     const price = armorModPrice[i];
     itemCard(grid, {single:true, icon:'armormod' + (i + 1), name:'Fejlett páncél ' + armorRoman[i], price, have:a.mods[i] || 0,
-      info:[['Fokozat', (i + 1) + '. · ' + tierNames[i]], ['Sebzéscsökkentés', String(armorModPct[i] * 100).replace('.', ',') + '%, amíg van páncél'], ['Hely', 'hajónként 1, a Szárnysegédre is'], ['Kopás', 'nem kopik']],
+      info:[['Fokozat', (i + 1) + '. · ' + tierNames[i]], ['Sebzéscsökkentés', String(armorModPct[i] * 100).replace('.', ',') + '%, amíg van páncél'], ['Hely', 'hajónként 1, a M.I.R.A.-ra is'], ['Kopás', 'nem kopik']],
       disabled:profile.credits < price,
       buy:() => { if (profile.credits < price) return; profile.credits -= price; a.mods[i]++; const s = shipArmor(); if (!s.mod && canRefit()) s.mod = i + 1; saveProfile(); notify('Fejlett páncél ' + armorRoman[i] + ' megvéve'); redraw(); }});
   }

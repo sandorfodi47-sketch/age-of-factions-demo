@@ -72,7 +72,7 @@
       ['terkep', 'Térkép', [['Galaxis', 'p:terkep:0'], ['Szektor', 'p:terkep:1'], ['Névsor', 'p:terkep:2'], ['Bónuszkapuk', 's:gates'], ['Háború', 's:war']]],
       ['rang', 'Rang', [['Rangom', 's:rank'], ['Rangsor', 's:ladder'], ['Címek', 's:titles']]],
       ['kepzes', 'Pilótaképzés', [['Pilótaképzés', 's:skills']]],
-      ['tarsak', 'Társak', [['Szárnysegéd', 's:pet'], ['E.C.H.O.', 'p:echo:0']]],
+      ['tarsak', 'Társak', [['M.I.R.A.', 's:pet'], ['E.C.H.O.', 'p:echo:0']]],
       ['robot', 'Robotpilóta', [['Robotpilóta', 's:robot']]],
       ['esemeny', 'Esemény', [['Havi esemény', 's:event'], ['Krónika', 's:chronicle']]]
     ];
