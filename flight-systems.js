@@ -739,7 +739,7 @@ function rocketHit(hit, shot) {
 
 // ===== Aknák és tűzijáték (TERV 5/g) =====
 // a ledobott bomba 3D modellje egy pillanatig látszik, ahogy felrobban (game.js rajzolja, loot3d)
-const bombFx = [];
+const bombFx = [], bombColor = '#ff9a3c'; // a robbanás, a jel és a felirat színe
 function bombFxStep(dt) { for (const b of bombFx) b.life -= dt; for (let i = bombFx.length - 1; i >= 0; i--) if (bombFx[i].life <= 0) bombFx.splice(i, 1); }
 const mineTypes = {
   mine:{name:'Akna', color:'#ffbc64', text:'a célpont pajzsának és páncéljának 20%-a'},
@@ -2789,7 +2789,7 @@ function laserDamage(target) { return (models[hull].damage * laserFactor(target)
 const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
 // a lövedékek színe egy helyen: ilyen a lézer, a szorzó a cella fölött és a „kész” felirat is (Sanyi 2026-12-24)
 const ammoColors = {laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', ion:'#5ff6f0', xa:'#ffd23c', pvp:'#ff3b6b', heal:'#4dff8a'};
-const slotColor = a => ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || '';
+const slotColor = a => ammoColors[a] || rocketTypes[a]?.color || salvoTypes[a]?.color || (a === 'bomb' ? bombColor : mineTypes[a]?.color || '');
 const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6'}; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
 function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
@@ -2946,7 +2946,7 @@ function weaponAction(action) {
   weaponDelay=weaponDelayMax=.65;
   if (action==='bomb') {
     bombFx.push({x:player.x, y:player.y, life:.7});
-    startWave(player, 135, '#ff9a3c', .4); burst(player.x,player.y,'#ffbb77',38); snd('nagyrobban');
+    startWave(player, 135, bombColor, .4); burst(player.x,player.y,'#ffbb77',38); snd('nagyrobban');
     for (const target of targets) if (!isAlly(target) && distance(player,target)<135) damageUnit(target,4,true);
   }
   if (mineTypes[action]) { snd('akna'); mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }

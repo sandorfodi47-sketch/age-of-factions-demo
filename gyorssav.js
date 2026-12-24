@@ -35,6 +35,7 @@
     freeze:['#a8ecff', '<path d="M8 1v14M2 4.5l12 7M14 4.5l-12 7M6 2l2 2 2-2M6 14l2-2 2 2"/>'],
     slow:['#ffb03a', '<g fill="#ffb03a" stroke="none"><path d="M8.5 0L2 7.5h3.5l1.5-1.3 1.5 1.3 1-1L11.5 0z"/><path d="M4.5 9.5l1.5-1 1.5 1.3 2-1.5 4 .2L5.5 16l1.5-5.5z" transform="translate(1.5 0)"/></g>'],
     pierce:['#ff7ad8', '<g fill="#ff7ad8" stroke="none"><path d="M7 .8L1.5 2.8v4.7c0 3.5 2 6 4.7 7.5L7.4 11 5 8.5l2.4-3z"/><path d="M9.2 .8l5.3 2v4.7c0 3.5-2.3 6.2-6 7.7L9.8 11 7.3 8.5l2.4-3z"/></g>'],
+    boom:['#ff9a3c', '<ellipse cx="8" cy="8" rx="7" ry="5.4" stroke-width="1.5"/><ellipse cx="8" cy="8" rx="4.1" ry="3" stroke-width="1.5"/><ellipse cx="8" cy="8" rx="1.4" ry=".9" fill="#ff9a3c" stroke-width=".8"/>'], // lökéshullám, a bomba robbanásának színében (Sanyi 2026-12-24)
     fx:['#ffcf4a', '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>']
   };
   const info = {
@@ -43,7 +44,7 @@
     ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
     rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],
     ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['drain', 'Pajzsot szív'], sar2:['drain', 'Sok pajzsot szív'], cbr:['drain', 'Sebez és pajzsot szív'],
-    bomb:['uni', 'Mindenkit sebez körülötted'], mine:['uni', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['fx', 'Elveszítik a célpontjukat'], emp:['fx', 'Elveszítenek szem elől'],
+    bomb:['boom', 'Mindenkit sebez körülötted'], mine:['uni', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['fx', 'Elveszítik a célpontjukat'], emp:['fx', 'Elveszítenek szem elől'],
     fws:['fx', 'Kicsi'], fwm:['fx', 'Közepes'], fwl:['fx', 'Nagy'],
     homejump:['fx', 'Haza az anyahajóhoz'], cpucloak:['fx', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['fx', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'shield', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['fx', 'Gyorsabb · 5 mp']
   };

@@ -264,6 +264,12 @@
       try { return gear.find(g => g.action === a)?.name || ''; } catch (e) { return ''; }
     }
     document.addEventListener('click', e => { const b = e.target.closest?.('#weapon-slots button'); if (b) { shown = b; shownAt = performance.now(); } }, true);
+    // ugyanez billentyűről: 1–0 a felső, F1–F10 az alsó sor
+    window.addEventListener('keydown', e => {
+      if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.target.closest?.('input,textarea')) return;
+      const m = /^(F?)(\d+)$/.exec(e.key); if (!m) return;
+      const b = document.querySelectorAll('#weapon-slots button')[m[1] ? 9 + +m[2] : (+m[2] + 9) % 10]; if (b?.dataset.action) { shown = b; shownAt = performance.now(); }
+    }, true);
 
     function frame() {
       requestAnimationFrame(frame);
@@ -294,7 +300,7 @@
       // gyorssáv-infó: amelyik gomb épp tölteni kezdett, vagy amire rányomtál
       document.querySelectorAll('#weapon-slots button').forEach(b => {
         const cd = parseFloat(b.style.getPropertyValue('--cd')) || 0, prev = lastCd.get(b) || 0;
-        if (cd > prev + .2) { shown = b; shownAt = performance.now(); }
+        if (cd > prev + .2 && !(shown !== b && performance.now() - shownAt < 400)) { shown = b; shownAt = performance.now(); } // a közös újratöltésnél az marad kiírva, amit megnyomtál
         lastCd.set(b, cd);
       });
       if (shown && document.contains(shown)) {

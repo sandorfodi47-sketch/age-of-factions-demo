@@ -358,6 +358,7 @@ body.ujgui .quickbar #weapon-slots button[data-mark=blind]::after{background-ima
 body.ujgui .quickbar #weapon-slots button[data-mark=freeze]::after{background-image:var(--jel-freeze)}
 body.ujgui .quickbar #weapon-slots button[data-mark=slow]::after{background-image:var(--jel-slow)}
 body.ujgui .quickbar #weapon-slots button[data-mark=pierce]::after{background-image:var(--jel-pierce)}
+body.ujgui .quickbar #weapon-slots button[data-mark=boom]::after{background-image:var(--jel-boom)}
 body.ujgui .quickbar #weapon-slots button.empty{opacity:.75}
 body.ujgui .quickbar #ug-pagebox>button{font-size:calc(var(--hx)*.33)!important}
 body.ujgui .quickbar #ug-pagebox>button svg{width:calc(var(--hx)*.5)!important;height:calc(var(--hx)*.5)!important}
