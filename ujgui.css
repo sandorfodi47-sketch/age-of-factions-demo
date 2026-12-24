@@ -510,3 +510,11 @@ body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibi
 #p .fcard.nem>svg{opacity:.3;filter:grayscale(1)}
 #p .fcard.nem>b,#p .fcard.nem>span{opacity:.5}
 #p .fcard .fhol{display:block;margin-top:5px;font:600 11.5px system-ui;font-style:normal;color:#ffd77a}
+/* Bolt: a zöld ár a vétel gomb */
+#p .price.cbuy{cursor:pointer;padding:5px 14px;background:linear-gradient(180deg,#3ee07a38,#3ee07a12);transition:background .12s,box-shadow .12s,transform .08s}
+#p .price.cbuy:hover{background:linear-gradient(180deg,#3ee07a80,#3ee07a3a);box-shadow:0 0 14px #3ee07a99;color:#fff}
+#p .price.cbuy:active{transform:scale(.95)}
+#p .cvan{padding:4px 10px;font:700 12.5px system-ui;color:#5be37d}
+#p .card.vett{animation:vett .5s ease-out}
+@keyframes vett{0%{box-shadow:0 0 0 2px #3ee07a,0 0 26px #3ee07a}100%{box-shadow:0 0 0 0 #3ee07a00}}
+#p .price.cbuy>i{pointer-events:none}

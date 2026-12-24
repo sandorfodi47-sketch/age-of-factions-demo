@@ -349,6 +349,12 @@ window.PD = (() => {
     for (const [k, n] of Object.entries(profile.keys || {})) if (n > 0) egy.push(mk(KN[k] || k, k === 'pirateKey' ? 'key' : k, n, {kind:'Kulcs'}));
     return [['Felszerelések', fel], ['Lőszer és rakéták', lo], ['Egyebek', egy]].filter(s => s[1].length);
   }
+  // vétel egy kattintással a kártya zöld árán (Sanyi 2026-12-24); visszaadja, mi történt
+  function quickBuy(x) {
+    if (!x?.run || x.dis) return '';
+    const before = buyState(); x.run();
+    return buyState() !== before ? 'Megvetted: ' + x[0] + ' · ' + fmt(x[4]) + ' ' + (x.cur === 'c' ? crystalName : 'G') : '';
+  }
   function runCard(x, q) { if (!x.run) return; if (x.single || q <= 1) x.run(); else buyMany(x.run, q); }
   // ---------- Műhely · Összeszerelés: a játék összes receptje (összeszerelés, finomítás, hadianyag) a vázlat receptlistájában ----------
   // RCP: [csoport, név, képfájl / dr:típus / form:kulcs, {hozzávaló:db}, G, leírás, drón]; MAT[k] = [név, ikonfájl, honnan]; MHAVE[k] = van
@@ -414,5 +420,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();

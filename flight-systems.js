@@ -4555,7 +4555,7 @@ function buildSystems() {
           disabled:!profile.droneLook&&!profile.droneEvent&&!profile.design?.drone,buy:()=>{ if (profile.design) profile.design.drone=''; profile.droneLook=''; profile.droneEvent=''; saveProfile(); notify('Drónok: alap kinézet'); redraw(); }});
         for (const [key,[name,ev]] of Object.entries(droneLooks)) { const owned=(profile.ownLooks||[]).includes(key), on=profile.droneLook===key&&!profile.design?.drone;
           if (!icons['look_'+key]) icons['look_'+key]='<image href="items/drones/look-'+key+'.png" x="0" y="0" width="24" height="24"/>';
-          itemCard(grid,{single:true,icon:'look_'+key,name,have:on?'ezt viseled':owned?'megvan':'',crystals:owned?undefined:droneLookPrice,info:[['Esemény',ev],['Hatás','csak kinézet, minden drónodon'],['Ár',owned?'megvan, ingyen felveheted':fmt(droneLookPrice)+' '+crystalName]],
+          itemCard(grid,{single:true,icon:'look_'+key,name,have:on?'ezt viseled':owned?'megvan':any?'':'előbb kell egy drón',crystals:owned?undefined:droneLookPrice,info:[['Esemény',ev],['Hatás','csak kinézet, minden drónodon'],['Ár',owned?'megvan, ingyen felveheted':fmt(droneLookPrice)+' '+crystalName]],
             disabled:on||!any||(!owned&&profile.crystals<droneLookPrice),buy:()=>{ if (on||!any) return; if (!owned) { if (profile.crystals<droneLookPrice) return; profile.crystals-=droneLookPrice; (profile.ownLooks||=[]).push(key); }
               profile.droneLook=key; if (profile.design) profile.design.drone=''; saveProfile(); notify(name+' minden drónodon'); redraw(); }}); }
         for (const [key,name] of Object.entries(droneEvents)) { const owned=(profile.ownEvents||[]).includes(key); if (!owned) continue; const on=profile.droneEvent===key&&!profile.droneLook&&!profile.design?.drone;
