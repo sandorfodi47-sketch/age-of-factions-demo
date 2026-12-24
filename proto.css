@@ -338,7 +338,7 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .kdes .kcard b{font-size:11px}
 #p .kdes .kcard small{display:none}
 #p .kdes .kpic{width:54px;height:54px}
-#p .kdes .kbig{width:84px;height:84px}
+#p .kdes .kbig{width:140px;height:124px}
 #p .kdes .kslot{width:70px;height:70px;margin:7px 0}
 #p .flist{gap:10px}
 #p .dsz{display:block;font:600 9.5px system-ui;color:var(--dim);letter-spacing:.04em}
@@ -538,6 +538,7 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .kpic .vv,#p .kbig .vv{width:100%;height:100%;min-height:0}
 #p .kpic img,#p .kbig img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 #p .kpic,#p .kbig{overflow:hidden}
+#p .kbig .vv.big .v3c,#p .kcard .kpic .vv .v3c{min-height:0}
 #p .bshop{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;height:100%;min-height:0}
 #p .bshop>.flist{overflow:auto}
 #p .bshop>.bgrid{overflow:auto;min-width:0;padding-right:6px;scrollbar-width:thin;scrollbar-color:#2c5a7a transparent}
