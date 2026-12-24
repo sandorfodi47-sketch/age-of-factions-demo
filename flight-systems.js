@@ -1514,7 +1514,8 @@ function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1;
   const spread = Math.max(.05, Math.min(.6, profile.droneSpread || .6)); // csúszkával állítható távolság (Sanyi: 5–60%)
-  drawDroneSwarm(unit, surface, list, now => formationSpots(profile.formation || 'alap', list.length, (30 * size + 16) * spread, now), droneTurn, false, 1 + (hudSettings.droneFar || 0) / 100);
+  const places = dronePlaces(), count = places.every(p => p < list.length) ? list.length : maxDrones; // ha kihagyott helyet, a tízhelyes alakzatban ott marad a rés
+  drawDroneSwarm(unit, surface, list, now => { const spots = formationSpots(profile.formation || 'alap', count, (30 * size + 16) * spread, now); return places.map(p => spots[p]); }, droneTurn, false, 1 + (hudSettings.droneFar || 0) / 100);
 }
 // Sanyi 2026-12-24: a hajó mögötti drónok ne lógjanak a hajtóműlángba, a hátsók legyenek távolabb.
 // Az egész hátsó rész együtt csúszik hátrébb (elöl semmi nem mozdul), így az alakzat formája és a drónok köze megmarad.
@@ -2287,6 +2288,13 @@ const droneLooks = {tok:['Töklámpás','Halloween'], jeg:['Jégszilánk','Téli
 const droneEvents = {halloween:'Tökös éjszaka (Halloween)', tel:'Jégvirág (Téli ünnep)', husvet:'Tavaszi ébredés (Húsvét)', nap:'Napkorona (Napforduló)'};
 const droneLookPrice = 15000, droneEventPrice = 10000;
 function drones() { return profile.drones ||= []; }
+// Minden drónnak saját helye van az alakzatban (0–9), oda húzható, ahová a játékos akarja; a régi hely üresen marad (Sanyi 2026-12-24)
+function dronePlaces() {
+  const used = new Set(), list = drones();
+  for (const d of list) if (Number.isInteger(d.pos) && d.pos >= 0 && d.pos < maxDrones && !used.has(d.pos)) used.add(d.pos); else delete d.pos;
+  for (const d of list) if (d.pos === undefined) { let p = 0; while (used.has(p)) p++; d.pos = p; used.add(p); }
+  return list.map(d => d.pos);
+}
 // Drónalakzatok (TERV 5/e): egyszerre egy, mindegyiknek előnye és hátránya van; a drónok is úgy állnak be
 const droneFormations = {
   alap:{name:'Ív', text:'nincs hatása', mult:{}},

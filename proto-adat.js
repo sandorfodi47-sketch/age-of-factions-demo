@@ -116,9 +116,9 @@ window.PD = (() => {
   function cfgLabel(i) { const n = loadouts()[i].name; return (i + 1) + '. konfig' + (n ? ' · ' + n : ''); }
   // ---------- Drónok (a játék drónjai: típus, szint, a beletett lézer / pajzsgenerátor / hajtómű) ----------
   function droneList() {
-    const seen = {};
-    return drones().map(d => { const t = droneTypes[d.type]; seen[d.type] = (seen[d.type] || 0) + 1;
-      return {t:d.type, lv:droneLevel(d), n:t.name + ' ' + seen[d.type], s:Array.from({length:t.slots}, (_, j) => d.items[j] && equipByKey[d.items[j]] ? equipByKey[d.items[j]].name : null)}; });
+    const seen = {}, places = dronePlaces();
+    return drones().map((d, i) => { const t = droneTypes[d.type]; seen[d.type] = (seen[d.type] || 0) + 1;
+      return {t:d.type, p:places[i], lv:droneLevel(d), n:t.name + ' ' + seen[d.type], s:Array.from({length:t.slots}, (_, j) => d.items[j] && equipByKey[d.items[j]] ? equipByKey[d.items[j]].name : null)}; });
   }
   function dfit(i, j, name) {
     if (!refitOk()) return NOREFIT;
@@ -139,24 +139,25 @@ window.PD = (() => {
   function dstore(i) {
     if (!refitOk()) return NOREFIT;
     const d = drones()[i]; if (!d) return '';
-    drones().splice(i, 1); d.items = []; droneStore().push(d); save(); // a beletett tárgyak visszakerülnek a raktárba
+    dronePlaces(); drones().splice(i, 1); delete d.pos; d.items = []; droneStore().push(d); save(); // a beletett tárgyak visszakerülnek a raktárba
     return droneTypes[d.type].name + ' leszerelve, a tartalékban van';
   }
-  function dmount(s) {
+  function dmount(s, place) { // place: a kiválasztott üres hely
     if (!refitOk()) return NOREFIT;
     const d = droneStore()[s]; if (!d) return '';
     if (!droneFits(d.type)) return drones().length >= maxDrones || d.type === 'pille' || d.type === 'lampas' ? 'Nincs szabad hely: húzd rá arra a drónra, amelyiket cseréled' : 'Már van fent ' + droneTypes[d.type].name;
-    droneStore().splice(s, 1); drones().push(d); save(); return droneTypes[d.type].name + ' felszerelve';
+    droneStore().splice(s, 1); if (!dronePlaces().includes(place)) d.pos = place; drones().push(d); save(); return droneTypes[d.type].name + ' felszerelve';
   }
   function dswap(i, s) {
     if (!refitOk()) return NOREFIT;
     const old = drones()[i], d = droneStore()[s]; if (!old || !d) return '';
     if (!droneFits(d.type, i)) return d.type === 'pille' || d.type === 'lampas' ? 'Már fent van 8 Pille vagy Lámpás: ezek közül cserélj egyet' : 'Már van fent ' + droneTypes[d.type].name;
     // a tárgyak és a burkolat a helyen maradnak; ami nem fér az új drónba, visszakerül a raktárba
-    d.items = old.items.slice(0, droneTypes[d.type].slots); old.items = []; [d.skin, old.skin] = [old.skin, d.skin];
+    d.items = old.items.slice(0, droneTypes[d.type].slots); old.items = []; [d.skin, old.skin] = [old.skin, d.skin]; dronePlaces(); d.pos = old.pos; delete old.pos;
     drones()[i] = d; droneStore()[s] = old; save(); return 'Csere: ' + droneTypes[old.type].name + ' → ' + droneTypes[d.type].name;
   }
-  function dmove(i, j) { const L = drones(); if (i === j || !L[i] || !L[j]) return ''; [L[i], L[j]] = [L[j], L[i]]; save(); return 'Helyet cseréltek'; }
+  function dmove(i, j) { const a = drones()[i], b = drones()[j]; if (i === j || !a || !b) return ''; dronePlaces(); [a.pos, b.pos] = [b.pos, a.pos]; save(); return 'Helyet cseréltek'; }
+  function dplace(i, place) { const d = drones()[i]; if (!d || dronePlaces().includes(place) || !(place >= 0 && place < maxDrones)) return ''; d.pos = place; save(); return droneTypes[d.type].name + ' áthelyezve'; }
   // ha valakinek 10-nél több van egy típusból, a fölösleges (legalacsonyabb szintű) tartalék visszaváltódik teljes áron; ami repül, az marad
   function refundExtra() {
     const back = [];
@@ -377,5 +378,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, refundExtra, spares, dstore, dmount, dswap, dmove, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, droneList, dfit, dunfit, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();
