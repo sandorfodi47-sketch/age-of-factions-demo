@@ -2787,7 +2787,7 @@ function shieldCapacity() { return Math.round(formation().shield * (models[hull]
 function laserDamage(target) { return (models[hull].damage * laserFactor(target)) * (1 + launcherBonus('dmg')); }
 // harci kockák: a Tűz és az Állj a sorok előtt áll, a két választó bárhová tehető
 const fixedSlots = {fire:'Tűz', stop:'Állj', ammoPick:'Lőszer', rocketPick:'Rakéta'};
-const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP', heal:'+'};
+const ammoTags = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', heal:'+'}; // a szívó, a szörny elleni és a pilóta elleni cella rajzolt jelet kap (gyorssav.js slotMark)
 function rocketChoices() { return gear.filter(g => rocketTypes[g.action] || salvoTypes[g.action]).map(g => g.action); }
 function selectedRocket() { return rocketTypes[profile.lastRocket] || salvoTypes[profile.lastRocket] ? profile.lastRocket : 'rocket'; }
 // Zöld keret (Sanyi 2026-12-24): ami ki van választva vagy épp használatban van: a betöltött lézercella, a kiválasztott rakéta,
@@ -2819,7 +2819,7 @@ function refreshSlots() {
       button.querySelector('strong').textContent = action === 'ammoPick' ? (item?.name ?? 'Lőszer') + ' ▴' : action === 'rocketPick' ? (item?.name ?? 'Rakéta') + ' ▴' : fixedSlots[action];
       button.querySelector('small').textContent = amount;
       button.classList.remove('empty'); button.classList.toggle('out', amount === 0);
-      button.dataset.tag = action === 'ammoPick' ? ammoTags[laserMode] || '' : '';
+      button.dataset.tag = action === 'ammoPick' ? ammoTags[laserMode] || '' : ''; button.dataset.mark = window.slotMark?.(shown) || '';
       button.classList.toggle('armed', action === 'fire' && autoFire);
       button.classList.toggle('loaded', action === 'ammoPick');
       button.classList.toggle('rocket-sel', action === 'rocketPick');
@@ -2836,7 +2836,7 @@ function refreshSlots() {
     button.querySelector('small').textContent = amount ?? (item?.action==='laser' ? '∞' : '');
     button.classList.toggle('empty', !item);
     button.classList.toggle('out', amount === 0);
-    button.dataset.tag = {laser:'×1', pulse:'×2', x3:'×3', x4:'×4', x6:'×6', ion:'SZÍV', xa:'LÉNY', pvp:'PvP'}[action] || '';
+    button.dataset.tag = ammoTags[action] || ''; button.dataset.mark = window.slotMark?.(action) || '';
     button.classList.toggle('armed',Boolean(item && autoFire && item.action===laserMode));
     button.classList.toggle('loaded',Boolean(item && item.action===laserMode && laserAmmo.includes(item.action)));
     button.title = item ? item.name : 'Üres hely';
@@ -3029,7 +3029,7 @@ function laserShot(target) {
   const pilot = target.faction!==undefined;
   let damage = laserDamage(target) * laserMagBoost() * (ammo==='xa' && pilot ? 2 : ammo==='pvp' && pilot ? 5 : ammoMult[ammo]);
   const drain = ammo==='ion' && target.shield > 0;
-  if (ammo==='ion' && !drain) damage = laserDamage(target);
+  if (ammo==='ion' && !drain) damage = laserDamage(target) * laserMagBoost(); // pajzs nélkül egyes cella
   if (skillActive('rage')) damage *= 1+models[hull].ability.value;
   if (skillActive('mark') && skill.target===target) damage *= models[hull].ability.value;
   if (skill.charge) { damage *= models[hull].ability.value; skill.charge=false; skill.time=0; burst(player.x,player.y,'#ffe08a',14); }

@@ -540,7 +540,7 @@ const aiAmmoColor = {ion:'#5ff6f0', laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5
 function aiFire(unit, aim, target, p) {
   const k = unit.kit, ammo = aiFireCell(unit, p, target), pilot = target === player || target.faction !== undefined, hostile = target === player;
   if (ammo !== 'laser') p.stock[ammo]--;
-  fire(unit, aim, hostile, target, (pilot ? k.shotP : k.shotA) * (ammo === 'xa' && pilot ? 2 : ammo === 'pvp' && pilot ? 5 : ammoMult[ammo]), aiAmmoColor[ammo], sndAmmo[ammo]?.[0]);
+  fire(unit, aim, hostile, target, (pilot ? k.shotP : k.shotA) * (ammo === 'xa' && pilot ? 2 : ammo === 'pvp' && pilot ? 5 : ammo === 'ion' && !(fightShield(target) > 0) ? 1 : ammoMult[ammo]), aiAmmoColor[ammo], sndAmmo[ammo]?.[0]);
   const shot = shots[shots.length - 1]; shot.ammo = ammo; shot.drain = ammo === 'ion' && fightShield(target) > 0; shot.aimed = true; shot.life = 1; shot.vx = Math.cos(aim) * 780; shot.vy = Math.sin(aim) * 780;
 }
 function aiRocket(unit, p, target, aim) {

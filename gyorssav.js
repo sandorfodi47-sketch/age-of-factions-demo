@@ -26,8 +26,9 @@
   // ---------- mire való: kis színes jel + pár szó (Sanyi 2026-12-24) ----------
   const marks = {
     uni:['#6fc3ff', '<circle cx="8" cy="8" r="5"/><path d="M8 1v4M8 11v4M1 8h4M11 8h4"/>'],
-    alien:['#7dff8a', '<path d="M8 2c-3.6 0-5.5 2.4-5.5 5.2C2.5 10.5 5.5 14 8 14s5.5-3.5 5.5-6.8C13.5 4.4 11.6 2 8 2z"/><path d="M5 7l2 2M11 7l-2 2"/>'],
-    pilot:['#ff7d9c', '<path d="M8 1.5l2.2 6 4.3 4.5-4.5-.8L8 14l-2-2.8-4.5.8 4.3-4.5z"/>'],
+    alien:['#7dff8a', '<g stroke="#04101a" stroke-width="1"><path fill="#7dff8a" d="M2.6 .9 5.2 3.7Q8 2.8 10.8 3.7L13.4 .9 14.4 6.6Q14.8 11.6 11.8 14L10.2 12.4 8.8 14.8H7.2L5.8 12.4 4.2 14Q1.2 11.6 1.6 6.6Z"/></g><g fill="#04101a" stroke="none"><path d="M3.8 6.2 7 7.9Q6.4 10 4.8 9.4 3.6 8.6 3.8 6.2ZM12.2 6.2 9 7.9Q9.6 10 11.2 9.4 12.4 8.6 12.2 6.2Z"/></g>'], // kis szörnyfej
+    pilot:['#ff8fa8', '<g fill="#ff8fa8" stroke="#04101a" stroke-width="1"><path d="M1.8 15.2C1.8 11 4.2 8.8 8 8.8s6.2 2.2 6.2 6.4z"/><circle cx="8" cy="4.5" r="3.7"/></g>'], // bábu: másik játékos
+    drain:['#5ff6f0', '<path fill="#5ff6f0" stroke="#04101a" stroke-width="1" d="M8 .8l6 2.2v4.4c0 3.9-2.7 6.5-6 7.9-3.3-1.4-6-4-6-7.9V3z"/><path d="M8 3.6v6.6M5 7.6l3 3 3-3" stroke="#04222e" stroke-width="1.9"/>'], // pajzs, befelé nyíllal: szívó
     shield:['#5ff6f0', '<path d="M8 1.5l5.5 2v4c0 3.5-2.5 5.8-5.5 7-3-1.2-5.5-3.5-5.5-7v-4z"/>'],
     ally:['#8dffb0', '<path d="M8 2.5v11M2.5 8h11"/>'],
     blind:['#fff3b0', '<path d="M8 1l1.6 5.4L15 8l-5.4 1.6L8 15l-1.6-5.4L1 8l5.4-1.6z" fill="#fff3b0"/>'],
@@ -38,10 +39,10 @@
   };
   const info = {
     laser:['uni', 'Univerzális · ×1'], pulse:['uni', 'Univerzális · ×2'], x3:['uni', 'Univerzális · ×3'], x4:['uni', 'Univerzális · ×4'], x6:['uni', 'Univerzális · ×6, a legerősebb'],
-    ion:['shield', 'Pajzsot szív, a tiédet tölti'], xa:['alien', 'Szörny ellen ×3,5 · játékos ×2'], pvp:['pilot', 'Játékos ellen ×5 · szörny ×1'], heal:['ally', 'Csapattársat gyógyít'],
+    ion:['drain', 'Pajzsot szív, a tiédet tölti'], xa:['alien', 'Szörny ellen ×3,5 · játékos ×2'], pvp:['pilot', 'Játékos ellen ×5 · szörny ×1'], heal:['ally', 'Csapattársat gyógyít'],
     ammoPick:['fx', 'Egy gomb, összes cella'], rocketPick:['fx', 'Egy gomb, összes rakéta'],
     rslow:['slow', 'Lassít · 5 mp'], rblind:['blind', 'Vakít · 5 mp'], rfreeze:['freeze', 'Megállít · 2 mp'], rpierce:['pierce', 'Átüti a pajzsot'],
-    ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['shield', 'Pajzsot szív'], sar2:['shield', 'Sok pajzsot szív'], cbr:['shield', 'Sebez és pajzsot szív'],
+    ubr:['alien', 'Szörny ellen erősebb'], obr:['pilot', 'Játékos ellen erősebb'], sar1:['drain', 'Pajzsot szív'], sar2:['drain', 'Sok pajzsot szív'], cbr:['drain', 'Sebez és pajzsot szív'],
     bomb:['uni', 'Mindenkit sebez körülötted'], mine:['uni', 'Univerzális'], mpierce:['pierce', 'Átüti a pajzsot'], mshield:['pierce', 'Leszedi a pajzs felét'], mslow:['slow', 'Lassít · 5 mp'], mreveal:['fx', 'Elveszítik a célpontjukat'], emp:['fx', 'Elveszítenek szem elől'],
     fws:['fx', 'Kicsi'], fwm:['fx', 'Közepes'], fwl:['fx', 'Nagy'],
     homejump:['fx', 'Haza az anyahajóhoz'], cpucloak:['fx', 'Láthatatlan, amíg nem lősz'], instaShield:['shield', '3 mp sebezhetetlenség'], rangechip:['fx', 'Mutatja a lőtávodat'], ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [f.what === 'hp' ? 'ally' : 'shield', (f.flat ? '+' + f.flat : '+' + f.pct * 100 + '%') + (f.what === 'hp' ? ' élet' : ' pajzs') + (f.cool ? ' · ' + f.cool + ' mp' : ' azonnal')]])), boost:['fx', 'Gyorsabb · 5 mp']
@@ -50,6 +51,9 @@
     const [mark, text] = info[a] || (isRocket(a) || isSalvo(a) ? ['uni', 'Univerzális · ' + (rocketTypes[a] || salvoTypes[a]).dmg + ' sebzés'] : ['', '']);
     return text && '<em class="mire"><svg viewBox="0 0 16 16" fill="none" stroke="' + marks[mark][0] + '" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">' + marks[mark][1] + '</svg>' + text + '</em>';
   }
+  // ugyanez a jel kicsiben a gyorssáv gombjain (ujgui.css: data-mark): mi ellen jó, illetve szívó
+  for (const k of ['alien', 'pilot', 'drain']) document.documentElement.style.setProperty('--jel-' + k, 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none" stroke-linejoin="round" stroke-linecap="round">' + marks[k][1] + '</svg>') + '")');
+  window.slotMark = a => { const m = info[a]?.[0]; return ['alien', 'pilot', 'drain'].includes(m) ? m : ''; };
   window.slotInfo = infoLine; // a gyorssávról nyíló cellalista is ezt mutatja
 
   function use(action) {

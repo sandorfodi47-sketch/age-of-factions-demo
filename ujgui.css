@@ -344,6 +344,13 @@ body.ujgui .quickbar #weapon-slots kbd{top:calc(var(--hx)*.06)!important;font-si
 body.ujgui .quickbar #weapon-slots .lead kbd{font-size:max(7px,calc(var(--hx)*.17))!important}
 body.ujgui .quickbar #weapon-slots small{bottom:calc(var(--hx)*.08)!important;font-size:max(9px,calc(var(--hx)*.225))!important;text-shadow:0 1px 2px #000,0 0 3px #000}
 body.ujgui .quickbar #weapon-slots button[data-tag]:not([data-tag=""])::after{top:calc(var(--hx)*.24)!important;right:calc(var(--hx)*.04)!important;font-size:max(7.5px,calc(var(--hx)*.18))!important}
+/* kis jel a gombon: szörnyfej = szörny ellen, bábu = másik játékos ellen, pajzs nyíllal = szívó (a rajz a gyorssav.js-ben) */
+body.ujgui .quickbar #weapon-slots button[data-mark]:not([data-mark=""])::after{content:"";position:absolute;z-index:1;top:calc(var(--hx)*.13);right:calc(var(--hx)*.05);width:max(15px,calc(var(--hx)*.38));height:max(15px,calc(var(--hx)*.38));background-position:center;background-size:contain;background-repeat:no-repeat}
+/* a gombok betűje (1–0, F1–F10) nem látszik a hatszögeken (Sanyi 2026-12-24); a súgóban ott van, a Space marad */
+body.ujgui .quickbar #weapon-slots button:not(.lead) kbd{display:none!important}
+body.ujgui .quickbar #weapon-slots button[data-mark=alien]::after{background-image:var(--jel-alien)}
+body.ujgui .quickbar #weapon-slots button[data-mark=pilot]::after{background-image:var(--jel-pilot)}
+body.ujgui .quickbar #weapon-slots button[data-mark=drain]::after{background-image:var(--jel-drain)}
 body.ujgui .quickbar #weapon-slots button.empty{opacity:.75}
 body.ujgui .quickbar #ug-pagebox>button{font-size:calc(var(--hx)*.33)!important}
 body.ujgui .quickbar #ug-pagebox>button svg{width:calc(var(--hx)*.5)!important;height:calc(var(--hx)*.5)!important}
