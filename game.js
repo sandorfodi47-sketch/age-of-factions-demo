@@ -632,32 +632,44 @@ function laserImage(color, w, blur, len, k) {
   c.shadowBlur = 0; c.shadowColor = 'transparent'; c.strokeStyle = '#ffffff'; c.globalAlpha = .5; c.lineWidth = w * .36; line(.4, .94);
   art = {img:cv.transferToImageBitmap(), x:-len - pad / k, w:cv.width / k, h:cv.height / k}; laserArt.set(key, art); return art;
 }
-// Kimaxolt Pajzstechnika jele (Sanyi 2026-12-25): alig látható, áttetsző pajzsgömb hatszögekkel; nem hullámzik, csak egy halvány fény jár körbe rajta
-let gombRacs = null;
-function pajzsRacs() { // hatszögrács egységnyi gömbre feszítve: a széle felé sűrűsödik, ettől gömbölyű
-  if (gombRacs) return gombRacs;
-  const h = .2, w = h * Math.sqrt(3), path = new Path2D(), max = Math.PI / 2;
+// Kimaxolt Pajzstechnika jele (Sanyi 2026-12-25, a képe alapján): áttetsző pajzsgömb hatszögű üveglapkákból.
+// A lapkák foltokban tűnnek fel és halványulnak el, a gömb széle felé erősebbek; a perem is csak foltokban fénylik
+let gombLapok = null;
+function pajzsLapok() { // hatszögrács egységnyi gömbre feszítve: a széle felé sűrűsödik, ettől gömbölyű
+  if (gombLapok) return gombLapok;
+  const h = .2, w = h * Math.sqrt(3), max = Math.PI / 2, szin = ['150,215,255', '205,238,255', '120,185,255', '255,226,196', '175,235,240'];
   const pont = (x, y) => { const d = Math.hypot(x, y), k = d ? Math.sin(Math.min(d, max)) / d : 1; return [x * k, y * k]; };
+  gombLapok = [];
   for (let row = -7; row <= 7; row++) for (let col = -7; col <= 7; col++) {
-    const cx = col * w + (row & 1) * w / 2, cy = row * h * 1.5;
-    if (Math.hypot(cx, cy) > max) continue;
-    for (let k = 0; k < 6; k++) path[k ? 'lineTo' : 'moveTo'](...pont(cx + hexCos[k] * h * .93, cy + hexSin[k] * h * .93));
+    const cx = col * w + (row & 1) * w / 2, cy = row * h * 1.5, d = Math.hypot(cx, cy);
+    if (d > max + .1) continue;
+    const path = new Path2D(), n = Math.abs(Math.sin(row * 12.9 + col * 78.2) * 43758.5) % 1;
+    for (let k = 0; k < 6; k++) path[k ? 'lineTo' : 'moveTo'](...pont(cx + hexCos[k] * h * .97, cy + hexSin[k] * h * .97));
     path.closePath();
+    const [x, y] = pont(cx, cy); gombLapok.push({path, x, y, n, szel:Math.min(1, d / max) ** 3, szin:szin[Math.floor(n * 5)]});
   }
-  return gombRacs = path;
+  return gombLapok;
+}
+// vándorló foltok: 0 = nem látszik, 1 = teljes fény; pár tizedmásodperc alatt máshol derengenek fel
+function pajzsFolt(x, y, t) {
+  const v = Math.sin(x * 3.6 + t * 2.3) + Math.sin(y * 4.1 - t * 1.9 + 1.7) + Math.sin((x + y) * 3 + t * 1.5 + 4) + Math.sin((x - y) * 4.4 - t * 1.3);
+  const k = Math.max(0, Math.min(1, (v + .1) / 2.3)); return k * k * (3 - 2 * k);
 }
 function pajzsGomb(unit) {
-  const r = shieldRadius(unit) * (1.04 + Math.max(0, (models[unit.type]?.size || 1) - 1.8) * .32), t = elapsed * .55;
-  const leheg = .85 + Math.sin(elapsed * 1.1) * .15, fx = Math.cos(t) * .62, fy = Math.sin(t * 1.3) * .62;
+  const r = shieldRadius(unit) * (1.04 + Math.max(0, (models[unit.type]?.size || 1) - 1.8) * .32), t = elapsed;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(unit.x, unit.y); ctx.scale(r, r);
-  const g = ctx.createRadialGradient(0, 0, .55, 0, 0, 1);
-  g.addColorStop(0, 'rgba(120,210,255,0)'); g.addColorStop(1, `rgba(140,220,255,${.11 * leheg})`);
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, tau); ctx.fill();
-  ctx.lineWidth = .6 / r; ctx.strokeStyle = `rgba(180,235,255,${.15 * leheg})`; ctx.stroke();
-  // a hatszögek alig látszanak, csak a körbejáró fénynél derengenek fel
-  const f = ctx.createRadialGradient(fx, fy, 0, fx, fy, .95);
-  f.addColorStop(0, `rgba(190,240,255,${.26 * leheg})`); f.addColorStop(1, 'rgba(150,225,255,.05)');
-  ctx.strokeStyle = f; ctx.lineWidth = .8 / r; ctx.stroke(pajzsRacs());
+  for (const l of pajzsLapok()) {
+    const a = pajzsFolt(l.x, l.y, t) * (.07 + l.n * .08 + l.szel * .24) * (.8 + Math.sin(t * 3 + l.n * 40) * .2);
+    if (a > .006) { ctx.fillStyle = `rgba(${l.szin},${a.toFixed(3)})`; ctx.fill(l.path); }
+  }
+  // perem: nincs végig látszó kör, csak lágy fény a foltoknál (széles halvány + vékony erősebb ív)
+  for (let k = 0; k < 48; k++) {
+    const q = (k + .5) / 48 * tau, a = pajzsFolt(Math.cos(q), Math.sin(q), t); if (a < .03) continue;
+    ctx.beginPath(); ctx.arc(0, 0, .97, k / 48 * tau, (k + 1) / 48 * tau);
+    ctx.lineWidth = .06; ctx.strokeStyle = `rgba(170,225,255,${(a * .13).toFixed(3)})`; ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, 1, k / 48 * tau, (k + 1) / 48 * tau);
+    ctx.lineWidth = .8 / r; ctx.strokeStyle = `rgba(205,240,255,${(a * .32).toFixed(3)})`; ctx.stroke();
+  }
   ctx.restore();
 }
 function hexShield(unit) {
