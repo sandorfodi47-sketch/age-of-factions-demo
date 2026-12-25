@@ -1598,5 +1598,59 @@
 "color": "#84ffad",
 "size": 0.52,
 "id": "szarnyseged-javito"
+},
+{
+"name": "Raktármodul I",
+"category": "Felszerelés",
+"group": "Raktármodulok",
+"type": "equipment",
+"color": "#8d99a8",
+"size": 0.8,
+"id": "raktarmodul-i"
+},
+{
+"name": "Raktármodul II",
+"category": "Felszerelés",
+"group": "Raktármodulok",
+"type": "equipment",
+"color": "#49ff82",
+"size": 0.8,
+"id": "raktarmodul-ii"
+},
+{
+"name": "Raktármodul III",
+"category": "Felszerelés",
+"group": "Raktármodulok",
+"type": "equipment",
+"color": "#46aaff",
+"size": 0.8,
+"id": "raktarmodul-iii"
+},
+{
+"name": "Raktármodul IV",
+"category": "Felszerelés",
+"group": "Raktármodulok",
+"type": "equipment",
+"color": "#b77dff",
+"size": 0.8,
+"id": "raktarmodul-iv"
+},
+{
+"name": "Raktármodul V",
+"category": "Felszerelés",
+"group": "Raktármodulok",
+"type": "equipment",
+"color": "#ff5555",
+"size": 0.8,
+"id": "raktarmodul-v"
+},
+{
+"name": "Raktármodul VI",
+"category": "Felszerelés",
+"group": "Raktármodulok",
+"type": "equipment",
+"color": "#ffcc33",
+"size": 0.8,
+"id": "raktarmodul-vi"
 }
 ]

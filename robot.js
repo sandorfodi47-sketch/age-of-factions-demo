@@ -168,7 +168,7 @@ function robotThink(c) {
   if (c.cargo !== 'nem' && !R.sellOff && !R.sell && cargoLoad() >= cargoCap()) { if (c.cargo === 'tomor') robotPress(); if (cargoLoad() >= cargoCap() * .85) R.sell = true; }
   if (R.sell) {
     robotHold(); if (!robotHome('Hazaviszi az ércet')) return;
-    let g = 0; profile.minerals.forEach((n, i) => { g += Math.round(n * orePrice(i)); profile.minerals[i] = 0; });
+    petUnload(); let g = 0; profile.minerals.forEach((n, i) => { g += Math.round(n * orePrice(i)); profile.minerals[i] = 0; });
     profile.credits += g; R.sell = false; R.sellOff = cargoLoad() >= cargoCap(); saveProfile(); notify('+' + fmt(g) + ' G · eladott érc');
     if (R.sellOff) notify('A rakteret ' + rareOre + ' tölti meg, azt a robot nem adja el');
   }

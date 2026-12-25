@@ -302,9 +302,10 @@ h2{font-size:var(--fs3)}
 .config-switch{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}
 .config-switch button{width:24px;height:24px;padding:0;font:700 13px/1 system-ui,sans-serif;color:#9fb6cc}
 .config-switch button[aria-pressed=true],.config-row button[aria-pressed=true]{color:#0b1420;background:#ffd23c;border-color:#ffd23c}
-.qty-step{display:flex;align-items:center;justify-content:center;gap:3px;margin-top:2px}
+.qty-step{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;margin-top:2px}
 .qty-step button{width:26px;height:26px;padding:0;font:700 16px/1 system-ui,sans-serif}
-.qty-step input{width:52px;height:26px;padding:0 4px;text-align:center;background:#0a1626;color:#e6f0ff;border:1px solid #5ad1ff70;border-radius:4px;font-size:var(--fs1)}
+.qty-step .qty-all{flex:0 0 104px;padding:0 7px;font:700 12px/1 system-ui,sans-serif}
+.qty-step input{width:46px;height:26px;padding:0 4px;text-align:center;background:#0a1626;color:#e6f0ff;border:1px solid #5ad1ff70;border-radius:4px;font-size:var(--fs1)}
 .qty-step input::-webkit-inner-spin-button,.qty-step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.qty-step input{-moz-appearance:textfield;appearance:textfield}
 .slot-pick{max-width:min(560px,92vw)}
 .slot-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:55vh;overflow:auto;margin:8px 0}
@@ -367,12 +368,15 @@ h2{font-size:var(--fs3)}
 .pet-gepek button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:6px 4px 5px;border:1px solid color-mix(in srgb,var(--gc) 45%,#2a3a4c);border-top:3px solid var(--gc);border-radius:0;background:linear-gradient(180deg,color-mix(in srgb,var(--gc) 14%,#101a26),#0e1620);color:#e4e7eb;cursor:pointer}
 .pet-gepek button:hover{border-color:#fff;border-top-color:var(--gc)}
 .pet-gepek button.now{box-shadow:inset 0 0 0 1px var(--gc);border-color:var(--gc);cursor:default}
+.gep-pipa{position:absolute;top:3px;right:4px;width:26px;height:28px;filter:drop-shadow(0 0 4px #2fd36b99);pointer-events:none}.gep-pipa svg{display:block;width:100%;height:100%}@media(max-width:1500px){.gep-pipa{top:1px;right:1px;width:20px;height:22px}}
 .pet-gepek canvas{width:100%;max-width:100px;height:auto;aspect-ratio:5/3;background:none;border:0;border-radius:0}
 .pet-gepek b{font:700 11.5px system-ui;white-space:nowrap;letter-spacing:0}
 .pet-name{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.pet-name input{width:11ch;box-sizing:content-box;min-width:0;padding:6px 8px;font:600 14px system-ui;color:#fff;background:#0a1c24;border:1px solid #7dffd066;border-radius:6px}.pet-name input:focus{outline:2px solid #7dffd0}.pet-name button{padding:6px 10px}.pet-name button:disabled{opacity:.45}
-.pet-bar{display:grid;grid-template-columns:230px 1fr;align-items:center;gap:10px;font-size:13px}
-.pet-bar div{height:10px;background:#0008;border:1px solid #ffffff22;border-radius:5px;overflow:hidden}
-.pet-bar i{display:block;height:100%}
+/* ugyanaz a sáv, mint a hajóé (#ug-vitals) */
+.s10{display:flex;gap:2px;min-width:0;padding:0 2px}.s10 s{position:relative;flex:1;min-width:0;height:8px;border-radius:2px;transform:skewX(-22deg);background:#26324a;box-shadow:inset 0 0 0 1px #ffffff18;overflow:hidden;text-decoration:none}.s10 u{position:absolute;left:0;top:0;bottom:0;background:var(--g);text-decoration:none}
+.pet-bar{display:grid;grid-template-columns:22px 76px minmax(0,1fr) 116px;align-items:center;gap:8px;font-size:13px}
+.pet-bar .ic{display:grid;place-items:center;height:20px}.pet-bar .ic img{width:22px;height:22px;filter:drop-shadow(0 0 4px #4aa6ff)}.pet-bar .ic svg{width:19px;height:19px}
+.pet-bar em{font:700 12px ui-monospace,Consolas,monospace;color:var(--c);white-space:nowrap;line-height:1.15}.pet-bar em small{display:block;font-size:10.5px;opacity:.8}
 .pet-actions{display:flex;flex-wrap:wrap;gap:8px}
 .pet-stats,.pet-note{font-size:13px;opacity:.85;margin:0}
 .pet-opts{border:1px solid #7dffd033;border-radius:8px;padding:6px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px}
@@ -384,6 +388,7 @@ h2{font-size:var(--fs3)}
 .pet-strip canvas.later{opacity:.7}
 .pet-slot-title{margin:6px 0 2px;font-size:13px;color:#9fffd9}
 .pet-slots{display:grid;grid-template-columns:repeat(auto-fill,38px);gap:4px}
+.pet-modok{display:grid;grid-template-columns:auto auto;justify-content:start;gap:0 28px}.pet-modok .pet-slots{grid-template-columns:38px}
 .pet-slots button{width:38px;height:38px;padding:0;display:grid;place-items:center;font-size:15px;line-height:1;border-radius:6px}
 .pet-slots button svg{width:28px;height:28px}
 .pet-slots button small{display:block;font-size:9px;opacity:.85}
@@ -394,7 +399,6 @@ h2{font-size:var(--fs3)}
 .pet-panel.two{grid-column:1/-1;max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:start;gap:10px 22px}
 .pet-col{display:grid;gap:8px;align-content:start}
 @media (max-width:820px){.pet-panel.two{grid-template-columns:1fr}}
-.pet-panel.two .pet-bar{grid-template-columns:minmax(120px,auto) 1fr}
 
 /* Bevezető (Széthullás krónikája) */
 #story{position:fixed;inset:0;z-index:300;background:#03060d;color:#eef6ff;overflow:hidden;cursor:pointer;transition:opacity .5s}

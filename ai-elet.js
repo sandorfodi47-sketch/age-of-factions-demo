@@ -101,7 +101,7 @@ function aiBuild(hullKey, items, droneList, petState, plates, mod, form = 'alap'
   return {type:hullKey, form, hp:m.hp, shield, absorb:clamp(F.absorb + (sum ? gens.reduce((t, e) => t + e.absorb * e.shield, 0) / gens.reduce((t, e) => t + e.shield, 0) : .5), .1, .95), armor, armorMax:plateSlots(hullKey) * plateTiers[plates[1]].v, cut:mod && armor ? armorModPct[mod - 1] : 0,
     shotA:m.damage * fa * boost, shotP:m.damage * fp * boost, dps:m.damage * fa / m.cadence + (petGun ? petHit * vsA(petGun) * 2 : 0), dpsP:m.damage * fp / m.cadence + (petGun ? petHit * vsP(petGun) * 2 : 0),
     petA:petGun ? petHit * vsA(petGun) : 0, petP:petGun ? petHit * vsP(petGun) : 0, cadence:m.cadence, ehp:m.hp + shield + armor,
-    speed:(shipPace * m.speed + drives.reduce((t, e) => t + e.speed, 0)) * F.speed, cargo:Math.max(100, Math.round(base.hp * 2 / 50) * 50)};
+    speed:(shipPace * m.speed + drives.reduce((t, e) => t + e.speed, 0)) * F.speed, cargo:Math.max(100, Math.round(base.hp * 2 / 50) * 50) + (petOn ? miraHold(petState.holdMod) : 0)};
 }
 function aiKit(p) { const c = aiC(p); if (!c.kit) c.kit = aiBuild(p.hull, p.items, p.drones, p.pet, p.plates, p.mod, p.form); return c.kit; }
 function aiDirty(p) { const c = aiC(p); c.kit = null; c.fresh = true; }
@@ -198,6 +198,7 @@ function aiShop(p) {
       add(f.name + ' alakzat', own ? 0 : f.price || 0, own ? 0 : f.crystals || 0, () => build({form:key}), () => { p.form = key; if (!own) p.forms = [...(p.forms || []), key]; });
     }
     if (!p.pet) { const pet = {level:0, xp:0, fuel:petStartFuel}, items = more('laser1'); add('M.I.R.A.', petPrice + 5000, 0, () => build({pet, items}), () => { p.pet = pet; p.items = items; }); }
+    if (p.pet && (p.pet.holdMod || 0) < 6) { const g = holdModPrice[p.pet.holdMod || 0]; if (p.g > g * 8) { p.g -= g; p.pet.holdMod = (p.pet.holdMod || 0) + 1; aiDirty(p); continue; } } // M.I.R.A.-raktármodul
     if (p.mod < 6 && p.plates[0]) { const g = armorModPrice[p.mod]; if (p.g > g * 6) { p.g -= g; p.mod++; aiDirty(p); continue; } }
     // amire belátható időn belül össze tud gyűjteni, az is számít: inkább spórol a jobbra, mint hogy elaprózza
     const reach = opts.filter(o => o.g <= Math.max(20000, p.g * 5) && o.c <= Math.max(3000, p.c * 5)), best = reach.sort((a, b) => b.rate - a.rate)[0];

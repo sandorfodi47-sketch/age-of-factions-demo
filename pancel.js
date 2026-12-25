@@ -131,6 +131,21 @@ function armorShop(content, text, cardGrid, redraw) {
       buy:() => { if (profile.credits < price) return; profile.credits -= price; a.mods[i]++; const s = shipArmor(); if (!s.mod && canRefit()) s.mod = i + 1; saveProfile(); notify('Fejlett páncél ' + armorRoman[i] + ' megvéve'); redraw(); }});
   }
 }
+// Raktármodul: a M.I.R.A. saját rakterét növeli, egy hely van rajta (Sanyi 2026-12-25)
+for (let i = 0; i < 6; i++) iconPng['holdmod' + (i + 1)] = 'raktarmodul-' + armorRoman[i].toLowerCase();
+function holdMods() { const h = profile.holdMods ||= [0, 0, 0, 0, 0, 0]; return h; }
+function holdFree(i) { return holdMods()[i] - (profile.pet?.holdMod === i + 1 ? 1 : 0); }
+function holdShop(content, text, cardGrid, redraw) {
+  text(content, 'h3', 'Raktármodul (M.I.R.A.)');
+  const grid = cardGrid(content);
+  for (let i = 0; i < 6; i++) {
+    const price = holdModPrice[i], name = 'Raktármodul ' + armorRoman[i];
+    itemCard(grid, {single:true, icon:'holdmod' + (i + 1), name, price, have:holdMods()[i],
+      info:[['Fokozat', (i + 1) + '. · ' + tierNames[i]], ['Raktér', '+' + fmt(holdModAdd[i]) + ' (vele összesen ' + fmt(miraHold(i + 1)) + ')'], ['Hely', 'a M.I.R.A.-n 1'], ['Mire jó', 'amit a M.I.R.A. szed fel, a saját rakterébe kerül; a bázison magától átpakolja a hajódba'], ['Kopás', 'nem kopik']],
+      disabled:profile.credits < price,
+      buy:() => { if (profile.credits < price) return; profile.credits -= price; holdMods()[i]++; if (profile.pet && !profile.pet.holdMod && canRefit()) profile.pet.holdMod = i + 1; saveProfile(); notify(name + ' megvéve'); redraw(); }});
+  }
+}
 // mentés harc közben (a páncél kopása), és feltöltés az anyahajónál
 setInterval(() => {
   try {
@@ -138,6 +153,7 @@ setInterval(() => {
     if (typeof mode !== 'undefined' && mode === 'play' && typeof player !== 'undefined' && player && canRefit() && platesOn() < plateSlots() && armorState().plates.some(n => n > 0)) {
       const n = armorRefill(); if (n) notify(n + ' páncéllemez felszerelve a Raktárból');
     }
+    if (typeof mode !== 'undefined' && mode === 'play') { const n = petUnload(); if (n) notify('A M.I.R.A. átpakolt a hajódba: ' + fmt(n) + ' érc'); }
     if (armorDirty) { armorDirty = false; saveProfile(); }
   } catch (e) {}
 }, 3000);
@@ -160,6 +176,13 @@ buildPet = function (content, text, redraw) {
       const none = on.length ? 'Nincs szabad páncélmodulod: ami van, az már hajón ül (' + on.slice(0, 4).join(', ') + (on.length > 4 ? '…' : '') + '). Vedd ki onnan a Szerelődokkban, vagy vegyél újat a Boltban.' : 'Még nincs páncélmodulod. A Boltban vehetsz (Fejlett páncél I–VI).';
       pickForSlot('Páncélmodul', own.map(i => ({key:i, icon:'armormod' + (i + 1), n:modsFree(i), name:'Fejlett páncél ' + armorRoman[i], text:'+' + (i + 1) * 10 + '% páncél · −' + String(armorModPct[i] * 100).replace('.', ',') + '% sebzés'})), i => { if (modsFree(i) > 0) { d.armorMod = i + 1; delete d.armorHp; pet.armor = petArmorMax(); } saveProfile(); redraw(); }, none);
     }); }
+  // a Raktármodul helye a páncélmodul mellett
+  const box2 = document.createElement('div'), h2 = document.createElement('h4'), grid2 = document.createElement('div'), c = document.createElement('button'), pair = document.createElement('div');
+  h2.className = 'pet-slot-title'; h2.textContent = 'Raktármodul · ' + (d.holdMod ? 1 : 0) + ' / 1'; grid2.className = 'pet-slots'; c.type = 'button'; grid2.append(c); box2.append(h2, grid2); pair.className = 'pet-modok'; box.after(pair); pair.append(box, box2);
+  if (d.holdMod) { c.className = 'full'; c.innerHTML = svgIcon('holdmod' + d.holdMod); c.title = 'Raktármodul ' + armorRoman[d.holdMod - 1] + ' · +' + fmt(holdModAdd[d.holdMod - 1]) + ' raktér · kattints a kivételhez';
+    c.addEventListener('click', () => { d.holdMod = 0; saveProfile(); redraw(); }); }
+  else { c.className = 'empty'; c.textContent = '+'; c.title = 'Üres hely · kattints és válassz';
+    c.addEventListener('click', () => pickForSlot('Raktármodul', [5, 4, 3, 2, 1, 0].filter(i => holdFree(i) > 0).map(i => ({key:i, icon:'holdmod' + (i + 1), n:holdFree(i), name:'Raktármodul ' + armorRoman[i], text:'+' + fmt(holdModAdd[i]) + ' raktér'})), i => { if (holdFree(i) > 0) d.holdMod = i + 1; saveProfile(); redraw(); }, 'Még nincs raktármodulod. A Boltban vehetsz (Raktármodul I–VI).')); }
 };
 // ===== Prémium (Ft) vétel (Sanyi 2026-12-25): egy vétel 1 darab, a csomagokban több. A fizetés még nincs bekötve; a saját gépen (localhost) ingyen megkapod =====
 const ftLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);

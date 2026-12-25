@@ -1259,6 +1259,19 @@ function petMaxHp() { return Math.round(maxHp() * .6 * (1 + (profile.pet?.hpUp |
 // páncél (Sanyi 2026-12-25): a páncélmodul adja, fokozatonként az élet 10%-a (I. +10% … VI. +60%). A pajzs után, az élet előtt fogy.
 // Nem kopik el: ha 10 mp-ig nem éri találat, másodpercenként 3% visszatöltődik; a bázison indítva tele van. A gépi pilótákéra is ez érvényes.
 const miraArmor = (maxHp, mod) => mod ? Math.round(maxHp * .1 * mod) : 0;
+// saját raktér (Sanyi 2026-12-25): alapból 100, a Raktármodul (I–VI) növeli. Amit a M.I.R.A. szed fel, előbb ide kerül, aztán a hajóba;
+// a saját bázison magától átpakolja a hajó rakterébe, onnan adható el. A gépi pilótákéra is ez érvényes.
+const holdModAdd = [100, 200, 350, 500, 750, 1000], holdModPrice = [2000, 5000, 12000, 25000, 50000, 100000];
+const miraHold = mod => 100 + (mod ? holdModAdd[mod - 1] : 0);
+let petPicks = false; // igaz, amíg épp a M.I.R.A. vesz fel valamit
+function petCargo() { const h = profile.pet.hold ||= {ore:[0, 0, 0], xen:0}; return h; }
+function petHoldCap() { return profile.pet ? miraHold(profile.pet.holdMod) : 0; }
+function petHoldLoad() { if (!profile.pet) return 0; const h = petCargo(); return h.ore.reduce((a, b) => a + b, 0) + h.xen; }
+function petHoldFree() { return Math.max(0, petHoldCap() - petHoldLoad()); }
+function petUnload() { // a bázison: minden a hajóba
+  if (!profile.pet || !petHoldLoad() || !canRefit()) return 0;
+  const h = petCargo(), n = petHoldLoad(); h.ore.forEach((k, i) => { profile.minerals[i] += k; }); profile.xenit = (profile.xenit || 0) + h.xen; profile.pet.hold = {ore:[0, 0, 0], xen:0}; saveProfile(); return n;
+}
 function petArmorMax() { return miraArmor(petMaxHp(), profile.pet?.armorMod); }
 function miraArmorRegen(m, max, dt) { m.armorMax = max; m.armor = Math.min(max, m.armor ?? max); if (elapsed - m.hitAt > 10) m.armor = Math.min(max, m.armor + max * .03 * dt); }
 function miraArmorHit(m, dmg) { const took = Math.min(m.armor || 0, dmg); if (took > 0) m.armor -= took; return dmg - took; }
@@ -1289,6 +1302,7 @@ function petWants(drop) {
   if (drop.chest) return o.chest && canOpenChest(drop);
   if (drop.bonus) return o.bonus;
   if (drop.wisp !== undefined) return o.wisp;
+  if (drop.amount > 0 && petHoldFree() <= 0 && cargoCap() <= cargoLoad()) return false; // nem fér el sehol
   return o.loot;
 }
 function petToggle() {
@@ -1334,7 +1348,8 @@ function petStep(dt) {
     const step = Math.min(gap, pet.v * dt); pet.x += Math.cos(a) * step; pet.y += Math.sin(a) * step; }
   if (pet.grab && distance(pet, pet.grab) < 22) { // felszedi, ugyanúgy, mintha a hajó venné fel
     const dr = pet.grab; pet.grab = null;
-    if (!collectPickup(dr)) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); sndPickup(dr); }
+    petPicks = true; let kept; try { kept = collectPickup(dr); } finally { petPicks = false; }
+    if (!kept) { drops = drops.filter(x => x !== dr); burst(dr.x, dr.y, '#7dffd0', 8); sndPickup(dr); }
   }
   const want = firing ? bearing(pet, target) : gap > 20 ? bearing(pet, goal) : player.angle;
   let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
@@ -1363,7 +1378,8 @@ function petHitTest(shot) {
   shot.life = 0; pet.hitAt = elapsed; pet.flash = .2; pet.hurtBy = shot.mira || null;
   let dmg = shot.damage * (1 - petArmorReduce()); const took = Math.min(pet.shield, dmg * petAbsorb()); pet.shield -= took; dmg -= took; // páncélmodul: %-os csökkentés; a pajzs a sebzés egy részét elnyeli
   dmg = miraArmorHit(pet, dmg); pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
-  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; delete profile.pet.armorHp; burst(pet.x, pet.y, '#ffb378', 26);
+  if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; delete profile.pet.armorHp; { const h = petCargo(); h.ore = h.ore.map(n => n - Math.floor(n * .1)); h.xen -= Math.floor(h.xen * .1); } // a raktere tizede elvész, mint a hajóé
+    burst(pet.x, pet.y, '#ffb378', 26);
     if (cpuOn('petRepair') && profile.credits >= petRepairCost()) { profile.credits -= petRepairCost(); profile.pet.dead = false; profile.pet.hp = petMaxHp(); notify('A M.I.R.A.-t lelőtték · a M.I.R.A.-javító megjavította (' + fmt(petRepairCost()) + ' G)'); }
     else notify('⚠ A M.I.R.A.-t lelőtték! Javítás: Társak → M.I.R.A.');
     saveProfile(); }
@@ -1457,6 +1473,13 @@ function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
 }
 // Gépválasztó (Sanyi 2026-12-25): a sima M.I.R.A. és a komplett M.I.R.A.-k; a szint és a felszerelés közös, a sima gép megjegyzi a designját
 const petMachines = [['', 'Sima', '#7dffd0'], ['ostromor', 'Ostromőr', '#ff7474'], ['szitakoto', 'Szitakötő', '#57ffcf'], ['ikermag', 'Ikermag', '#ffa53d']];
+const statGrad = c => `linear-gradient(color-mix(in srgb,${c} 35%,#fff),${c} 45%,color-mix(in srgb,${c} 70%,#000) 55%,${c})`;
+const statBars = {shield:['#5fb2ff', '<img src="icons/ui/pajzs.png" alt="">', 'linear-gradient(#bfe4ff,#5fb2ff 45%,#2f7fdc 55%,#5fb2ff)'],
+  armor:['#b9c6d4', '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11V2z" fill="#d5dee8"/><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11z" fill="#8494a6"/></svg>', 'linear-gradient(#eef3f8,#a9b7c6 45%,#74859a 55%,#a9b7c6)'],
+  hp:['hsl(132 100% 68%)', '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="hsl(132 100% 68%)"/></svg>'],
+  cargo:['#d2a878', '<img src="icons/ui/ikon/raktar.png" alt="">', 'linear-gradient(#f3dcc0,#d2a878 45%,#9a6c3e 55%,#d2a878)'],
+  xp:['#ffd23c', '<svg viewBox="0 0 24 24"><path d="m12 2 3 6.6 7 .8-5.200 4.800 1.400 7L12 17.700 5.800 21.200l1.400-7L2 9.400l7-.8z" fill="#ffd23c"/></svg>'],
+  fuel:['#ff9a3c', '<svg viewBox="0 0 24 24"><path d="M12 2c4 5.500 6.500 8.600 6.500 12.200A6.500 6.500 0 0 1 5.500 14.200C5.500 10.600 8 7.500 12 2z" fill="#ff9a3c"/></svg>']};
 function petMachine() { const l = profile.pet?.look || ''; return petMachines.some(m => m[0] === l) ? l : ''; }
 function setPetMachine(id) {
   const d = profile.pet; if (!d || petMachine() === id) return;
@@ -1467,7 +1490,7 @@ function petMachineRow(redraw) {
   const d = profile.pet, row = document.createElement('div'), now = petMachine(); row.className = 'pet-gepek';
   for (const [id, name, color] of petMachines) {
     const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('b'); b.type = 'button'; b.style.setProperty('--gc', color); b.dataset.gep = id; if (id === now) { b.className = 'now'; b.setAttribute('aria-pressed', 'true'); }
-    b.title = id === now ? name + ' · ezzel repülsz' : name + ' · kattints a cseréhez'; c.width = 200; c.height = 120; n.textContent = name; b.append(c, n); petHeadPic(c, id ? id : now ? d.simaLook || '' : d.look || '');
+    b.title = id === now ? name + ' · ezzel repülsz' : name + ' · kattints a cseréhez'; c.width = 200; c.height = 120; n.textContent = name; b.append(c, n); if (id === now) b.insertAdjacentHTML('beforeend', '<i class="gep-pipa"><svg viewBox="0 0 40 44"><path d="M20 2L37 12V32L20 42L3 32V12z" fill="#04140bee" stroke="#2fd36b" stroke-width="2.4"/><path d="M20 6.5L33 14.2V29.8L20 37.5L7 29.8V14.2z" fill="#127a3b"/><path d="M20 6.5L33 14.2V19Q20 24 7 19V14.2z" fill="#ffffff2e"/><path d="M12.5 22.5L18 28.5L28 16" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>'); petHeadPic(c, id ? id : now ? d.simaLook || '' : d.look || '');
     b.addEventListener('click', () => { if (petMachine() === id) return; setPetMachine(id); hud?.(); redraw(); }); row.append(b);
   }
   return row;
@@ -1526,15 +1549,21 @@ function buildPet(content, text, redraw) {
   const state = pet.on ? 'Repül' : d.dead ? 'Lelőtték, javításra vár' : 'Hangárban';
   text(info, 'p', 'Állapot: ' + state);
   head.append(petMachineRow(redraw));
-  const bar = (label, value, max, color) => { const row = document.createElement('div'); row.className = 'pet-bar'; row.innerHTML = '<span></span><div><i></i></div>'; row.querySelector('span').textContent = label; const i = row.querySelector('i'); i.style.width = Math.max(0, Math.min(100, value / Math.max(1, max) * 100)) + '%'; i.style.background = color; box.append(row); };
+  // ugyanolyan sáv, mint a hajóé bal lent: ikon, tíz ferde szelet, szám a sáv színével (Sanyi 2026-12-25)
+  const bar = (kind, label, value, max, num, tip = '') => {
+    const [c, icon, g] = statBars[kind], col = kind === 'hp' ? hpColor(value / Math.max(1, max)) : c, row = document.createElement('div'), f = Math.max(0, Math.min(1, value / Math.max(1, max))) * 10; row.className = 'pet-bar'; row.title = tip;
+    row.style.setProperty('--c', col); row.style.setProperty('--g', g || statGrad(col));
+    row.innerHTML = '<span class="ic">' + icon + '</span><span>' + label + '</span><div class="s10">' + Array.from({length:10}, (_, i) => '<s><u style="width:' + Math.max(0, Math.min(1, f - i)) * 100 + '%"></u></s>').join('') + '</div><em>' + num + '</em>'; box.append(row); };
   const hpNow = pet.on ? pet.hp : d.dead ? 0 : (d.hp ?? petMaxHp());
-  bar('Élet ' + fmt(hpNow) + ' / ' + fmt(petMaxHp()), hpNow, petMaxHp(), '#5dff8a');
-  bar('Pajzs ' + fmt(petMaxShield()), pet.on ? pet.shield : petMaxShield(), petMaxShield(), '#4aa8ff');
-  const armMax = petArmorMax(), armNow = d.dead ? 0 : pet.on ? Math.min(armMax, pet.armor ?? armMax) : canRefit() ? armMax : Math.min(armMax, d.armorHp ?? armMax);
-  if (armMax) bar('Páncél ' + fmt(armNow) + ' / ' + fmt(armMax), armNow, armMax, armorColor);
+  petUnload();
+  const armMax = petArmorMax(), armNow = d.dead ? 0 : pet.on ? Math.min(armMax, pet.armor ?? armMax) : canRefit() ? armMax : Math.min(armMax, d.armorHp ?? armMax), shNow = pet.on ? pet.shield : petMaxShield(), per = (a, b) => fmt(Math.ceil(a)) + ' / ' + fmt(Math.round(b));
+  bar('shield', 'Pajzs', shNow, petMaxShield(), per(shNow, petMaxShield()));
+  if (armMax) bar('armor', 'Páncél', armNow, armMax, per(armNow, armMax));
+  bar('hp', 'Élet', hpNow, petMaxHp(), per(hpNow, petMaxHp()));
+  bar('cargo', 'Raktér', petHoldLoad(), petHoldCap(), per(petHoldLoad(), petHoldCap()), 'A M.I.R.A. saját raktere · a bázison magától átpakol a hajódba');
   const lo = petXpNeed(d.level), hi = petXpNeed(d.level + 1);
-  if (d.level < petMaxLevel) bar('Tapasztalat ' + fmt(Math.max(0, d.xp - lo)) + ' / ' + fmt(hi - lo), Math.max(0, d.xp - lo), hi - lo, '#ffd23c');
-  bar('Üzemanyag ' + fmt(d.fuel) + ' (≈ ' + Math.floor(d.fuel / petFuelUse() / 60) + ' perc)', d.fuel, 20000, '#ff9a3c');
+  if (d.level < petMaxLevel) bar('xp', 'Tapasztalat', Math.max(0, d.xp - lo), hi - lo, per(Math.max(0, d.xp - lo), hi - lo));
+  bar('fuel', 'Üzemanyag', d.fuel, 20000, fmt(d.fuel) + '<small>≈ ' + fmt(Math.floor(d.fuel / petFuelUse() / 60)) + ' perc</small>', '20 000-nél van tele a sáv');
   const stats = document.createElement('p'); stats.className = 'pet-stats';
   stats.textContent = 'Lézerek: ' + petLasers() + ' / ' + petSlotOpen('laser') + ' · Generátorok: ' + petGear().gens.length + ' / ' + petSlotOpen('gen') + ' · Pajzsbónusz: +' + Math.round(petShieldBonus() * 100) + '% · Sebzésbónusz: +' + Math.round(petDamageBonus() * 100) + '% · Fogyasztás: ' + petFuelUse().toFixed(2).replace('.', ',') + '/mp (harcban ×1,5)';
   box.append(stats);
@@ -1796,11 +1825,19 @@ function priceTag(price, crystals) {
 // Darabszám minden vásárló kártyán: − / + gomb és beírható szám. A vétel n-szer fut le,
 // és megáll, ha elfogy a pénz vagy nem vehető több; a lap csak a végén frissül.
 let buyBatch = 0, batchNote = '', batchShow = null;
-function buyState() { return JSON.stringify([profile.credits, profile.crystals, profile.items, profile.stock, profile.drones?.length, profile.formations, profile.cpu, profile.launcher, profile.ores, profile.mats]); }
+function buyState() { return JSON.stringify([Object.values(profile).filter(v => typeof v === 'number'), profile.items, profile.stock, profile.drones?.length, profile.formations, profile.cpu, profile.minerals, profile.mats, profile.parts, profile.keys, profile.armor, profile.spareLaunchers, profile.holdMods]); }
+// az „Összes” gomb száma: legfeljebb hányszor megy (pénz, hozzávaló; o.max: a kártya saját határa)
+const buyCap = 9999;
+function cardMax(o) {
+  let m = Infinity; if (o.max) m = o.max();
+  if (o.price > 0) m = Math.min(m, profile.credits / o.price); if (o.crystals > 0) m = Math.min(m, profile.crystals / o.crystals);
+  for (const [, n, got] of o.need || []) if (n > 0) m = Math.min(m, got / n);
+  return m === Infinity ? 1 : Math.max(1, Math.min(buyCap, Math.floor(m)));
+}
 function buyMany(run, n) {
-  buyBatch = 1; batchNote = ''; batchShow = null; let done = 0;
+  buyBatch = 1; batchNote = ''; batchShow = null; let done = 0; const lock = saveLock; saveLock = true; // sok darabnál csak a végén ment egyszer
   try { for (; done < n; done++) { const before = buyState(); run(); if (buyState() === before) break; } }
-  finally { buyBatch = 0; }
+  finally { buyBatch = 0; saveLock = lock; saveProfile(); }
   if (batchNote) notify(done > 1 ? batchNote + ' · ×' + done : batchNote);
   if (batchShow) batchShow();
 }
@@ -1821,15 +1858,17 @@ function itemCard(grid, o) {
     const label = o.action || 'Vétel', step = document.createElement('div'); step.className = 'qty-step';
     const minus = document.createElement('button'), plus = document.createElement('button'), count = document.createElement('input');
     minus.type = plus.type = 'button'; minus.textContent = '−'; plus.textContent = '+'; minus.title = 'Kevesebb'; plus.title = 'Több';
-    count.type = 'number'; count.min = '1'; count.max = '999'; count.value = '1'; count.inputMode = 'numeric'; count.setAttribute('aria-label', 'Darabszám');
-    const n = () => Math.max(1, Math.min(999, Math.floor(+count.value) || 1));
+    count.type = 'number'; count.min = '1'; count.max = String(buyCap); count.value = '1'; count.inputMode = 'numeric'; count.setAttribute('aria-label', 'Darabszám');
+    const n = () => Math.max(1, Math.min(buyCap, Math.floor(+count.value) || 1)), all = document.createElement('button');
+    all.type = 'button'; all.className = 'qty-all'; all.textContent = 'Összes'; all.title = 'A legtöbb, amennyi megy'; all.addEventListener('click', () => { count.value = cardMax(o); sync(); });
     minus.addEventListener('click', () => { count.value = Math.max(1, n() - 1); sync(); });
-    plus.addEventListener('click', () => { count.value = Math.min(999, n() + 1); sync(); });
+    plus.addEventListener('click', () => { count.value = Math.min(buyCap, n() + 1); sync(); });
     count.addEventListener('change', () => { count.value = n(); sync(); });
-    step.append(minus, count, plus); step.hidden = !!o.disabled;
+    count.addEventListener('input', () => sync());
+    step.append(minus, count, plus, all); step.hidden = !!o.disabled;
     card.append(step);
     o.buy = (run => () => buyMany(run, n()))(o.buy);
-    var sync = () => { const b = card.querySelector('.buy-btn'); if (b) b.textContent = n() > 1 ? label + ' ×' + n() : label; };
+    var sync = () => { const b = card.querySelector('.buy-btn'); if (b) b.textContent = n() > 1 ? label + ' ×' + fmt(n()) : label; const p = card.querySelector('.card-price'); if (p) p.replaceWith(priceTag((o.price || 0) * n(), (o.crystals || 0) * n())); };
   }
   if (o.buy) { const buy = document.createElement('button'); buy.type = 'button'; buy.className = 'buy-btn'; buy.textContent = o.action || 'Vétel'; buy.disabled = !!o.disabled; buy.addEventListener('click', o.buy); card.append(buy); }
   if (o.sell) { const sell = document.createElement('button'); sell.type = 'button'; sell.className = 'buy-btn sell-btn'; sell.textContent = o.sellText || 'Eladás 75%'; sell.title = 'Visszaadod az árának 75%-áért'; sell.addEventListener('click', o.sell); card.append(sell); }
@@ -3580,17 +3619,23 @@ function collectLoot(drop) {
   if (drop.wisp) { profile.wisp = (profile.wisp || 0) + drop.wisp; notify('+' + drop.wisp + ' ' + wispName); saveProfile(); return; }
   if (drop.xshard) { profile.xshard = (profile.xshard || 0) + drop.xshard; notify('+' + drop.xshard + ' ' + xshardName); saveProfile(); return; }
   let amount = luckyRound((drop.amount || 0)*(1+skillBonus('cargo')));
+  // ha a M.I.R.A. szedi: először a saját raktere telik, a maradék megy a hajóba
+  const own = petPicks ? Math.min(amount, petHoldFree()) : 0;
+  if (own > 0) {
+    petCargo().ore[drop.mineral ?? maps[sector].mineral] += own; ore += own; score += own * 25; amount -= own;
+    if (amount > 0) drop.amount = Math.max(1, Math.round(amount / (1 + skillBonus('cargo'))));
+  }
   const free = cargoCap() - cargoLoad() - (drop.xenit || 0);
   if (amount > 0 && free < amount) {
-    if (free <= 0) { if (!drop.warned) { notify('Megtelt a raktér · add el az ércet az anyahajónál (Raktár)'); drop.warned = true; } return true; }
+    if (free <= 0) { if (own > 0) { notify('+' + own + ' érc'); saveProfile(); } if (!drop.warned) { notify('Megtelt a raktér · add el az ércet az anyahajónál (Raktár)'); drop.warned = true; } return true; }
     drop.amount = Math.max(1, Math.round((amount - free) / (1 + skillBonus('cargo')))); amount = free;
     profile.minerals[drop.mineral ?? maps[sector].mineral] += amount; ore += amount; score += amount * 25;
-    notify('+' + amount + ' érc · megtelt a raktér'); saveProfile(); return true;
+    notify('+' + (amount + own) + ' érc · megtelt a raktér'); saveProfile(); return true;
   }
   ore+=amount; score+=amount*25;
   profile.minerals[drop.mineral ?? maps[sector].mineral]+=amount;
-  const oreText = amount > 0 ? '+' + amount + ' ' + oreNames[drop.mineral ?? maps[sector].mineral] : '';
-  if (drop.xenit) { profile.xenit+=drop.xenit; notify((oreText ? oreText + ' · ' : '') + '+'+drop.xenit+' '+rareOre+' · ritka érc'); }
+  const oreText = amount + own > 0 ? '+' + (amount + own) + ' ' + oreNames[drop.mineral ?? maps[sector].mineral] : '';
+  if (drop.xenit) { if (petPicks && petHoldFree() >= drop.xenit) petCargo().xen += drop.xenit; else profile.xenit+=drop.xenit; notify((oreText ? oreText + ' · ' : '') + '+'+drop.xenit+' '+rareOre+' · ritka érc'); }
   else if (!drop.box && oreText) notify(oreText);
   if (drop.box && Math.random()<(danger()>=4 ? .2 : .06)) { profile.xenit++; notify('Ládában: +1 '+rareOre); }
   if (drop.box && Math.random()<(maps[sector].mineral===1 ? .12 : .04)) { profile.dust++; notify('Ládában: +1 '+dustName); }
@@ -4365,7 +4410,7 @@ function buildStation(content, text, button, rerender) {
   text(content,'p','Beadás a telepre (a Nexalit-finomítónak Xyrium, a Solarium-kohónak Lumenpor és Csillagszív kell):');
   const give = cardGrid(content);
   for (const [k,n] of [['xenit',1],['dust',3],['crystals',50],['alloy',2],['glowstone',2]]) {
-    itemCard(give,{icon:k,name:ingredientNames[k]+' ×'+n,have:have(k),info:[['Beadás',n+' db a telepre'],['Mire kell',k==='xenit'||k==='alloy'||k==='glowstone'?'Nexalit-finomító':'Solarium-kohó']],action:'Beadás',disabled:have(k)<n,buy:()=>{
+    itemCard(give,{icon:k,name:ingredientNames[k]+' ×'+n,have:have(k),info:[['Beadás',n+' db a telepre'],['Mire kell',k==='xenit'||k==='alloy'||k==='glowstone'?'Nexalit-finomító':'Solarium-kohó']],action:'Beadás',disabled:have(k)<n,max:()=>Math.min(have(k)/n,Math.max(1,Math.ceil((cap-st.store[k])/n))),buy:()=>{
       if (have(k)<n) return; take(k,n); st.store[k]+=n; saveProfile(); rerender();
     }});
   }
@@ -4866,6 +4911,7 @@ function buildSystems() {
       grid=cardGrid(content);
       for (const item of equipItems.filter(e=>e.kind==='gen'&&!e.prem)) equipCard(item);
       armorShop(content,text,cardGrid,redraw);
+      holdShop(content,text,cardGrid,redraw);
       text(content,'h3','Kristálybolt');
       text(content,'p',crystalName+': ritka fizetőeszköz. Ellenfelek lelövéséért, ládákból, szintlépésért és előléptetésért jár.');
       grid=cardGrid(content);
@@ -4885,11 +4931,12 @@ function buildSystems() {
       }});
     }
     if (tab==='cargo') {
+      petUnload();
       text(content,'h3','Ércek · raktér '+cargoLoad()+' / '+cargoCap()+(cargoLoad()>=cargoCap()?' · TELE':''));
       let grid=cardGrid(content);
       profile.minerals.forEach((amount,index)=>{
         const unit=orePrice(index);
-        itemCard(grid,{icon:'ore'+index,name:oreNames[index],have:amount,price:Math.round(amount*unit),info:[['Fajta','érc'],['Lelőhely',oreWhere[index]],['Ár darabonként',unit.toFixed(1).replace('.',',')+' G'],['Legfeljebb',orePrices[index]*2+' G (a becsülettel nő)'],['Raktérben',amount+' db']],action:'Eladás',disabled:!amount,buy:()=>{
+        itemCard(grid,{icon:'ore'+index,name:oreNames[index],have:amount,price:Math.round(amount*unit),info:[['Fajta','érc'],['Lelőhely',oreWhere[index]],['Ár darabonként',unit.toFixed(1).replace('.',',')+' G'],['Legfeljebb',orePrices[index]*2+' G (a becsülettel nő)'],['Raktérben',amount+' db']],action:'Összes eladása',single:true,disabled:!amount,buy:()=>{
           profile.credits+=Math.round(profile.minerals[index]*orePrice(index));profile.minerals[index]=0;saveProfile();hud();show(tab);
         }});
       });

@@ -218,7 +218,7 @@ const FP = window.FP = (() => {
   const ora = l => { const t = Math.max(0, Math.ceil((l.v - Date.now()) / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
   const regen = t => { const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'most' : m < 60 ? m + ' perce' : m < 1440 ? Math.floor(m / 60) + ' órája' : Math.floor(m / 1440) + ' napja'; };
   const biztos = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
-  const mezo = (kulcs, v, elott) => `<div class="qty"><button data-fp="${elott}:-1" aria-label="Kevesebb">−</button><input data-fpi="${kulcs}" inputmode="numeric" value="${fmt(v)}"><button data-fp="${elott}:1" aria-label="Több">+</button></div>`;
+  const mezo = (kulcs, v, elott) => `<div class="qty"><button data-fp="${elott}:-1" aria-label="Kevesebb">−</button><input data-fpi="${kulcs}" inputmode="numeric" value="${fmt(v)}"><button data-fp="${elott}:1" aria-label="Több">+</button>${kulcs === 'db' ? '<button class="qmx" data-fp="db:9999999" title="Mind, ami szabad">Összes</button>' : ''}</div>`;
   const ajanlat = l => Math.max(minimum(l), F.ajanlat[l.i] || 0);
   function kartya(l) {
     const a = adat(l.id), v = ajanlat(l), te = l.b === 'me', gond = te ? '' : akadaly(l.id, l.n, l), fok = Math.max(0, ...(l.x?.up || [0])), leir = [l.n > 1 ? fmt(l.n) + ' db' : '', fok ? '+' + fok + ' fok' : '', a.leir].filter(Boolean).join(' · ');

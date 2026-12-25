@@ -354,7 +354,7 @@ window.PD = (() => {
   function mk(name, ic, have, o = {}) {
     const ii = iconInfo(ic), eqk = /^eq_(.+)$/.exec(ic)?.[1], tier = o.tier || (eqk && equipByKey[eqk] ? itemTier(equipByKey[eqk]) : ii.tier || romanTier(name));
     const price = o.price || 0, cr = o.crystals || 0, x = [name, 'lada', Math.max(1, Math.min(6, tier)), have, price || cr, o.kind || '', o.desc || ''];
-    Object.assign(x, {col:/^launcher/.test(ic) && o.tier || tierColor(name), g:ii.g, glb:ii.g || (ii.f && !/^(fejlett-pancel|lemezlada)/.test(ii.f) && !window.PROTO_NOG?.has(ii.f) ? new URL('items/glb/' + glbOf(ii.f) + '.glb', location.href).href : null), hv:o.hv || '', img:ii.img, svg:ii.svg ? ii.svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="100%" height="100%"') : '', cur:!price && cr ? 'c' : '', run:o.run, sell:o.sell, sellText:o.sellText, act:o.act, dis:o.dis, single:o.single, alt:o.alt, ear:o.ear, edb:o.edb});
+    Object.assign(x, {col:/^launcher/.test(ic) && o.tier || tierColor(name), g:ii.g, glb:ii.g || (ii.f && !/^(fejlett-pancel|lemezlada)/.test(ii.f) && !window.PROTO_NOG?.has(ii.f) ? new URL('items/glb/' + glbOf(ii.f) + '.glb', location.href).href : null), hv:o.hv || '', img:ii.img, svg:ii.svg ? ii.svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="100%" height="100%"') : '', cur:!price && cr ? 'c' : '', run:o.run, sell:o.sell, mx:o.mx, sellText:o.sellText, act:o.act, dis:o.dis, single:o.single, alt:o.alt, ear:o.ear, edb:o.edb});
     x.nt = !!(useRow(ic) || /^form_/.test(ic)) && !/(^|\s)(I|II|III|IV|V|VI)(\s|$)/.test(name); // aminek nincs fokozata, arra nem írunk római számot
     return x;
   }
@@ -382,6 +382,7 @@ window.PD = (() => {
     if (/processzor|javítórobot/.test(t)) return 'Proci és robot';
     if (/lézer|generátor/.test(t)) return 'Felszerelés';
     if (/páncél/.test(t)) return 'Páncél';
+    if (/raktármodul/.test(t)) return 'Felszerelés';
     if (/alakzat/.test(t)) return 'Drón';
     if (/kinézet|esemény/.test(t)) return 'Kinézet';
     if (/ércek|anyag|alkatrész/.test(t)) return 'Anyag';
@@ -403,7 +404,7 @@ window.PD = (() => {
         if (row) sec.row = row;
         const fajta = (o.info || []).find(r => r[0] === 'Fajta')?.[1];
         const it = mk(o.name + (o.qty ? ' ' + o.qty : ''), o.icon, typeof o.have === 'number' ? o.have : 0,
-          {price:o.price, crystals:o.crystals, kind:group(title, o.icon), desc:(typeof o.have === 'string' && o.have ? o.have + ' · ' : '') + rowsText(o.info), fajta, tier:o.tier, run, sell, sellText:o.sellText, act:o.action, dis:o.disabled, single:o.single, alt:o.alt, hv:typeof o.have === 'string' ? o.have : ''});
+          {price:o.price, crystals:o.crystals, kind:group(title, o.icon), desc:(typeof o.have === 'string' && o.have ? o.have + ' · ' : '') + rowsText(o.info), fajta, tier:o.tier, run, sell, sellText:o.sellText, act:o.action, mx:() => cardMax(o), dis:o.disabled, single:o.single, alt:o.alt, hv:typeof o.have === 'string' ? o.have : ''});
         it.ord = row ? row[2].indexOf(o.icon) : 0; sec[1].push(it);
       }
       return card;
@@ -429,6 +430,7 @@ window.PD = (() => {
     for (const b of repairBots) if (b?.prem && profile.bots?.[b.prem]) fel.push(mk(b.name, b.prem, 1, {kind:'Javítórobot', tier:6, desc:b.text + ' · ' + (botNow() === b ? 'beszerelve' : 'a Raktárban')}));
     armorState().plates.forEach((n, i) => { if (n > 0) fel.push(mk(pName(i), plateTiers[i].prem || 'platebox' + (i + 1) + '_3', n, {kind:'Páncéllemez', tier:i + 1, desc:'szabad lemez · ' + plateTiers[i].v * 10 + ' páncélpont darabonként'})); });
     armorState().mods.forEach((n, i) => { if (n > 0) fel.push(mk(aName(i), premMods[i]?.prem || 'armormod' + (i + 1), n, {kind:'Páncélmodul', tier:i + 1, desc:'−' + (armorModPct[i] * 100).toLocaleString('hu-HU') + '% sebzés, amíg van páncél · szabad: ' + modsFree(i)})); });
+    holdMods().forEach((n, i) => { if (n > 0) fel.push(mk('Raktármodul ' + T[i], 'holdmod' + (i + 1), n, {kind:'Raktármodul', tier:i + 1, desc:'a M.I.R.A. raktere +' + fmt(holdModAdd[i]) + ' · szabad: ' + holdFree(i) + ' · beszerelni a Társak → M.I.R.A. fülön'})); });
     const lo = []; for (const g of gear) { const n = profile.stock?.[g.action] || 0; if (n > 0 && g.action !== 'laser') lo.push(mk(g.name, g.action, n, {kind:useRow(g.action)?.[0] || 'Lőszer', desc:rowsText(typeof itemStats === 'function' ? itemStats(g.action) : [])})); }
     const KN = {pirateKey:'Kalózkulcs', starKey:'Csillagkulcs', bossKey:'Bosskulcs'}, egy = [];
     for (const [k, n] of Object.entries(profile.keys || {})) if (n > 0) egy.push(mk(KN[k] || k, k === 'pirateKey' ? 'key' : k, n, {kind:'Kulcs'}));
@@ -448,6 +450,7 @@ window.PD = (() => {
     const before = buyState(); x.run();
     return buyState() !== before ? 'Megvetted: ' + x[0] + ' · ' + fmt(x[4]) + ' ' + (x.cur === 'c' ? crystalName : 'G') : '';
   }
+  const cardMx = (x, sell) => sell ? Math.max(1, x.edb || x[3] || 1) : x.mx ? x.mx() : 1; // „Összes” gomb
   function runCard(x, q) { if (!x.run) return; if (x.single || q <= 1) x.run(); else buyMany(x.run, q); }
   // ---------- Műhely · Összeszerelés: a játék összes receptje (összeszerelés, finomítás, hadianyag) a vázlat receptlistájában ----------
   // RCP: [csoport, név, képfájl / dr:típus / form:kulcs, {hozzávaló:db}, G, leírás, drón]; MAT[k] = [név, ikonfájl, honnan]; MHAVE[k] = van
@@ -529,5 +532,5 @@ window.PD = (() => {
     save(); return 'Ingyen a tiéd (saját gép): ' + name + (L.length === 1 && cpuOn(L[0][0]) ? ' · beszerelve' : ' · a Raktárban van');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {eladhato, sellCard, konfok, konfIr, konfTorol, konfUj:() => { const i = konfUj(); if (refitOk()) pickCfg(i); return i; }, confSt:i => confState(i + 1), confSave, fitAll, ftBuy, ftHave, design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, gain, gainOf, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {eladhato, sellCard, cardMx, konfok, konfIr, konfTorol, konfUj:() => { const i = konfUj(); if (refitOk()) pickCfg(i); return i; }, confSt:i => confState(i + 1), confSave, fitAll, ftBuy, ftHave, design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, gain, gainOf, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();

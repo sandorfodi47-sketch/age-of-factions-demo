@@ -78,8 +78,8 @@ body.p-open #p{display:flex}
 #p .hero .pic.huge{width:230px}
 #p .sb.hb{min-height:22px}
 #p .sb.hb em{line-height:1}
-#p .hero .sb.hb{grid-template-columns:74px 1fr 50px 62px 74px;font-size:14px;margin:6px 0}
-#p .detail .sb.hb{grid-template-columns:62px 1fr 38px 46px 54px;gap:5px}
+#p .hero .sb.hb{grid-template-columns:104px 1fr 50px 62px 74px;font-size:14px;margin:6px 0}
+#p .detail .sb.hb{grid-template-columns:86px 1fr 38px 46px 54px;gap:5px}
 #p .sb.hb i{min-width:40px}
 #p .sb.hb q{quotes:none;color:#fff;font-weight:700;text-align:right;white-space:nowrap}
 #p .sb.hb em{color:#19ff5a;font-weight:800;font-size:1.12em;white-space:nowrap}
@@ -805,4 +805,21 @@ body.p-open #p{display:flex}
 #p .kgrid .kh:not(:first-child){margin-top:10px}
 #p .kgrid .kh::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#2c5a7a,transparent)}
 #p .ech img{transform:scaleX(-1)}
+#p .s10{display:flex;gap:2px;min-width:0;padding:0 2px}
+#p .s10 s{position:relative;flex:1;min-width:0;height:8px;border-radius:2px;transform:skewX(-22deg);background:#26324a;box-shadow:inset 0 0 0 1px #ffffff18;overflow:hidden;text-decoration:none}
+#p .s10 u{position:absolute;left:0;top:0;bottom:0;background:var(--g);text-decoration:none}
+#p .s10 u{width:100%}
+#p .sb.hb>span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#p .sb.hb .ic{flex:none;display:grid;place-items:center;width:20px;height:20px}
+#p .sb.hb .ic img{width:21px;height:21px;filter:drop-shadow(0 0 4px #4aa6ff)}
+#p .sb.hb .ic svg{width:18px;height:18px}
+#p .sb.hb q{color:var(--c)}
+#p .detail .buy:has(.qmx){flex-wrap:wrap}
+#p .detail .buy .qty:has(.qmx){flex:1 1 100%;height:32px}
+#p .detail .buy:has(.qmx) .go{flex:1 1 100%;height:34px}
+#p .qty .qmx{width:auto!important;flex:none;padding:0 10px;font:700 12px system-ui!important;border-left:1px solid var(--bd)}
+#p .qty .qmx:hover{background:#1b3a5c}
+#p .qsum{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
+#p .qsum[hidden]{display:none}
+@media(max-width:1500px){#p .hero .sb.hb{grid-template-columns:90px minmax(52px,1fr) auto minmax(42px,auto) minmax(56px,auto);gap:6px;font-size:12.5px}#p .hero .sb.hb q{min-width:36px}}
 #p .cfgs{flex-wrap:wrap;row-gap:6px}#p .cfgs button[data-cfg]:not(.on){padding:7px 11px}#p .cfgs .have{flex:1 1 300px;min-width:300px}
