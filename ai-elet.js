@@ -562,9 +562,37 @@ function aiThink(unit, p) {
   if (best.kind === 'loot') unit.loot = best.o; else { unit.combatTarget = best.o; if (best.o === player && !unit.huntWarned) { unit.huntWarned = true; notify('⚠ ' + unit.title + ' (' + unit.level + '. szint) rád vadászik!'); } }
 }
 function isMate(unit, o) { return o.faction !== undefined && o.faction === unit.faction || o === player && isAlly(unit); }
+// Őrség (Sanyi 2026-12-25): amíg a pilóták az anyahajójuknál várnak, a helyükről lövik a lőtávon belül érő idegen pilótákat, téged és a társaidat is.
+// Egy célpontra egyszerre legfeljebb négyen lőnek, különben ötven hajó sortüze egy pillanat alatt végezne vele
+const orsegMax = 4;
+function aiOrseg(unit, p, dt) {
+  if (!(unit.hp > 0)) return;
+  unit.rcool -= dt; unit.cooldown -= dt; if (unit.reload > 0 && (unit.reload -= dt) <= 0) unit.mag = laserMagSize;
+  if ((unit.orIn = (unit.orIn || 0) - dt) <= 0) {
+    unit.orIn = .4 + Math.random() * .3; const regi = unit.orCel; unit.orCel = null;
+    const jo = o => o === player ? player.hp > 0 && (aiCanHunt(unit) || unit.hurtBy === player && elapsed - unit.hitAt < 4 && !isAlly(unit) && !playerCloak) : o.hp > 0 && o.aiId !== undefined && !o.left && o.faction !== unit.faction;
+    let best = weaponRange; for (const o of [player, ...targets]) { const d = distance(unit, o) - (o === regi ? 60 : 0); if (d >= best || distance(unit, o) >= weaponRange || !jo(o)) continue;
+      if (o !== regi && targets.filter(u => u !== unit && u.orCel === o).length >= orsegMax) continue; best = d; unit.orCel = o; }
+  }
+  const cel = unit.orCel; if (!cel || !(cel.hp > 0) || cel.left || distance(unit, cel) > weaponRange + 40 || cel === player && playerCloak) { unit.orCel = null; return; }
+  const aim = unit.angle = bearing(unit, cel); unit.combatTarget = cel;
+  aiSalvo(unit, p, cel, aim); if (unit.rcool <= 0) aiRocket(unit, p, cel, aim);
+  if (unit.cooldown <= 0 && !(unit.reload > 0)) { aiFire(unit, aim, cel, p); unit.cooldown = unit.kit.cadence * laserBurstPace; if (--unit.mag <= 0) unit.reload = laserReloadTime; }
+}
+// A társad idegen anyahajónál (Sanyi 2026-12-25: „elkezdett remegni, de nem tudja támadni”): a célpont külső oldalára áll, lőtávon belül, a piros körön kívül;
+// ha a cél a túloldalon van, körben, sima íven kerüli meg az anyahajót
+const kerulKor = 850;
+function csapatKerul(unit, base, target, goal, move, speed, dt) {
+  const hely = target || goal, gr = distance(hely, base), r = distance(unit, base); if (gr > kerulKor + (target ? 300 : 0) && r > kerulKor + 40) return [move, speed];
+  const ga = bearing(base, hely) + (target ? (unit.phase - 3) * .045 : 0), R = Math.max(kerulKor, gr + (target ? 230 : 0)), ua = bearing(base, unit), da = Math.atan2(Math.sin(ga - ua), Math.cos(ga - ua));
+  const x = base.x + Math.cos(ga) * R, y = base.y + Math.sin(ga) * R, d = Math.hypot(x - unit.x, y - unit.y), v = unit.kit.speed * (unit.boost > 4.35 ? 2.14 : 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
+  if (Math.abs(da) > .3 && r < 1500) return [ua + Math.sign(da) * (Math.PI / 2 + clamp((r - R) / 160, -1, 1)), v]; // az érintő mentén, a kör felé húzva
+  if (d < 6) return [move, 0];
+  return [Math.atan2(y - unit.y, x - unit.x), Math.min(v, 20 + d * 2, d / Math.max(dt, .001))];
+}
 function aiBrain(unit, dt) {
   const p = aiRoster[unit.aiId], c = aiC(p); let k = unit.kit;
-  if (aiVar && !csapatEl(p)) { const at = aiParkSpot(p); unit.combatTarget = unit.loot = null; unit.x = at.x; unit.y = at.y; unit.home = at; unit.angle = at.angle; unit.hp = Math.min(unit.maxHp, unit.hp + 12 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + 45 * dt); aiWriteBack(unit, p); return; }
+  if (aiVar && !csapatEl(p)) { const at = aiParkSpot(p); unit.combatTarget = unit.loot = null; unit.x = at.x; unit.y = at.y; unit.home = at; unit.angle = at.angle; unit.hp = Math.min(unit.maxHp, unit.hp + 12 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + 45 * dt); aiOrseg(unit, p, dt); aiWriteBack(unit, p); return; }
   if (unit.slowed > 0) unit.slowed -= dt; if (unit.blind > 0) unit.blind -= dt;
   unit.rcool -= dt; unit.cooldown -= dt; if (unit.reload > 0 && (unit.reload -= dt) <= 0) unit.mag = laserMagSize;
   unit.boost = Math.max(0, (unit.boost || 0) - dt); unit.fixIn = (unit.fixIn || 0) - dt; if (p.goal === null) p.stay -= dt;
@@ -588,7 +616,8 @@ function aiBrain(unit, dt) {
   let speed = k.speed * (unit.boost > 4.35 ? 2.14 : 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
   if (target) { const want = (target.worldBoss ? 300 : 230) + unit.phase * 12, near = clamp((want + 70 - d) / 120, 0, 1); move = aim + Math.PI * .72 * near * (unit.phase > 3 ? 1 : -1); speed *= 1 - .35 * near; }
   else if (d < 12) speed = 0; else speed = Math.min(kovet ? Math.min(csapatTempo(unit, p, speed), 60 + d * 1.6) : speed, d / Math.max(dt, .001));
-  const base = maps[sector].base; if (base && base.faction !== unit.faction && distance(unit, base) < (unit.style === 'harcias' && target && unit.hp > unit.maxHp * .4 ? 620 : 800)) move = bearing(base, unit) + .5; // idegen lövegek elől kifordul
+  const base = maps[sector].base; if (base && base.faction !== unit.faction && csapatEl(p)) [move, speed] = csapatKerul(unit, base, target, goal, move, speed, dt);
+  else if (base && base.faction !== unit.faction && distance(unit, base) < (unit.style === 'harcias' && target && unit.hp > unit.maxHp * .4 ? 620 : 800)) move = bearing(base, unit) + .5; // idegen lövegek elől kifordul
   unit.angle = kovet && d < 40 ? csapat.szog : aim; // melletted veled egy irányba néz
   unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 18, width - 18); unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 18, height - 18);
   if (!target || d > weaponRange) return;

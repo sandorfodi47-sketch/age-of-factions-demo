@@ -1859,17 +1859,19 @@ function baseStep(dt) {
   base.cool -= dt;
   if (base.cool > 0) return;
   base.cool = .6;
-  const foes = targets.filter(unit => unit.hp > 0 && !unit.worldBoss && unit.faction !== base.faction && distance(unit, base) < baseZone); // a világbosst nem lövik
+  // piros kör: minden idegen; zöld kör: a játékosok, vagyis te és a gépi pilóták is (Sanyi 2026-12-25: a társaidat is lőjék). A világbosst nem lövik
+  const foes = targets.filter(unit => unit.hp > 0 && !unit.worldBoss && unit.faction !== base.faction && distance(unit, base) < (unit.aiId !== undefined ? baseRange : baseZone));
+  if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak') && !playerCloak) foes.push(player);
   const color = factions[base.faction].color;
   const m3 = window.ship3d?.mothership?.(base.faction);
   baseTurrets(base).forEach((turret, k) => {
     if (m3) { const [ox, oy] = mothershipTurretOffset(base, k, turret, m3); turret = {x:base.x + ox, y:base.y + oy}; }
     turret = {x:base.x + (turret.x - base.x) * bazisMeret, y:base.y + (turret.y - base.y) * bazisMeret}; // a lövés a 3D képen látszó toronyból indul
     const foe = foes[k % Math.max(1, foes.length)];
-    if (foe) {
+    if (foe && foe !== player) {
       const angle = bearing(turret, foe); base.aims[k] = angle; (base.fired ||= [])[k] = elapsed;
-      shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:Math.max(8, Math.round((foe.maxHp + (foe.maxShield || 0)) * .08)), color});
-    } else if (!own && player.hp > 0 && near < baseRange && !skillActive('cloak') && !playerCloak) {
+      shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 950, vy:Math.sin(angle) * 950, target:foe, life:1.4, hostile:false, damage:distance(foe, base) < baseZone ? Math.max(8, Math.round((foe.maxHp + (foe.maxShield || 0)) * .08)) : 3, color}); // a zöld körben a pilóta ugyanannyit kap, mint te
+    } else if (foe) {
       const angle = bearing(turret, player); base.aims[k] = angle; (base.fired ||= [])[k] = elapsed;
       shots.push({x:turret.x, y:turret.y, vx:Math.cos(angle) * 620, vy:Math.sin(angle) * 620, hostile:true, attacker:null, damage:3, life:2.2, color:'#ff6a5a'});
     }
