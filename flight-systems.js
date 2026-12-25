@@ -4776,9 +4776,21 @@ function buildSystems() {
     const node=text(content,'button',label);
     node.disabled=disabled;node.addEventListener('click',fn);return node;
   }
+  // a régi lapok tartalma is keretes dobozokba kerül, mint a többi panelen (Sanyi 2026-12-25): 1 = egy doboz, 2 = alcímenként egy
+  const DOBOZ={rank:2,ladder:2,titles:2,war:2,skills:1,gates:1,station:1,robot:1,pet:1,event:1,chronicle:1};
   function show(tab) {
-    refreshFormationIcons();
     if (buyBatch) { batchShow = () => show(tab); return; }
+    showLap(tab);
+    content.dataset.lap=tab;
+    if (!DOBOZ[tab]) return;
+    let box=null;
+    for (const n of [...content.childNodes]) {
+      if (!box || DOBOZ[tab]===2 && (n.tagName==='H3' && !(box.childNodes.length===1 && box.firstChild.tagName==='H3') || tab==='ladder' && n.tagName==='P' && box.lastChild?.tagName==='OL')) { box=document.createElement('section'); box.className='ug-doboz'; content.insertBefore(box,n); }
+      box.append(n);
+    }
+  }
+  function showLap(tab) {
+    refreshFormationIcons();
     content.replaceChildren();
     $('system-title').textContent={shop:'Bolt',cargo:'Raktár',craft:'Műhely',station:'Csillagtelep',faction:'Frakció',map:'Térképek',rank:'Rang',skills:'Pilótaképzés',equip:'Felszerelés',cauldron:'Csillagüst',gates:'Bónuszkapuk',test:'Teszt',war:'Háború',ladder:'Rangsor',titles:'Címek',robot:'Robotpilóta',pet:'M.I.R.A.',event:'Esemény',chronicle:'Esemény'}[tab];
     // Új panel (Sanyi, 2026-12-20): a régi fülsor helyett fejléc (frakció, cím, szint, pénzek) és a csoporton belüli alfülek; a fülek a bal oldali méhsejt menüből nyílnak
@@ -5012,7 +5024,7 @@ function buildSystems() {
       content.append(ladder);
       text(content,'h3','Miből mennyi pont jár?');
       const table=document.createElement('table');table.className='rank-points';
-      table.innerHTML='<tr><th>Kit lősz le?</th><th>Tapasztalat</th><th>Becsület</th><th>Csatapont</th></tr>'+[['Szörny, drón','+100','+1','+1'],['Nehéz szörny','+250','+3','+3'],['Főellenség','+250','+3','+25'],['Ellenséges pilóta','+150','+50','+10'],['Ellenséges nehézhajó','+300','+100','+20'],['Semleges Teherhordó','+100','−50','+1'],['Saját társ','0','−200','0']].map(r=>'<tr>'+r.map(c=>'<td'+(c[0]==='−'?' class="minus"':'')+'>'+c+'</td>').join('')+'</tr>').join('');
+      table.innerHTML='<tr><th>Kit lősz le?</th><th>Tapasztalat</th><th>Becsület</th><th>Csatapont</th></tr>'+[['Szörny','+100','+1','+1'],['Nehéz szörny','+250','+3','+3'],['Főellenség','+250','+3','+25'],['Ellenséges pilóta','+150','+50','+10'],['Ellenséges nehézhajó','+300','+100','+20'],['Semleges Teherhordó','+100','−50','+1'],['Saját társ','0','−200','0']].map(r=>'<tr>'+r.map(c=>'<td'+(c[0]==='−'?' class="minus"':'')+'>'+c+'</td>').join('')+'</tr>').join('');
       content.append(table);
       text(content,'p','Rangpont = tapasztalat ÷ 100 + becsület ÷ 10 + csatapont. Vezérért és ritka ellenfélért több csatapont jár, a készségek és a drónalakzatok növelhetik a pontokat. '+traitorHonor+' becsületnél áruló leszel, és a saját flottád is rád lő. A Főparancsnok rang később frakciónként csak egyetlen pilótáé lehet.').className='rank-note';
     }

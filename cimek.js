@@ -121,7 +121,7 @@ function buildTitles(content, text, redraw) {
     b.addEventListener('click', () => wear(profile.title === key ? '' : key)); parent.append(b);
   };
   text(content, 'h3', 'A galaxis legjobbjai');
-  text(content, 'p', 'Egyszerre csak egy pilótáé lehet. Addig a tiéd, amíg te vezetsz mind a 151 pilóta közül.').className = 'skill-tip';
+  text(content, 'p', 'Egyszerre csak egy pilótáé lehet. Addig a tiéd, amíg te vezetsz mind a ' + (aiRoster.length + 1) + ' pilóta közül.').className = 'skill-tip';
   const top = box('cim-row wide');
   for (const [k, d] of Object.entries(titleKinds)) if (d.first) { const f = titleFirsts[k], mine = titleCount(k);
     chip(top, 'elso:' + k, d.first, 4, !!f?.me, f ? (f.me ? 'te vezetsz · ' + fmt(f.n) : f.p.name + ' vezet · ' + fmt(f.n) + ' · te: ' + fmt(mine)) : 'még senkié · legalább ' + fmt(d.need[0]) + ' kell · te: ' + fmt(mine), k); }

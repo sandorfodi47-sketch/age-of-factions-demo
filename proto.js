@@ -568,6 +568,7 @@ const key=cur+(SUB[cur]?'/'+sub:''),data=TABD()||cur==='bolt'&&BM==='e'&&ELAD()|
 function TABD(){if(cur!=='raktar'&&cur!=='ercraktar')return null;const h=SUB[cur][sub];return (DATA[cur]||[]).filter(s=>s[0].split(' · ')[0]===h)}
 function TABH(h){return TABD()?h.split(' · ').slice(1).join(' · '):h}
 // Térkép: csak maga a galaxistérkép, a fülek váltják a nézetét (Galaxis, Szektor, Névsor)
+function gmapGo(f){const h=['galaxis','szektor-A','nevsor'][sub];let u='';try{u=f.contentWindow.location.href}catch{}if(!u.includes('galaxis.html')){f.src='galaxis.html?panel#'+h;return}const m=u.split('#')[1]||'galaxis';if((m==='nevsor'?2:m==='galaxis'?0:1)!==sub)f.contentWindow.location.replace(u.split('#')[0]+'#'+h)}
 function gmap(){return `<div class="gmap"><iframe src="galaxis.html?panel#${['galaxis','szektor-A','nevsor'][sub]}" title="Galaxistérkép"></iframe></div>`}
 addEventListener('message',e=>{const h=e.data&&e.data.galaxisNezet;if(cur!=='terkep'||!h)return;const n=h==='nevsor'?2:h==='galaxis'?0:1;if(n===sub)return;sub=n;P.querySelectorAll('.subs span').forEach((b,i)=>b.classList.toggle('on',i===n))})
 // „Összes” gomb és végösszeg a darabszám mellett (Sanyi 2026-12-25)
@@ -620,10 +621,12 @@ function render0(){menu=document.getElementById('ug-menu')||menu
  document.body.classList.toggle('p-open',!!cur);document.body.classList.toggle('ug-open',!!cur);P.classList.toggle('fp',cur==='piac'||cur==='finomito');P.classList.toggle('fin',cur==='finomito');if(!cur)return
  const rkey=[cur,sub,zoom,dsel].join(),rtop=rkey===render.k?P.querySelector('.rk')?.scrollTop||0:0;render.k=rkey
  let dt="";const c=content();setTimeout(v3init)
- const fr0=P.querySelector('.frame');P.innerHTML=`<svg class="frame"></svg><div class="head"><div><small>${cur==='piac'&&window.FP?FP.cim():cur==='finomito'&&window.FIN?FIN.cim():FAC[fi].n}</small><h1>${window.ugCim?.('p:'+cur)||label(cur)}</h1></div>
+ const fr0=P.querySelector('.frame'),gf=cur==='terkep'&&P.querySelector('.gmap iframe'),ht=`<svg class="frame"></svg><div class="head"><div><small>${cur==='piac'&&window.FP?FP.cim():cur==='finomito'&&window.FIN?FIN.cim():FAC[fi].n}</small><h1>${window.ugCim?.('p:'+cur)||label(cur)}</h1></div>
  <div class="money"><span class="chip lvc" title="A pilótád szintje">★ ${LEVEL}. szint</span><span class="chip"><i class="pz pzn" title="Napérme"></i>${fmt(MONEY()[0])}</span><span class="chip"><i class="pz pzc" title="Csillagszív"></i>${fmt(MONEY()[1])}</span><span class="chip"><i class="pz pzl" title="Lidércfény"></i>${fmt(MONEY()[2])}</span></div><button class="x" title="Bezárás (Esc)">✕</button></div>
  ${window.ugFulek?ugFulek('p:'+cur,sub):SUB[cur]?`<div class="subs">${SUB[cur].map((t,i)=>`<span data-s="${i}" class="${i===sub?'on':''}">${t}</span>`).join('')}</div>`:''}${/class="vv[^>]*data-src/.test(c+(dt=detail()))?v3sw():""}<div class="body"><div class="content">${c}</div>${dt}</div>`
- if(fr0)P.querySelector('.frame').replaceWith(fr0) // a keret nem tűnik el újrarajzoláskor
+ // a térkép fülei között ugyanaz a térkép marad, nem töltődik újra (Sanyi 2026-12-25: fülváltáskor összeugrott)
+ if(gf){const T=document.createElement('template');T.innerHTML=ht;for(const q of ['.head','.subs']){const a=P.querySelector(q),b=T.content.querySelector(q);if(a&&b)a.replaceWith(b)}gmapGo(gf)}else P.innerHTML=ht
+ if(fr0&&!gf)P.querySelector('.frame').replaceWith(fr0) // a keret nem tűnik el újrarajzoláskor
  if(rtop){const rk=P.querySelector('.rk');if(rk)rk.scrollTop=rtop}
  requestAnimationFrame(place)}
 // a kiválasztott méhsejt kicsúszik a panel bal szélére, a keret köré hajlik

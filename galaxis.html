@@ -36,7 +36,7 @@ html.panel #list:not([hidden]){columns:auto;display:grid;grid-template-columns:r
 html.panel #mapbox::after{content:"";position:absolute;inset:-1px;box-sizing:border-box;border:var(--cs) solid #5c7288;pointer-events:none;z-index:2;mask:linear-gradient(135deg,#0000 calc(50% - 1px),#000 calc(50% - .5px),#000 calc(50% + 1.2px),#0000 calc(50% + 1.8px)) 0 0/var(--cs) var(--cs) no-repeat,linear-gradient(-45deg,#0000 calc(50% - 1px),#000 calc(50% - .5px),#000 calc(50% + 1.2px),#0000 calc(50% + 1.8px)) 100% 100%/var(--cs) var(--cs) no-repeat}
 html.panel button,html.panel .chips span{border-radius:0}
 html.panel :is(#info,#list){scrollbar-width:thin;scrollbar-color:#35607a transparent}html.panel #info{grid-column:2;grid-row:1;min-height:0;display:block;overflow:auto;padding:14px 14px 14px 12px;}html.panel #info>div{min-width:0}html.panel #enter,html.panel #ugras{margin-top:8px;width:100%}#ugras:disabled{opacity:.55;cursor:default}
-html.panel #legend{grid-column:1/-1;grid-row:2;padding:6px 12px;margin:0;font-size:12px;gap:4px 12px;justify-content:center}html.panel #list:not([hidden]){overflow:auto;height:100vh}
+html.panel #legend{box-sizing:border-box;min-height:32px;align-items:center;grid-column:1/-1;grid-row:2;padding:6px 12px;margin:0;font-size:12px;gap:4px 12px;justify-content:center}html.panel #list:not([hidden]){overflow:auto;height:100vh}
 html.panel :is(#info,#legend,#mapbox)[hidden]{display:none}
 @media(max-width:820px){html.panel main{display:block;height:auto}html.panel #mapbox{height:auto;aspect-ratio:970/620}}</style>
 <script>if(/[?&]panel\b/.test(location.search))document.documentElement.classList.add('panel')</script>
@@ -187,7 +187,7 @@ let z=1,x=0,y=0,pts=new Map(),svg=$('space'),moved=false
 // panel módban a térkép a teljes helyét kitölti: a rajz arányai maradnak, csak több látszik a szélein
 var VW=970,VH=620,OX=0,OY=0
 function arany(){const b=$('mapbox'),w=b.clientWidth,h=b.clientHeight;if(!w||!h||!document.documentElement.classList.contains('panel'))return;const a=w/h;VW=Math.max(970,620*a);VH=VW/a;OX=(VW-970)/2;OY=(VH-620)/2;svg.setAttribute('viewBox',-OX+' '+-OY+' '+VW+' '+VH)}
-new ResizeObserver(arany).observe($('mapbox'));arany()
+new ResizeObserver(()=>{arany();try{loop1(performance.now())}catch(e){}}).observe($('mapbox'))
 function draw(){$('zoom').setAttribute('transform','translate('+(485+x)+' '+(308+y)+') scale('+z+') translate(-485 -308)');$('scale').textContent=Math.round(z*100)+'%'
  if(view!=='g')return
  // nagyítva a betűk helyett a teljes név, a feliratok mérete nem nő a nagyítással
@@ -365,5 +365,6 @@ function latszom(){let f=null;try{f=window.frameElement}catch{}return !f||innerW
 function loop(ms){if(!latszom()){setTimeout(()=>requestAnimationFrame(loop),400);return}if(!still)requestAnimationFrame(loop);try{loop1(ms)}catch(e){console.warn('Háttér',e)}}
 function loop1(ms){let t=ms/1000;GLr&&GLr(still?3:t);let rc=fx.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2),FW=Math.max(2,rc.width*dp|0),FH=Math.max(2,rc.height*dp|0);if(fx.width!==FW||fx.height!==FH){fx.width=FW;fx.height=FH}let kx=FW/VW,ky=FH/VH;g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,FW,FH);g2.setTransform(kx*z,0,0,ky*z,kx*(OX+485+x-485*z),ky*(OY+308+y-308*z));g2.globalAlpha=1;if(FX&&view!=='n')FX(still?3:t);g2.globalAlpha=1}
 requestAnimationFrame(loop)
-window.onhashchange=route;route();if(still)setTimeout(()=>requestAnimationFrame(loop),50)
+function kesz(){route();arany();try{loop1(performance.now())}catch(e){}}
+window.onhashchange=kesz;kesz();if(still)setTimeout(()=>requestAnimationFrame(loop),50)
 </script></html>
