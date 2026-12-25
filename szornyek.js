@@ -14,6 +14,8 @@ const newMonsters = [
   ['utegcapa','Ütegcápa','Csatahajóval összenőtt cápa','#7af0ff','beast','b',.7,24,150,0,6,10,'lezer',240000,52],
   ['szazszemu','Százszemű','Száz szemmel figyelő rém','#5ac8ff','beast','b',.55,30,160,0,9,10,'golyo',420000,72],
   ['ormanyhal','Ormányhal','Ágyúkat hordó páncélhal','#3fd0c4','beast','n',.8,9,84,0,3,8,'golyo',18000,12],
+  ['magborju','Magborjú','Izzó magot hordó bálnaborjú','#16b4dc','beast','n',.75,9,92,0,3,8,'hanghullam',18000,12],
+  ['magbalna','Magbálna','Hátán energiamagot hordó óriásbálna','#16b4dc','beast','b',.45,22,148,0,5,9,'hanghullam',200000,48],
   // Zöldsodrás: zöld, türkiz, méreg
   ['urfereg','Lánghernyó','Lángoló hátú hernyó','#a8e05a','beast','k',.85,3,54,1,1,4,'tuz',1600,3],
   ['ollospolip','Ollós polip','Ollós karú polip','#2fd0c4','beast','k',.95,4,56,1,1,6,'kopes',3200,4],
