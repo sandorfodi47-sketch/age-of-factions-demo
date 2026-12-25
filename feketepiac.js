@@ -69,8 +69,8 @@ const FP = window.FP = (() => {
     return 0;
   }
   function keszlet() {
-    const ids = [...equipItems.map(e => 'eq:' + e.key), ...new Set((profile.spareLaunchers || []).map(([l, f]) => 'la:' + l + '_' + (f || 1))), ...cpuList.map(c => 'cp:' + c.key), ...(profile.cpu?.repair ? ['re:' + profile.cpu.repair] : []),
-      ...[0, 1, 2, 3, 4, 5].map(i => 'mo:' + i), ...[0, 1, 2, 3, 4, 5].map(i => 'pl:' + i), ...Object.keys(droneTypes).map(k => 'dr:' + k), ...Object.keys(profile.formations || {}).map(k => 'fo:' + k),
+    const ids = [...equipItems.filter(e => !e.prem).map(e => 'eq:' + e.key), ...new Set((profile.spareLaunchers || []).filter(([l]) => !launchers[l].prem).map(([l, f]) => 'la:' + l + '_' + (f || 1))), ...cpuList.filter(c => !c.prem).map(c => 'cp:' + c.key), ...(profile.cpu?.repair ? ['re:' + profile.cpu.repair] : []),
+      ...[0, 1, 2, 3, 4, 5].map(i => 'mo:' + i), ...[0, 1, 2, 3, 4, 5].map(i => 'pl:' + i), ...Object.keys(droneTypes).map(k => 'dr:' + k), ...Object.keys(profile.formations || {}).filter(k => !droneFormations[k]?.premium).map(k => 'fo:' + k),
       ...profile.ships.map(k => 'sh:' + k), ...(profile.ownLooks || []).map(k => 'lo:' + k), ...(profile.ownEvents || []).map(k => 'ev:' + k), ...gear.filter(g => g.action !== 'laser').map(g => 'st:' + g.action),
       'an:xvial', 'an:xshard', ...Object.keys(KULCS).map(k => 'ke:' + k), 'or:0', 'or:1', 'or:2', ...Object.keys(ANYAG).filter(k => k[0] !== 'x' || k === 'xenit').map(k => 'an:' + k), ...Object.keys(monsterMats).map(k => 'ma:' + k), ...Object.keys(partNames).map(k => 'pa:' + k)];
     return ids.map(id => ({id, n:szabad(id)})).filter(x => x.n > 0 && adat(x.id));

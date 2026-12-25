@@ -196,6 +196,62 @@
         "port": "left",
         "starboard": "right"
       }
+    },
+    "jade": {
+      "name": "Aranytoll",
+      "premium": true,
+      "file": "../../proto/m3/premium/jade-mira.glb",
+      "colors": {
+        "faction": "#25ffc0",
+        "hot": "#bcfff0",
+        "plasma": "#25ffc0",
+        "alloy": "#10504b",
+        "steel": "#0e242e",
+        "porcelain": "#47998a",
+        "gold": "#ffc855"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "helix": {
+      "name": "Geóda",
+      "premium": true,
+      "file": "../../proto/m3/premium/helix-mira.glb",
+      "colors": {
+        "faction": "#be60ff",
+        "hot": "#fbd3ff",
+        "plasma": "#be60ff",
+        "alloy": "#493963",
+        "steel": "#1d1938",
+        "porcelain": "#b7a1ed",
+        "gold": "#ff9c45"
+      },
+      "mounts": {
+        "badge": "crest",
+        "port": "left",
+        "starboard": "right"
+      }
+    },
+    "ostromor": {
+      "name": "Ostromőr",
+      "premium": true,
+      "full": true,
+      "file": "../../proto/m3/premium/ostromor.glb"
+    },
+    "szitakoto": {
+      "name": "Szitakötő",
+      "premium": true,
+      "full": true,
+      "file": "../../proto/m3/premium/szitakoto.glb"
+    },
+    "ikermag": {
+      "name": "Ikermag",
+      "premium": true,
+      "full": true,
+      "file": "../../proto/m3/premium/ikermag.glb"
     }
   },
   "weaponMounts": {

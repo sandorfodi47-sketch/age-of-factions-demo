@@ -5,8 +5,13 @@
 // - Egy hajóra annyi lemez fér, mint a hajó szintje + 5.
 // - Lemezláda: minden fokozatból 3 és 6 darabos. A 3-as = 3 × darabár, a 6-os kb. 5%-kal olcsóbb.
 // - Páncélmodul (Fejlett páncél I–VI): hajónként 1, %-os sebzéscsökkentést ad, amíg van páncél.
-const plateTiers = [{v:10, price:100}, {v:12, price:150}, {v:14, price:200}, {v:16, price:250}, {v:18, price:300}, {v:20, price:350}];
-const armorModPct = [.005, .01, .015, .02, .025, .03];
+const plateTiers = [{v:10, price:100}, {v:12, price:150}, {v:14, price:200}, {v:16, price:250}, {v:18, price:300}, {v:20, price:350},
+  // 6–8: prémium (Ft) lemezek; maguktól nem kerülnek fel, mert elkopnak
+  {v:19, name:'Salakpajzs', prem:'napvihar_plate', text:'rakétasebzés −1%'}, {v:22, name:'Rétegvért', prem:'orbastya_plate'}, {v:20, name:'Hártyavért', prem:'sarkifeny_plate', text:'sugárzás −2%'}];
+const armorModPct = [.005, .01, .015, .02, .025, .03, .025, .035, .02];
+const premMods = [null, null, null, null, null, null, {name:'Hőelvezető', prem:'napvihar_armor', text:'páncéllal +3% lézersebzés'}, {name:'Vármag', prem:'orbastya_armor'}, {name:'Fázisváltó', prem:'sarkifeny_armor', text:'páncéllal +2% sebesség'}];
+function plateOn(i) { return shipArmor().plates[i] > 0; }
+function modOn(i) { return shipArmor().mod === i + 1 && armorPoints() > 0; }
 const armorModPrice = [2000, 5000, 12000, 25000, 50000, 100000];
 const armorRoman = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 for (let i = 0; i < 6; i++) {
@@ -17,9 +22,10 @@ for (let i = 0; i < 6; i++) {
 function armorState() {
   const a = profile.armor ||= {};
   a.plates ||= [0, 0, 0, 0, 0, 0]; a.mods ||= [0, 0, 0, 0, 0, 0]; a.ships ||= {};
+  while (a.plates.length < 9) a.plates.push(0); while (a.mods.length < 9) a.mods.push(0);
   return a;
 }
-function shipArmor(type = hull) { return armorState().ships[type] ||= {plates:[0, 0, 0, 0, 0, 0], wear:0, mod:0}; }
+function shipArmor(type = hull) { const s = armorState().ships[type] ||= {plates:[0, 0, 0, 0, 0, 0], wear:0, mod:0}; while (s.plates.length < 9) s.plates.push(0); return s; }
 function plateSlots(type = hull) { return (models[type]?.level ?? 1) + 5; }
 function platesOn(type = hull) { return shipArmor(type).plates.reduce((s, n) => s + n, 0); }
 function platePoints(type = hull) { return shipArmor(type).plates.reduce((t, n, i) => t + n * plateTiers[i].v, 0); }
@@ -82,16 +88,16 @@ buildEquip = function (content, text, redraw) {
   const h = document.createElement('h3'); h.textContent = 'Páncél · ' + armorPoints() + ' / ' + armorMax() + ' · lemezek ' + platesOn() + ' / ' + plateSlots(); box.append(h);
   const line = document.createElement('div'); line.className = 'skill-row equip-row'; box.append(line);
   // a modul helye (hajónként 1)
-  { const card = document.createElement('button'); card.type = 'button'; card.className = 'skill-card' + (s.mod ? ' full' : ' locked'); card.style.setProperty('--tone', s.mod ? qualityColors[s.mod - 1] : '#ffc552');
-    card.innerHTML = '<i>' + svgIcon(s.mod ? 'armormod' + s.mod : 'settings') + '</i>'; card.disabled = !refit;
-    text(card, 'b', s.mod ? 'Fejlett páncél ' + armorRoman[s.mod - 1] : 'Páncélmodul helye');
+  { const card = document.createElement('button'); card.type = 'button'; card.className = 'skill-card' + (s.mod ? ' full' : ' locked'); card.style.setProperty('--tone', s.mod ? qualityColors[Math.min(6, s.mod) - 1] : '#ffc552');
+    card.innerHTML = '<i>' + svgIcon(s.mod ? premMods[s.mod - 1]?.prem || 'armormod' + s.mod : 'settings') + '</i>'; card.disabled = !refit;
+    text(card, 'b', s.mod ? premMods[s.mod - 1]?.name || 'Fejlett páncél ' + armorRoman[s.mod - 1] : 'Páncélmodul helye');
     if (s.mod) { text(card, 'small', '−' + String(armorModPct[s.mod - 1] * 100).replace('.', ',') + '% sebzés, amíg van páncél · kattints a levételhez'); card.addEventListener('click', () => { s.mod = 0; saveProfile(); hud(); redraw(); }); }
     else { const own = [0, 1, 2, 3, 4, 5].filter(i => modsFree(i) > 0); text(card, 'small', own.length ? '+ a legjobb szabad modul fel' : 'nincs szabad modul · Bolt → Páncél');
       card.addEventListener('click', () => { const i = own.pop(); if (i === undefined) return notify('Nincs szabad páncélmodul · a Boltban veheted'); s.mod = i + 1; saveProfile(); hud(); redraw(); }); }
     line.append(card); }
   // a fent lévő lemezek fokozatonként
-  s.plates.forEach((n, i) => { if (!n) return; const card = document.createElement('div'); card.className = 'skill-card full'; card.style.setProperty('--tone', qualityColors[i]);
-    card.innerHTML = '<i>' + svgIcon('platebox' + (i + 1) + '_3') + '</i>'; text(card, 'b', tierNames[i] + ' lemez'); text(card, 'em', '×' + n); text(card, 'small', plateTiers[i].v + ' páncél darabja'); line.append(card); });
+  s.plates.forEach((n, i) => { if (!n) return; const card = document.createElement('div'); card.className = 'skill-card full'; card.style.setProperty('--tone', qualityColors[Math.min(5, i)]);
+    card.innerHTML = '<i>' + svgIcon(plateTiers[i].prem || 'platebox' + (i + 1) + '_3') + '</i>'; text(card, 'b', plateTiers[i].name || tierNames[i] + ' lemez'); text(card, 'em', '×' + n); text(card, 'small', plateTiers[i].v + ' páncél darabja'); line.append(card); });
   const spare = a.plates.reduce((t, n) => t + n, 0);
   const row = document.createElement('div'); row.className = 'skill-actions'; box.append(row);
   const act = (label, run, off) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !refit || off; b.addEventListener('click', () => { const msg = run(); if (msg) notify(msg); saveProfile(); hud(); redraw(); }); row.append(b); };
@@ -152,3 +158,29 @@ buildPet = function (content, text, redraw) {
       pickForSlot('Páncélmodul', own.map(i => ({key:i, icon:'armormod' + (i + 1), n:modsFree(i), name:'Fejlett páncél ' + armorRoman[i], text:'+' + (i + 1) * 10 + '% páncél · −' + String(armorModPct[i] * 100).replace('.', ',') + '% sebzés'})), i => { if (modsFree(i) > 0) { d.armorMod = i + 1; delete d.armorHp; pet.armor = petArmorMax(); } saveProfile(); redraw(); }, none);
     }); }
 };
+// ===== Prémium (Ft) vétel (Sanyi 2026-12-25): egy vétel 1 darab, a csomagokban több. A fizetés még nincs bekötve; a saját gépen (localhost) ingyen megkapod =====
+const ftLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+function ftGive(id, n = 1) {
+  const pi = plateTiers.findIndex(x => x.prem === id), mi = premMods.findIndex(x => x?.prem === id), li = launchers.findIndex(x => x?.prem === id);
+  if (equipByKey[id]) profile.items = {...profile.items, [id]:(profile.items?.[id] || 0) + n};
+  else if (pi >= 0) armorState().plates[pi] += n; else if (mi >= 0) armorState().mods[mi] += n;
+  else if (li >= 0) for (let i = 0; i < n; i++) (profile.spareLaunchers ||= []).push([li, 6]);
+  else if (cpuList.some(c => c.key === id && c.prem)) profile.cpu = {...profile.cpu, [id]:true};
+  else if (repairBots.some(b => b?.prem === id)) profile.bots = {...profile.bots, [id]:true};
+  else if (droneFormations[id]?.premium) profile.formations = {...profile.formations, [id]:true};
+  else return false;
+  return true;
+}
+function ftHave(id) { // hány darab van (a hajón lévőkkel együtt)
+  const pi = plateTiers.findIndex(x => x.prem === id), mi = premMods.findIndex(x => x?.prem === id), li = launchers.findIndex(x => x?.prem === id), a = armorState();
+  if (equipByKey[id]) return profile.items?.[id] || 0;
+  if (pi >= 0) return a.plates[pi] + Object.values(a.ships).reduce((t, s) => t + (s.plates[pi] || 0), 0);
+  if (mi >= 0) return a.mods[mi]; if (li >= 0) return pieceCount('L' + li + '_6');
+  return profile.cpu?.[id] || profile.bots?.[id] || profile.formations?.[id] ? 1 : 0;
+}
+// „minden, ami Ft-ért vehető, legyen meg nekem” és „mindenből 1 darab”: a saját gépén, mentésenként egyszer
+if (ftLocal && (profile.ftMind || 0) < 2) {
+  if (!profile.ftMind) { (profile.robot ||= {}).owned = true; for (const k in droneFormations) if (droneFormations[k].premium) ftGive(k); }
+  for (const f of ['napvihar', 'orbastya', 'sarkifeny']) for (const k of ['laser', 'pod', 'shield', 'drive', 'cpu', 'repair', 'plate', 'armor']) ftGive(f + '_' + k);
+  profile.ftMind = 2;
+}

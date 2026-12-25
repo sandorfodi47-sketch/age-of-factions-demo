@@ -461,6 +461,13 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .ppic.pbig{width:104px;height:104px}
 #p .pmiss{flex:1;display:flex;flex-direction:column;justify-content:center;width:100%;min-height:70px;border:1px dashed #3c5068;border-radius:6px;color:#6f8399;font:700 12px system-ui}
 #p .pmiss small{font-weight:400;color:#56687c}
+#p .pcl{display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;flex:1;align-content:start}
+#p .pcl span{display:flex;align-items:center;gap:6px;font-size:14px;color:#e6f1ff}
+#p .pcl img{width:34px;height:34px;object-fit:contain;flex:none}
+#p .pcl b{color:var(--pc)}
+#p .pcs .pinf{flex:none}
+#p .pcs s{color:#8ea0b5;font-size:14px;margin-right:auto}
+#p .pvan{font-style:normal;color:#8dffb0}
 #p .pbuy{display:flex;align-items:center;justify-content:flex-end;gap:12px}
 #p .pft{font:700 14px system-ui;color:#ffd27a;white-space:nowrap}
 #p .pbuy button{padding:6px 14px;border:1px solid var(--pc);border-radius:6px;background:color-mix(in srgb,var(--pc) 25%,#101a26);color:#fff;font:700 12px system-ui;cursor:pointer;white-space:nowrap}

@@ -13,6 +13,7 @@
     const vit = make('div', {id: 'ug-vitals'}, main);
     const rows = {};
     const kinds = [
+      ['speed', 'SEBESSÉG', '#c08cff', 'linear-gradient(#ead8ff,#c08cff 45%,#8145d6 55%,#c08cff)', '<svg viewBox="0 0 24 24"><path d="M3 4h5l7 8-7 8H3l7-8z" fill="#8145d6"/><path d="M10 4h5l7 8-7 8h-5l7-8z" fill="#c08cff"/></svg>'], // a pajzs fölött (Sanyi 2026-12-25)
       ['shield', 'PAJZS', '#5fb2ff', 'linear-gradient(#bfe4ff,#5fb2ff 45%,#2f7fdc 55%,#5fb2ff)', `<img src="${UI}pajzs.png" alt="">`],
       ['armor', 'PÁNCÉL', '#b9c6d4', 'linear-gradient(#eef3f8,#a9b7c6 45%,#74859a 55%,#a9b7c6)', '<svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11V2z" fill="#d5dee8"/><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11z" fill="#8494a6"/></svg>'],
       ['hp', 'ÉLET', '#5fe08e', 'linear-gradient(#c6ffdb,#5fe08e 45%,#22a85a 55%,#5fe08e)', '<svg viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="#5fe08e"/></svg>'],
@@ -72,7 +73,7 @@
       ['terkep', 'Térkép', [['Galaxis', 'p:terkep:0'], ['Szektor', 'p:terkep:1'], ['Névsor', 'p:terkep:2'], ['Bónuszkapuk', 's:gates'], ['Háború', 's:war']]],
       ['rang', 'Rang', [['Rangom', 's:rank'], ['Rangsor', 's:ladder'], ['Címek', 's:titles']]],
       ['kepzes', 'Pilótaképzés', [['Pilótaképzés', 's:skills']]],
-      ['tarsak', 'Társak', [['M.I.R.A.', 's:pet'], ['E.C.H.O.', 'p:echo:0']]],
+      ['tarsak', 'Társak', [['M.I.R.A.', 's:pet'], ['M.I.R.A. designok', 'p:seged:1'], ['E.C.H.O.', 'p:echo:0']]],
       ['robot', 'Robotpilóta', [['Robotpilóta', 's:robot']]],
       ['esemeny', 'Esemény', [['Havi esemény', 's:event'], ['Krónika', 's:chronicle']]]
     ];
@@ -303,6 +304,7 @@
         say(r.num, fmtN(Math.ceil(cur)) + ' / ' + fmtN(Math.round(max)));
       };
       try { set(rows.shield, p.shield, shieldCapacity()); set(rows.hp, p.hp, maxHp()); hpTone(rows.hp, p.hp / maxHp()); set(rows.armor, armorPoints(), armorMax()); } catch (e) {}
+      if (stamp - (rows.speed.at || 0) > 90) { rows.speed.at = stamp; set(rows.speed, p.vnow || 0, p.vmax || shipSpeed()); } // tízszer másodpercenként, hogy olvasható legyen
       try { set(rows.cargo, cargoLoad(), cargoCap()); } catch (e) {}
       // gyorssáv-infó: amelyik gomb épp tölteni kezdett, vagy amire rányomtál
       document.querySelectorAll('#weapon-slots button').forEach(b => {

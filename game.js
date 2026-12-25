@@ -263,7 +263,7 @@ function moneyHud() {
 const mapSector = i => GALAXIS.szektorok[maps[i]?.szek ?? maps[homeSector()].szek];
 window.galaxisHol = () => ({szektor:mapSector(sector).kod, palya:maps[sector].name});
 // ugrás a térképablakból: Ugrómodul + 1 Xenorit-palack
-window.galaxisUgras = {mehet:i => !!maps[i] && i !== sector && !maps[i].bossMap && !maps[i].kint, modul:() => !!cpuOn('jumper'), palack:() => profile.xvial || 0, ugrik:i => { if (!xenoJump(i)) return false; $('systems')?.close?.(); return true; }};
+window.galaxisUgras = {mehet:i => !!maps[i] && i !== sector && !maps[i].bossMap && !maps[i].kint, modul:() => jumperOn(), palack:() => profile.xvial || 0, ugrik:i => { if (!xenoJump(i)) return false; $('systems')?.close?.(); return true; }};
 function hud() {
   configButtons();
   $('sector').textContent = maps[sector].name;
@@ -307,7 +307,7 @@ function drawPortrait(surface, unit, hostile) {
 function hudFrame() {
   if (!player) return;
   if (portraitHull !== hull) { portraitHull = hull; drawPortrait(shipPortrait, {type:hull}, false); $('ship-name').textContent = models[hull].name; }
-  const speed = Math.round(shipSpeed() * skillSpeed() * (player.boost > 4.35 ? 2.14 : 1));
+  const speed = Math.round(shipSpeed() * skillSpeed() * (player.boost > 4.35 ? boostMult() : 1));
   $('speed-value').textContent = speed + ' seb.';
   const b = player.boost;
   const load = cargoLoad(), cap = cargoCap(); $('cargo-state').textContent = 'Raktér ' + load + '/' + cap; $('cargo-state').className = load >= cap ? 'full' : '';
@@ -817,7 +817,7 @@ function update(dt) {
   if (transit) { dx = dy = 0; p.destination = null; }
   const pull = anchorPull(p); // Gravitációs horgony: a célpont után, lőtávon belülre
   if (pull) { dx = pull.x; dy = pull.y; }
-  const speed = shipSpeed() * (p.boost > 4.35 ? 2.14 : 1) * skillSpeed();
+  const speed = shipSpeed() * (p.boost > 4.35 ? boostMult() : 1) * skillSpeed(), ox = p.x, oy = p.y; p.vmax = speed;
   if (dx || dy) {
     const length = Math.hypot(dx, dy);
     const step = p.destination || pull ? Math.min(speed * dt, length) : speed * dt;
@@ -825,6 +825,7 @@ function update(dt) {
     p.y = clamp(p.y + dy / length * step, -outerLimit, height + outerLimit);
     p.angle = Math.atan2(dy, dx);
   }
+  if (dt > 0) p.vnow = Math.min(speed, Math.hypot(p.x - ox, p.y - oy) / dt); // a sebességkijelzőnek
   const firing = !transit && autoFire;
   // Javító töltettel csak csapattársra, mással csak ellenfélre lő
   const lock = selected?.hp > 0 && distance(p, selected) <= laserRange() && (laserMode === 'heal' ? isAlly(selected) : !isAlly(selected)) ? selected : null;
@@ -840,7 +841,7 @@ function update(dt) {
   p.flash = Math.max(0, p.flash - dt);
   skillStep(dt);
   p.delay -= dt;
-  if (p.delay <= 0) p.shield = Math.min(shieldCapacity(), p.shield + 13 * dt);
+  if (p.delay <= 0) p.shield = Math.min(shieldCapacity(), p.shield + 13 * (premOn('sarkifeny_shield') ? 1.12 : 1) * dt);
 
   for (const enemy of targets) if(enemy.hp>0) { if (enemy.frozen>0 && !enemy.titan) { enemy.frozen-=dt; continue; } pilotStep(enemy,dt); }
   baseStep(dt);
@@ -896,7 +897,7 @@ function update(dt) {
       shot.damage *= skillShield();
       if (p.shield > 0) shot.damage *= 1 - skillBonus('shieldMech');
       impact(shot, p); if (shot.rocket) rocketHit(p, shot);
-      shot.life = 0; p.delay = 3.3; p.flash = .25;
+      shot.life = 0; p.delay = cpuOn('orbastya_cpu') ? 2.3 : 3.3; if (shot.rocket && plateOn(6)) shot.damage *= .99; p.flash = .25;
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
       if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
@@ -949,7 +950,7 @@ function update(dt) {
   novaStep(dt);
   $('alert').textContent=busTimeout ? lastBusMessage : '';
   if (transit && p.hp > 0) {
-    transit.left -= dt;
+    transit.left -= dt / (cpuOn('sarkifeny_cpu') ? .9 : 1);
     if (transit.left <= .000001) finishJump();
   }
   updateGatePanel();

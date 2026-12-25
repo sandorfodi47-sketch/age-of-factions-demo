@@ -346,7 +346,7 @@ function miraSprite(level, look = '', show = {}) {
   const L = Math.max(1, Math.min(15, level | 0)), d = look && cfg.designs[look];
   const key = L + '|' + (d ? look : '') + '|' + ['laser', 'drive', 'shield', 'armor'].filter(k => show[k]).join();
   if (mira.spr[key] !== undefined) return mira.spr[key];
-  const base = miraGlb(cfg.levels[L - 1] + '.glb'), deco = d ? miraGlb(d.file) : 1;
+  const base = miraGlb(cfg.levels[L - 1] + '.glb'), deco = d ? miraGlb(d.file) : 1, full = d?.full; // full: teljes új test (prémium)
   if (base === null) return mira.spr[key] = null;
   if (!base || deco === 0) return null;
   try {
@@ -354,10 +354,10 @@ function miraSprite(level, look = '', show = {}) {
     scene.add(new THREE.AmbientLight(0xffffff, .85));
     const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
     const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
-    const root = base.scene.clone(true); scene.add(root);
+    const root = full && deco ? new THREE.Group().add(deco.scene.clone(true)) : base.scene.clone(true); scene.add(root);
     // minta-felszerelés: csak az látszik, ami a M.I.R.A.-n tényleg rajta van
     for (const part of [...(cfg.weaponMounts[L] || []), ...(cfg.equipmentMounts[L] || [])]) { const m = root.getObjectByName(part.node); if (m) m.visible = !!show[part.kind || 'laser']; }
-    if (d) {
+    if (d && !full) {
       // dísz a foglalatba, a saját helyi elhelyezésével; színek az azonos nevű anyagok saját másolatára
       if (deco) for (const [part, socket] of Object.entries(d.mounts || {})) { const src = deco.scene.getObjectByName(part), to = root.getObjectByName(socket); if (src && to) to.add(src.clone(true)); }
       const glow = {hot:.38, plasma:.38, faction:.18}, done = new Map();

@@ -83,9 +83,9 @@ function rankIndexOf(points) { let index = 0; ranks.forEach(([, need], i) => { i
 function rankNameOf(points) { return ranks[rankIndexOf(points)][0]; }
 
 // ----- felszerelésből számolt erő: a játékos képletei (laserFactor, shieldFactor, shipSpeed, tár és újratöltés) -----
-const aiGuns = equipItems.filter(e => e.kind === 'laser' && !e.heal).sort((a, b) => b.power * (b.alien || 1) - a.power * (a.alien || 1));
-const aiShields = equipItems.filter(e => e.shield).sort((a, b) => b.shield - a.shield);
-const aiDrives = equipItems.filter(e => e.kind === 'gen' && e.speed).sort((a, b) => b.speed - a.speed);
+const aiGuns = equipItems.filter(e => e.kind === 'laser' && !e.heal && !e.prem).sort((a, b) => b.power * (b.alien || 1) - a.power * (a.alien || 1));
+const aiShields = equipItems.filter(e => e.shield && !e.prem).sort((a, b) => b.shield - a.shield);
+const aiDrives = equipItems.filter(e => e.kind === 'gen' && e.speed && !e.prem).sort((a, b) => b.speed - a.speed);
 function aiTake(items, list, n) { const out = []; for (const e of list) for (let k = Math.min(items[e.key] || 0, n - out.length); k > 0; k--) out.push(e); return out; }
 function aiBuild(hullKey, items, droneList, petState, plates, mod, form = 'alap') {
   const F = aiFormMult(form, droneList.length), base = models[hullKey], m = {...base, hp:Math.round(base.hp * F.hp), shield:base.shield * F.shield}, [L, G] = shipSlots(hullKey);
@@ -182,7 +182,7 @@ function aiShop(p) {
     const add = (name, g, c, make, buy) => { const gain = like(make()) - base; // egyéni ízlés is számít, hogy ne mindenki ugyanazzal repüljön
       if (gain > .002) opts.push({name, g, c, buy, rate:gain / (g + c * aiCsValue)}); };
     const more = key => ({...p.items, [key]:(p.items[key] || 0) + 1}), build = (o = {}) => aiBuild(o.hull || p.hull, o.items || p.items, o.drones || p.drones, 'pet' in o ? o.pet : p.pet, p.plates, p.mod, o.form || p.form);
-    for (const e of equipItems) if (!e.heal) add(e.name, e.price || 0, e.crystals || 0, () => build({items:more(e.key)}), () => { p.items[e.key] = (p.items[e.key] || 0) + 1; });
+    for (const e of equipItems) if (!e.heal && !e.prem) add(e.name, e.price || 0, e.crystals || 0, () => build({items:more(e.key)}), () => { p.items[e.key] = (p.items[e.key] || 0) + 1; });
     for (const k of aiShipKeys()) {
       const m = models[k]; if (m.level > level || p.ships.includes(k)) continue;
       const [L, G] = shipSlots(k), have = l => l.reduce((t, e) => t + (p.items[e.key] || 0), 0), needL = Math.max(0, L - have(aiGuns)), needG = Math.max(0, G - have(aiShields));

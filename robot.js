@@ -145,7 +145,7 @@ function robotItems(c) {
   if (profile.stock.homejump > 0 && !canRefit() && want('homejump', 20)) { weaponAction('homejump'); if (canRefit()) R.flee = 'haza'; }
 }
 // tud-e a helyszínen javítani: Javítórobot, vagy van még Javító a készletben
-const robotMends = c => profile.cpu?.repair && !profile.cpuOff?.repair || c.heal.repair.on && robotFixStock('repair') > 0;
+const robotMends = c => botNow() || c.heal.repair.on && robotFixStock('repair') > 0;
 // ----- döntés, másodpercenként ötször -----
 function robotThink(c) {
   const foes = targets.filter(u => u.hp > 0 && !isAlly(u)), rule = u => c.foe[robotGroup(u)], life = player.hp / maxHp() * 100;
@@ -350,11 +350,11 @@ function robotPill() {
 function robotPremium() {
   const s = robotState(), n = s.hours, price = n => fmt(robotForint[n - 1]) + '\u00a0Ft';
   return '<h2>Robotpilóta idő</h2><p class="have">Naponta 1 óra ingyen jár, és még 1 óra G-ért is vehető. Ha ennél is több kell, itt a csomag; a vett idő nem jár le, és csak repülés közben fogy.</p><div class="pgrid"><div class="pcard robot-prem" style="--pc:#6cbcff"><h3>Orion–7</h3><div class="pin"><img src="icons/robot/orion-portre.webp?v=2" alt=""><div><label>Mennyi idő? <select data-robot-hours>'
-    + robotHours.map(h => '<option value="' + h + '"' + (h === n ? ' selected' : '') + '>' + h + ' óra · ' + price(h) + '</option>').join('') + '</select></label><small data-robot-rate>' + robotRate(n) + '</small></div></div><div class="pbuy"><span class="pft">' + price(n) + '</span><button data-prem="Robotpilóta · ' + n + ' óra">Megveszem</button></div></div></div>';
+    + robotHours.map(h => '<option value="' + h + '"' + (h === n ? ' selected' : '') + '>' + h + ' óra · ' + price(h) + '</option>').join('') + '</select></label><small data-robot-rate>' + robotRate(n) + '</small></div></div><div class="pbuy"><span class="pft">' + price(n) + '</span>' + (s.owned ? '<button class="meg" disabled>Megvan</button>' : '<button data-prem="Robotpilóta · ' + n + ' óra">Megveszem</button>') + '</div></div></div>';
 }
 function robotRate(n) { return 'óránként ' + fmt(robotForint[n - 1] / n) + '\u00a0Ft'; }
 document.addEventListener('change', e => { const sel = e.target.closest?.('[data-robot-hours]'); if (!sel) return;
-  const s = robotState(), card = sel.closest('.robot-prem'); s.hours = +sel.value; saveProfile(); card.querySelector('.pft').textContent = fmt(robotForint[s.hours - 1]) + '\u00a0Ft'; card.querySelector('[data-robot-rate]').textContent = robotRate(s.hours); card.querySelector('[data-prem]').dataset.prem = 'Robotpilóta · ' + s.hours + ' óra'; });
+  const s = robotState(), card = sel.closest('.robot-prem'); s.hours = +sel.value; saveProfile(); card.querySelector('.pft').textContent = fmt(robotForint[s.hours - 1]) + '\u00a0Ft'; card.querySelector('[data-robot-rate]').textContent = robotRate(s.hours); const b = card.querySelector('[data-prem]'); if (b) b.dataset.prem = 'Robotpilóta · ' + s.hours + ' óra'; });
 // ----- beállítólap -----
 function buildRobot(content, text, redraw) {
   const s = robotState(), c = s.cfg, make = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; parent.append(e); return e; };
