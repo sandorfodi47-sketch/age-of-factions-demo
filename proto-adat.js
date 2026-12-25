@@ -504,7 +504,7 @@ window.PD = (() => {
   // ---------- Designok (hajó: 0, drón: 1): a profilba mentve, a játék innen rajzol ----------
   const DKEY = ['ship', 'drone'], design = m => m === 2 ? profile.pet?.look || '' : profile.design?.[DKEY[m]] || '';
   function setDesign(m, id, name) {
-    if (m === 2) { if (!profile.pet) return 'Előbb kell egy M.I.R.A. (Társak lap)'; profile.pet.look = id || ''; save(); return id ? name + ' a M.I.R.A.-don' : 'M.I.R.A. design levéve: a saját kinézet látszik'; }
+    if (m === 2) { if (!profile.pet) return 'Előbb kell egy M.I.R.A. (Társak lap), vagy egy komplett M.I.R.A. a Boltból'; profile.pet.look = id || ''; save(); return id ? name + ' a M.I.R.A.-don' : 'M.I.R.A. design levéve: a saját kinézet látszik'; }
     (profile.design ||= {})[DKEY[m]] = id || '';
     if (m === 1 && id) { profile.droneLook = ''; profile.droneEvent = ''; }
     save();
@@ -517,6 +517,12 @@ window.PD = (() => {
   function ftBuy(list, name) {
     if (!ftLocal) return name + ' · a valódi pénzes fizetés még nincs bekötve';
     if (!list) return name + ' · ez már a tiéd, a Kinézet lapon felveheted';
+    if (/^mirafull:/.test(list)) { // komplett M.I.R.A.: a gép is jár vele (Sanyi 2026-12-25)
+      const van = !!profile.pet, look = list.slice(9); if (van && !petMachine()) profile.pet.simaLook = profile.pet.look || '';
+      if (van && profile.pet.look === look) return name + ' · már ez a M.I.R.A.-d';
+      profile.pet ||= {name:'M.I.R.A.', level:0, xp:0, fuel:petStartFuel, dead:false}; profile.pet.look = look; save();
+      return 'Ingyen a tiéd (saját gép): ' + name + (van ? ' · átvette a M.I.R.A.-d szintjét és felszerelését' : ' · indítás: E');
+    }
     const L = list.split(',').map(x => x.split(':')), one = L.filter(([id]) => /_(cpu|repair)$|^autopilot$/.test(id) || droneFormations[id]);
     if (one.length === L.length && one.every(([id]) => ftHave(id))) return name + ' · ez már megvan, egy elég belőle';
     for (const [id, n] of L) ftGive(id, +n || 1);

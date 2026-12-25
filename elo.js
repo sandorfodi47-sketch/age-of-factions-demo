@@ -25,7 +25,7 @@
     await Promise.all(changed.map(f => fetch(f, {cache:'reload'}).catch(() => 0)));
     try { if (typeof saveProfile === 'function') saveProfile(); } catch (e) {}
     const startHidden = !document.querySelector('button') || ![...document.querySelectorAll('button')].some(b => /Indulás a szektorba/.test(b.textContent) && b.offsetParent);
-    sessionStorage.setItem(KEY, JSON.stringify({fly:startHidden, panel:window.proto?.cur || null}));
+    sessionStorage.setItem(KEY, JSON.stringify({fly:startHidden, panel:window.proto?.cur || null, sub:window.proto?.sub || 0}));
     location.reload();
   }
   // frissítés után: vissza a szektorba és a nyitott panelre
@@ -34,7 +34,7 @@
     let n = 0; const t = setInterval(() => {
       const go = [...document.querySelectorAll('button')].find(b => /Indulás a szektorba/.test(b.textContent) && b.offsetParent);
       if (back.fly && go) { go.click(); back.fly = false; }
-      if (!back.fly && back.panel && window.proto) { window.proto.open(back.panel); back.panel = null; }
+      if (!back.fly && back.panel && window.proto) { window.proto.open(back.panel, back.sub || 0); back.panel = null; }
       if ((!back.fly && !back.panel) || ++n > 40) clearInterval(t);
     }, 250);
   }

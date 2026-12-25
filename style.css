@@ -361,8 +361,14 @@ h2{font-size:var(--fs3)}
 /* Szárnysegéd fül */
 .pet-panel{display:grid;gap:8px;max-width:640px}
 .pet-head{display:flex;gap:14px;align-items:center}
-.pet-head canvas{width:clamp(110px,40%,180px);height:auto;flex:none;background:radial-gradient(circle,#123444,#06121a);border:1px solid #7dffd044;border-radius:10px}
+.pet-head canvas{width:clamp(96px,27%,180px);height:auto;flex:none;background:radial-gradient(circle,#123444,#06121a);border:1px solid #7dffd044;border-radius:10px}
 .pet-head h3{margin:0 0 4px}
+.pet-gepek{flex:1 1 170px;min-width:0;max-width:300px;margin-left:auto;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pet-gepek button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;padding:6px 4px 5px;border:1px solid color-mix(in srgb,var(--gc) 45%,#2a3a4c);border-top:3px solid var(--gc);border-radius:0;background:linear-gradient(180deg,color-mix(in srgb,var(--gc) 14%,#101a26),#0e1620);color:#e4e7eb;cursor:pointer}
+.pet-gepek button:hover{border-color:#fff;border-top-color:var(--gc)}
+.pet-gepek button.now{box-shadow:inset 0 0 0 1px var(--gc);border-color:var(--gc);cursor:default}
+.pet-gepek canvas{width:100%;max-width:100px;height:auto;aspect-ratio:5/3;background:none;border:0;border-radius:0}
+.pet-gepek b{font:700 11.5px system-ui;white-space:nowrap;letter-spacing:0}
 .pet-name{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.pet-name input{width:11ch;box-sizing:content-box;min-width:0;padding:6px 8px;font:600 14px system-ui;color:#fff;background:#0a1c24;border:1px solid #7dffd066;border-radius:6px}.pet-name input:focus{outline:2px solid #7dffd0}.pet-name button{padding:6px 10px}.pet-name button:disabled{opacity:.45}
 .pet-bar{display:grid;grid-template-columns:230px 1fr;align-items:center;gap:10px;font-size:13px}
 .pet-bar div{height:10px;background:#0008;border:1px solid #ffffff22;border-radius:5px;overflow:hidden}

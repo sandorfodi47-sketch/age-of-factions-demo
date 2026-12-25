@@ -1455,14 +1455,31 @@ function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
   g.fillStyle = '#4aa8ff'; g.fillRect(pet.x - w / 2, y, w * pet.shield / Math.max(1, maxShield), h);
   g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, hpY, w * pet.hp / Math.max(1, maxHp), h);
 }
+// Gépválasztó (Sanyi 2026-12-25): a sima M.I.R.A. és a komplett M.I.R.A.-k; a szint és a felszerelés közös, a sima gép megjegyzi a designját
+const petMachines = [['', 'Sima', '#7dffd0'], ['ostromor', 'Ostromőr', '#ff7474'], ['szitakoto', 'Szitakötő', '#57ffcf'], ['ikermag', 'Ikermag', '#ffa53d']];
+function petMachine() { const l = profile.pet?.look || ''; return petMachines.some(m => m[0] === l) ? l : ''; }
+function setPetMachine(id) {
+  const d = profile.pet; if (!d || petMachine() === id) return;
+  if (id) { if (!petMachine()) d.simaLook = d.look || ''; d.look = id; } else d.look = d.simaLook || '';
+  saveProfile(); notify((id ? petMachines.find(m => m[0] === id)[1] : 'Sima M.I.R.A.') + ' beállítva');
+}
+function petMachineRow(redraw) {
+  const d = profile.pet, row = document.createElement('div'), now = petMachine(); row.className = 'pet-gepek';
+  for (const [id, name, color] of petMachines) {
+    const b = document.createElement('button'), c = document.createElement('canvas'), n = document.createElement('b'); b.type = 'button'; b.style.setProperty('--gc', color); b.dataset.gep = id; if (id === now) { b.className = 'now'; b.setAttribute('aria-pressed', 'true'); }
+    b.title = id === now ? name + ' · ezzel repülsz' : name + ' · kattints a cseréhez'; c.width = 200; c.height = 120; n.textContent = name; b.append(c, n); petHeadPic(c, id ? id : now ? d.simaLook || '' : d.look || '');
+    b.addEventListener('click', () => { if (petMachine() === id) return; setPetMachine(id); hud?.(); redraw(); }); row.append(b);
+  }
+  return row;
+}
 // 3D-s képek a M.I.R.A. fülön (Sanyi 2026-12-25). A nagy kép az, ami repül: a mostani szint, kinézet és felszerelés.
 // Orral balra lefelé, mint a bolti képek (Sanyi 2026-12-25), eredeti arányban; amíg a modell nem töltődött be (vagy ha nem tölthető), a vonalas rajz látszik.
-function petHeadPic(cv) {
+function petHeadPic(cv, look = profile.pet.look || '') {
   const d = profile.pet, g = cv.getContext('2d'), W = cv.width, H = cv.height;
   const line = () => { g.setTransform(1, 0, 0, 1, W / 2, H / 2); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', H / 58); };
   let tries = 0, drawn = false;
   const step = () => {
-    const s = window.ship3d?.mira?.(Math.max(1, d.level), d.look || '', petShow());
+    const s = window.ship3d?.mira?.(Math.max(1, d.level), look, petShow());
     if (s) { const b = window.ship3d.miraView(s), k = Math.min(W / b.w, H / b.h) * .92; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(b.c, b.x, b.y, b.w, b.h, (W - b.w * k) / 2, (H - b.h * k) / 2, b.w * k, b.h * k); cv.dataset.kep = '3d'; return; }
     if (!drawn) { line(); drawn = true; }
     if (tries++ < 80 && (tries < 3 || cv.isConnected)) setTimeout(step, 150);
@@ -1508,6 +1525,7 @@ function buildPet(content, text, redraw) {
   form.append(inp, ok); info.append(form);
   const state = pet.on ? 'Repül' : d.dead ? 'Lelőtték, javításra vár' : 'Hangárban';
   text(info, 'p', 'Állapot: ' + state);
+  head.append(petMachineRow(redraw));
   const bar = (label, value, max, color) => { const row = document.createElement('div'); row.className = 'pet-bar'; row.innerHTML = '<span></span><div><i></i></div>'; row.querySelector('span').textContent = label; const i = row.querySelector('i'); i.style.width = Math.max(0, Math.min(100, value / Math.max(1, max) * 100)) + '%'; i.style.background = color; box.append(row); };
   const hpNow = pet.on ? pet.hp : d.dead ? 0 : (d.hp ?? petMaxHp());
   bar('Élet ' + fmt(hpNow) + ' / ' + fmt(petMaxHp()), hpNow, petMaxHp(), '#5dff8a');
