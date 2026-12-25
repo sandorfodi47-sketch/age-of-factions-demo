@@ -21,6 +21,13 @@ function aiNew(id, faction, name) {
     g:10000, c:0, ore:[0, 0, 0], keys:{pirateKey:0, starKey:0, bossKey:0}, hull:'szikra', ships:['szikra'], items:{laser1:1, shield1:1}, drones:[], pet:null,
     plates:[0, 0], mod:0, stock, h:1, s:1, sector:factionHome(faction), from:null, goal:null, stay:0, dead:0, dock:Math.random() * 480}; // nem egyszerre szállnak fel
 }
+// Sanyi 2026-12-25: a pilóták még ne induljanak el: mind a saját anyahajója körül áll és vár. Indításhoz: false (a fejlődésük, pénzük, felszerelésük megmarad)
+const aiVar = true;
+function aiParkSpot(p) { // két kör az anyahajó körül, a védett zónában
+  const b = maps[factionHome(p.faction)].base, i = p.id < 60 ? p.id % 20 : 20 + (p.id - 60) % 30, out = i >= 22, n = out ? 28 : 22, a = ((out ? i - 22 : i) + (out ? .5 : 0)) / n * Math.PI * 2 - Math.PI / 2, r = out ? 690 : 560;
+  return {x:b.x + Math.cos(a) * r, y:b.y + Math.sin(a) * r, angle:a};
+}
+function aiParkAll() { for (const p of aiRoster) { Object.assign(p, {sector:factionHome(p.faction), from:null, goal:null, war:null, dock:0, dead:0, stay:0, h:1, s:1, back:null, respawned:false}); aiC(p).heal = false; aiC(p).trip = null; } }
 function aiInit() {
   if (aiRoster) return;
   try { const s = JSON.parse(localStorage.getItem(aiStoreKey()) || 'null'); if (s?.v === 2 && s.list?.length === 150) { aiRoster = s.list; aiBoss = s.boss || null; } } catch {}
@@ -33,6 +40,7 @@ function aiInit() {
     for (let f = 0; f < 3; f++) for (let i = 0; i < 20; i++) aiRoster.push(aiNew(f * 20 + i, f, pilotNames[f][i]));
     for (let f = 0; f < 3; f++) for (let i = 0; i < 30; i++) aiRoster.push(aiNew(60 + f * 30 + i, f, pilotNames2[f][i]));
   }
+  if (aiVar) aiParkAll();
   aiMarks();
 }
 // Folyamatos mentés akadás nélkül (2026-12-25): képkockánként csak néhány pilóta íródik szöveggé, a végén egyszer kerül a tárolóba; a formátum ugyanaz
@@ -435,6 +443,7 @@ function aiWorldStep(dt) {
   }
   if (sector === bm && sectorStates[bm]?.round) (aiBoss ||= {ph:'wait', t:6}).round = sectorStates[bm].round;
   if ((aiMarkTimer -= dt) <= 0) { aiMarkTimer = 10; aiMarks(); }
+  if (aiVar) { for (const p of aiRoster) if (p.dead > 0 && (p.dead -= dt) <= 0) Object.assign(p, {dead:0, h:1, s:1, sector:factionHome(p.faction)}); aiReconcile(false); return; }
   const bySector = maps.map(() => []); for (const p of aiRoster) if (!p.dead && !(p.dock > 0)) bySector[p.sector].push(p);
   for (const p of aiRoster) {
     const c = aiC(p); if ((c.acc += dt) < 1) continue; const step = c.acc; c.acc = 0; // pilótánként másodpercenként egyszer
@@ -474,7 +483,7 @@ function aiReconcile(scattered, list) { // list: képkockánként csak az itt l�
   targets = targets.filter(unit => { if (unit.aiId === undefined) return true; const p = aiRoster[unit.aiId], ok = p.sector === sector && !p.dead && unit.hp > 0 && !unit.left; if (ok) seen.add(p.id); return ok; });
   for (const p of list) {
     if (p.dead || p.dock > 0 || p.sector !== sector || seen.has(p.id)) continue;
-    const at = p.back ? {...p.back} : scattered ? aiJustArrived(p) || {...farSpot(300)} : aiArrivalPoint(p, p.from);
+    const at = aiVar ? aiParkSpot(p) : p.back ? {...p.back} : scattered ? aiJustArrived(p) || {...farSpot(300)} : aiArrivalPoint(p, p.from);
     targets.push(aiUnit(p, at)); p.respawned = false; p.back = null;
   }
 }
@@ -536,6 +545,7 @@ function aiThink(unit, p) {
 function isMate(unit, o) { return o.faction !== undefined && o.faction === unit.faction || o === player && isAlly(unit); }
 function aiBrain(unit, dt) {
   const p = aiRoster[unit.aiId], c = aiC(p); let k = unit.kit;
+  if (aiVar) { const at = aiParkSpot(p); unit.combatTarget = unit.loot = null; unit.x = at.x; unit.y = at.y; unit.home = at; unit.angle = at.angle; unit.hp = Math.min(unit.maxHp, unit.hp + 12 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + 45 * dt); aiWriteBack(unit, p); return; }
   if (unit.slowed > 0) unit.slowed -= dt; if (unit.blind > 0) unit.blind -= dt;
   unit.rcool -= dt; unit.cooldown -= dt; if (unit.reload > 0 && (unit.reload -= dt) <= 0) unit.mag = laserMagSize;
   unit.boost = Math.max(0, (unit.boost || 0) - dt); unit.fixIn = (unit.fixIn || 0) - dt; if (p.goal === null) p.stay -= dt;
@@ -593,6 +603,7 @@ function aiTakeLoot(unit) {
 let warCooldown = 0;
 function warSquad(faction) { aiInit(); return aiRoster.filter(p => p.faction === faction).sort((a, b) => aiRankPoints(b) - aiRankPoints(a)).slice(0, 3); }
 function declareWar(foe, comeHere) {
+  if (aiVar) return 'A pilóták még az anyahajójuknál várnak az indulásra';
   if (warCooldown > elapsed) return 'A következő háborúig várni kell még ' + Math.ceil(warCooldown - elapsed) + ' mp-et';
   const target = comeHere ? factionHome(profile.faction) : factionHome(foe), go = p => { p.war = {to:target}; p.goal = target; p.dock = 0; p.stay = 150; };
   (comeHere ? warSquad(foe) : [...warSquad(profile.faction), ...warSquad(foe)]).forEach(go); // ha hozzájuk megyünk, a legjobbjaik hazasietnek védekezni
@@ -644,6 +655,7 @@ function buildLadder(content, text, redraw) {
 // ----- a galaxistérkép élő adatai (galaxis.html, beágyazva): pályánként érc, lények, kapuk, és a 150 gépi pilóta valódi helye és dolga -----
 function aiDolga(p) {
   if (p.dead > 0) return ['javul', 'roncsa javítás alatt'];
+  if (aiVar) return ['var', 'indulásra vár'];
   if (p.dock > 0) return ['javul', 'a dokkban'];
   if (p.goal !== null && p.goal !== undefined && p.goal !== p.sector) return ['uton', 'úton: ' + maps[p.goal].name];
   const c = aiC(p); if (c.heal) return ['javul', 'javíttatja a hajóját'];

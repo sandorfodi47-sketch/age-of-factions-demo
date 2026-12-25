@@ -66,7 +66,7 @@ function itt(x,y,txt,dy){ // lüktető gyűrű a ponton, fölötte rá mutató n
  let n=add(g,'g',{});add(n,'path',{d:'M0 -13L-8 -27L0 -23L8 -27Z',fill:'#fff3a8',stroke:'#05101e','stroke-width':1.5,'stroke-linejoin':'round'});add(n,'animateTransform',{attributeName:'transform',type:'translate',values:'0 0;0 -4;0 0',dur:'1.8s',repeatCount:'indefinite'})
  let t=add(g,'text',{y:dy,'text-anchor':'middle'},txt)}
 // ---- Élő adatok a játékból (ai-elet.js: window.galaxisAdat): ki hol van, hol gyűjt, merre repül ----
-const ERCSZIN=['#c9d3dd','#b28cff','#ff9a4a'],MIT={gyujt:['⛏','gyűjtöget'],vadaszik:['🎯','szörnyre vadászik'],harcol:['⚔','harcol'],uton:['➤','úton van'],javul:['🔧','javul']}
+const ERCSZIN=['#c9d3dd','#b28cff','#ff9a4a'],MIT={gyujt:['⛏','gyűjtöget'],vadaszik:['🎯','szörnyre vadászik'],harcol:['⚔','harcol'],uton:['➤','úton van'],javul:['🔧','javul'],var:['⏸','indulásra vár']}
 let EL=null,FO=new Map()
 function elAdat(){try{return parent!==window&&parent.galaxisAdat?parent.galaxisAdat():null}catch(e){return null}}
 function eloSzektor(){ // számok a pályák alatt, érc jele a pont mellett, és a kapuk közt repülő pilóták
