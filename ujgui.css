@@ -649,3 +649,14 @@ body .slot-pick-grid button :is(u,strong){grid-column:2/4;text-decoration:none}b
 body .slot-pick-grid p{grid-column:1/-1;margin:0}
 body .slot-pick>button{flex:none;align-self:center;margin:0}
 @media(max-width:760px){body .slot-pick{--o:1!important}}
+/* ===== Telefon (kijelzo.js, Sanyi 2026-12-25: iPhone 17 Pro Max) ===== */
+.telefon body.ujgui:not(.ug-open):not(.p-open) .quickbar{--hx:round(clamp(40px,calc((100vw - 460px)/14),54px),1px);left:round(calc(50% + 76px),1px)}
+.telefon body.ujgui:not(.ug-open):not(.p-open) .quickbar #skill{width:round(calc(var(--hx)*1.65),1px)!important;height:round(calc(var(--hx)*1.9),1px)!important;font-size:calc(var(--hx)*.225)!important}
+.telefon body.ujgui .quickbar kbd{display:none!important}
+/* a menü hatszögei ugyanakkorák, de az ujjnak kétszer akkora hely jut */
+.telefon #ug-menu .mh::before{content:'';position:absolute;top:-25%;bottom:-25%;left:-4px;right:42%}
+.telefon #ug-menu .mh:nth-child(even)::before{left:42%;right:-16px}
+/* telefonon a nyitott lap az egész képernyőt kapja, alatta a kezelőfelület nem látszik át */
+.telefon #p{top:12px;right:14px;bottom:12px}
+.telefon body.ujgui:is(.ug-open,.p-open) :is(.quickbar,#ug-vitals,#scanner,#chat,header,#target-panel,#titan-bar,#wb-bar){visibility:hidden!important}
+.telefon body.ujgui #titan-bar,.telefon body.ujgui #wb-bar{width:360px;left:calc(50% + 70px)}

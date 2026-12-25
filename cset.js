@@ -89,7 +89,7 @@ function chatDraw(g) {
   input.addEventListener('focus', () => keys.clear()); // írás közben a hajó ne menjen tovább
   for (const type of ['keydown', 'keyup']) n.addEventListener(type, e => { if (type === 'keydown' && e.key === 'Escape') { trayOpen(false); document.activeElement?.blur(); } if (e.target === input || e.key === 'Escape' || e.key === ' ') e.stopPropagation(); });
   addEventListener('keydown', e => { if (e.key !== 'Enter' || e.repeat || mode !== 'play' || $('systems').open || $('hangar').open || $('defeat') || $('robot-away') || document.activeElement?.closest?.('button,input,select,textarea,a,[role="button"]')) return; e.preventDefault(); if (n.classList.contains('shut')) shut(false); input.focus(); });
-  n.classList.toggle('shut', hudSettings.chatShut ?? innerWidth < 1100);
+  n.classList.toggle('shut', hudSettings.chatShut ?? (innerWidth < 1100 || document.documentElement.classList.contains('telefon')));
 }
 function chatPaint(all) {
   const n = $('chat'), log = n.querySelector('.log'), list = chat.log[chat.on], open = !n.classList.contains('shut'); if (open) delete chat.fresh[chat.on];

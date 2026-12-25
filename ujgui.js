@@ -168,7 +168,7 @@
       const bottom = qb && qb.height ? innerHeight - qb.top + 10 : 100;
       // Sanyi 2026-12-20: a régi fülek panelje pontosan ott legyen, ahol a vázlat panelje (#p: bal 120, fent 72, jobb 210, lent 100), hogy ne ugráljon
       const pp = document.getElementById('p'), pcs = pp && getComputedStyle(pp), px = v => parseFloat(v) || 0;
-      const L2 = pcs ? (closed ? 14 : px(pcs.getPropertyValue('--ML')) || 120) : left, T2 = pcs ? 72 : top, R2 = pcs ? 210 : right, B2 = pcs ? 100 : bottom;
+      const L2 = pcs ? (closed ? 14 : px(pcs.getPropertyValue('--ML')) || 120) : left, tel = document.documentElement.classList.contains('telefon'), T2 = tel ? 12 : pcs ? 72 : top, R2 = tel ? 14 : pcs ? 210 : right, B2 = tel ? 12 : pcs ? 100 : bottom; // telefonon a lap a teljes magasságot kapja
       Object.assign(sysd.style, {left: L2 + 'px', top: T2 + 'px', width: Math.max(320, innerWidth - L2 - R2) + 'px', height: Math.max(260, innerHeight - T2 - B2) + 'px'});
       const pr = sysd.getBoundingClientRect();
       const b = menu.querySelector('.mh.active-tab');

@@ -1698,7 +1698,7 @@ field.addEventListener('pointerdown', event => {
   if (overJumpButton(event)) { jumpKey(); return; }
   if (window.FP?.folotte(event)) { FP.nyit(); return; }
   if (transit) return;
-  const clicked = [...targets.filter(enemy => distance(enemy, world) <= 27 / camera.scale), ...miraKozel(world, 24 / camera.scale)]
+  const clicked = [...targets.filter(enemy => distance(enemy, world) <= (event.pointerType === 'touch' ? 46 : 27) / camera.scale), ...miraKozel(world, (event.pointerType === 'touch' ? 34 : 24) / camera.scale)]
     .sort((a, b) => distance(a, world) - distance(b, world))[0];
   if (clicked) {
     if (clicked!==selected && isAlly(clicked)) { autoFire=false;refreshSlots(); }
@@ -1710,7 +1710,15 @@ field.addEventListener('pointerdown', event => {
   }
   const gate = nearbyGate(), twice = performance.now() - (field.lastGateClick || 0) < 400; if (gate && distance(gate, world) < 70) { field.lastGateClick = performance.now(); if (twice) { startJump(); return; } }
   player.destination = {x:clamp(world.x,-outerLimit,width+outerLimit), y:clamp(world.y,-outerLimit,height+outerLimit)};
+  if (event.pointerType === 'touch') field.ujj = {id:event.pointerId, x:event.clientX, y:event.clientY};
 });
+// érintőn: lent tartott ujjal a hajó az ujjad után megy
+field.addEventListener('pointermove', event => { if (field.ujj?.id === event.pointerId) { field.ujj.x = event.clientX; field.ujj.y = event.clientY; } });
+for (const nev of ['pointerup', 'pointercancel']) window.addEventListener(nev, event => { if (field.ujj?.id === event.pointerId) field.ujj = null; });
+setInterval(() => {
+  const u = field.ujj; if (!u || mode !== 'play' || transit) return; const box = field.getBoundingClientRect();
+  player.destination = {x:clamp(camera.x + (u.x - box.left) / camera.scale,-outerLimit,width+outerLimit), y:clamp(camera.y + (u.y - box.top) / camera.scale,-outerLimit,height+outerLimit)};
+}, 80);
 
 field.addEventListener('pointermove', event => { const on = overJumpButton(event); const piac = !on && !!window.FP?.folotte(event); if (on !== Boolean(field.jumpHover) || piac !== Boolean(field.piacHover)) { field.jumpHover = on; field.piacHover = piac; field.style.cursor = on || piac ? 'pointer' : ''; } });
 

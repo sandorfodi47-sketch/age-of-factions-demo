@@ -347,6 +347,12 @@ h2{font-size:var(--fs3)}
   #loot-log{bottom:50px}
   #gate-panel{bottom:50px}
 }
+/* érintős kijelző (kijelzo.js): dupla koppintás és két ujj ne a lapot nagyítsa, hosszú nyomás ne jelöljön ki szöveget */
+:where(.erinto) :where(*){touch-action:pan-x pan-y}
+.erinto #field{touch-action:none}
+.erinto,.erinto body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.erinto body{user-select:none;-webkit-user-select:none}
+.erinto :is(input,textarea){user-select:text;-webkit-user-select:text}
 /* állva a „Fordítsd el” képernyőn ne lógjon át a nagyító */
 @media (orientation:portrait) and (any-pointer:coarse){#zoom-bar{display:none}}
 
