@@ -31,17 +31,27 @@ function aiInit() {
   }
   aiMarks();
 }
+// Folyamatos mentés akadás nélkül (2026-12-25): képkockánként csak néhány pilóta íródik szöveggé, a végén egyszer kerül a tárolóba; a formátum ugyanaz
+const aiRound = (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v;
+let aiSaveJob = null;
+function aiSaveStep() {
+  const job = aiSaveJob; if (!job) return; if (saveLock || job.roster !== aiRoster) { aiSaveJob = null; return; }
+  for (const end = Math.min(aiRoster.length, job.at + 25); job.at < end; job.at++) job.parts.push(JSON.stringify(aiRoster[job.at], aiRound));
+  if (job.at < aiRoster.length) return; aiSaveJob = null;
+  try { localStorage.setItem(aiStoreKey(), '{"v":2,"list":[' + job.parts.join(',') + '],"boss":' + JSON.stringify(aiBoss ?? null, aiRound) + '}'); } catch {}
+}
 function aiSave() { if (saveLock) return; try { localStorage.setItem(aiStoreKey(), JSON.stringify({v:2, list:aiRoster, boss:aiBoss}, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)); } catch {} }
 // helyezés a frakción belül (1. arany, 2. ezüst, 3. bronz), a játékossal együtt: rangpontból, tehát ki kell érdemelni (legalább Pilóta rang kell hozzá)
 // mark: csak a gépi pilóták sorrendje, a csatapontnál és a háborúnál számít
 let aiMyPlace = 0;
 function aiMarks() {
   const mine = isTraitor() ? -1 : rankPoints(); aiMyPlace = 0;
-  for (let f = 0; f < 3; f++) aiRoster.filter(p => p.faction === f).sort((a, b) => aiRankPoints(b) - aiRankPoints(a))
-    .forEach((p, i) => { aiC(p).mark = aiRankPoints(p) < 150 ? 0 : i === 0 ? 3 : i < 3 ? 2 : i < 8 ? 1 : 0; });
+  const pts = new Map(aiRoster.map(p => [p, aiRankPoints(p)])); // egyszer számoljuk, nem minden összehasonlításnál
+  for (let f = 0; f < 3; f++) aiRoster.filter(p => p.faction === f).sort((a, b) => pts.get(b) - pts.get(a))
+    .forEach((p, i) => { aiC(p).mark = pts.get(p) < 150 ? 0 : i === 0 ? 3 : i < 3 ? 2 : i < 8 ? 1 : 0; });
   for (const p of aiRoster) aiC(p).place = 0;
   for (let f = 0; f < 3; f++) {
-    const list = aiRoster.filter(p => p.faction === f && p.honor > traitorHonor).map(p => ({p, n:aiRankPoints(p)})); if (f === profile.faction) list.push({n:mine});
+    const list = aiRoster.filter(p => p.faction === f && p.honor > traitorHonor).map(p => ({p, n:pts.get(p)})); if (f === profile.faction) list.push({n:mine});
     list.filter(e => e.n >= 150).sort((a, b) => b.n - a.n).slice(0, 3).forEach((e, i) => { if (e.p) aiC(e.p).place = i + 1; else aiMyPlace = i + 1; });
   }
   titleTick();
@@ -237,11 +247,12 @@ function aiDecide(p) {
   aiShop(p); aiSupply(p);
   const crowd = aiCrowd(), k = aiKit(p), style = aiStyles[aiStyle(p)], bm = maps.findIndex(m => m.bossMap); let best = null;
   crowd[p.goal ?? p.sector][p.faction]--;
+  const foesIn = style.hunt ? maps.map(() => []) : null; if (foesIn) for (const o of aiRoster) if (o.faction !== p.faction && !o.dead && !(o.dock > 0)) foesIn[o.sector].push(o);
   for (let s = 0; s < maps.length; s++) {
     if (maps[s].bonus || maps[s].bossMap) continue;
     let v = aiFarmScore(p, s, crowd); const hops = aiHops(p.sector, s);
     if (style.hunt) { // vadászat: a más frakciósok lelövése ugyanazt a jutalmat adja, mint a játékosnak
-      const foes = aiRoster.filter(o => o.faction !== p.faction && o.sector === s && !o.dead && !(o.dock > 0)), good = foes.map(o => aiOdds(k, 1, aiKit(o), o.h)).filter(w => w > aiDare(p));
+      const good = foesIn[s].map(o => aiOdds(k, 1, aiKit(o), o.h)).filter(w => w > aiDare(p));
       if (good.length) v += 1700 / 70 * Math.min(1, good.length / 4) * style.hunt * (good.reduce((a, b) => a + b, 0) / good.length);
     }
     v *= 360 / (360 + hops * (4200 / k.speed + 3)) * (.8 + Math.random() * .45);
@@ -276,7 +287,7 @@ function aiJustArrived(p) {
 // út a szektorok között az ugrókapukon át; a boss-térképen nem lehet átvágni
 function aiNextHop(from, to) {
   if (from === to) return to;
-  const memo = aiNextHop.memo ||= {}, key = from * 100 + to; if (key in memo) return memo[key];
+  const memo = aiNextHop.memo ||= {}, key = from * 1000 + to; if (key in memo) return memo[key];
   const prev = {[from]:from}, queue = [from];
   while (queue.length) { const s = queue.shift(); for (const g of maps[s].gates) if (!(g.to in prev) && (!maps[g.to].bossMap || g.to === to)) { prev[g.to] = s; if (g.to === to) { let c = to; while (prev[c] !== from) c = prev[c]; return memo[key] = c; } queue.push(g.to); } }
   return maps[from].gates[0]?.to ?? from;
@@ -415,8 +426,9 @@ function aiWorldStep(dt) {
   }
   if (sector !== bm && bm >= 0 && (aiWorldStep.b = (aiWorldStep.b || 0) + dt) >= 1) { aiBossSim(aiWorldStep.b, bm); aiWorldStep.b = 0; }
   if (drops.length > 260) { let extra = drops.filter(aiPlainOre).length - 90; if (extra > 0) drops = drops.filter(d => !(extra > 0 && aiPlainOre(d) && extra--)); } // a legrégebbi elszórt érc eltűnik
-  aiReconcile(false);
-  if ((aiSaveTimer -= dt) <= 0) { aiSaveTimer = 10; aiSave(); }
+  aiReconcile(false, bySector[sector]);
+  if ((aiSaveTimer -= dt) <= 0) { aiSaveTimer = aiRoster.length > 500 ? 30 : 10; aiSaveJob = {roster:aiRoster, at:0, parts:[]}; }
+  aiSaveStep();
 }
 
 function aiPlainOre(d) { return !(d.box || d.bonus || d.event || d.chest || d.hunter || d.wisp || d.xshard || d.xenit); }
@@ -434,12 +446,12 @@ function aiRefit(unit, p, k = aiKit(p), level = aiLevel(p)) { // vásárlás vag
   else { const hp = Math.round(k.hp * .6), sh = Math.round(k.shield * .4); unit.mira ||= {x:unit.x - 60, y:unit.y + 40, angle:0, hp, shield:sh, cool:1, flash:0, hitAt:-99, v:0, down:0}; Object.assign(unit.mira, {level:unit.gear.mira, maxHp:hp, maxShield:sh, armorMax:miraArmor(hp, p.mod), armor:Math.min(unit.mira.armor ?? Infinity, miraArmor(hp, p.mod)), hp:Math.min(unit.mira.hp, hp), shield:Math.min(unit.mira.shield, sh), show:{laser:k.petA > 0, shield:p.pet.level >= 3, drive:p.pet.level >= 5, armor:p.mod > 0}}); }
   aiC(p).fresh = false; unit.level = level;
 }
-function aiReconcile(scattered) {
-  aiInit();
+function aiReconcile(scattered, list) { // list: képkockánként csak az itt lévőket nézi végig
+  aiInit(); list ||= aiRoster;
   if (maps[sector].bonus) { targets = targets.filter(unit => unit.aiId === undefined); return; }
   const seen = new Set();
   targets = targets.filter(unit => { if (unit.aiId === undefined) return true; const p = aiRoster[unit.aiId], ok = p.sector === sector && !p.dead && unit.hp > 0 && !unit.left; if (ok) seen.add(p.id); return ok; });
-  for (const p of aiRoster) {
+  for (const p of list) {
     if (p.dead || p.dock > 0 || p.sector !== sector || seen.has(p.id)) continue;
     const at = p.back ? {...p.back} : scattered ? aiJustArrived(p) || {...farSpot(300)} : aiArrivalPoint(p, p.from);
     targets.push(aiUnit(p, at)); p.respawned = false; p.back = null;

@@ -16,7 +16,7 @@ const own = Object.fromEntries(Object.entries(extra).map(([g, c]) => ['ev-' + g 
 own['xenorit-szilank'] = {size:.7, color:'#ffd23c'}; // Codex Xenorit-3D szilánkja (egységnyi méretű modell)
 const models = {}, info = {};
 const canvas = document.createElement('canvas');
-const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true}); renderer.debug.checkShaderErrors = false;
 renderer.setClearColor(0x000000, 0);
 const scene = new THREE.Scene();
 scene.add(new THREE.AmbientLight(0xffffff, 1.6));
@@ -76,7 +76,7 @@ function draw(ctx, list, view) {
 // Kis 3D képek (rakéták repülés közben, javítórobot): egyszer kirajzolja a modellt egy saját vászonra, képkockánként (animációval)
 // Sanyi: ami még 2D volt, az is 3D legyen. sprite(file, frame, frames) → vászon vagy null, amíg töltődik
 const sCanvas = document.createElement('canvas'), SR = 128;
-const sRenderer = new THREE.WebGLRenderer({canvas:sCanvas, alpha:true, antialias:true}); sRenderer.setClearColor(0, 0); sRenderer.setSize(SR, SR, false);
+const sRenderer = new THREE.WebGLRenderer({canvas:sCanvas, alpha:true, antialias:true}); sRenderer.debug.checkShaderErrors = false; sRenderer.setClearColor(0, 0); sRenderer.setSize(SR, SR, false);
 const sScene = new THREE.Scene(); sScene.add(new THREE.AmbientLight(0xffffff, 1.7));
 const sSun = new THREE.DirectionalLight(0xffffff, 2.4); sSun.position.set(-.5, 1, .7); sScene.add(sSun);
 const sRim = new THREE.DirectionalLight(0x9fd4ff, 1); sRim.position.set(.6, .5, -.8); sScene.add(sRim);

@@ -703,6 +703,16 @@ function drawRocketTrail(c, shot) {
   c.fillStyle = g; c.beginPath(); c.arc(hx, hy, 7, 0, Math.PI * 2); c.fill();
   c.restore();
 }
+// tűz: fehér-sárga mag, narancs, vörös szél; ahogy öregszik, füstszürkébe hűl. 41 kész fázis, nem rajzoljuk újra minden képkockában
+const puffArt = [];
+function puffImage(step) {
+  if (puffArt[step]) return puffArt[step];
+  const k = step / 40, fire = Math.max(0, 1 - k * 1.6), alpha = Math.max(0, 1 - k), cv = new OffscreenCanvas(64, 64), c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,' + Math.round(250 - 60 * k) + ',' + Math.round(200 * fire) + ',' + (alpha * (.4 + .6 * fire)).toFixed(3) + ')');
+  g.addColorStop(.45, 'rgba(' + Math.round(255 - 140 * k) + ',' + Math.round(150 - 60 * k) + ',' + Math.round(40 + 60 * k) + ',' + (alpha * .85).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(' + Math.round(170 - 90 * k) + ',' + Math.round(50 + 30 * k) + ',' + Math.round(30 + 50 * k) + ',0)');
+  c.fillStyle = g; c.beginPath(); c.arc(32, 32, 32, 0, Math.PI * 2); c.fill(); return puffArt[step] = cv.transferToImageBitmap();
+}
 function drawFireballs(c) {
   // a becsapódott rakéták füstcsíkja még fél másodpercig halványul
   rocketGhosts = rocketGhosts.filter(g => elapsed >= g.born && elapsed - g.born < .6);
@@ -714,16 +724,8 @@ function drawFireballs(c) {
   for (const f of fireballs) for (const p of f.puffs) {
     const age = elapsed - f.born - p.delay; if (age < 0) continue;
     if (f.unit && f.unit.hp > 0) { f.x = f.unit.x + f.ox; f.y = f.unit.y + f.oy; } // a láng a hajón marad
-    const k = age / (f.life - p.delay), x = f.x + p.dx + p.drift[0] * age, y = f.y + p.dy + p.drift[1] * age, r = p.r * (.5 + Math.min(1, age * 5) * .7 + k * .5);
-    c.save();
-    // tűz: fehér-sárga mag, narancs, vörös szél; ahogy öregszik, füstszürkébe hűl
-    const fire = Math.max(0, 1 - k * 1.6), alpha = Math.max(0, 1 - k);
-    const g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, 'rgba(255,' + Math.round(250 - 60 * k) + ',' + Math.round(200 * fire) + ',' + (alpha * (.4 + .6 * fire)).toFixed(3) + ')');
-    g.addColorStop(.45, 'rgba(' + Math.round(255 - 140 * k) + ',' + Math.round(150 - 60 * k) + ',' + Math.round(40 + 60 * k) + ',' + (alpha * .85).toFixed(3) + ')');
-    g.addColorStop(1, 'rgba(' + Math.round(170 - 90 * k) + ',' + Math.round(50 + 30 * k) + ',' + Math.round(30 + 50 * k) + ',0)');
-    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
-    c.restore();
+    const k = age / (f.life - p.delay), x = f.x + p.dx + p.drift[0] * age, y = f.y + p.dy + p.drift[1] * age, r = p.r * (.5 + Math.min(1, age * 5) * .7 + k * .5); if (!onScreen({x, y}, r)) continue;
+    c.drawImage(puffImage(Math.round(k * 40)), x - r, y - r, r * 2, r * 2);
   }
 }
 function rocketHit(hit, shot) {
@@ -3934,6 +3936,17 @@ function monsterLabel(unit) {
 }
 // a pilóták neve mindig látszik, ha a képernyőn vannak (Sanyi 2026-12-25; előtte csak 460 egységen belül)
 function onScreen(u, pad = 120) { return u.x > camera.x - pad && u.y > camera.y - pad && u.x < camera.x + viewWidth / camera.scale + pad && u.y < camera.y + viewHeight / camera.scale + pad; }
+// kész névtáblák: csak akkor rajzoljuk újra, ha változott rajta valami (2026-12-25)
+const labelArt = new Map();
+function labelImage(key, k, wide, high, paint) { // paint(c) igazat ad, ha minden jel betöltődött
+  let art = labelArt.get(key); if (art) { labelArt.delete(key); labelArt.set(key, art); return art; }
+  const cv = new OffscreenCanvas(Math.ceil((wide + 4) * k), Math.ceil((high + 4) * k)), c = cv.getContext('2d'); c.scale(k, k); c.translate(2, 2 + high / 2);
+  const done = paint(c); art = cv.transferToImageBitmap();
+  if (done) { labelArt.set(key, art); if (labelArt.size > 300) { const [old] = labelArt; labelArt.delete(old[0]); old[1].close(); } }
+  return art;
+}
+const labelWidths = new Map();
+function textWidth(font, text) { const key = font + text; let w = labelWidths.get(key); if (w === undefined) { ctx.save(); ctx.font = font; w = ctx.measureText(text).width; ctx.restore(); if (labelWidths.size > 5000) labelWidths.clear(); labelWidths.set(key, w); } return w; }
 function pilotLabel(unit) {
   if (unit.faction===undefined || !onScreen(unit)) return;
   const faction = factions[unit.faction];
@@ -3946,19 +3959,20 @@ function pilotLabel(unit) {
   if (attacking || farming) tail.push([plateImage(attacking ? 'fight' : 'farm', () => actIcons[attacking ? 'fight' : 'farm']), 12]);
   const title = p && aiC(p).title; if (title) tail.push([titlePlate(title), 17]);
   const drop = plateDrop(unit), y = unit.y + 32 + drop, gap = 5;
-  ctx.save();
-  ctx.textAlign='left'; ctx.textBaseline='middle';
-  ctx.font='bold 10px system-ui'; const lw = level ? ctx.measureText(level).width + gap : 0;
-  ctx.font='bold 12px system-ui'; const w = ctx.measureText(name).width, wide = list => list.reduce((sum, [img, h]) => sum + img.w * h + gap, 0);
-  const labelWidth = 18 + wide(parts) + w + lw + wide(tail) + 3; let x = unit.x - labelWidth / 2 + 3;
+  const lw = level ? textWidth('bold 10px system-ui', level) + gap : 0, w = textWidth('bold 12px system-ui', name), wide = list => list.reduce((sum, [img, h]) => sum + img.w * h + gap, 0);
+  const labelWidth = 18 + wide(parts) + w + lw + wide(tail) + 3, m = ctx.getTransform(), nameColor = foe === player && attacking ? '#ff6b6b' : isAlly(unit) ? '#6cbcff' : '#eef7ff';
+  const art = labelImage([name, level, index, place, attacking ? 1 : farming ? 2 : 0, title || '', unit.faction, nameColor, m.a.toFixed(3)].join('|'), m.a, labelWidth, 24, ctx => { let x = 3; const y = 0, all = [...parts, ...tail];
   ctx.fillStyle='#050910dd'; ctx.fillRect(x-3,y-9,labelWidth,18);
   ctx.strokeStyle=faction.color; ctx.beginPath(); ctx.arc(x+6,y,6,0,tau); ctx.stroke();
-  ctx.fillStyle=faction.color; ctx.font='bold 8px system-ui'; ctx.textAlign='center'; ctx.fillText(faction.letter,x+6,y+.5); ctx.textAlign='left'; x += 16;
+  ctx.textBaseline='middle'; ctx.fillStyle=faction.color; ctx.font='bold 8px system-ui'; ctx.textAlign='center'; ctx.fillText(faction.letter,x+6,y+.5); ctx.textAlign='left'; ctx.textBaseline='middle'; x += 16;
   const draw = list => { for (const [img, h] of list) { if (img.complete && img.naturalWidth) ctx.drawImage(img, x, y - h / 2, img.w * h, h); x += img.w * h + gap; } };
   draw(parts);
-  ctx.fillStyle = foe === player && attacking ? '#ff6b6b' : isAlly(unit) ? '#6cbcff' : '#eef7ff'; ctx.font='bold 12px system-ui'; ctx.fillText(name,x,y); x += w + gap;
+  ctx.fillStyle = nameColor; ctx.font='bold 12px system-ui'; ctx.fillText(name,x,y); x += w + gap;
   if (level) { ctx.fillStyle='#9fb4c8'; ctx.font='bold 10px system-ui'; ctx.fillText(level,x,y+.5); x += lw; }
-  draw(tail);
+  draw(tail); return all.every(([img]) => img.complete && img.naturalWidth); });
+  // egész képpontra igazítva, hogy a szöveg éles maradjon
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(art, Math.round((unit.x - labelWidth / 2 - 2) * m.a + m.e), Math.round((y - 14) * m.d + m.f)); ctx.restore();
+  ctx.save(); ctx.textAlign='left'; ctx.textBaseline='middle';
   if (unit === selected) drawTitle(unit.x, unit.y + 65 + drop, title);
   if (unit.combatTarget === player) {
     const markerY = unit.y - Math.max(28, hullReach(unit, -1) + 6);

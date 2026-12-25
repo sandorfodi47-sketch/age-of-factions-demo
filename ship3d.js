@@ -6,7 +6,7 @@ import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
 
 const RES = 384, sprites = {}, loading = {};
 const canvas = document.createElement('canvas'); canvas.width = canvas.height = RES;
-const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:true});
+const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true, preserveDrawingBuffer:true}); renderer.debug.checkShaderErrors = false;
 renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
 const loader = new GLTFLoader();
 // Felszerelés a hajókon pontosan úgy, ahogy a Codex V14 Stilus-14 nézegetője teszi fel (stilus.cjs alapján):
@@ -126,6 +126,7 @@ function outline(sp) {
   for (let y = 0; y < size; y += step) for (let x = 0; x < size; x += step) if (d[(y * size + x) * 4 + 3] > 100) { const u = (x / size - .5) * sp.span, v = (y / size - .5) * sp.span; for (let i = 0; i < 48; i++) { const r = u * cs[i][0] + v * cs[i][1]; if (r > out[i]) out[i] = r; } }
   return sp.reach = out;
 }
+const rollJobs = [];
 function render(gltf, hide = '') {
   const scene = new THREE.Scene();
   scene.add(new THREE.AmbientLight(0xffffff, .85));
@@ -145,17 +146,21 @@ function render(gltf, hide = '') {
   cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
   // bedőlés: ROLLS fokban az orr tengelye körül (+ = jobbra dől, a jobb szárny lefelé), ebből választ a játék kanyarodáskor
   const pivot = new THREE.Group(); pivot.position.copy(c); scene.add(pivot); root.position.sub(c); pivot.add(root);
-  const frames = [], red = [];
-  for (const deg of ROLLS) {
-    pivot.rotation.x = deg * Math.PI / 180; pivot.updateMatrixWorld(true);
+  const shoot = i => { // egy dőlés képe és a pirosas párja
+    pivot.rotation.x = ROLLS[i] * Math.PI / 180; pivot.updateMatrixWorld(true);
     renderer.render(scene, cam);
-    const out = document.createElement('canvas'); out.width = out.height = RES; out.getContext('2d').drawImage(canvas, 0, 0); frames.push(out);
+    const out = document.createElement('canvas'); out.width = out.height = RES; out.getContext('2d').drawImage(canvas, 0, 0);
     const r = document.createElement('canvas'); r.width = r.height = RES; const g = r.getContext('2d');
-    g.drawImage(out, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,50,70,.28)'; g.fillRect(0, 0, RES, RES); red.push(r);
-  }
-  const mid = ROLLS.indexOf(0);
+    g.drawImage(out, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,50,70,.28)'; g.fillRect(0, 0, RES, RES);
+    frames[i] = out; red[i] = r;
+    for (const set of [frames, red]) createImageBitmap(set[i]).then(b => { set[i] = b; }, () => {}); // a kész képként tárolt rajz gyorsabban kerül a képernyőre
+  };
+  // először csak az egyenes kép készül el, a dőlések a következő képkockákban egyenként (különben az új hajófajta 0,1-0,2 mp-re megakasztaná a játékot)
+  const mid = ROLLS.indexOf(0), frames = [], red = []; shoot(mid);
+  const plain = frames[mid], foe = red[mid];
+  ROLLS.forEach((_, i) => { if (i !== mid) { frames[i] = plain; red[i] = foe; rollJobs.push(() => shoot(i)); } });
   // a kép oldalhossza a modell hosszához képest (a game.js a 2D rajz hosszához igazítja)
-  return {img:frames[mid], hostile:red[mid], frames, red, span:half * 2 / s.x, engines};
+  return {img:plain, hostile:foe, frames, red, span:half * 2 / s.x, engines};
 }
 const ROLLS = [-28, -22, -17, -13, -10, -8, -6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6, 8, 10, 13, 17, 22, 28];
 // hide: a rejtett részek nevei (pl. 'laser,pod'); minden változat külön képként tárolódik
@@ -216,6 +221,44 @@ function live(file, hide, rollDeg, t, hostile, frame) {
   tintCtx.globalCompositeOperation = 'copy'; tintCtx.drawImage(canvas, 0, 0);
   tintCtx.globalCompositeOperation = 'source-atop'; tintCtx.fillStyle = 'rgba(255,50,70,.28)'; tintCtx.fillRect(0, 0, RES, RES);
   return {img:tintCanvas, span:L.span};
+}
+// Közös kép az élő hajóknak (2026-12-25): eddig hajónként külön másolódott át a WebGL-kép, 14 hajónál ez képkockánként 12 ms volt.
+// Most mind egy rácsba készül, és egyszer másolódik. A kért állás a következő képkockában látszik (a lebegésen ez nem vehető észre).
+const AT = 4, atlas = {r:null, cells:new Map(), free:[...Array(AT * AT).keys()], frame:0};
+atlas.out = document.createElement('canvas'); atlas.out.width = atlas.out.height = RES * AT; atlas.ctx = atlas.out.getContext('2d');
+function liveCell(unit, file, hide, rollDeg, t, hostile) { // {img, span, sx, sy, s} vagy null, amíg nincs kész
+  if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
+  if (!gltfs[file]) return null;
+  const key = file + '|' + hide; let L = lives[key];
+  if (L === undefined) { try { L = lives[key] = liveSetup(file, hide); } catch (e) { L = lives[key] = null; } }
+  if (!L) return null;
+  if (!L.asked) { L.asked = true; atlasReady(); atlas.r.compileAsync(L.scene, L.cam).then(() => { L.ready = true; }, () => { L.ready = true; }); } // a rajzoló előkészítése a háttérben, addig a kész kép látszik
+  if (!L.ready) return null;
+  let c = atlas.cells.get(unit);
+  if (!c) { if (!atlas.free.length) return null; c = {i:atlas.free.shift(), done:''}; atlas.cells.set(unit, c); }
+  const look = key + (hostile ? '!' : ''); Object.assign(c, {L, look, rollDeg, t, hostile, used:atlas.frame});
+  if (c.done !== look) return null;
+  return {img:atlas.out, span:L.span, sx:(c.i % AT) * RES, sy:Math.floor(c.i / AT) * RES, s:RES};
+}
+function atlasReady() {
+  if (atlas.r) return; atlas.r = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true}); atlas.r.debug.checkShaderErrors = false;
+  atlas.r.setClearColor(0x000000, 0); atlas.r.outputColorSpace = THREE.SRGBColorSpace; atlas.r.setSize(RES * AT, RES * AT, false); atlas.r.setScissorTest(true);
+}
+function liveFlush() { // a képkocka végén: a kért hajók egyetlen közös képre
+  if (rollJobs.length) rollJobs.shift()();
+  let rows = 0; const list = [];
+  for (const [unit, c] of atlas.cells) { if (c.used !== atlas.frame) { atlas.cells.delete(unit); atlas.free.push(c.i); atlas.free.sort((a, b) => a - b); } else { list.push(c); rows = Math.max(rows, Math.floor(c.i / AT) + 1); } }
+  atlas.frame++; if (!list.length) return;
+  const H = RES * AT;
+  for (const c of list) {
+    const x = (c.i % AT) * RES, y = Math.floor(c.i / AT) * RES, L = c.L;
+    atlas.r.setViewport(x, H - y - RES, RES, RES); atlas.r.setScissor(x, H - y - RES, RES, RES);
+    L.mixer.setTime(((c.t % L.dur) + L.dur) % L.dur); L.pivot.rotation.x = c.rollDeg * Math.PI / 180; L.pivot.updateMatrixWorld(true);
+    atlas.r.render(L.scene, L.cam); c.done = c.look;
+  }
+  const g = atlas.ctx, h = rows * RES; g.globalCompositeOperation = 'copy'; g.drawImage(atlas.r.domElement, 0, 0, H, h, 0, 0, H, h);
+  g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,50,70,.28)';
+  for (const c of list) if (c.hostile) g.fillRect((c.i % AT) * RES, Math.floor(c.i / AT) * RES, RES, RES);
 }
 // M.I.R.A. (Szárnysegéd) 3D, Codex 2026-12-19: ships3d/mira/mira_<szint>.glb, designok: design_<kulcs>.glb + designs.json
 // show: mely minta-felszerelés látszódjon (laser, drive, shield, armor), a valódi felszerelés a mentésből jön
@@ -299,7 +342,7 @@ function msShot(rr, obj, topDown = false) {
 }
 async function buildMotherships() {
   const conf = await fetch('ships3d/anyahajo/anyahajok.json').then(r => r.json());
-  const rr = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true});
+  const rr = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true}); rr.debug.checkShaderErrors = false;
   rr.setClearColor(0x000000, 0); rr.outputColorSpace = THREE.SRGBColorSpace;
   for (const [kind, key] of ['astra', 'verdan', 'karmazsin'].entries()) {
     const c = conf[key]; if (!c) continue;
@@ -340,4 +383,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, outline, live, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

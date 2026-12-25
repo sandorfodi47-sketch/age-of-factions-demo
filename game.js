@@ -606,7 +606,26 @@ function impact(shot, unit) {
   glowSpark(x, y, 0, 0, '#ffffff', .14, 11, 0);
   for (let i = 0; i < 7; i++) { const d = a + random(-1.1, 1.1), v = random(80, 260); glowSpark(x, y, Math.cos(d) * v, Math.sin(d) * v, i % 3 ? color : '#fff3c4', random(.15, .4), random(1.5, 3)); }
 }
+const hexCos = [0, 1, 2, 3, 4, 5].map(k => Math.cos(Math.PI / 6 + k * Math.PI / 3)), hexSin = [0, 1, 2, 3, 4, 5].map(k => Math.sin(Math.PI / 6 + k * Math.PI / 3));
+const sparkArt = {}; // izzó szikra képe színenként, egyszer elkészítve
+function sparkImage(color) {
+  if (sparkArt[color]) return sparkArt[color];
+  const c = new OffscreenCanvas(48, 48), k = c.getContext('2d'), g = k.createRadialGradient(24, 24, 0, 24, 24, 24);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.3, color); g.addColorStop(1, 'rgba(0,0,0,0)'); k.fillStyle = g; k.fillRect(0, 0, 48, 48); return sparkArt[color] = c.transferToImageBitmap();
+}
+const laserArt = new Map(); // kész lézersugár színenként és hosszanként: az izzás (shadowBlur) lövésenként újraszámolva drága volt
+function laserImage(color, w, blur, len, k) {
+  const key = color + '|' + w + '|' + blur + '|' + len + '|' + k.toFixed(3); let art = laserArt.get(key); if (art) return art;
+  if (laserArt.size > 200) laserArt.clear();
+  const pad = blur * 1.6 + w * k, cv = new OffscreenCanvas(Math.ceil(len * k + pad * 2), Math.ceil(pad * 2)), c = cv.getContext('2d');
+  c.translate(pad, cv.height / 2); c.scale(k, k); c.lineCap = 'round'; c.strokeStyle = color; c.lineWidth = w; c.shadowColor = color; c.shadowBlur = blur;
+  const line = (a, b) => { c.beginPath(); c.moveTo(len * a, 0); c.lineTo(len * b, 0); c.stroke(); };
+  c.globalAlpha = .45; line(0, .5); c.globalAlpha = 1; line(.3, 1);
+  c.shadowBlur = 0; c.shadowColor = 'transparent'; c.strokeStyle = '#ffffff'; c.globalAlpha = .5; c.lineWidth = w * .36; line(.4, .94);
+  art = {img:cv.transferToImageBitmap(), x:-len - pad / k, w:cv.width / k, h:cv.height / k}; laserArt.set(key, art); return art;
+}
 function hexShield(unit) {
+  if (!onScreen(unit, 200)) return;
   const age = elapsed - (unit.shieldHitAt ?? -9); if (age > .5) return;
   const r = shieldRadius(unit), fade = 1 - age / .5, spot = r * 1.05;
   const hx = unit.x + Math.cos(unit.shieldAngle) * r, hy = unit.y + Math.sin(unit.shieldAngle) * r;
@@ -616,15 +635,16 @@ function hexShield(unit) {
   const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, spot);
   g.addColorStop(0, `rgba(170,240,255,${.45 * fade})`); g.addColorStop(.5, `rgba(60,200,255,${.18 * fade})`); g.addColorStop(1, 'rgba(60,200,255,0)');
   ctx.fillStyle = g; ctx.fillRect(hx - spot, hy - spot, spot * 2, spot * 2);
-  const h = Math.max(4.5, r / 6), w = h * Math.sqrt(3);
+  const h = Math.max(4.5, r / 6), w = h * Math.sqrt(3), steps = [];
   ctx.lineWidth = 1.2;
   for (let row = -Math.ceil(r / (h * 1.5)) - 1; row <= r / (h * 1.5) + 1; row++) for (let col = -Math.ceil(r / w) - 1; col <= r / w + 1; col++) {
     const cx = unit.x + col * w + (row & 1) * w / 2, cy = unit.y + row * h * 1.5, near = Math.hypot(cx - hx, cy - hy);
     const alpha = fade * (1 - near / spot); if (alpha < .04) continue;
-    ctx.strokeStyle = `rgba(160,240,255,${alpha})`; ctx.beginPath();
-    for (let k = 0; k < 6; k++) { const an = Math.PI / 6 + k * Math.PI / 3; ctx[k ? 'lineTo' : 'moveTo'](cx + Math.cos(an) * h * .92, cy + Math.sin(an) * h * .92); }
-    ctx.closePath(); ctx.stroke();
+    const path = steps[Math.round(alpha * 12)] ||= new Path2D(); // az egyforma fényűek egyszerre rajzolódnak
+    for (let k = 0; k < 6; k++) path[k ? 'lineTo' : 'moveTo'](cx + hexCos[k] * h * .92, cy + hexSin[k] * h * .92);
+    path.closePath();
   }
+  steps.forEach((path, i) => { ctx.strokeStyle = `rgba(160,240,255,${i / 12})`; ctx.stroke(path); });
   ctx.restore();
   // a burok pereme is csak a becsapódásnál izzik fel
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2; ctx.strokeStyle = `rgba(150,235,255,${.7 * fade})`;
@@ -653,7 +673,7 @@ function hullReach(unit, side = 1) {
   const model = models[unit.type], look = shipLooks[unit.type], sp = look && window.ship3d && hudSettings.ships3d !== false && window.ship3d.sprite(shipFile(unit), '');
   if (!sp) return 22;
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, k = (model.size || 1) * variant, va = unit.viewAngle ?? unit.angle;
-  const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), dir = Math.atan2(side * Math.cos(va), side * Math.sin(va));
+  const [x0, x1] = lookEnds(look), dir = Math.atan2(side * Math.cos(va), side * Math.sin(va));
   const at = ((dir / tau * 48) % 48 + 48) % 48, i = Math.floor(at), pts = window.ship3d.outline(sp), reach = pts[i] + (pts[(i + 1) % 48] - pts[i]) * (at - i);
   const goal = (reach * (x1 - x0) * designFit(unit, sp) + side * Math.sin(va) * (x0 + x1) / 2) * k, key = side > 0 ? 'reachDown' : 'reachUp';
   const now = performance.now(), dt = Math.min(.1, (now - (unit[key + 'At'] ?? 0)) / 1000); unit[key + 'At'] = now;
@@ -666,7 +686,7 @@ function enginePoints(unit) {
   const look = shipLooks[unit.type]; let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
   if (look && window.ship3d && hudSettings.ships3d !== false) {
     const sp = window.ship3d.sprite(shipFile(unit), '');
-    if (sp?.engines?.length) { const xs = lookHull(look).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
+    if (sp?.engines?.length) { const [x0, x1] = lookEnds(look), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
   }
   return pts;
 }
@@ -1016,9 +1036,9 @@ function npc3d(unit, model, surface) {
     let d = unit.prevAngle === undefined ? 0 : va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); unit.prevAngle = va; unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2)); }
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, len = npcLen3d[unit.type] * variant;
   surface.save(); surface.translate(unit.x, unit.y); surface.rotate(va);
-  const t = elapsed + (unit.phase || 0) * 1.7, lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(file, '', (unit.bank || 0) * 26, t, false, elapsed);
+  const t = elapsed + (unit.phase || 0) * 1.7, lv = surface === ctx && liveUnits.has(unit) && window.ship3d.liveCell(unit, file, '', (unit.bank || 0) * 26, t, false);
   const img = lv ? lv.img : sp.img, w = (lv ? lv.span : sp.span) * len;
-  surface.drawImage(img, -w / 2, -w / 2, w, w); surface.restore(); return true;
+  if (lv) surface.drawImage(img, lv.sx, lv.sy, lv.s, lv.s, -w / 2, -w / 2, w, w); else surface.drawImage(img, -w / 2, -w / 2, w, w); surface.restore(); return true;
 }
 function ship(unit, hostile, surface = ctx) {
   const model = models[unit.type];
@@ -1057,7 +1077,7 @@ function ship(unit, hostile, surface = ctx) {
     let hide = unit === player && typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
     if (armorShown(unit)) hide += (hide ? ',' : '') + 'acel';
     const sp = window.ship3d.sprite(shipFile(unit), hide);
-    if (sp) { const xs = lookHull(shipLooks[unit.type]).map(p => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs), len = (x1 - x0) * designFit(unit, sp);
+    if (sp) { const [x0, x1] = lookEnds(shipLooks[unit.type]), len = (x1 - x0) * designFit(unit, sp);
       // Sanyi: kanyarban kicsit bedől, egyenesen finoman billeg és lebeg (nem merev felülnézet)
       // fordulás (akár hirtelen is) bedönti, aztán kb. 1 mp alatt visszaáll
       let d = 0;
@@ -1066,8 +1086,8 @@ function ship(unit, hostile, surface = ctx) {
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
       const t = elapsed + (unit.phase || 0) * 1.7;
       // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
-      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.live(shipFile(unit), hide, unit.bank * 26, t, hostile, elapsed);
-      if (lv) { const w = lv.span * len; surface.drawImage(lv.img, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
+      const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.liveCell(unit, shipFile(unit), hide, unit.bank * 26, t, hostile);
+      if (lv) { const w = lv.span * len; surface.drawImage(lv.img, lv.sx, lv.sy, lv.s, lv.s, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
       const deg = unit.bank * 26 + Math.sin(t * 1.3) * 4 + Math.sin(t * .7) * 2;
       // két szomszédos dőlésképet átúsztat, így nem ugrál
       const rolls = window.ship3d.ROLLS, dc = Math.max(rolls[0], Math.min(rolls[rolls.length - 1], deg)); let fi = 0; while (fi < rolls.length - 2 && rolls[fi + 1] <= dc) fi++;
@@ -1092,6 +1112,7 @@ function ship(unit, hostile, surface = ctx) {
 }
 
 function drawGate(gate) {
+  if (!onScreen(gate, jumpRadius + 40)) return; // a képen kívüli kaput nem rajzoljuk
   const active = transit?.gate === gate;
   const inRange = distance(gate, player) <= jumpRadius;
   ctx.setLineDash([5, 6]);
@@ -1380,7 +1401,7 @@ function render() {
     drawRock(moved);
   });
   maps[sector].gates.forEach(drawGate);
-  if (maps[sector].base) drawMothership(maps[sector].base);
+  if (maps[sector].base && onScreen(maps[sector].base, baseRange + 60)) drawMothership(maps[sector].base);
   // zsákmányok a közös rajzolóval (ship-looks.js · drawLoot): üvegcse, ércek, ládák, eseményládák
   const eventLoot = {winter:'jeg', valentine:'sziv', spring:'tojas', summer:'nap', harvest:'tok'};
   const lootList = [];
@@ -1401,6 +1422,7 @@ function render() {
   for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
   for (const enemy of targets) {
+    if (enemy !== selected && !onScreen(enemy, 260 + 160 * (models[enemy.type]?.size || 1))) continue; // a képen kívül semmi nem látszana belőle
     const near = enemy.gear && enemy.x > viewLeft - 120 && enemy.x < viewRight + 120 && enemy.y > viewTop - 120 && enemy.y < viewBottom + 120;
     if (near) drawAiDrones(enemy, ctx);
     ship(enemy, enemy.faction===undefined);
@@ -1410,24 +1432,22 @@ function render() {
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#5dff9a'); // a kijelölt célpont köre is zöld
     hexShield(enemy);
   }
+  const sceneK = ctx.getTransform().a;
   for (const shot of shots) {
+    if (!onScreen(shot, shot.rocket ? 500 : 90)) continue;
     if (shot.rocket) { drawRocketTrail(ctx, shot); continue; }
     if (shot.style) { drawMonsterShot(ctx, shot); continue; }
     ctx.strokeStyle = shot.color ?? (shot.hostile ? '#ff9878' : shot.guard ? '#a7ffa9' : '#9bd7ff');
     ctx.lineWidth = shot.ammo === 'x6' ? 6 : shot.hostile && !shot.ammo ? 2 : 3;
-    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = shot.ammo === 'x6' ? 18 : 10;
     if (shot.ammo === 'ion') {
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 10;
       const a = Math.atan2(shot.vy, shot.vx);
       for (const back of [0, .016]) { ctx.beginPath(); ctx.ellipse(shot.x - shot.vx * back, shot.y - shot.vy * back, 3, 8, a, 0, tau); ctx.stroke(); }
-      continue;
+      ctx.shadowBlur = 0; continue;
     }
     // lézersugár (Sanyi 2026-12-24: „miért van fehér pötty az elején?”): végig a cella színe, hátul elhalványul, középen világosabb csík; pötty nincs
-    const tail = shot.ammo === 'x6' ? .038 : .026, x0 = shot.x - shot.vx * tail, y0 = shot.y - shot.vy * tail, color = ctx.strokeStyle, w = ctx.lineWidth;
-    const line = (a, b) => { ctx.beginPath(); ctx.moveTo(x0 + (shot.x - x0) * a, y0 + (shot.y - y0) * a); ctx.lineTo(x0 + (shot.x - x0) * b, y0 + (shot.y - y0) * b); ctx.stroke(); };
-    ctx.lineCap = 'round';
-    ctx.globalAlpha = .45; line(0, .5); ctx.globalAlpha = 1; line(.3, 1);
-    ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.globalAlpha = .5; ctx.lineWidth = w * .36; line(.4, .94);
-    ctx.globalAlpha = 1; ctx.lineCap = 'butt'; ctx.strokeStyle = color;
+    const len = Math.max(1, Math.round(Math.hypot(shot.vx, shot.vy) * (shot.ammo === 'x6' ? .038 : .026))), art = laserImage(ctx.strokeStyle, ctx.lineWidth, shot.ammo === 'x6' ? 18 : 10, len, sceneK);
+    ctx.save(); ctx.translate(shot.x, shot.y); ctx.rotate(Math.atan2(shot.vy, shot.vx)); ctx.drawImage(art.img, art.x, -art.h / 2, art.w, art.h); ctx.restore();
   }
   ctx.shadowBlur = 0; ctx.lineWidth = 1;
   if (player.hp) {
@@ -1452,12 +1472,10 @@ function render() {
   drawRangeChip(ctx);
   ctx.globalCompositeOperation = 'lighter';
   for (const spark of sparks) {
-    if (!spark.glow) continue;
+    if (!spark.glow || !onScreen(spark, 60)) continue;
     const t = spark.life / spark.max, r = spark.size * (.4 + t * .6);
     ctx.globalAlpha = Math.min(1, t * 1.6);
-    const g = ctx.createRadialGradient(spark.x, spark.y, 0, spark.x, spark.y, r * 2.2);
-    g.addColorStop(0, '#ffffff'); g.addColorStop(.3, spark.color); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g; ctx.fillRect(spark.x - r * 2.2, spark.y - r * 2.2, r * 4.4, r * 4.4);
+    ctx.drawImage(sparkImage(spark.color), spark.x - r * 2.2, spark.y - r * 2.2, r * 4.4, r * 4.4);
   }
   ctx.globalCompositeOperation = 'source-over';
   for (const spark of sparks) {
@@ -1468,6 +1486,7 @@ function render() {
   ctx.globalAlpha = 1;
   window.chatDraw?.(ctx); // szövegbuborékok, emojik: cset.js
   ctx.restore();
+  window.ship3d?.liveFlush?.(); // az élő hajók közös képe a következő képkockához
 
   { // kerek radar (új felület): a 160×100-as térképet a kör közepére méretezi
     const rw = radar.canvas.width, rh = radar.canvas.height; radar.setTransform(1, 0, 0, 1, 0, 0); radar.clearRect(0, 0, rw, rh);
@@ -1523,7 +1542,7 @@ function render() {
 
 function resize() {
   viewWidth = field.clientWidth; viewHeight = field.clientHeight;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = perfScale(Math.min(2, window.devicePixelRatio || 1), viewHeight);
   field.width = Math.round(viewWidth * dpr); field.height = Math.round(viewHeight * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -1667,6 +1686,7 @@ const warpReduced = matchMedia('(prefers-reduced-motion: reduce)');
 let warpFailed=false;
 function frame(now) {
   requestAnimationFrame(frame); // legelöl: ha egy képkockában hiba van, a játék akkor sem áll meg
+  if (!perfTick(now)) return; // FPS-korlát: ez a kocka kimarad
   const dt = Math.min(.035, (now - last) / 1000);
   last = now;
   window.sndEngine?.(now);

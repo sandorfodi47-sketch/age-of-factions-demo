@@ -163,6 +163,8 @@ Object.assign(shipLooks, {
   nova_smaragdiv: {hull:[[27.0, 0.0], [22.5, 21.5], [18.0, 21.5], [13.5, 21.5], [9.0, 27.4], [4.5, 27.2], [0.0, 26.7], [-4.5, 26.7], [-9.0, 20.8], [-13.5, 22.8], [-18.0, 22.5], [-22.5, 12.6], [-27.0, 0.0]], plates:[], lines:[], lights:[[-10.8,0,2.4]], engines:[[-27.0,2.5]], canopy:[9.4,0,8,2.2]},
   nova_aranykarom: {hull:[[27.0, 0.0], [22.5, 9.3], [18.0, 12.5], [13.5, 11.6], [9.0, 13.0], [4.5, 18.4], [0.0, 17.7], [-4.5, 20.9], [-9.0, 15.5], [-13.5, 20.7], [-18.0, 17.0], [-22.5, 10.2], [-27.0, 0.0]], plates:[], lines:[], lights:[[-10.8,0,2.4]], engines:[[-27.0,2.5]], canopy:[9.4,0,8,2.2]},
 });
+// a rajz eleje és vége a tengelyen, egyszer kiszámolva
+function lookEnds(look) { if (!look.ends) { const xs = lookHull(look).map(p => p[0]); look.ends = [Math.min(...xs), Math.max(...xs)]; } return look.ends; }
 function lookHull(look) { return look.full ??= [...look.hull, ...lookMirror(look.hull).reverse().slice(1, -1)]; }
 function lookPath(surface, points) { surface.beginPath(); points.forEach(([x, y], i) => i ? surface.lineTo(x, y) : surface.moveTo(x, y)); surface.closePath(); }
 // a hajó rajza a saját kinézettel: test, páncéllapok, panelvonalak, pilótafülke, izzó pontok

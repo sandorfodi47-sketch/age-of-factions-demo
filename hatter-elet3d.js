@@ -47,7 +47,7 @@ function pose(m, th) {
 }
 function buildPal(pal) {
   const set = {}; cache[pal] = set;
-  const rr = new THREE.WebGLRenderer({alpha: true, antialias: true, preserveDrawingBuffer: true});
+  const rr = new THREE.WebGLRenderer({alpha: true, antialias: true, preserveDrawingBuffer: true}); rr.debug.checkShaderErrors = false;
   rr.setClearColor(0, 0); rr.outputColorSpace = THREE.SRGBColorSpace;
   const scene = new THREE.Scene();
   scene.add(new THREE.HemisphereLight(0xbcd6ff, 0x1a2240, 1.5));

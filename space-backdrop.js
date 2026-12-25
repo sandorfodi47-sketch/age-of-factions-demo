@@ -524,7 +524,7 @@ void main(){
       function unbindAttribs() { for (let i = 0; i < 4; i++) gl.disableVertexAttribArray(i); }
 
       function render(o) {
-        const dpr = Math.min(o.coarse ? 1.25 : 1.5, window.devicePixelRatio || 1);
+        const base = Math.min(o.coarse ? 1.25 : 1.5, window.devicePixelRatio || 1), dpr = typeof perfScale === 'function' ? perfScale(base, o.h) : base;
         const W = Math.max(1, Math.round(o.w * dpr)), H = Math.max(1, Math.round(o.h * dpr));
         if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
         if (fbW !== W || fbH !== H) {

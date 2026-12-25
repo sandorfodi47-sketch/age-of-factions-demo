@@ -293,8 +293,8 @@ h2{font-size:var(--fs3)}
 .skill-card .info-btn{display:grid;place-items:center}
 .module-pic{float:left;margin:0 8px 4px 0}.module-pic svg{width:36px;height:36px}
 .cauldron-line .card-pic svg{width:28px;height:28px;vertical-align:middle}
-.skill-card{width:98px}.skill-card b{overflow-wrap:anywhere;hyphens:auto;max-width:100%}
-.skill-tree{grid-template-columns:1fr}.skill-card{width:112px}.skill-card b{overflow-wrap:normal}
+.skill-card{width:126px}.skill-card b{overflow-wrap:anywhere;hyphens:auto;max-width:100%}
+.skill-tree{grid-template-columns:1fr}.skill-card{width:126px}.skill-card b{overflow-wrap:normal}
 .drone-slots{display:flex;gap:4px;justify-content:center}
 .drone-slot{width:34px;height:34px;padding:2px;display:grid;place-items:center;border:1px dashed #5ad1ff70;background:#0a1626;color:#5ad1ff;font-size:var(--fs2)}
 .drone-slot.full{border-style:solid}.drone-slot svg{width:28px;height:28px}

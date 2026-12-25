@@ -505,6 +505,10 @@ body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibi
 #reset-dialog div{display:flex;gap:10px;justify-content:flex-end}
 #reset-dialog button{min-height:42px;padding:8px 18px;border:1px solid #5c80a0;border-radius:8px;background:#0b1622;color:#e4e7eb;font:700 15px system-ui;cursor:pointer}
 #settings-panel{max-height:calc(100vh - 104px);overflow-y:auto}
+#settings-panel select{flex:none;width:158px;height:32px;padding:0 6px;border:1px solid #5c80a0;border-radius:8px;background:#0b1622;color:#e4e7eb;font:600 13px system-ui;cursor:pointer}
+#settings-panel small{font-size:12px;line-height:1.35;color:#b9c5d2}
+#fps-meter{position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:6;padding:2px 9px;border-radius:7px;background:#0a1424cc;color:#8dffb0;font:700 13px ui-monospace,Consolas,monospace;white-space:nowrap;pointer-events:none}
+#fps-meter.mid{color:#ffd23c}#fps-meter.low{color:#ff8a7a}
 #settings-panel .set-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #settings-panel .set-grid button{padding:6px 8px;font-size:13px}
 #settings-panel .set-far b{display:block;font-size:12px;color:#8ff0ff}
