@@ -77,7 +77,7 @@ window.PD = (() => {
 
   // ---------- Szerelődokk ----------
   // a vázlat fajtái → a játék tárolói. Név = a tárgy játékbeli neve; IT[név] = [fajta, fokozat], ITF[név] = ikonfájl
-  const CPUT = {rocketTurbo:4, autoRocket:5, ammoBuy:3, mine1:4, mine2:6, cargo2:3, rocketBuy:3, instaShield:5, petRepair:4, jumper:6, napvihar_cpu:6, orbastya_cpu:6, sarkifeny_cpu:6};
+  const CPUT = {rocketTurbo:4, autoRocket:5, ammoBuy:3, mine1:4, mine2:6, cargo2:3, rocketBuy:3, instaShield:5, petRepair:4, jumper:6, autopilot:5, napvihar_cpu:6, orbastya_cpu:6, sarkifeny_cpu:6};
   const lName = (lv, f) => launcherName(lv, f);
   const PF = id => '../../proto/premium/' + id, glbOf = f => f.replace(/^\.\.\/\.\.\/proto\/premium\//, '../../proto/m3/premium/');
   const lIcon = (lv, f) => launchers[lv].prem ? PF(launchers[lv].prem) : ['raketaveto-i', 'raketaveto-ii', 'sarkanyveto', 'harmas-orveny'][lv - 1] + '-' + (f || 1);
@@ -348,7 +348,7 @@ window.PD = (() => {
   function mk(name, ic, have, o = {}) {
     const ii = iconInfo(ic), eqk = /^eq_(.+)$/.exec(ic)?.[1], tier = o.tier || (eqk && equipByKey[eqk] ? itemTier(equipByKey[eqk]) : ii.tier || romanTier(name));
     const price = o.price || 0, cr = o.crystals || 0, x = [name, 'lada', Math.max(1, Math.min(6, tier)), have, price || cr, o.kind || '', o.desc || ''];
-    Object.assign(x, {col:/^launcher/.test(ic) && o.tier || tierColor(name), g:ii.g, glb:ii.g || (ii.f && !/^(fejlett-pancel|lemezlada)/.test(ii.f) && !window.PROTO_NOG?.has(ii.f) ? new URL('items/glb/' + glbOf(ii.f) + '.glb', location.href).href : null), hv:o.hv || '', img:ii.img, svg:ii.svg ? ii.svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="100%" height="100%"') : '', cur:!price && cr ? 'c' : '', run:o.run, sell:o.sell, sellText:o.sellText, act:o.act, dis:o.dis, single:o.single});
+    Object.assign(x, {col:/^launcher/.test(ic) && o.tier || tierColor(name), g:ii.g, glb:ii.g || (ii.f && !/^(fejlett-pancel|lemezlada)/.test(ii.f) && !window.PROTO_NOG?.has(ii.f) ? new URL('items/glb/' + glbOf(ii.f) + '.glb', location.href).href : null), hv:o.hv || '', img:ii.img, svg:ii.svg ? ii.svg.replace('viewBox="0 0 24 24"', 'viewBox="0 0 24 24" width="100%" height="100%"') : '', cur:!price && cr ? 'c' : '', run:o.run, sell:o.sell, sellText:o.sellText, act:o.act, dis:o.dis, single:o.single, alt:o.alt});
     x.nt = !!(useRow(ic) || /^form_/.test(ic)) && !/(^|\s)(I|II|III|IV|V|VI)(\s|$)/.test(name); // aminek nincs fokozata, arra nem írunk római számot
     return x;
   }
@@ -397,7 +397,7 @@ window.PD = (() => {
         if (row) sec.row = row;
         const fajta = (o.info || []).find(r => r[0] === 'Fajta')?.[1];
         const it = mk(o.name + (o.qty ? ' ' + o.qty : ''), o.icon, typeof o.have === 'number' ? o.have : 0,
-          {price:o.price, crystals:o.crystals, kind:group(title, o.icon), desc:(typeof o.have === 'string' && o.have ? o.have + ' · ' : '') + rowsText(o.info), fajta, tier:o.tier, run, sell, sellText:o.sellText, act:o.action, dis:o.disabled, single:o.single, hv:typeof o.have === 'string' ? o.have : ''});
+          {price:o.price, crystals:o.crystals, kind:group(title, o.icon), desc:(typeof o.have === 'string' && o.have ? o.have + ' · ' : '') + rowsText(o.info), fajta, tier:o.tier, run, sell, sellText:o.sellText, act:o.action, dis:o.disabled, single:o.single, alt:o.alt, hv:typeof o.have === 'string' ? o.have : ''});
         it.ord = row ? row[2].indexOf(o.icon) : 0; sec[1].push(it);
       }
       return card;
@@ -499,10 +499,10 @@ window.PD = (() => {
   function ftBuy(list, name) {
     if (!ftLocal) return name + ' · a valódi pénzes fizetés még nincs bekötve';
     if (!list) return name + ' · ez már a tiéd, a Kinézet lapon felveheted';
-    const L = list.split(',').map(x => x.split(':')), one = L.filter(([id]) => /_(cpu|repair)$/.test(id) || droneFormations[id]);
+    const L = list.split(',').map(x => x.split(':')), one = L.filter(([id]) => /_(cpu|repair)$|^autopilot$/.test(id) || droneFormations[id]);
     if (one.length === L.length && one.every(([id]) => ftHave(id))) return name + ' · ez már megvan, egy elég belőle';
     for (const [id, n] of L) ftGive(id, +n || 1);
-    save(); return 'Ingyen a tiéd (saját gép): ' + name + ' · a Raktárban van';
+    save(); return 'Ingyen a tiéd (saját gép): ' + name + (L.length === 1 && cpuOn(L[0][0]) ? ' · beszerelve' : ' · a Raktárban van');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
   return {fitAll, ftBuy, ftHave, design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, gain, gainOf, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};

@@ -196,6 +196,16 @@
       const wrap = make('div', {id: 'ug-radar-wrap'});
       sc.prepend(btns); sc.append(wrap);
       for (const id of ['settings-btn', 'pause']) { const b = $id(id); if (b) btns.append(b); }
+      { // nagyító gomb: az egész pálya nagyban, a radar mellett (Sanyi 2026-12-25)
+        const lupe = j => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="10" cy="10" r="6.6"/><path d="M15 15l5.6 5.6M7 10h6' + (j ? 'M10 7v6' : '') + '"/></svg>';
+        const nb = make('button', {id: 'ug-nagyterkep', type: 'button'}, btns), nt = make('div', {id: 'ug-nt', hidden: true}, document.querySelector('main') || document.body), fej = make('div', {className: 'fej'}, nt), cim = make('div', {className: 'cim'}, fej), hova = make('span', {className: 'hova'}, fej), indul = make('button', {type: 'button', className: 'indul', hidden: true}, fej), vaszon = make('canvas', {}, nt);
+        const allit = be => { nt.hidden = !be; nagyTerkep = be ? vaszon : null; if (!be) terkepJel = null; nb.innerHTML = lupe(!be); nb.title = be ? 'Nagy térkép bezárása' : 'Nagy térkép: az egész pálya'; nb.setAttribute('aria-label', nb.title); if (be) { vaszon.style.aspectRatio = width + ' / ' + height; } };
+        allit(false); nb.addEventListener('click', () => { allit(nt.hidden); nb.blur(); });
+        vaszon.addEventListener('pointerdown', e => { if (e.button === 0) terkepCel(e); }); vaszon.setAttribute('aria-label', 'Nagy térkép: kattintással cél jelölhető ki');
+        setInterval(() => { if (!nt.hidden) { const t = maps[sector]?.name || ''; if (cim.textContent !== t) cim.textContent = t; const c = terkepJelMost(), k = c ? Math.round(c.x / 10) + ',' + Math.round(c.y / 10) + c.ok + c.megy : ''; if (fej.dataset.k !== k) { fej.dataset.k = k; indul.hidden = !c; hova.innerHTML = c ? robotFej + 'X ' + Math.round(c.x / 10) + ' · Y ' + Math.round(c.y / 10) : 'Kattints a térképre, hová menjen a hajó'; fej.className = 'fej' + (c ? c.ok ? ' ok' : ' nem' : ''); indul.textContent = c?.megy ? 'Megállás' : 'Indulás'; } } }, 100);
+        indul.addEventListener('click', () => { terkepIndul(); indul.blur(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && !nt.hidden && mode === 'play' && !document.querySelector('dialog[open]') && !document.getElementById('p')?.getBoundingClientRect().width) { e.preventDefault(); e.stopImmediatePropagation(); allit(false); } }, true);
+      }
       const map = $id('open-starmap'); if (map) map.hidden = true; // a vázlatban a radar mellett nincs térképgomb: a Térkép a méhsejt menüben van
       wrap.append(rc); const co = $id('radar-coords'); if (co) wrap.append(co);
       const hw = $id('hud-where'); if (hw) wrap.append(hw); // hol vagy: a radar alatt

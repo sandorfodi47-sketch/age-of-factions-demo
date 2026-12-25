@@ -151,7 +151,7 @@ const tierMult = [1, 1.1, 1.2, 1.3, 1.45, 1.6], tierPrice = [1, 2, 3.5, 6, 10, 1
 // A fokozatos lézereknél a kép sarkában színes pont jelzi a fokozatot; a vetőknél a Codex mind a 6 színt megcsinálta.
 const iconPng = {"repair2": "javito-ii", "repair3": "javito-iii", "shieldup1": "pajzstolto", "shieldup2": "pajzstolto-ii", "shieldup3": "pajzstolto-iii", "xenit": "xyrium", "crystals": "csillagsziv", "dust": "lumenpor", "logbook": "fedelzeti-naplo", "gatePart": "kapudarab", "key": "kalozkulcs", "alloy": "ferrolit", "glowstone": "pyronit", "hardAlloy": "nexalit", "starSteel": "solarium", "gel": "nyalkagel", "prism": "prizmako", "plasma": "plazmaszal", "scrapIron": "roncsvas", "cube": "kockakristaly", "gold": "kalozarany", "cable": "fenykabel", "nanocase": "nanohaz", "socket": "prizmafoglalat", "condenser": "nanosurito", "hybrid": "hibrid-processzor", "transistor": "mikrotranzisztor", "laser": "alapcella", "pulse": "kettos-cella", "x3": "harmas-cella", "x4": "negyes-cella", "x6": "viharcella", "ion": "pajzsszivo", "xa": "szornyolo", "pvp": "vadaszcella", "heal": "javito-toltet", "rocket": "raketa-i", "rocket2": "raketa-ii", "rocket3": "raketa-iii", "rocket4": "raketa-iv", "rslow": "lassito-raketa", "rblind": "vakito-raketa", "rfreeze": "fagyaszto-raketa", "rpierce": "panceltoro-raketa", "eco": "sorozatraketa", "hstrm": "jegeso", "ubr": "szornyirto", "sar1": "pajzsszivo-sorozat-i", "sar2": "pajzsszivo-sorozat-ii", "bomb": "bomba", "mine": "akna", "mpierce": "panceltoro-akna", "mshield": "pajzsbonto-akna", "mslow": "lassito-akna", "mreveal": "felfedo-akna", "emp": "zavaro-impulzus", "homejump": "hazaugro", "cpucloak": "alcazas", "rangechip": "hatotav-chip", "fws": "kis-tuzijatek", "fwm": "kozepes-tuzijatek", "fwl": "nagy-tuzijatek", "repair": "javito", "boost": "hajtomu-lila", "eq_laser1": "szikra-i", "eq_needle": "tuske", "eq_hunt1": "vadaszsugar-i", "eq_laser2": "szikra-ii", "eq_hunt2": "vadaszsugar-ii", "eq_medlaser": "javito-lezer", "eq_laser3": "szikra-iii", "eq_engine1": "hajtomu-i", "eq_engine2": "hajtomu-ii", "eq_engine3": "hajtomu-iii", "eq_engine4": "hajtomu-iv", "eq_engine5": "hajtomu-v", "eq_engine6": "hajtomu-vi", "eq_shield1": "pajzsgenerator-i", "eq_shield2": "pajzsgenerator-ii", "eq_shield3": "pajzsgenerator-iii", "eq_shield4": "pajzsgenerator-iv", "eq_shield5": "pajzsgenerator-v", "eq_shield6": "pajzsgenerator-vi", "instaShield": "villampajzs", "ore0": "ferron", "ore1": "nebulit", "ore2": "pyrion", "wisp": "lidercfeny", "credits": "galaktikus-erme-g", "xp": "tapasztalat-tp", "obr": "pilotavadasz", "cbr": "viharszivo", "repbot1": "javitorobot-i", "repbot2": "javitorobot-ii", "repbot3": "javitorobot-iii", "repbot4": "javitorobot-iv", "cpu_rocketTurbo": "raketagyorsito", "cpu_autoRocket": "automata-raketa", "cpu_ammoBuy": "loszerpotlo", "cpu_mine1": "turboakna-i", "cpu_mine2": "turboakna-ii", "cpu_cargo2": "raktarsurito", "cpu_rocketBuy": "raketapotlo", "cpu_instaShield": "villampajzs", "cpu_petRepair": "szarnyseged-javito"};
 // Xenorit-csomag (Codex Xenorit-3D, 2026-12-20): szilánk, palack, 1–6 palackos rekesz, Ugrómodul (a műszerfali dokk)
-Object.assign(iconPng, {xshard:'xenorit-szilank', xvial:'xenorit-palack', cpu_jumper:'ugromodul', xpack1:'xenorit-rekesz-1', xpack2:'xenorit-rekesz-2', xpack3:'xenorit-rekesz-3', xpack4:'xenorit-rekesz-4', xpack5:'xenorit-rekesz-5', xpack6:'xenorit-rekesz-6'});
+Object.assign(iconPng, {xshard:'xenorit-szilank', xvial:'xenorit-palack', cpu_jumper:'ugromodul', cpu_autopilot:'robotpilota-processzor', xpack1:'xenorit-rekesz-1', xpack2:'xenorit-rekesz-2', xpack3:'xenorit-rekesz-3', xpack4:'xenorit-rekesz-4', xpack5:'xenorit-rekesz-5', xpack6:'xenorit-rekesz-6'});
 function iconPngFor(name) {
   let m = /^(eq_.+)_f([2-6])$/.exec(name); if (m && iconPng[m[1]]) return [iconPng[m[1]], +m[2]];
   m = /^launcher([5-7])(?:_f\d)?$/.exec(name); if (m) return ['../../proto/premium/' + ['napvihar', 'orbastya', 'sarkifeny'][m[1] - 5] + '_pod', 0];
@@ -807,6 +807,8 @@ const cpuList = [
   {key:'petRepair', name:'M.I.R.A.-javító', text:'ha lelövik a M.I.R.A.-t, magától megjavítja (a javítás árát kifizeti)', crystals:5000},
   // Sanyi 2026-12-20: bolti tárgy, a Szerelődokkba kerül; a Térképen bármelyik pályára ugrik, ugrásonként 1 Xenorit-palack
   {key:'jumper', name:'Ugrómodul', text:'a Térképen bármelyik pályára átugrik (a boss-pályára nem); ugrásonként 1 Xenorit-palackot használ el', crystals:10000},
+  // Sanyi 2026-12-25: a nagy térképen kattintva odarepül; háromféleképpen vehető meg (G, Csillagszív vagy Ft), egyszer, örökre
+  {key:'autopilot', ft:299, price:1000000, alt:25000, name:'Robotpilóta-processzor', text:'a nagy térképen (nagyító gomb a radar mellett) bárhová kattintasz, a hajó magától odarepül; örökre a tiéd marad'},
   {key:'napvihar_cpu', prem:1, name:'Tűzvezető', text:'a rakéták és a rakétavető 8%-kal rövidebb idő alatt tölt'},
   {key:'orbastya_cpu', prem:1, name:'Strázsa', text:'találat után a pajzs 1 mp-cel hamarabb kezd visszatölteni'},
   {key:'sarkifeny_cpu', prem:1, name:'Iránytű', text:'Ugrómodul is (ugrásonként 1 Xenorit-palack), és a kapuugrás 10%-kal rövidebb'}
@@ -893,6 +895,7 @@ function cpuIcon(c, sym) {
 }
 const rocketSym = '<path d="M9 15l5-5m-3-1l4-2-2 4M9.3 12.7l2 2M8 16l1-1" />';
 icons.cpu_rocketTurbo = cpuIcon('#ff9a3a', rocketSym + '<path d="M7 9.5h2.5M7 11.5h1.8"/>');
+icons.cpu_autopilot = cpuIcon('#4dff88', '<rect x="7.5" y="8.5" width="9" height="6.5" rx="1.5"/><path d="M12 8.5V6M10 11.5h.1M14 11.5h.1"/>');
 icons.cpu_autoRocket = cpuIcon('#ff5a4a', '<circle cx="12" cy="11" r="4"/><path d="M12 5.8v2M12 14v2M6.8 11h2M15 11h2"/><circle cx="12" cy="11" r=".6" fill="#ff5a4a"/>');
 icons.cpu_ammoBuy = cpuIcon('#4ad8ff', '<rect x="9.5" y="7.5" width="3" height="7" rx="1"/><path d="M15.5 8.5a4 4 0 1 1-1-1.8M15.6 6.4v2.2h-2.2"/>');
 icons.cpu_rocketBuy = cpuIcon('#ffb566', '<path d="M8.5 14.5l3.5-3.5m-2-.8l3-1.6-1.5 3"/><path d="M16 9a4.3 4.3 0 1 1-1.2-2M15.2 5v2.3H13"/>');
@@ -1849,6 +1852,13 @@ function buildCpuShop(content, text, button, redraw) {
   for (const c of cpuList) {
     if (c.prem) continue;
     const owned = !!profile.cpu?.[c.key];
+    if (c.alt) { // többféle pénzért is megvehető: a kártyán az, amire futja, a részleteknél mind
+      const vesz = (p, k) => () => { if (profile.cpu?.[c.key] || profile.credits < p || profile.crystals < k) return; profile.credits -= p; profile.crystals -= k; profile.cpu = {...profile.cpu, [c.key]: true}; const inst = cpuInstall(c.key, true); saveProfile(); notify(c.name + (inst ? ' beszerelve' : ' megvéve · a processzorhelyek tele, a Szerelődokkban cserélheted')); redraw(); };
+      const cs = !owned && profile.credits < c.price && profile.crystals >= c.alt;
+      itemCard(grid, {icon:'cpu_' + c.key, name:c.name, price:cs ? 0 : c.price, crystals:cs ? c.alt : 0, have:owned ? 'megvan' : '', info:[['Hatás', c.text]], single:true, disabled:owned || !cs && profile.credits < c.price, buy:cs ? vesz(0, c.alt) : vesz(c.price, 0),
+        alt:owned ? null : [{cur:'', ar:c.price, ok:profile.credits >= c.price, run:vesz(c.price, 0)}, {cur:'c', ar:c.alt, ok:profile.crystals >= c.alt, run:vesz(0, c.alt)}, {cur:'ft', ar:c.ft, ok:true, id:c.key}]});
+      continue;
+    }
     itemCard(grid, {icon:'cpu_' + c.key, name:c.name, price:c.price || 0, crystals:c.crystals || 0, have:owned ? 'megvan' : '', info:[['Hatás', c.text], ['Ki- és bekapcsolás', 'a Felszerelés lapon']],
       disabled:owned || profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0), buy:() => {
       if (owned || profile.credits < (c.price || 0) || profile.crystals < (c.crystals || 0)) return;
@@ -2388,14 +2398,17 @@ icons.heal = '<rect x="4" y="6" width="16" height="12" rx="3" fill="#0d2a1a" str
 // a prémium tárgyak képe: proto/premium, modellje: proto/m3/premium
 for (const f of ['napvihar', 'orbastya', 'sarkifeny']) for (const [k, i] of [['laser', 'eq_'], ['drive', 'eq_'], ['shield', 'eq_'], ['cpu', 'cpu_'], ['pod', ''], ['repair', ''], ['plate', ''], ['armor', '']]) { const id = f + '_' + k; iconPng[i + id] = '../../proto/premium/' + id; icons[i + id] = '<image href="proto/premium/' + id + '.png" x="0" y="0" width="24" height="24"/>'; }
 const slotTable = {...{"szikra": [1, 1], "uj_smaragdsiklo": [7, 7], "uj_hangyaleso": [9, 9], "uj_saska": [5, 5], "uj_ormanyos": [4, 4], "uj_imakarom": [11, 11], "uj_zummogo": [3, 3], "uj_lombszarny": [6, 6], "uj_ikervilla": [8, 8], "uj_ikerhordo": [10, 10], "uj_voros_tartalyos": [7, 7], "uj_rezsolyom": [15, 15], "uj_homoki_futar": [13, 13], "uj_aranyollo": [14, 14], "uj_pajzskorong": [15, 15], "uj_ordarda": [15, 15], "uj_viharkarom": [15, 15], "uj_hattyu": [15, 15], "uj_ikerpajzs": [15, 15], "uj_szarvasbogar": [15, 15], "uj_szitakoto": [15, 15], "uj_forgoszel": [15, 15], "uj_holdkapu": [15, 15], "uj_hosiraly": [15, 15], "uj_gyuruszarny": [15, 15], "uj_torlevel": [15, 15], "uj_haromszel": [15, 15]}, ...Object.fromEntries(['tok','jeg','tojas','nap','arny','sziv','sakura','mely','denever','fenyo','csillag','skarabeusz'].flatMap(g => [[`ev_${g}_a`,[6,6]],[`ev_${g}_b`,[9,9]]])), swift:[1,1], sail:[2,2], forge:[2,2], hawk:[3,3], rover:[3,3], wasp:[4,5], maul:[4,5], raven:[6,6], colossus:[10,10], nova_rozsdafark:[4,4], nova_sarlo:[4,5], nova_deltaszel:[5,5], nova_esthajnal:[5,6], nova_albatrosz:[7,7], nova_napsolyom:[8,8], nova_jegvilla:[9,9], nova_smaragdiv:[10,10], nova_aranykarom:[12,12]};
-function shipSlots(type) { return slotTable[type] || [15,15]; }
+// lézerhely: a táblázat fölött +1, és 25 szintenként még +1 (Sanyi 2026-12-25). A sebzésben a többlet lézer annyit ér, mint egy drónban lévő (laserFactor),
+// így a kis hajó nem lesz túl erős, a régi felszerelés pedig nem gyengül
+function laserBase(type) { return (slotTable[type] || [15,15])[0]; }
+function shipSlots(type) { const [l, g] = slotTable[type] || [15,15]; return [l + 1 + Math.floor(hullLevel(type) / 25), g]; }
 // Sanyi 2026-12-20 (Szerelődokk, fő prototípus): a hajtóműnek külön helye van (nem a pajzsgenerátorok közt),
 // és a processzoroknak is. Csak a beszerelt processzor működik.
 // Hajtómű- és processzorhely a hajó szintje szerint (Sanyi 2026-12-25: a kicsin kevés, a nagyon bőven; a 98-as hajó 100-nak számít):
-// hajtómű 2, 20 szintenként +1 (legfeljebb 7) · processzor 6, 15 szintenként +1 (legfeljebb 12). A helyek rajza: worker/proto_dokk.py
+// hajtómű 3, 20 szintenként +1 (legfeljebb 8) · processzor 8, 15 szintenként +1 (legfeljebb 14). A helyek rajza: worker/proto_dokk.py
 function hullLevel(type) { const l = models[type]?.level || 0; return l >= 98 ? 100 : l; }
-function driveSlots(type) { return 2 + Math.floor(hullLevel(type) / 20); }
-function cpuSlots(type) { return 6 + Math.floor(hullLevel(type) / 15); }
+function driveSlots(type) { return 3 + Math.floor(hullLevel(type) / 20); }
+function cpuSlots(type) { return 8 + Math.floor(hullLevel(type) / 15); }
 function isDrive(key) { const e = equipByKey[key]; return !!e && e.kind === 'gen' && !e.shield && !!e.speed; }
 function gearList(gear, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? gear.lasers : isDrive(key) ? gear.drives : gear.gens; }
 function slotsFor(type, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? shipSlots(type)[0] : isDrive(key) ? driveSlots(type) : shipSlots(type)[1]; }
@@ -2744,13 +2757,14 @@ setTimeout(() => { if (profile.gearResetNote) { delete profile.gearResetNote; sa
 function usedItems(key) { gearStart(); return gearList(gearOf(hull), key).filter(k => k === key).length + sideUse(key); }
 function freeItems(key) { return (profile.items[key] || 0) - usedItems(key); }
 function laserFactor(target) {
-  const gear = gearOf(hull), slots = shipSlots(hull)[0];
+  const gear = gearOf(hull), slots = laserBase(hull);
   const pilot = target && target.faction !== undefined;
-  const t = pieceTaker(), sum = gear.lasers.reduce((total, key) => { const l = equipByKey[key]; return total + (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power) * (l.vsShield && target?.shield > 0 ? l.vsShield : 1) * t(key); }, 0);
+  const t = pieceTaker(), own = gear.lasers.map(key => { const l = equipByKey[key]; return (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power) * (l.vsShield && target?.shield > 0 ? l.vsShield : 1) * t(key); }).sort((a, b) => b - a);
+  const sum = own.slice(0, slots).reduce((a, b) => a + b, 0), plus = own.slice(slots).reduce((a, b) => a + b, 0); // plus: a többlethelyek lézerei
   const extra = droneGear('laser').reduce((total, [l, k]) => total + k * (pilot ? (l.pvp || l.power) : target ? l.power * (l.alien || 1) : l.power) * (l.vsShield && target?.shield > 0 ? l.vsShield : 1) * t(l.key), 0);
   // a drónok lézerei minden hajón egy 15 helyes hajóhoz mérten adnak, hogy a kis hajókon se legyenek túl erősek
   const f = formation(), vs = pilot ? f.pvp : target ? f.npc : 1;
-  return (.3 + .7 * sum / (65 * slots) + .7 * extra / (65 * 15)) * (droneSet('red') ? 1.1 : 1) * f.laser * vs;
+  return (.3 + .7 * sum / (65 * slots) + .7 * (extra + plus) / (65 * 15)) * (droneSet('red') ? 1.1 : 1) * f.laser * vs;
 }
 function shieldGens() { const blue = 1 + drones().filter(d => d.skin === 'blue').length / Math.max(1, drones().length) * .15; const t = pieceTaker(); return [...gearOf(hull).gens.map(key => equipByKey[key]).filter(g => g.shield).map(g => ({...g, shield:g.shield * t(g.key)})), ...droneGear('shield').map(([g, k]) => ({...g, shield:g.shield * t(g.key) * k * blue * shipSlots(hull)[1] / 15}))]; }
 function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield, 0); return .3 + .7 * Math.sqrt(sum / (1000 * shipSlots(hull)[1])); }
@@ -4117,7 +4131,7 @@ const atlas = window.GALAXIS.palyak;
 // palackonként 10 szilánk és 2 óra; a kész palackot kis díjért (2000 G) lehet elvinni. A Boltban drágán, Csillagszívért is kapható, 1–6 palackos rekeszben.
 // (Az árak, az idő és az esélyek Claude javaslata, Sanyi még átírhatja.)
 const xshardName = 'Xenorit-szilánk', xvialName = 'Xenorit-palack';
-const XENO = {perVial:10, hours:2, fee:2000, packs:[[1,300],[2,580],[3,840],[4,1080],[5,1300],[6,1500]]};
+const XENO = {perVial:10, hours:2, fee:2000, packs:[[1,5000],[2,9700],[3,14000],[4,18000],[5,21700],[6,25000]]};
 const romanN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
 function xenoRef() { profile.xref ??= {queue:0, start:0, ready:0}; return profile.xref; }
 function xenoSettle() {

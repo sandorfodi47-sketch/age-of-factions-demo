@@ -138,6 +138,9 @@ function palyaRadar(RX, RY) {
     radar.lineWidth = .95; radar.beginPath(); for (const v of vonalak) v.forEach(([a, b], i) => radar[i ? 'lineTo' : 'moveTo'](x + a, y + b)); radar.stroke(); }
   radar.restore();
 }
+// a nagy térkép feliratai az épületek jelei alatt
+const palyaJelNev = {kereskedo:'Eseménybolt', piac:'Feketepiac', banya:'Bánya', finomito:'Finomító'};
+function palyaNevLista(nev) { for (const [k, p] of Object.entries(palyaHely[szerep()] || {})) if (palyaJel[k]) nev(p, palyaJelNev[k], '#ffffff', 6); }
 // épületre nem kerül zsákmány és nem születik szörny; a feketepiac körébe sem születik
 function palyaTiltott(spot, szorny) {
   const z = szerep(), H = palyaHely[z]; if (!H) return false;

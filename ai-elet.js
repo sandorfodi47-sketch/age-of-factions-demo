@@ -88,12 +88,12 @@ const aiShields = equipItems.filter(e => e.shield && !e.prem).sort((a, b) => b.s
 const aiDrives = equipItems.filter(e => e.kind === 'gen' && e.speed && !e.prem).sort((a, b) => b.speed - a.speed);
 function aiTake(items, list, n) { const out = []; for (const e of list) for (let k = Math.min(items[e.key] || 0, n - out.length); k > 0; k--) out.push(e); return out; }
 function aiBuild(hullKey, items, droneList, petState, plates, mod, form = 'alap') {
-  const F = aiFormMult(form, droneList.length), base = models[hullKey], m = {...base, hp:Math.round(base.hp * F.hp), shield:base.shield * F.shield}, [L, G] = shipSlots(hullKey);
+  const F = aiFormMult(form, droneList.length), base = models[hullKey], m = {...base, hp:Math.round(base.hp * F.hp), shield:base.shield * F.shield}, [L, G] = shipSlots(hullKey), B = laserBase(hullKey);
   const dl = [], dg = []; droneList.forEach((d, i) => { for (let k = 0; k < droneTypes[d.type].slots; k++) (i % 2 ? dg : dl).push(droneBonus(d)); });
   const petOn = petState && petState.fuel > 0;
   const guns = aiTake(items, aiGuns, L + dl.length + (petOn ? 1 : 0)), gens = aiTake(items, aiShields, G + dg.length), drives = aiTake(items, aiDrives, driveSlots(hullKey));
   const vsA = e => e.power * (e.alien || 1), vsP = e => e.pvp || e.power, petGun = petOn && guns.length > 1 ? guns.pop() : null;
-  const factor = f => .3 + .7 * guns.slice(0, L).reduce((t, e) => t + f(e), 0) / (65 * L) + .7 * guns.slice(L).reduce((t, e, i) => t + f(e) * dl[i], 0) / (65 * 15);
+  const factor = f => .3 + .7 * guns.slice(0, B).reduce((t, e) => t + f(e), 0) / (65 * B) + .7 * guns.slice(B, L).reduce((t, e) => t + f(e), 0) / (65 * 15) + .7 * guns.slice(L).reduce((t, e, i) => t + f(e) * dl[i], 0) / (65 * 15);
   const own = gens.slice(0, G).reduce((t, e) => t + e.shield, 0), extra = gens.slice(G).reduce((t, e, i) => t + e.shield * dg[i] * G / 15, 0), sum = own + extra;
   const fa = factor(vsA) * F.laser * F.npc, fp = factor(vsP) * F.laser * F.pvp, boost = (laserMagSize * m.cadence * laserBurstPace + laserReloadTime) / (laserMagSize * m.cadence);
   const shield = Math.round(m.shield * (.3 + .7 * Math.sqrt(sum / (1000 * G)))), armor = plates[0] * plateTiers[plates[1]].v;
@@ -246,11 +246,11 @@ function aiHops(from, to) { // hány kapuugrás; a gépi pilóták sokszor kérd
   const row = (aiHops.memo ||= {})[from] ||= (() => { const d = {[from]:0}, q = [from]; while (q.length) { const s = q.shift(); if (maps[s].bossMap && s !== from) continue; for (const g of maps[s].gates) if (!(g.to in d)) { d[g.to] = d[s] + 1; q.push(g.to); } } return d; })();
   return row[to] ?? 99;
 }
-// messziről haza Hazaugróval, háborúba Xenorit-palackkal, ugyanazon az áron, mint a játékos (7500 G, illetve 300 Csillagszív; az Ugrómodul 10 000)
+// messziről haza Hazaugróval, háborúba Xenorit-palackkal, ugyanazon az áron, mint a játékos (7500 G, illetve 5000 Csillagszív; az Ugrómodul 10 000)
 function aiWarp(p) {
   if (p.goal == null || p.goal === p.sector || maps[p.goal].bossMap || aiHops(p.sector, p.goal) < 4) return false;
   if (aiC(p).heal && p.goal === factionHome(p.faction)) { if (p.g < 7500) return false; p.g -= 7500; }
-  else if (p.war) { const ar = 300 + (p.jump ? 0 : 10000); if (p.c < ar) return false; p.c -= ar; p.jump = 1; }
+  else if (p.war) { const ar = XENO.packs[0][1] + (p.jump ? 0 : 10000); if (p.c < ar) return false; p.c -= ar; p.jump = 1; }
   else return false;
   return aiHop(p, p.goal);
 }

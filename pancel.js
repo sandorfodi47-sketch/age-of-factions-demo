@@ -165,7 +165,7 @@ function ftGive(id, n = 1) {
   if (equipByKey[id]) profile.items = {...profile.items, [id]:(profile.items?.[id] || 0) + n};
   else if (pi >= 0) armorState().plates[pi] += n; else if (mi >= 0) armorState().mods[mi] += n;
   else if (li >= 0) for (let i = 0; i < n; i++) (profile.spareLaunchers ||= []).push([li, 6]);
-  else if (cpuList.some(c => c.key === id && c.prem)) profile.cpu = {...profile.cpu, [id]:true};
+  else if (cpuList.some(c => c.key === id && (c.prem || c.ft))) { profile.cpu = {...profile.cpu, [id]:true}; if (id === 'autopilot') cpuInstall(id, true); }
   else if (repairBots.some(b => b?.prem === id)) profile.bots = {...profile.bots, [id]:true};
   else if (droneFormations[id]?.premium) profile.formations = {...profile.formations, [id]:true};
   else return false;

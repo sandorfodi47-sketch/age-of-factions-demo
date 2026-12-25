@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const field = $('field');
 const ctx = field.getContext('2d');
-const radar = $('radar').getContext('2d');
+let radar = $('radar').getContext('2d'); // rajzoláskor rövid időre a nagy térképé (nagyTerkepRajz)
 const tau = Math.PI * 2;
 // A szektorok a régi méret négyszeresei (1800×1150 → 7200×4600)
 const width = 7200;
@@ -334,7 +334,8 @@ function hudFrame() {
     if (maxShield) { $('target-shield').style.width = ((t.shield || 0) / maxShield * 100) + '%'; $('target-shield-text').textContent = num(t.shield || 0) + ' / ' + num(maxShield); }
   }
   slotCooldowns();
-  $('radar-coords').textContent = 'X ' + Math.round(player.x / 10) + ' · Y ' + Math.round(player.y / 10);
+  const hol = u => 'X ' + Math.round(u.x / 10) + ' · Y ' + Math.round(u.y / 10), cel = terkepJelMost(), rc = $('radar-coords'), sor = hol(player) + (cel ? '>' + hol(cel) + cel.ok : '');
+  if (rc.dataset.sor !== sor) { rc.dataset.sor = sor; rc.classList.toggle('auto', !!cel); rc.classList.toggle('nem', !!cel && !cel.ok); if (cel) rc.innerHTML = hol(player) + robotFej + '<b>' + hol(cel) + '</b>'; else rc.textContent = hol(player); }
 }
 
 function setMode(state) {
@@ -1502,9 +1503,46 @@ function render() {
   drawJumpButton(); window.FP?.gombRajz();
   window.ship3d?.liveFlush?.(); // az élő hajók közös képe a következő képkockához
 
+  radarRajz(); nagyTerkepRajz();
+}
+// kattintás a nagy térképen: kijelöli a célt (zöld: mehet, piros: nincs meg hozzá a processzor), az Indulás gombra a robotpilóta odaviszi a hajót
+// (Sanyi 2026-12-25); kapura, épületre közel kattintva pontosan arra áll.
+// Bármelyik mozgásbillentyű vagy a pályára kattintás visszaveszi a kormányt.
+const robotFej = '<svg viewBox="0 0 40 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-label="robotpilóta ide megy"><rect x="3" y="6" width="15" height="11" rx="3"/><path d="M10.5 6V2.6M1 10v3M20 10v3M8 14.2h5M25 11.5h12M32.5 7l4.5 4.5-4.5 4.5"/><circle cx="7.7" cy="10.3" r="1.1" fill="currentColor"/><circle cx="13.3" cy="10.3" r="1.1" fill="currentColor"/></svg>';
+let terkepJel = null; // a kijelölt, még el nem indított cél
+function terkepJelMost() { // ami most látszik: a kijelölt cél, vagy ahová épp repül
+  if (terkepJel && (terkepJel.sector !== sector || !(player.hp > 0))) terkepJel = null;
+  if (terkepJel) return {...terkepJel, ok:!!cpuOn('autopilot'), megy:false};
+  return player.destination?.auto && player.hp > 0 ? {...player.destination, ok:true, megy:true} : null;
+}
+function terkepIndul() { // az Indulás / Megállás gomb
+  const c = terkepJelMost(); if (!c || mode !== 'play' || transit) return;
+  if (c.megy) { player.destination = null; return; }
+  if (!c.ok) { notify(profile.cpu?.autopilot ? 'A Robotpilóta-processzor nincs a hajón: tedd be a Szerelődokkban' : 'Ehhez Robotpilóta-processzor kell (Bolt › Processzor)'); return; }
+  player.destination = {x:c.x, y:c.y, auto:true}; terkepJel = null;
+}
+function terkepCel(event) {
+  if (mode !== 'play' || !nagyTerkep || !(player.hp > 0) || transit) return;
+  const b = nagyTerkep.getBoundingClientRect(), o = 3 * 1.9, sx = (b.width - 2 * o) / width, sy = (b.height - 2 * o) / height, px = event.clientX - b.left, py = event.clientY - b.top;
+  const helyek = [...maps[sector].gates, ...Object.values(palyaHely[szerep()] || {}), ...(maps[sector].base ? [maps[sector].base] : [])];
+  const kozel = helyek.map(u => [u, Math.hypot(o + u.x * sx - px, o + u.y * sy - py)]).filter(v => v[1] < 14).sort((a, c) => a[1] - c[1])[0]?.[0];
+  const p = kozel || {x:(px - o) / sx, y:(py - o) / sy};
+  terkepJel = {x:clamp(p.x, 0, width), y:clamp(p.y, 0, height), sector};
+}
+// a nagyító gomb térképe (Sanyi 2026-12-25): ugyanaz a rajz és ugyanakkora jelek, mint a kerek radaron, de az egész pálya látszik, a kapuk és épületek nevével
+let nagyTerkep = null, nagyTerkepIdo = 0; // a vászna, ha nyitva van (ujgui.js)
+function nagyTerkepRajz() {
+  if (!nagyTerkep || mode === 'menu') return; const most = performance.now(); if (most - nagyTerkepIdo < 40) return; nagyTerkepIdo = most;
+  const cw = nagyTerkep.clientWidth, ch = nagyTerkep.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!cw) return;
+  if (nagyTerkep.width !== Math.round(cw * dpr)) { nagyTerkep.width = Math.round(cw * dpr); nagyTerkep.height = Math.round(ch * dpr); }
+  const kicsi = radar; radar = nagyTerkep.getContext('2d');
+  try { radarRajz({s:1.9 * dpr, w:cw / 1.9, h:ch / 1.9}); } finally { radar = kicsi; }
+}
+function radarRajz(nagy) {
   { // kerek radar (új felület): a 160×100-as térképet a kör közepére méretezi
     const rw = radar.canvas.width, rh = radar.canvas.height; radar.setTransform(1, 0, 0, 1, 0, 0); radar.clearRect(0, 0, rw, rh);
-    var roundRadar = rw === rh && rw !== 160;
+    var roundRadar = nagy || rw === rh && rw !== 160;
+    if (nagy) radar.setTransform(nagy.s, 0, 0, nagy.s, 0, 0); else
     if (roundRadar) {
       // Sanyi: az egész kör a radar, nincs benne a régi téglalap keret. A hajó van középen, a kör átmérője a térkép magasságát fedi
       const s = rw / 100, px = 3 + player.x / width * 154, py = 3 + player.y / height * 94;
@@ -1513,9 +1551,11 @@ function render() {
     } }
   radar.strokeStyle = '#9dcfff24';
   if (!roundRadar) radar.strokeRect(2, 2, 156, 96);
-  radar.strokeRect(camera.x / width * 154 + 3, camera.y / height * 94 + 3, sceneWidth / width * 154, sceneHeight / height * 94);
+  if (nagy) radar.lineWidth = .5;
+  const MX = nagy ? nagy.w - 6 : 154, MY = nagy ? nagy.h - 6 : 94;
+  radar.strokeRect(camera.x / width * MX + 3, camera.y / height * MY + 3, viewWidth / camera.scale / width * MX, viewHeight / camera.scale / height * MY);
   // Sanyi radarjelei (vázlat: docs/gui-vazlatok/radar-jelek-terv.png)
-  const RX = u => 3 + u.x / width * 154, RY = u => 3 + u.y / height * 94;
+  const RX = u => 3 + u.x / width * MX, RY = u => 3 + u.y / height * MY;
   const rTri = (u, r, c, ang) => { const x = RX(u), y = RY(u); radar.beginPath();
     for (const [a, k] of [[0, 1], [2.44, .75], [3.84, .75]]) radar.lineTo(x + Math.cos(ang + a) * r * k, y + Math.sin(ang + a) * r * k);
     radar.closePath(); radar.fillStyle = c; radar.fill(); radar.lineWidth = .35; radar.strokeStyle = '#000'; radar.stroke(); };
@@ -1552,7 +1592,17 @@ function render() {
     radar.beginPath(); radar.arc(0, 0, .65, 0, tau); radar.fillStyle = '#04161a'; radar.fill(); radar.restore(); };
   for (const unit of targets) if (unit.hp > 0 && unit.mira && !(unit.mira.down > 0) && factions[unit.faction]) rMira(unit.mira, unit, unit.faction === profile.faction ? '#4aa8ff' : '#ff4a4a');
   if (pet.on) rMira(pet, player, '#4dff88');
+  const cel = terkepJelMost(), celSzin = cel?.ok ? '#4dff88' : '#ff6a6a'; // a térképen kijelölt cél: szaggatott út és célkereszt
+  if (cel) { const x = RX(cel), y = RY(cel); radar.save(); radar.strokeStyle = celSzin; radar.lineWidth = .7; radar.globalAlpha = .7; radar.setLineDash([3, 2.4]); radar.beginPath(); radar.moveTo(RX(player), RY(player)); radar.lineTo(x, y); radar.stroke();
+    radar.setLineDash([]); radar.globalAlpha = 1; radar.lineWidth = .9; radar.beginPath(); radar.arc(x, y, 3.4, 0, tau); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { radar.moveTo(x + a * 2, y + c * 2); radar.lineTo(x + a * 5, y + c * 5); } radar.stroke(); radar.restore(); }
   if (player.hp > 0) rTri(player, 5.2, '#4dff88', player.angle || 0); // te: zöld nyíl
+  if (nagy) { // feliratok: a jel alatt, vagy fölötte, ha alul nem fér el (képpontban írjuk, különben a kis betűk szétcsúsznak)
+    radar.setTransform(1, 0, 0, 1, 0, 0); radar.font = '600 ' + 6.4 * nagy.s + 'px system-ui'; radar.letterSpacing = '0px'; radar.textBaseline = 'middle'; radar.textAlign = 'center'; radar.lineJoin = 'round';
+    const nev = (u, t, c, r) => { const f = radar.measureText(t).width / 2 / nagy.s + 2, y = RY(u); const x = Math.max(f, Math.min(nagy.w - f, RX(u))), yy = y + r + 5 > nagy.h - 3 ? y - r - 4 : y + r + 4.5;
+      radar.strokeStyle = '#04101a'; radar.lineWidth = 1.6 * nagy.s; radar.strokeText(t, x * nagy.s, yy * nagy.s); radar.fillStyle = c; radar.fillText(t, x * nagy.s, yy * nagy.s); };
+    for (const g of maps[sector].gates) if (maps[g.to]) nev(g, maps[g.to].name, '#8dffe8', 2.8);
+    palyaNevLista(nev); if (base) nev(base, 'Anyahajó', '#ffffff', 3);
+  }
 }
 
 function resize() {

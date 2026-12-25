@@ -70,6 +70,20 @@ body.ujgui #scanner .radar-heading{display:none}
 #ug-radar-wrap{display:flex;flex-direction:column;align-items:center}
 body.ujgui #radar{width:190px!important;height:190px!important;border-radius:50%;border:0!important;background:radial-gradient(circle,#0d2a33 0,#071419 75%)!important;box-shadow:0 0 0 1px #1f4a55,0 4px 18px #0008;display:block}
 body.ujgui #radar-coords{margin-top:5px!important;font:700 11px system-ui!important;color:#9fc4e6!important;text-shadow:0 1px 3px #000}
+/* a nagyító gomb térképe: a radar színeivel, a képernyő közepén; minden más a helyén marad */
+#ug-nt{position:fixed;z-index:5;left:50%;top:calc(50% - 40px);transform:translate(-50%,-50%);width:min(calc(100vw - 764px),960px,calc((100vh - 300px)*1.52));min-width:420px;border-radius:14px;overflow:hidden;background:radial-gradient(circle,#0d2a33f2 0,#071419f2 80%);box-shadow:0 0 0 1px #1f4a55,0 4px 18px #0008}
+#ug-nt[hidden]{display:none}
+#ug-nt .fej{display:flex;align-items:center;gap:12px;height:40px;padding:0 8px 0 14px;font:700 13px system-ui;color:#8fb0c8}
+#ug-nt .cim{margin-right:auto;font-size:14px;color:#dff3ff}
+#ug-nt .fej svg{width:34px;height:17px;margin-right:7px;vertical-align:-4px}
+#ug-nt .fej.ok .hova{color:#4dff88}#ug-nt .fej.nem .hova{color:#ff6a6a}
+#ug-nt .indul{height:28px;padding:0 18px;border:0;border-radius:7px;font:800 13px system-ui;color:#04210f;background:linear-gradient(180deg,#a9f7cd,#2fb877);cursor:pointer}
+#ug-nt .indul[hidden]{display:none}#ug-nt .fej.nem .indul{color:#ffb3ba;background:#4a1620}
+#ug-nt canvas{display:block;width:100%;cursor:crosshair}
+body.ujgui #radar-coords{white-space:nowrap}
+body.ujgui #radar-coords.auto{font-size:12px!important;letter-spacing:0!important}
+#radar-coords svg{width:32px;height:16px;margin:0 5px;vertical-align:-3px;color:#4dff88}
+#radar-coords b{color:#4dff88}#radar-coords.nem svg,#radar-coords.nem b{color:#ff6a6a}
 #ug-radar-wrap .ug-mini{display:flex;gap:6px;margin-top:4px}
 #ug-radar-wrap .ug-mini button{height:24px!important;min-width:24px;padding:0 6px!important;font-size:11px!important;border-radius:6px!important;background:rgba(40,56,80,.85)!important;border:1px solid #ffffff22!important;color:#cfe6ff;position:static!important}
 
