@@ -452,7 +452,10 @@ function dokk(){flat=[];
   return row(top,-3.6)+row(bot,43.6)}
  // A+B keverék: bal oldalt fajtalista, középen a hajó minden helye kockában, jobbra a Raktár
  const F=drag?drag.kind:zoom==='design'?null:zoom
- const flist=`<div class="flist"><div class="fgrp"><span class="fgh">Felszerelés</span><button class="fl ${!zoom?'on':''}" data-zoom="">Mind<b>${Object.keys(SLOTS).reduce((a,k)=>a+c[k].filter(Boolean).length,0)} / ${Object.keys(SLOTS).reduce((a,k)=>a+c[k].length,0)}</b></button>${Object.keys(SLOTS).map(k=>`<button class="fl ${zoom===k?'on':''}" data-zoom="${k}">${SLOTS[k][0]}<b>${cnt(k)}</b></button>`).join('')}</div><div class="fgrp"><span class="fgh">Kinézet</span><button class="fl fdes ${zoom==='design'?'on':''}" data-zoom="design">Design<b>${KON[0]<0?'0':'1'} / 1</b></button></div></div>`
+ // Sanyi (2026-12-25): egy gombbal mind fel vagy le, a bal oldalt kiválasztott fajtából (Mind: az egész hajó); mindig ugyanott áll
+ const AK=zoom==='design'?[]:zoom?[zoom]:Object.keys(SLOTS),canUp=AK.some(k=>c[k].includes(null)&&Object.keys(STASH).some(n=>STASH[n]>0&&IT[n]?.[0]===k)),canDn=AK.some(k=>c[k].some(Boolean)),AN=zoom&&zoom!=='design'?SLOTS[zoom][0]:'Az egész hajó'
+ const allBtn=`<div class="fall"><button data-all="fel" ${canUp?'':'disabled'} title="${AN}: az üres helyekre a legerősebb szabad tárgyak kerülnek a Raktárból">Mind fel</button><button data-all="le" ${canDn?'':'disabled'} title="${AN}: minden visszakerül a Raktárba">Mind le</button></div>`
+ const flist=`<div class="flist"><div class="fgrp"><span class="fgh">Felszerelés</span>${allBtn}<button class="fl ${!zoom?'on':''}" data-zoom="">Mind<b>${Object.keys(SLOTS).reduce((a,k)=>a+c[k].filter(Boolean).length,0)} / ${Object.keys(SLOTS).reduce((a,k)=>a+c[k].length,0)}</b></button>${Object.keys(SLOTS).map(k=>`<button class="fl ${zoom===k?'on':''}" data-zoom="${k}">${SLOTS[k][0]}<b>${cnt(k)}</b></button>`).join('')}</div><div class="fgrp"><span class="fgh">Kinézet</span><button class="fl fdes ${zoom==='design'?'on':''}" data-zoom="design">Design<b>${KON[0]<0?'0':'1'} / 1</b></button></div></div>`
  return cfgs+`<div class="dock dk3">${flist}<div class="bay" style="--tc:${x.c}"><div class="bship"><img class="shimg" src="${DIMGK(DS==='m'?'mindenseg':x.k)}" alt=""><svg class="sdots" viewBox="0 0 60 40">${shipDots(F)}</svg></div>
   <div class="pname"><b>${x.n}</b><span class="have">${x.r} · ${x.lv}. szint</span></div></div>${rakt(zoom)}</div>`}
 // Drónok fül: bal oldalt a drónlista, középen a hajó kicsiben és körülötte ívben a drónok, jobbra a Raktár (csak lézer és pajzsgenerátor)
@@ -699,6 +702,10 @@ if(f){setFac(+f.dataset.fac);return}}
  {const z=t.closest('[data-own]');if(z){DRONES=dclone(DRONES0.slice(0,+z.dataset.own));dsel=DEMPTY=null;pick=choice=null;return render()}}
  {const z=t.closest('[data-dsel]');if(z){DDES=false;DEMPTY=null;dsel=z.dataset.dsel===''?null:+z.dataset.dsel;if(pick&&pick.startsWith('dr.')&&+pick.split('.')[1]!==dsel)pick=null;choice=null;return render()}}
  {const z=t.closest('[data-mlv]');if(z){MLV=+z.dataset.mlv;return render()}}
+ if(t.dataset.all){const up=t.dataset.all==='fel',ks=zoom?[zoom]:Object.keys(SLOTS);pick=choice=null
+  if(window.PD){toast(PD.fitAll(DS==='m'?'mindenseg':DSK,cfg,ks,up));return render()}
+  let n=0;for(const k of ks)CFG[cfg][k].forEach((f,i,A)=>{if(up){if(f)return;const x=Object.keys(STASH).filter(y=>STASH[y]>0&&IT[y]?.[0]===k).sort((a,b)=>IT[b][1]-IT[a][1])[0];if(x){A[i]=x;STASH[x]--;n++}}else if(f){STASH[f]=(STASH[f]||0)+1;A[i]=null;n++}})
+  toast(n+' hely '+(up?'feltöltve':'kiürítve'));return render()}
  {const z=t.closest('[data-zoom]');if(z){zoom=z.dataset.zoom||null;if(pick&&pick.split('.')[0]!==zoom)pick=null;choice=null;return render()}}
  if(t.dataset.dv){DV=+t.dataset.dv;return render()}
  if(t.dataset.cfg){cfg=+t.dataset.cfg;if(window.PD){PD.pickCfg(cfg);cfg=PD.cfg()}pick=choice=null;return render()}

@@ -271,6 +271,10 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .dg .dpt.e{fill:none;stroke:#8a96a3;stroke-width:.16;opacity:.85}
 #p .dg .dcard{fill:color-mix(in srgb,var(--dc) 9%,#0d1824);stroke:var(--dc);stroke-width:.22}
 #p .dg.on .dcard{stroke:#fff;stroke-width:.4}
+#p .fall{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:2px}
+#p .fall button{padding:8px 4px;border:1px solid var(--bd2);border-radius:5px;background:var(--bg3);color:#fff;font:700 13px system-ui;cursor:pointer;white-space:nowrap}
+#p .fall button:hover:not(:disabled){border-color:var(--fc)}
+#p .fall button:disabled{opacity:.4;cursor:default}
 #p .fbtn{padding:6px 12px;border:1px solid var(--nb2);background:var(--n2);color:#e4e7eb;font:600 13px system-ui;cursor:pointer;margin-right:12px;white-space:nowrap}
 #p .fbtn b{color:var(--fc2)}
 #p .fbtn.on{border-color:var(--fc)}
