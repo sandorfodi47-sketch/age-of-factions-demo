@@ -1372,7 +1372,7 @@ function petToggle() {
   if (pet.on) { pet.on = false; d.hp = pet.hp; d.armorHp = pet.armor; notify(petName(d) + ' visszatért a hangárba'); saveProfile(); return; }
   if (d.dead) { notify('A M.I.R.A.-t lelőtték · előbb javítsd meg (Társak → M.I.R.A.)'); return; }
   if (d.fuel <= 0) { notify('Nincs üzemanyag a M.I.R.A.-ban'); return; }
-  pet.on = true; pet.x = player.x - 60; pet.y = player.y + 40; pet.angle = player.angle;
+  pet.on = true; pet.hol = null; pet.x = player.x - 60; pet.y = player.y + 40; pet.angle = player.angle;
   pet.hp = Math.min(petMaxHp(), d.hp ?? petMaxHp()); pet.shield = petMaxShield(); pet.armor = canRefit() ? petArmorMax() : Math.min(petArmorMax(), d.armorHp ?? petArmorMax()); pet.cool = .5;
   notify(petName(d) + ' indul (' + d.level + '. szint)');
 }
@@ -1389,6 +1389,9 @@ function petStep(dt) {
   const d = profile.pet; if (!d) return;
   if (!pet.on) { if (!d.dead && d.hp !== undefined) d.hp = Math.min(petMaxHp(), d.hp + petMaxHp() * .02 * dt); return; } // hangárban lassan gyógyul
   if (player.hp <= 0) { pet.on = false; d.hp = pet.hp; d.armorHp = pet.armor; return; }
+  // ugráskor (haza, kapu, Ugrómodul) a M.I.R.A. is veled ugrik, nem a régi helyéről repül utánad (Sanyi 2026-12-25)
+  const volt = pet.hol; pet.hol = {s:sector, x:player.x, y:player.y};
+  if (volt && (volt.s !== sector || distance(volt, player) > 300)) { pet.x = player.x - 82; pet.y = player.y - 34; pet.angle = player.angle; pet.v = 0; pet.grab = null; }
   const opts = petOpts();
   let target = opts.fight && selected?.hp > 0 && !isAlly(selected) && distance(player, selected) < 700 ? selected : null;
   let firing = target && (autoFire || selected.combatTarget === player);
