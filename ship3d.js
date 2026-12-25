@@ -399,6 +399,21 @@ function miraTilt(sp, view) {
   M.last = i; return {img:M.img, span:M.span, sx:x, sy:y, s:SHEET};
 }
 
+// M.I.R.A. panelkép (Sanyi 2026-12-25): balra lefelé néz, ugyanabból a szögből, mint a bolti 3D képek; üres szél nélkül
+function miraView(sp) {
+  if (sp.view) return sp.view;
+  const scene = new THREE.Scene(), o = sp.root.clone(true), dir = new THREE.Vector3(-1.2, 1, .85).normalize();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x2a3442, 1.9)); const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-3, 6, 4); scene.add(sun);
+  const rim = new THREE.DirectionalLight(0x9fd8ff, .8); rim.position.set(4, 2, -3); scene.add(rim);
+  const tart = new THREE.Group(); tart.rotation.y = Math.PI; o.position.set(0, 0, 0).sub(sp.c); tart.add(o); scene.add(tart); scene.updateMatrixWorld(true); // orr balra lefelé
+  const far = sp.s.length() / 2 * 1.04, cam = new THREE.OrthographicCamera(-far, far, far, -far, -1e4, 1e4); cam.position.copy(dir).multiplyScalar(1000); cam.lookAt(0, 0, 0);
+  renderer.render(scene, cam);
+  const c = document.createElement('canvas'); c.width = c.height = RES; const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(canvas, 0, 0, RES, RES);
+  const a = x.getImageData(0, 0, RES, RES).data; let x0 = RES, x1 = 0, y0 = RES, y1 = 0;
+  for (let y = 0; y < RES; y++) for (let i = 0; i < RES; i++) if (a[(y * RES + i) * 4 + 3] > 12) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return sp.view = {c, x:x0, y:y0, w:Math.max(1, x1 - x0 + 1), h:Math.max(1, y1 - y0 + 1)};
+}
+
 // ===== Anyahajók 3D-ben (Codex, ships3d/anyahajo; Sanyi 2026-12-20: a mintaképe szerint erősen megdöntve, látszik az oldala és a magassága) =====
 // A modell 1:1 a játék egységeivel, orra +X, játékbeli Y = modell Z. Egyszer lerendereljük képpé ferde kamerával:
 // test egy kép; a tornyok 32 irányból (a célzás szerint választjuk); a Verdán-gyűrű 2D-ben forog, a ferde vetület torzításával.
@@ -485,4 +500,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, sprite, tiltSprite, droneTilt, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, miraView, sprite, tiltSprite, droneTilt, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

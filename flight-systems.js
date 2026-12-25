@@ -1456,14 +1456,14 @@ function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
   g.fillStyle = '#5dff8a'; g.fillRect(pet.x - w / 2, hpY, w * pet.hp / Math.max(1, maxHp), h);
 }
 // 3D-s képek a M.I.R.A. fülön (Sanyi 2026-12-25). A nagy kép az, ami repül: a mostani szint, kinézet és felszerelés.
-// Orral felfelé, eredeti arányban; amíg a modell nem töltődött be (vagy ha nem tölthető), a vonalas rajz látszik.
+// Orral balra lefelé, mint a bolti képek (Sanyi 2026-12-25), eredeti arányban; amíg a modell nem töltődött be (vagy ha nem tölthető), a vonalas rajz látszik.
 function petHeadPic(cv) {
   const d = profile.pet, g = cv.getContext('2d'), W = cv.width, H = cv.height;
   const line = () => { g.setTransform(1, 0, 0, 1, W / 2, H / 2); g.rotate(-Math.PI / 2); petShape(g, d.level, '#7dffd0', H / 58); };
   let tries = 0, drawn = false;
   const step = () => {
     const s = window.ship3d?.mira?.(Math.max(1, d.level), d.look || '', petShow());
-    if (s) { const w = Math.min(W, H) * .98; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); g.imageSmoothingQuality = 'high'; g.drawImage(s.img, -w / 2, -w / 2, w, w); cv.dataset.kep = '3d'; return; }
+    if (s) { const b = window.ship3d.miraView(s), k = Math.min(W / b.w, H / b.h) * .92; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingQuality = 'high'; g.drawImage(b.c, b.x, b.y, b.w, b.h, (W - b.w * k) / 2, (H - b.h * k) / 2, b.w * k, b.h * k); cv.dataset.kep = '3d'; return; }
     if (!drawn) { line(); drawn = true; }
     if (tries++ < 80 && (tries < 3 || cv.isConnected)) setTimeout(step, 150);
   };
@@ -1477,10 +1477,10 @@ function petLevelPic(cv, l) {
     const a = x.getImageData(0, 0, c.width, c.height).data; let x0 = c.width, x1 = 0, y0 = c.height, y1 = 0;
     for (let y = 0; y < c.height; y++) for (let i = 0; i < c.width; i++) if (a[(y * c.width + i) * 4 + 3] > 12) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     ok({c, x:x0, y:y0, w:x1 - x0 + 1, h:y1 - y0 + 1});
-  }; im.onerror = no; im.src = 'proto/mira/mira_' + String(l).padStart(2, '0') + '.png'; });
+  }; im.onerror = no; im.src = 'proto/mira/bal_' + String(l).padStart(2, '0') + '.png'; });
   const g = cv.getContext('2d'), W = cv.width, H = cv.height;
   const num = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#9fffd9'; g.font = 'bold 22px sans-serif'; g.textAlign = 'right'; g.shadowColor = '#000'; g.shadowBlur = 6; g.fillText(String(l), W - 7, H - 7); g.shadowBlur = 0; };
-  p.then(b => { const k = Math.min((H - 12) / b.w, (W - 12) / b.h); g.translate(W / 2, H / 2); g.rotate(-Math.PI / 2); g.imageSmoothingQuality = 'high'; g.drawImage(b.c, b.x, b.y, b.w, b.h, -b.w * k / 2, -b.h * k / 2, b.w * k, b.h * k); num(); cv.dataset.kep = '3d'; })
+  p.then(b => { const k = Math.min((W - 12) / b.w, (H - 12) / b.h); g.translate(W / 2, H / 2); g.imageSmoothingQuality = 'high'; g.drawImage(b.c, b.x, b.y, b.w, b.h, -b.w * k / 2, -b.h * k / 2, b.w * k, b.h * k); num(); cv.dataset.kep = '3d'; })
     .catch(() => { g.translate(W / 2, H / 2 - 4); g.rotate(-Math.PI / 2); petShape(g, l, '#7dffd0', 1.24 + l * .036); num(); });
 }
 // M.I.R.A. fül a Társak ablakban
