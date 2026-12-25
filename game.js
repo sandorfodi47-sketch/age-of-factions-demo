@@ -1837,7 +1837,7 @@ function box3d(cx, cy, w, h, d, yaw, base, edge, glyph, band) {
 // baseRange: külső, zöld kör: ezen belül minden ellenséges játékost lőnek; a saját játékosnak ez a védett zóna (javítás, pajzstöltés, átszerelés)
 const baseZone = 700, baseRange = 950;
 function baseTurrets(base) {
-  const kind = base.faction % 3;
+  const kind = base.faction === 3 ? 2 : base.faction; // az Obszidián Rend hajója a Karmazsin-test, annak a foglalatai kellenek
   let spots;
   if (kind === 0) spots = [[120, -55], [120, 55], [-250, -170], [-250, 170], [-60, -60], [-60, 60], [350, 0]];
   else if (kind === 1) { const spin = elapsed * .05; spots = [0, 1, 2, 3, 4, 5].map(i => [Math.cos(i / 6 * tau + .5 + spin) * 300, Math.sin(i / 6 * tau + .5 + spin) * 300]); spots.push([300, 0]); }
