@@ -65,7 +65,7 @@
     // Sanyi 2026-12-24: 15 helyett 10 gomb. Egy gomb több lapot fog össze, a lapok felül, egy közös fülsorban vannak.
     // [ikonfájl, név, [[fül, cél]…]]; cél: 'p:lap:alfül' = a fő prototípus panelje (proto.js), 's:lap' = játékfül (flight-systems.js show)
     const GOMBOK = [
-      ['hangar', 'Hangár', [['Hajók', 'p:hangar:0'], ['Szerelődokk', 'p:dokk:0'], ['Drónok', 'p:dokk:1']]],
+      ['hangar', 'Hangár', [['Hajók', 'p:hangar:0'], ['Szerelődokk', 'p:dokk:0'], ['Drónok', 'p:dokk:1'], ['Hajókonfiguráció / Drónalakzatok', 'p:dokk:2']]],
       ['raktar', 'Raktár', [['Felszerelések', 'p:raktar:0'], ['Lőszer és rakéták', 'p:raktar:1'], ['Egyebek', 'p:raktar:2'], ['Ércek', 'p:ercraktar:0'], ['Finomított anyagok', 'p:ercraktar:1'], ['Szörnyanyagok', 'p:ercraktar:2'], ['Alkatrészek', 'p:ercraktar:3'], ['Kapu- és térképdarabok', 'p:ercraktar:4']]],
       ['muhely', 'Műhely', [['Összeszerelés', 'p:muhely:0'], ['Fejlesztés', 'p:muhely:1'], ['Szétszedés', 'p:muhely:2'], ['Csillagtelep', 's:station']]],
       ['bolt', 'Bolt', [['Játékbeli', 'p:bolt:0'], ['Prémium (Ft)', 'p:bolt:1']]],
@@ -78,9 +78,9 @@
       ['esemeny', 'Esemény', [['Havi esemény', 's:event'], ['Krónika', 's:chronicle']]]
     ];
     const lapja = cel => cel.split(':').slice(0, 2).join(':'), csoport = lap => GOMBOK.find(g => g[2].some(f => lapja(f[1]) === lapja(lap)));
-    const PIAC = [['Árverés', 'p:piac:0'], ['Ritka dolgok', 'p:piac:1'], ['Ajánlataim', 'p:piac:2']]; // a Feketepiac nincs a menüben: csak a kikötőben nyílik (F)
-    window.ugCim = lap => lap === 'p:piac' ? 'Feketepiac' : csoport(lap)?.[1] || '';
-    window.ugFulek = (lap, sub = 0) => { const g = lap === 'p:piac' ? [0, 0, PIAC] : csoport(lap); if (!g || g[2].length < 2) return ''; const most = lap[0] === 'p' ? lap + ':' + sub : lap;
+    const PIAC = [['Árverés', 'p:piac:0'], ['Ritka dolgok', 'p:piac:1'], ['Ajánlataim', 'p:piac:2']], FINF = [['Kész anyagok', 'p:finomito:0'], ['Xenorit-finomítás', 'p:finomito:1']]; // a Feketepiac nincs a menüben: csak a kikötőben nyílik (F)
+    window.ugCim = lap => lap === 'p:piac' ? 'Feketepiac' : lap === 'p:finomito' ? 'Finomító' : csoport(lap)?.[1] || '';
+    window.ugFulek = (lap, sub = 0) => { const g = lap === 'p:piac' ? [0, 0, PIAC] : lap === 'p:finomito' ? [0, 0, FINF] : csoport(lap); if (!g || g[2].length < 2) return ''; const most = lap[0] === 'p' ? lap + ':' + sub : lap;
       const f = g[2].map(([nev, cel]) => lap[0] === 'p' ? `<span data-ful="${cel}" class="${cel === most ? 'on' : ''}">${nev}</span>` : `<button type="button" data-ful="${cel}"${cel === most ? ' aria-current="page"' : ''}>${nev}</button>`).join('');
       return lap[0] === 'p' ? `<div class="subs">${f}</div>` : f; };
     const aktiv = fajl => menu.querySelectorAll('.mh').forEach(b => b.classList.toggle('active-tab', b.dataset.g === fajl));
@@ -96,10 +96,10 @@
       btn.innerHTML = `<img src="${(file === 'esemeny' ? UI + 'honap/' + month : UI + 'ikon/' + (file === 'ust' ? 'csillagust' : file)) + '.png'}" alt=""><span class="tip">${label}</span>`;
       btn.dataset.g = file;
       const lapok = [...new Set(fulek.filter(f => f[1][0] === 'p').map(f => f[1].split(':')[1]))];
-      btn.dataset.f = lapok[0] || file; btn.dataset.m = (lapok.join(' ') || file) + (file === 'bolt' ? ' piac' : ''); // a fő prototípus panelje (proto.js) ezzel azonosítja
+      btn.dataset.f = lapok[0] || file; btn.dataset.m = (lapok.join(' ') || file) + (file === 'bolt' ? ' piac finomito' : ''); // a fő prototípus panelje (proto.js) ezzel azonosítja
       btn.addEventListener('click', () => { // a nyitott lap gombja bezár, a többi az első fülét nyitja
         if (btn.classList.contains('active-tab') && $id('systems')?.open) return $id('systems').close();
-        if (btn.classList.contains('on') && window.proto?.cur && window.proto.cur !== 'piac') return window.proto.close();
+        if (btn.classList.contains('on') && window.proto?.cur && !['piac', 'finomito'].includes(window.proto.cur)) return window.proto.close();
         window.ugNyit(fulek[0][1]);
       });
     });

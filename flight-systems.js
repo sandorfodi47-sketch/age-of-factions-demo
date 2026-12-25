@@ -2773,8 +2773,22 @@ function switchConfig(n) {
   saveProfile(); configButtons(); hud(); notify(configName(n) + ' (' + gearSummary(n) + ') · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' · sebesség ' + Math.round(shipSpeed()));
   if (document.getElementById('systems')?.open && document.querySelector('.system-tabs [aria-current]')?.textContent === 'Felszerelés') document.querySelector('.system-tabs [aria-current]').click();
 }
-// a radar melletti kis keret: az aktív szám és egy nyíl; lenyitva a 10 konfiguráció
-function configButtons() { const b = document.getElementById('config-current'); if (b) b.textContent = (cfgNo() || '–') + ' ▾'; }
+// ----- Konfigok fül (Sanyi 2026-12-25): név, jel, új, törlés. Az üres konfigok sehol nem látszanak -----
+const gearCount = g => g ? ['lasers', 'gens', 'drives', 'cpus'].reduce((t, k) => t + (g[k]?.length || 0), 0) : 0;
+function confVan(n, type = hull) { const l = loadouts()[n - 1]; return n === cfgNo() || !!l.ment?.[type] || gearCount(l.ships[type]) > 0; } // ezen a hajón van benne valami, vagy ezzel repülsz
+function confHasznalt(n) { const l = loadouts()[n - 1]; return !!(l.name || l.jel) || Object.keys({...l.ships, ...l.ment}).some(t => confVan(n, t)); }
+function konfok() {
+  return loadouts().map((l, i) => i).filter(i => confHasznalt(i + 1)).map(i => { const l = loadouts()[i], g = l.ships[hull] || {};
+    return {i, nev:l.name || '', jel:l.jel || '', on:cfgNo() === i + 1, st:confState(i + 1), van:confVan(i + 1) && (gearCount(g) > 0 || !!l.ment?.[hull]), db:[['Lézer', g.lasers?.length || 0], ['Pajzs', g.gens?.length || 0], ['Hajtómű', g.drives?.length || 0], ['Processzor', g.cpus?.length || 0]]}; });
+}
+function konfIr(i, {nev, jel}) { const l = loadouts()[i]; if (nev !== undefined) l.name = nev.slice(0, 20) || undefined; if (jel !== undefined) l.jel = jel || undefined; saveProfile(); configButtons(); }
+function konfUj() { // a mostani felszerelés másolata az első szabad számra, elmentve
+  const i = loadouts().findIndex((l, j) => !confHasznalt(j + 1)); if (i < 0) return cfgNo() - 1;
+  const m = confNow(); loadouts()[i] = {ships:{[hull]:confGear(m)}, ment:{[hull]:m}}; saveProfile(); return i;
+}
+function konfTorol(i) { if (cfgNo() === i + 1) return; loadouts()[i] = {ships:{}}; saveProfile(); }
+// a gyorssáv végén a hatszög: az aktív konfig jele vagy száma és egy nyíl; lenyitva a meglévő konfigok
+function configButtons() { const b = document.getElementById('config-current'), jel = cfgNo() && loadouts()[cfgNo() - 1].jel; if (!b) return; b.title = configName(cfgNo()) + ' · konfiguráció választása'; if (jel && window.konfJel) b.innerHTML = window.konfJel(jel) + '<i>▾</i>'; else b.textContent = (cfgNo() || '–') + ' ▾'; }
 function closeConfigMenu() { document.getElementById('config-menu')?.remove(); document.getElementById('config-current')?.setAttribute('aria-expanded', 'false'); }
 function openConfigMenu() {
   if (document.getElementById('config-menu')) { closeConfigMenu(); return; }
@@ -2782,9 +2796,10 @@ function openConfigMenu() {
   const menu = document.createElement('div'); menu.id = 'config-menu'; menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-label', 'Konfigurációk');
   for (let n = 1; n <= configCount + 1; n++) {
     if (n > configCount) n = 0; // utolsó sor: minden le
+    if (n && !confVan(n)) continue; // az üres nem látszik
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role', 'option'); if (!n) b.className = 'config-bare'; b.setAttribute('aria-selected', String(n === cfgNo()));
     const name = document.createElement('b'); name.textContent = configName(n) + (n && !configSaved(n) ? ' · mentés ki' : ''); const sum = document.createElement('small'); sum.textContent = gearSummary(n);
-    const pick = n; b.append(name, sum); b.addEventListener('click', () => { closeConfigMenu(); switchConfig(pick); }); menu.append(b);
+    if (n) name.insertAdjacentHTML('afterbegin', window.konfJel?.(loadouts()[n - 1].jel, n) || ''); const pick = n; b.append(name, sum); b.addEventListener('click', () => { closeConfigMenu(); switchConfig(pick); }); menu.append(b);
     if (!n) break;
   }
   document.body.append(menu);
@@ -4168,7 +4183,7 @@ function pilotLabel(unit) {
 const atlas = window.GALAXIS.palyak;
 // Finomítási útmutató: a teljes lánc ábraként, a saját készlettel
 // ===== Xenorit (Sanyi 2026-12-20) =====
-// Szilánk: a Leviatán-mélységben szabadon lebeg, és ládákban is akad. A Telep Xenorit-finomítója (Térkohó) palackot csinál belőle:
+// Szilánk: a Leviatán-mélységben szabadon lebeg, és ládákban is akad. A bánya-pályák finomítója (Térkohó, finomito.js) palackot csinál belőle:
 // palackonként 10 szilánk és 2 óra; a kész palackot kis díjért (2000 G) lehet elvinni. A Boltban drágán, Csillagszívért is kapható, 1–6 palackos rekeszben.
 // (Az árak, az idő és az esélyek Claude javaslata, Sanyi még átírhatja.)
 const xshardName = 'Xenorit-szilánk', xvialName = 'Xenorit-palack';
@@ -4181,23 +4196,6 @@ function xenoSettle() {
   const n = Math.min(r.queue, Math.floor((Date.now() - r.start) / per));
   if (n > 0) { r.ready += n; r.queue -= n; r.start += n * per; }
   return r;
-}
-function buildXenoRefinery(content, text, button, rerender) {
-  const r = xenoSettle(), per = XENO.hours * 3600000;
-  text(content, 'h3', 'Xenorit-finomító (Térkohó)');
-  text(content, 'p', XENO.perVial + ' ' + xshardName + ' → 1 ' + xvialName + ', palackonként ' + XENO.hours + ' óra (játékon kívül is halad). A kész palack elvitele ' + fmt(XENO.fee) + ' G darabonként.');
-  const grid = cardGrid(content);
-  itemCard(grid, {icon:'xshard', name:xshardName, have:profile.xshard || 0, info:[['Honnan', 'a Leviatán-mélységben szabadon lebeg, ládákban is akad'], ['Mire jó', 'a Xenorit-finomító palackot csinál belőle']]});
-  itemCard(grid, {icon:'xvial', name:xvialName, have:profile.xvial || 0, info:[['Mire jó', 'az Ugrómodul üzemanyaga: 1 palack = 1 ugrás'], ['Honnan', 'Xenorit-finomító, Bolt']]});
-  const can = Math.floor((profile.xshard || 0) / XENO.perVial);
-  button('Beadás: ' + XENO.perVial + ' szilánk → 1 palack', () => { xenoStart(1); rerender(); }, can < 1);
-  if (can > 1) button('Mind beadása: ' + can * XENO.perVial + ' szilánk → ' + can + ' palack', () => { xenoStart(can); rerender(); });
-  if (r.queue) { const left = Math.max(0, per - (Date.now() - r.start)); text(content, 'p', 'Finomodik: ' + r.queue + ' palack · a következő ' + Math.ceil(left / 60000) + ' perc múlva kész'); }
-  const cost = r.ready * XENO.fee;
-  button(r.ready ? 'Elvitel: ' + r.ready + ' palack · ' + fmt(cost) + ' G' : 'Még nincs kész palack', () => {
-    xenoSettle(); const c = r.ready * XENO.fee; if (!r.ready || profile.credits < c) return;
-    profile.credits -= c; profile.xvial = (profile.xvial || 0) + r.ready; notify('+' + r.ready + ' ' + xvialName); r.ready = 0; saveProfile(); rerender();
-  }, !r.ready || profile.credits < cost);
 }
 function xenoStart(n) {
   if ((profile.xshard || 0) < n * XENO.perVial) return;
@@ -4214,7 +4212,7 @@ function xenoJump(index) {
   if (index === sector) return false;
   if (maps[index].bossMap) { notify('A boss-pályára csak kapun át lehet'); return false; }
   if (maps[index].kint) return false;
-  if (!((profile.xvial || 0) > 0)) { notify('Nincs ' + xvialName + ' (Telep › Xenorit-finomító, vagy Bolt)'); return false; }
+  if (!((profile.xvial || 0) > 0)) { notify('Nincs ' + xvialName + ' (finomító a bánya-pályákon, vagy Bolt)'); return false; }
   const previous = sector;
   sectorStates[previous] = {targets, drops, wave, nextWave, mines};
   sector = index;
@@ -4295,7 +4293,7 @@ function buildStation(content, text, button, rerender) {
   stationTick();
   const st = stationOf(), energy = stationEnergy(st), cap = storageCap(st.levels.storage);
   text(content,'p','A Védőr-rend napvitorláival a telep akkor is gyűjt és finomít, amikor nem vagy játékban (legfeljebb 72 órányit).').className='station-intro';
-  buildXenoRefinery(content, text, button, rerender);
+  text(content, 'p', 'A Xenorit-szilánkot már a finomítóban finomíthatod palackká: a bánya-pályákon (Azúr-öböl, Érctelep, Hamuföld, Csontmező) repülj a finomítóhoz.');
   const bar = document.createElement('div'); bar.className='station-energy'+(energy.ratio<1?' short':'');
   bar.textContent = 'Energia: '+energy.use+' / '+energy.out+(energy.ratio<1 ? ' · energiahiány: a modulok '+Math.round(energy.ratio*100)+'%-on mennek' : ' · elég');
   content.append(bar);
@@ -4835,7 +4833,7 @@ function buildSystems() {
       }
       text(content,'h3','Xenorit-palackok (az Ugrómodul üzemanyaga)');
       grid=cardGrid(content);
-      for (const [n,price] of XENO.packs) itemCard(grid,{icon:'xpack'+n,name:'Xenorit-rekesz '+romanN[n],qty:'×'+n,crystals:price,have:profile.xvial||0,info:[['Tartalom',n+' '+xvialName],['Mire jó','1 palack = 1 ugrás az Ugrómodullal'],['Olcsóbban','Telep › Xenorit-finomító']],disabled:profile.crystals<price,buy:()=>{
+      for (const [n,price] of XENO.packs) itemCard(grid,{icon:'xpack'+n,name:'Xenorit-rekesz '+romanN[n],qty:'×'+n,crystals:price,have:profile.xvial||0,info:[['Tartalom',n+' '+xvialName],['Mire jó','1 palack = 1 ugrás az Ugrómodullal'],['Olcsóbban','szilánkból, a bánya-pályák finomítójában']],disabled:profile.crystals<price,buy:()=>{
         if (profile.crystals<price) return; profile.crystals-=price; profile.xvial=(profile.xvial||0)+n; saveProfile(); notify('+'+n+' '+xvialName); redraw();
       }});
     }
@@ -4849,8 +4847,8 @@ function buildSystems() {
         }});
       });
       itemCard(grid,{icon:'xenit',name:rareOre,have:profile.xenit,info:[['Fajta','ritka érc'],['Honnan','ellenséges nehézhajókból és ládákból, főleg a Vörös Határban'],['Mire jó','Nexalit finomításához']]});
-      itemCard(grid,{icon:'xshard',name:xshardName,have:profile.xshard||0,info:[['Fajta','ritka szilánk'],['Honnan','a Leviatán-mélységben szabadon lebeg, ládákban is akad'],['Mire jó','Telep › Xenorit-finomító: '+XENO.perVial+' szilánk = 1 palack'],['Raktér','nem foglal helyet']]});
-      itemCard(grid,{icon:'xvial',name:xvialName,have:profile.xvial||0,info:[['Mire jó','az Ugrómodul üzemanyaga: 1 palack = 1 ugrás bármelyik pályára'],['Honnan','Xenorit-finomító, Bolt']]});
+      itemCard(grid,{icon:'xshard',name:xshardName,have:profile.xshard||0,info:[['Fajta','ritka szilánk'],['Honnan','a Leviatán-mélységben szabadon lebeg, ládákban is akad'],['Mire jó','Finomító a bánya-pályákon: '+XENO.perVial+' szilánk = 1 palack'],['Raktér','nem foglal helyet']]});
+      itemCard(grid,{icon:'xvial',name:xvialName,have:profile.xvial||0,info:[['Mire jó','az Ugrómodul üzemanyaga: 1 palack = 1 ugrás bármelyik pályára'],['Honnan','Finomító a bánya-pályákon, Bolt']]});
       itemCard(grid,{icon:'wisp',name:wispName,have:profile.wisp||0,info:[['Mi ez','üvegcsébe zárt szikra egy haldokló csillag szívéből'],['Honnan','mindenhol: szörnyekből, roncsládákból, szabadon lebegve'],['Mire jó','a Csillagüstbe kell'],['Raktér','nem foglal helyet']]});
       text(content,'h3','Finomított anyagok');
       grid=cardGrid(content);

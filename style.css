@@ -514,6 +514,7 @@ h2{font-size:var(--fs3)}
 .config-switch #config-current{width:auto;min-width:34px;padding:0 6px}
 #config-menu{position:fixed;z-index:60;display:grid;gap:2px;min-width:210px;padding:5px;background:#0a1626f2;border:1px solid #3b6a8a;border-radius:8px;box-shadow:0 6px 20px #0008}
 #config-menu button{display:flex;justify-content:space-between;gap:10px;align-items:baseline;text-align:left;padding:5px 8px;font-size:13px}
+#config-menu button b{display:flex;align-items:center;gap:8px}#config-menu .kj{width:19px;height:19px;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}#config-menu .kn{display:grid;place-items:center;width:19px;height:19px;border:1px solid #3b6a8a;font-size:12px}#config-menu [aria-selected=true] .kj{background:#0b1420;border-radius:4px}#config-current .kj{width:20px;height:20px;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}#config-current i{font-style:normal;font-size:10px;margin-left:2px;pointer-events:none}
 #config-menu button small{color:#8fb0c8;font-size:11px}
 #config-menu button[aria-selected=true]{background:#ffd23c;color:#0b1420;border-color:#ffd23c}#config-menu button[aria-selected=true] small{color:#3a3000}
 .config-row{flex-wrap:wrap}.config-row button{min-width:30px;padding:3px 8px}
