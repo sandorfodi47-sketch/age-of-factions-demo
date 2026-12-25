@@ -221,8 +221,11 @@ function glassBadge(n) { // 28–30. rang: áttetsző üveghatszög lapolt gyém
   const id = 'uv_' + ++badgeNo, P = [[50,3],[90.7,26.5],[90.7,73.5],[50,97],[9.3,73.5],[9.3,26.5]], q = P.map(([x, y]) => [50 + (x - 50) * .74, 50 + (y - 50) * .74]);
   const pt = a => a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '), lap = [.78, .42, .24, .34, .5, .92];
   let s = '<svg class="wide" viewBox="-20 -8 140 116" aria-hidden="true"><defs><linearGradient id="b' + id + '" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#d9fffb" stop-opacity=".5"/><stop offset=".5" stop-color="#2fb9c4" stop-opacity=".22"/><stop offset="1" stop-color="#0d4f63" stop-opacity=".6"/></linearGradient><radialGradient id="k' + id + '"><stop offset="0" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient></defs>';
-  // kristályszárnyak: fokozatonként eggyel több
-  for (const m of [-1, 1]) for (let k = 0; k < n; k++) { const y = 34 + k * 17, x = 50 + m * 40, l = m * (24 - k * 4); s += '<path d="M' + x + ' ' + (y + 5) + 'L' + (x + l * .55) + ' ' + (y - 9) + 'L' + (x + l) + ' ' + (y - 14) + 'L' + (x + l * .8) + ' ' + (y + 2) + 'L' + x + ' ' + (y + 15) + 'Z" fill="#8ff2ee" fill-opacity=".45" stroke="#dcfffc" stroke-width="2" stroke-linejoin="round"/><path d="M' + x + ' ' + (y + 5) + 'L' + (x + l) + ' ' + (y - 14) + 'L' + (x + l * .55) + ' ' + (y - 9) + 'Z" fill="#fff" opacity=".55"/>'; }
+  // 1. bronz, 2. fehéres ezüst, 3. szilánkszínű; a szárny is a kristály színét kapja, a keret türkiz üveg marad (Sanyi rajza)
+  const [szin, el, mag] = [[['#f6c3a0', '#dd946a', '#a85a35', '#c47a50', '#7c3d22', '#ecb08a'], '#ffe3d0', '#e08a58'], [['#ffffff', '#f4f5f7', '#cfd2d6', '#e6e8ea', '#b3b7bd', '#ffffff'], '#ffffff', '#ffffff'], [['#fffc8a', '#ffd84a', '#ffa632', '#ffc23a', '#ef7f24', '#ffe982'], '#fff3b0', '#ffb63c']][n - 1];
+  // kristályszárnyak: fokozatonként eggyel több, fényes felső és sötétebb alsó lappal
+  for (const m of [-1, 1]) for (let k = 0; k < n; k++) { const h = (x, y) => (50 + m * (44 + x)).toFixed(1) + ' ' + (y + [37, 29, 24][n - 1] + k * 18).toFixed(1), l = 24 - k * 3;
+    s += '<path d="M' + h(0, 0) + 'L' + h(l * .62, -13) + 'L' + h(l, -17) + 'L' + h(l * .92, -5) + 'L' + h(0, 13) + 'Z" fill="' + szin[2] + '"/><path d="M' + h(0, 0) + 'L' + h(l * .62, -13) + 'L' + h(l, -17) + 'L' + h(0, 7) + 'Z" fill="' + szin[1] + '"/><path d="M' + h(0, 0) + 'L' + h(l * .62, -13) + 'L' + h(l * .55, -5) + 'Z" fill="' + szin[0] + '"/><path d="M' + h(0, 0) + 'L' + h(l * .62, -13) + 'L' + h(l, -17) + 'L' + h(l * .92, -5) + 'L' + h(0, 13) + 'Z" fill="none" stroke="' + el + '" stroke-width="2" stroke-linejoin="round"/>'; }
   s += '<polygon points="' + pt(P) + '" fill="url(#b' + id + ')"/>';
   P.forEach((p, i) => { const j = (i + 1) % 6; s += '<polygon points="' + pt([p, P[j], q[j], q[i]]) + '" fill="#9ff6f0" fill-opacity="' + lap[i] + '" stroke="#e6fffd" stroke-opacity=".7" stroke-width="1.2"/>'; });
   s += '<polygon points="' + pt(P) + '" fill="none" stroke="#eafffd" stroke-width="3" stroke-linejoin="round"/>';
@@ -230,8 +233,9 @@ function glassBadge(n) { // 28–30. rang: áttetsző üveghatszög lapolt gyém
   // gyémánt: hat áttetsző lap, meleg maggal
   const T = [50,17], B = [50,83], L = [32,43], R = [68,43], M = [46,49], N = [57,40];
   s += '<circle cx="50" cy="52" r="' + (17 + n * 3) + '" fill="url(#k' + id + ')"/>';
-  for (const [a, f, o] of [[[T, L, M], '#ffffff', .92], [[T, M, N], '#b9fbff', .75], [[T, N, R], '#5fd8ea', .7], [[L, M, B], '#7fe9f2', .62], [[M, R, B], '#2a9fc0', .6], [[M, N, R], '#e9ffff', .8]]) s += '<polygon points="' + pt(a) + '" fill="' + f + '" fill-opacity="' + o + '"/>';
-  s += '<polygon points="' + pt([T, R, B, L]) + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 30L46 14.5L52 18L22 38Z" fill="#fff" opacity=".5"/>';
+  s = s.replace('#ffcf5a', mag).replace('#ff9a2e', mag);
+  for (const [a, f, o] of [[T, L, M], [T, M, N], [T, N, R], [L, M, B], [M, R, B], [M, N, R]].map((a, i) => [a, szin[i], .96])) s += '<polygon points="' + pt(a) + '" fill="' + f + '" fill-opacity="' + o + '"/>';
+  s += '<polygon points="' + pt([T, R, B, L]) + '" fill="none" stroke="' + el + '" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 30L46 14.5L52 18L22 38Z" fill="#fff" opacity=".5"/>';
   if (n > 2) s += '<path d="M76 6Q78 15 87 17Q78 19 76 28Q74 19 65 17Q74 15 76 6Z" fill="#fff"/>';
   return s + '</svg>';
 }
