@@ -2,6 +2,7 @@
 // a game.js ship() pedig ezt a képet forgatja a régi 2D rajz helyett. Amíg a modell nem töltődött be, marad a régi rajz.
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
+import {clone as boneClone} from './vendor/three/addons/utils/SkeletonUtils.js';
 
 const RES = 384, sprites = {}, loading = {};
 const canvas = document.createElement('canvas'); canvas.width = canvas.height = RES;
@@ -129,10 +130,14 @@ function outline(sp) {
 let beasts = {}; fetch('ships3d/szornyek.json').then(r => r.json()).then(r => { beasts = r; }).catch(() => {});
 function beastFit(gltf) {
   if (!gltf.file.startsWith('npc_') || !gltf.scene.getObjectByProperty('isMesh', true)) return;
-  let own = false; gltf.scene.traverse(o => { if (o.material?.name === 'csuklo' || o.material?.name === 'illeszto') own = true; }); if (!own) return;
-  const done = new Set(); gltf.scene.traverse(o => { const m = o.material; if (!m || done.has(m)) return; done.add(m); m.metalness = 0; if (m.name.startsWith('feny')) m.color.multiplyScalar(.12); else m.color.multiplyScalar(1.9); });
+  let own = false; gltf.scene.traverse(o => { if (o.material?.name === 'b_test') own = true; }); if (!own) return;
+  // egyetlen csontvázas háló, színek a csúcspontokban (docs/Szornyek/jatek.py): test, saját fényű részek, áttetsző hártya
+  gltf.scene.traverse(o => { const m = o.material; if (!m) return; o.frustumCulled = false;
+    if (m.name === 'b_test') { m.metalness = 0; m.roughness = .55; m.color.setScalar(1.9); }
+    else o.material = new THREE.MeshBasicMaterial({name:m.name, vertexColors:true, side:THREE.DoubleSide, transparent:m.name === 'b_hartya', opacity:m.name === 'b_hartya' ? .85 : 1}); });
   const g = new THREE.Group(); gltf.scene.rotation.y = Math.PI; g.add(gltf.scene); gltf.scene = g; gltf.beast = true;
 }
+function copyOf(gltf) { return gltf.beast ? boneClone(gltf.scene) : gltf.scene.clone(true); }
 const AXES = {x:['x', 1], y:['z', -1], z:['y', 1]}; // Blender → glTF
 function beastMove(L, t) {
   t *= 1.5;
@@ -147,7 +152,7 @@ function render(gltf, hide = '') {
   scene.add(new THREE.AmbientLight(0xffffff, .85));
   const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
   const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
-  const root = gltf.scene.clone(true); scene.add(root); root.updateMatrixWorld(true); equip(root, gltf.file);
+  const root = copyOf(gltf); scene.add(root); root.updateMatrixWorld(true); equip(root, gltf.file);
   root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
   addShell(root, gltf.file, hide);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
@@ -211,7 +216,7 @@ function liveSetup(file, hide) {
   scene.add(new THREE.AmbientLight(0xffffff, .85));
   const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(-.5, 1, -.4); scene.add(sun);
   const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
-  const root = gltf.scene.clone(true); root.updateMatrixWorld(true); equip(root, file);
+  const root = copyOf(gltf); root.updateMatrixWorld(true); equip(root, file);
   root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
   addShell(root, file, hide);
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -259,7 +264,7 @@ function tiltSprite(file, hide, view, hostile) { // {img, span, sx, sy, s} vagy 
   const L = liveOf(file, hide); if (!L) return null;
   const key = file + '|' + hide + '|' + view.tilt.toFixed(3) + (hostile ? '!' : ''); let S = sheets[key];
   if (!S) { S = sheets[key] = {L, tilt:view.tilt, hostile, used:atlas.frame, state:[], img:document.createElement('canvas')}; S.img.width = SHEET * 8; S.img.height = SHEET * 6; S.ctx = S.img.getContext('2d');
-    const old = Object.keys(sheets).sort((a, b) => sheets[a].used - sheets[b].used); while (old.length > 16) { const k = old.shift(); if (k !== key) delete sheets[k]; } } // legfeljebb 16 fajta képe marad a memóriában
+    const old = Object.keys(sheets).sort((a, b) => sheets[a].used - sheets[b].used); while (old.length > 24) { const k = old.shift(); if (k !== key) delete sheets[k]; } } // legfeljebb 24 fajta képe marad a memóriában
   S.used = atlas.frame;
   const i = ((Math.round(view.yaw / (Math.PI * 2) * DIRS) % DIRS) + DIRS) % DIRS;
   if (!S.state[i]) { S.state[i] = 1; sheetJobs.push([S, i]); }

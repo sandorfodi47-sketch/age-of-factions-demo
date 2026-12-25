@@ -459,6 +459,7 @@ const killRewards = {...Object.fromEntries(['tok','jeg','tojas','nap','arny','sz
   slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], capa:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
   crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
   marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
+for (const r of newMonsters) killRewards[r[0]] = [r[13], r[14]];
 function killReward(target, enemyPilot) {
   if (enemyPilot) return target.heavy ? [2000,4] : [1000,2];
   const [coins, stars] = killRewards[target.type] || (target.heavy ? [3200,4] : [200,.5]);
@@ -3430,8 +3431,8 @@ function collectLoot(drop) {
 // Lelőtt ellenfél helyett 15–35 mp múlva új jelenik meg, messze a játékostól. Főellenség ritkán, egyszerre egy.
 function sectorLevel() { return danger() * 3; }
 function populationCap() { return maps[sector].name === 'Kalózfészek' ? 46 : 32 + danger() * 5; }
-function sectorPool() { return enemyRoster[rosterIndex()].filter(([type, , from]) => !models[type].boss && from <= 4 + sectorLevel() && hotOk(type)); }
-function sectorBosses() { return enemyRoster[rosterIndex()].filter(([type]) => models[type].boss).map(([type]) => type); }
+function sectorPool() { return rosterOf(maps[sector]).filter(([type, , from]) => !models[type].boss && from <= 4 + sectorLevel() && hotOk(type)); }
+function sectorBosses() { return rosterOf(maps[sector]).filter(([type]) => models[type].boss).map(([type]) => type); }
 function farSpot(min = 650) {
   const base = maps[sector].base;
   for (let i = 0; i < 40; i++) {
@@ -3554,6 +3555,7 @@ const monsterAttacks = {
   tuz:['ember', 'ravager', 'ev_tok', 'ev_nap']
 }; // aki nincs a listában (kalózok, zsoldosok, drónok, gépek): lézer
 const monsterAttackOf = {}; for (const kind in monsterAttacks) for (const type of monsterAttacks[kind]) monsterAttackOf[type] = kind;
+for (const r of newMonsters) monsterAttackOf[r[0]] = r[12];
 function monsterAttack(type) { return monsterAttackOf[type] || monsterAttackOf[String(type).replace(/[1-4]$/, '')] || 'lezer'; }
 function drawMonsterShot(g, shot) {
   const a = Math.atan2(shot.vy, shot.vx), c = shot.color, t = elapsed * 9 + (shot.life || 0), disc = (x, y, r, color, alpha = 1) => { g.globalAlpha = alpha; g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, tau); g.fill(); };

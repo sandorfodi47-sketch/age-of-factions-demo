@@ -381,9 +381,9 @@ Object.assign(models,{
   ev_tok4: {name:"Az Indakir\u00e1ly", role:"Esem\u00e9nysz\u00f6rny \u00b7 T\u00f6kl\u00e1mp\u00e1s \u00b7 Boss", color:'#ff8532', creature:'beast', heavy:true, boss:true, pace:0.45, tough:30, reward:1, size:2.4, eventBeast:'tok', eventRank:4},
   ev_jeg_a: {name:"J\u00e9gszil\u00e1nk A", role:"Esem\u00e9nyhaj\u00f3 \u00b7 J\u00e9gszil\u00e1nk \u00b7 kis haj\u00f3", hp:420, shield:300, speed:285, cadence:0.14, damage:3.2, color:'#6aeaff', price:0, level:10, size:1.15, canopy:'slim', eventShip:'jeg', shape:[[27, 0], [22, 16], [16, 8], [11, 10], [5, 10], [0, 7], [-5, 10], [-11, 16], [-16, 19], [-22, 16], [-27, 13], [-22, -16], [-16, -19], [-11, -16], [-5, -10], [0, -7], [5, -10], [11, -10], [16, -8], [22, -16]]},
   ev_jeg_b: {name:"J\u00e9gszil\u00e1nk B", role:"Esem\u00e9nyhaj\u00f3 \u00b7 J\u00e9gszil\u00e1nk \u00b7 nagy haj\u00f3", hp:560, shield:380, speed:250, cadence:0.15, damage:3.7, color:'#6aeaff', price:0, level:16, size:1.45, canopy:'slim', eventShip:'jeg', shape:[[27, 0], [22, 24], [16, 21], [11, 12], [5, 19], [0, 14], [-5, 25], [-11, 29], [-16, 25], [-22, 20], [-27, 6], [-22, -20], [-16, -25], [-11, -29], [-5, -25], [0, -14], [5, -19], [11, -12], [16, -21], [22, -24]]},
-  ev_jeg1: {name:"D\u00e9rp\u00f3k \u00b7 Kicsi", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 Kicsi", color:'#6aeaff', creature:'beast', pace:1.05, tough:3, reward:1, size:0.9, eventBeast:'jeg', eventRank:1},
-  ev_jeg2: {name:"D\u00e9rp\u00f3k \u00b7 Nagy", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 Nagy", color:'#6aeaff', creature:'beast', heavy:true, pace:0.9, tough:6, reward:1, size:1.3, eventBeast:'jeg', eventRank:2},
-  ev_jeg3: {name:"D\u00e9rp\u00f3k \u00b7 \u00d3ri\u00e1s", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 \u00d3ri\u00e1s", color:'#6aeaff', creature:'beast', heavy:true, pace:0.7, tough:12, reward:1, size:1.8, eventBeast:'jeg', eventRank:3},
+  ev_jeg1: {name:"D\u00e9rfal\u00f3 \u00b7 Kicsi", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 Kicsi", color:'#6aeaff', creature:'beast', pace:1.05, tough:3, reward:1, size:0.9, eventBeast:'jeg', eventRank:1},
+  ev_jeg2: {name:"D\u00e9rfal\u00f3 \u00b7 Nagy", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 Nagy", color:'#6aeaff', creature:'beast', heavy:true, pace:0.9, tough:6, reward:1, size:1.3, eventBeast:'jeg', eventRank:2},
+  ev_jeg3: {name:"D\u00e9rfal\u00f3 \u00b7 \u00d3ri\u00e1s", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 \u00d3ri\u00e1s", color:'#6aeaff', creature:'beast', heavy:true, pace:0.7, tough:12, reward:1, size:1.8, eventBeast:'jeg', eventRank:3},
   ev_jeg4: {name:"A D\u00e9rtr\u00f3n \u0151re", role:"Esem\u00e9nysz\u00f6rny \u00b7 J\u00e9gszil\u00e1nk \u00b7 Boss", color:'#6aeaff', creature:'beast', heavy:true, boss:true, pace:0.45, tough:30, reward:1, size:2.4, eventBeast:'jeg', eventRank:4},
   ev_tojas_a: {name:"H\u00fasv\u00e9t A", role:"Esem\u00e9nyhaj\u00f3 \u00b7 H\u00fasv\u00e9t \u00b7 kis haj\u00f3", hp:420, shield:300, speed:285, cadence:0.14, damage:3.2, color:'#ff91bc', price:0, level:10, size:1.15, canopy:'slim', eventShip:'tojas', shape:[[27, 0], [22, 13], [16, 12], [11, 7], [5, 7], [0, 11], [-5, 15], [-11, 17], [-16, 12], [-22, 14], [-27, 6], [-22, -14], [-16, -12], [-11, -17], [-5, -15], [0, -11], [5, -7], [11, -7], [16, -12], [22, -13]]},
   ev_tojas_b: {name:"H\u00fasv\u00e9t B", role:"Esem\u00e9nyhaj\u00f3 \u00b7 H\u00fasv\u00e9t \u00b7 nagy haj\u00f3", hp:560, shield:380, speed:250, cadence:0.15, damage:3.7, color:'#ff91bc', price:0, level:16, size:1.45, canopy:'slim', eventShip:'tojas', shape:[[27, 0], [22, 10], [16, 27], [11, 24], [5, 32], [0, 27], [-5, 15], [-11, 28], [-16, 21], [-22, 21], [-27, 7], [-22, -21], [-16, -21], [-11, -28], [-5, -15], [0, -27], [5, -32], [11, -24], [16, -27], [22, -10]]},
@@ -506,16 +506,24 @@ const enemyRoster = [
   // Kalózfészek: szinte csak kalózok
   [['marauder',5,1],['raider',4,1],['plunderer',2,3],['annihilator',1,6],['ember',2,2],['warlord',1,10],['ollos',4,1],['villa',3,1],['porolyfej',2,3],['erod',1,6],['korona',1,20],['gyurus',1,12]]
 ];
+// Az új szörnyek (szornyek.js: newMonsters) a fajták közé
+for (const [k, name, role, color, creature, kind, pace, tough, len] of newMonsters) models[k] = {name, role, color, creature, heavy:kind !== 'k', boss:kind === 'b', pace, tough, reward:1, size:+(len / 57).toFixed(2)};
+// a pálya összes ellenfele: a veszélyszint közös listája és a terület saját szörnyei (azokból több van)
+function rosterOf(map) {
+  const base = enemyRoster[rosterIndex()]; if (map.bossMap || !map.lv) return base;
+  const szint = map.szek % 10 + 1;
+  return base.concat(newMonsters.filter(r => r[9] === map.ter && szint >= r[10] && szint <= r[11]).map(r => [r[0], r[5] === 'k' ? 6 : r[5] === 'n' ? 3 : 1, 1]));
+}
 function hotOk(type) { return !models[type]?.hot || !!maps[sector]?.hot; } // tüzes lények: a Parázsív pályáin
 function rosterIndex() { const map = maps[sector]; return map.name === 'Kalózfészek' ? 3 : map.danger <= 1 ? 0 : map.danger <= 3 ? 1 : 2; }
 function pickEnemy(i) {
   if (i === 0 && wave >= 5 && wave % 5 === 0) {
-    const bosses = enemyRoster[rosterIndex()].filter(([type, , from]) => from <= wave && models[type].boss).map(([type]) => type);
+    const bosses = rosterOf(maps[sector]).filter(([type, , from]) => from <= wave && models[type].boss).map(([type]) => type);
     const boss = bosses[Math.floor(random(0, bosses.length))] || bosses[0];
     if (boss) return eventBeast(true) || boss;
   }
   { const e = eventBeast(false); if (e) return e; }
-  const pool = enemyRoster[rosterIndex()].filter(([type, , from]) => from <= wave && !models[type].boss && hotOk(type));
+  const pool = rosterOf(maps[sector]).filter(([type, , from]) => from <= wave && !models[type].boss && hotOk(type));
   let roll = random(0, pool.reduce((sum, [, weight]) => sum + weight, 0));
   for (const [type, weight] of pool) if ((roll -= weight) <= 0) return type;
   return pool[0][0];
@@ -1036,6 +1044,7 @@ function creature(unit, model, surface = ctx) {
 // Codex NPC-32 3D (V4): a 32 szörny/kalóz/NPC felülnézetből, a régi 2D rajz hosszára méretezve (a hossz a régi rajzról mérve)
 const npcLen3d = {"needle":36,"ram":45,"lance":53,"slime":31,"blot":35,"swampbeast":59,"leech":49,"whalet":43,"capa":74,"spacewhale":91,"slimequeen":75,"crystalspider":36,"crystalmother":82,"hivewarden":29,"cubehive":75,"marauder":47,"raider":61,"plunderer":68,"annihilator":84,"warlord":116,"hamupok":82,"gnat":25,"scrap":53,"hive":71,"ember":47,"wraith":51,"ravager":100,"leviathanSpawn":31,"leviathan":365,"ironcolossus":193,"ashbringer":192,"stareater":186,"guard":43};
 Object.assign(npcLen3d,{"ev_tok1": 31, "ev_tok2": 58, "ev_tok3": 87, "ev_tok4": 134, "ev_jeg1": 31, "ev_jeg2": 58, "ev_jeg3": 87, "ev_jeg4": 134, "ev_tojas1": 31, "ev_tojas2": 58, "ev_tojas3": 87, "ev_tojas4": 134, "ev_nap1": 31, "ev_nap2": 58, "ev_nap3": 87, "ev_nap4": 134, "ev_arny1": 31, "ev_arny2": 58, "ev_arny3": 87, "ev_arny4": 134, "ev_sziv1": 31, "ev_sziv2": 58, "ev_sziv3": 87, "ev_sziv4": 134, "ev_sakura1": 31, "ev_sakura2": 58, "ev_sakura3": 87, "ev_sakura4": 134, "ev_mely1": 31, "ev_mely2": 58, "ev_mely3": 87, "ev_mely4": 134, "ev_denever1": 31, "ev_denever2": 58, "ev_denever3": 87, "ev_denever4": 134, "ev_fenyo1": 31, "ev_fenyo2": 58, "ev_fenyo3": 87, "ev_fenyo4": 134, "ev_csillag1": 31, "ev_csillag2": 58, "ev_csillag3": 87, "ev_csillag4": 134, "ev_skarabeusz1": 31, "ev_skarabeusz2": 58, "ev_skarabeusz3": 87, "ev_skarabeusz4": 134});
+for (const r of newMonsters) npcLen3d[r[0]] = r[8];
 function npc3d(unit, model, surface) {
   if (!npcLen3d[unit.type] || !window.ship3d || hudSettings.ships3d === false) return false;
   const file = 'npc_' + unit.type, sp = window.ship3d.sprite(file, ''); if (!sp) return false;
