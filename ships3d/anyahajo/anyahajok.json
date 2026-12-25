@@ -88,5 +88,29 @@
     "rotors": [
       "core_rotor"
     ]
+  },
+  "obszidian": {
+    "body": "anyahajo_obszidian.glb",
+    "turret": "anyahajo_karmazsin_torony.glb",
+    "scale": 1,
+    "forward": "+X",
+    "up": "+Y",
+    "turrets": [
+      "turret_1",
+      "turret_2",
+      "turret_3",
+      "turret_4",
+      "turret_5",
+      "turret_6",
+      "turret_7"
+    ],
+    "engines": [],
+    "yaw": "yaw",
+    "muzzles": [
+      "muzzle_1",
+      "muzzle_2"
+    ],
+    "rotors": [],
+    "lila": true
   }
 }

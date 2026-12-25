@@ -453,19 +453,11 @@ async function buildMotherships() {
   const rr = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true}); rr.debug.checkShaderErrors = false;
   rr.setClearColor(0x000000, 0); rr.outputColorSpace = THREE.SRGBColorSpace;
   for (const [kind, key] of ['astra', 'verdan', 'karmazsin', 'obszidian'].entries()) {
-    const temp = key === 'obszidian' && !conf[key], c = conf[key] || temp && conf.karmazsin; if (!c) continue; // az Obszidián Rend saját anyahajójáig (Codex) lilára festett ideiglenes test
+    const c = conf[key]; if (!c) continue; // Obszidián Rend: Félgyűrűs bástya (docs/Anyahajo-Obszidian/lila.py), a tornyai lilára festett Karmazsin-tornyok
     const [b, t] = await Promise.all([loader.loadAsync('ships3d/anyahajo/' + c.body), loader.loadAsync('ships3d/anyahajo/' + c.turret)]);
-    if (temp) for (const s of [b.scene, t.scene]) s.traverse(o => { const m = o.material, h = {}; if (!m?.color || m.userData.lila) return; m.userData.lila = 1; for (const x of [m.color, m.emissive]) if (x) { x.getHSL(h); if (m.name !== 'hot' && h.s > .1) x.setHSL(.745, Math.min(h.s, .75), h.l); } });
+    if (c.lila) t.scene.traverse(o => { const m = o.material, h = {}; if (!m?.color || m.userData.lila) return; m.userData.lila = 1; for (const x of [m.color, m.emissive]) if (x) { x.getHSL(h); if (m.name !== 'hot' && h.s > .1) x.setHSL(.745, Math.min(h.s, .75), h.l); } });
     const root = b.scene; // V2-test (Codex, 2026-12-22) a fás üvegkupolák nélkül (Sanyi 2026-12-25)
     { const kertek = []; root.traverse(o => { if (/^kert_\d+$/.test(o.name)) kertek.push(o); }); kertek.forEach(o => o.removeFromParent()); }
-    if (temp) { // a testre írt K betű helyére O kerül
-      const f = root.getObjectByName('karmazsin_faction');
-      if (f?.geometry && !f.geometry.index) {
-        const p = f.geometry.attributes.position, at = [-305, 49, 0], keep = [];
-        for (let i = 0; i < p.count; i += 3) { let letter = true; for (let k = i; k < i + 3; k++) letter &&= p.getX(k) > -323 && p.getX(k) < -288 && p.getY(k) > 47 && p.getY(k) < 51 && Math.abs(p.getZ(k)) < 23; if (!letter) keep.push(i, i + 1, i + 2); }
-        f.geometry.setIndex(keep); const o = new THREE.Mesh(new THREE.TorusGeometry(17, 4, 4, 24), f.material); o.rotation.x = Math.PI / 2; o.scale.z = .5; o.position.set(...at); f.add(o);
-      }
-    }
     root.updateMatrixWorld(true);
     const wp = n => { const o = root.getObjectByName(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
     const sockets = (c.turrets || []).map(wp), engines = (c.engines || []).map(wp).filter(Boolean);
