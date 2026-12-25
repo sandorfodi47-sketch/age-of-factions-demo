@@ -1775,6 +1775,7 @@ $('center-camera').addEventListener('click', centerCamera);
 $('skill').addEventListener('click', () => useSkill());
 $('menu-hangar').addEventListener('click', () => $('open-hangar').click());
 $('settings-btn').addEventListener('click', () => { $('settings-panel').hidden = !$('settings-panel').hidden; });
+$('target-close').addEventListener('click', event => { selected = null; autoFire = false; refreshSlots(); hud(); event.currentTarget.blur(); }); // kijelölés megszüntetése (Sanyi 2026-12-26)
 $('settings-close').addEventListener('click', () => { $('settings-panel').hidden = true; });
 { // a hajók és szörnyek nézete (Sanyi 2026-12-25)
   const pick = $('set-nezet'); pick.value = viewAngles.includes(hudSettings.nezet) ? hudSettings.nezet : 41;

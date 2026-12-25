@@ -1,17 +1,17 @@
 <!doctype html>
 <html lang="hu" data-pilot="vendeg" data-callsign="Vend%C3%A9g">
 <head>
-<script>{const DEMO='my3n1tp1';fetch('index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const v=(t.match(/DEMO='(\w+)'/)||[])[1];if(v&&v!==DEMO&&!location.search.includes(v))location.replace('?v='+v)}).catch(()=>{})}</script>
+<script>{const DEMO='my3n3n3q';fetch('index.html',{cache:'no-store'}).then(r=>r.text()).then(t=>{const v=(t.match(/DEMO='(\w+)'/)||[])[1];if(v&&v!==DEMO&&!location.search.includes(v))location.replace('?v='+v)}).catch(()=>{})}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="kijelzo.js?v=my3n1tp1"></script>
+<script src="kijelzo.js?v=my3n3n3q"></script>
 <title>Age of Factions: War in Space</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#070a15"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/png" href="app/ikon-64.png"><link rel="apple-touch-icon" href="app/ikon-180.png">
-<link rel="stylesheet" href="style.css?v=my3n1tp1">
-<link rel="stylesheet" href="ujgui.css?v=my3n1tp1">
-<link rel="stylesheet" href="proto.css?v=my3n1tp1"><link rel="stylesheet" href="esemenybolt.css?v=my3n1tp1">
+<link rel="stylesheet" href="style.css?v=my3n3n3q">
+<link rel="stylesheet" href="ujgui.css?v=my3n3n3q">
+<link rel="stylesheet" href="proto.css?v=my3n3n3q"><link rel="stylesheet" href="esemenybolt.css?v=my3n3n3q">
 </head>
 <body>
 <main>
@@ -19,7 +19,7 @@
 <canvas id="field" aria-label="Age of Factions űrszektor"></canvas>
 <div id="own-pilot-label" hidden><span id="own-faction"></span><span id="own-rank" role="img"></span><strong id="own-callsign"></strong><em id="own-level"></em><span id="own-top"></span><span id="own-place"></span><span id="own-title"></span></div>
 <header><div class="pilot-card"><span id="hud-faction" class="faction-badge"></span><div class="pilot-text"><div class="pilot-line"><span id="hud-rank" class="rank-badge"></span><span id="pilot-name"></span></div><small id="sector">HAJNAL</small><div class="xp-bar" title="Tapasztalat a következő szintig"><span id="xp-fill"></span></div><small class="xp-line"><span id="xp-text"></span> · Becsület <b id="honor">0</b></small></div></div><div class="stats"><div class="money" title="Napérme"><i data-icon="credits"></i><b id="hud-credits">0</b></div><div class="money" title="Csillagszív"><i data-icon="crystals"></i><b id="hud-crystals">0</b></div><div class="money" title="Lidércfény (a Csillagüstbe kell)"><i data-icon="wisp"></i><b id="hud-wisp">0</b></div></div><div id="hud-where" class="where-am-i" title="Hol vagy most"></div><div class="hud-actions"><button id="settings-btn" type="button" aria-label="Beállítások" title="Beállítások"><i data-icon="settings"></i></button><button id="pause" aria-label="Szünet" disabled>Ⅱ</button></div></header>
-<section id="target-panel" hidden aria-label="Kijelölt célpont"><canvas id="target-portrait" width="96" height="64" aria-hidden="true"></canvas><div><b id="target-name"></b><small id="target-sub"></small><div class="tbar shield" id="target-shield-bar"><span id="target-shield"></span><em id="target-shield-text"></em></div><div class="tbar armor" id="target-armor-bar" hidden><span id="target-armor"></span><em id="target-armor-text"></em></div><div class="tbar hull"><span id="target-hp"></span><em id="target-hp-text"></em></div></div></section>
+<section id="target-panel" hidden aria-label="Kijelölt célpont"><button id="target-close" type="button" title="Kijelölés megszüntetése" aria-label="Kijelölés megszüntetése">×</button><canvas id="target-portrait" width="96" height="64" aria-hidden="true"></canvas><div><b id="target-name"></b><small id="target-sub"></small><div class="tbar shield" id="target-shield-bar"><span id="target-shield"></span><em id="target-shield-text"></em></div><div class="tbar armor" id="target-armor-bar" hidden><span id="target-armor"></span><em id="target-armor-text"></em></div><div class="tbar hull"><span id="target-hp"></span><em id="target-hp-text"></em></div></div></section>
 <div id="loot-log" aria-live="polite"></div>
 <section id="settings-panel" hidden aria-label="Beállítások"><div class="set-head"><h3>Beállítások</h3><button id="settings-close" type="button" aria-label="Bezárás">✕</button></div><h4>Játék</h4><label><span>Élet- és pajzscsík minden szörnyön</span><input type="checkbox" id="set-allbars"></label><label><span>Zsákmánynapló</span><input type="checkbox" id="set-log"></label><label><span>Gépi pilóták csevegnek</span><input type="checkbox" id="set-chat"></label><label class="set-far"><span>Drónok távolsága <b id="set-dronefar-text"></b></span><input type="range" id="set-dronefar" min="0" max="100" step="5"></label><button id="set-fullscreen" type="button">Teljes képernyő</button><label><span>Hajók és szörnyek nézete</span><select id="set-nezet"><option value="0">Felülről</option><option value="18">Enyhén döntött</option><option value="31">Döntött</option><option value="41">Erősen döntött</option></select></label><h4>Automata javító</h4><label class="set-far"><span>Javító használata <b id="set-fix-hp-text"></b></span><input type="range" id="set-fix-hp" min="0" max="90" step="5"></label><label class="set-far"><span>Pajzstöltő használata <b id="set-fix-shield-text"></b></span><input type="range" id="set-fix-shield" min="0" max="90" step="5"></label><small>Ehhez Automata javító processzor kell a hajóra (Bolt › Processzor).</small><h4>Pajzsjelek</h4><div id="set-pajzsjel"></div><h4>Teljesítmény</h4><label><span>FPS-számláló</span><input type="checkbox" id="set-fps"></label><label><span>FPS-korlát</span><select id="set-fpscap"><option value="auto">Monitor − 3</option><option value="30">30</option><option value="60">60</option><option value="90">90</option><option value="120">120</option><option value="144">144</option><option value="0">Nincs korlát</option></select></label><label><span>Felbontás</span><select id="set-res"><option value="auto">Automatikus</option><option value="full">Teljes (a kijelzőé)</option><option value="1080">1080p</option><option value="900">900p</option><option value="720">720p</option><option value="540">540p</option></select></label><small id="set-perf-text"></small><h4>Hang</h4><label><span>Hangok</span><input type="checkbox" id="set-sound"></label><label><span>Hangerő</span><input type="range" id="set-volume" min="0" max="100" step="5"></label><h4>Próba</h4><div class="set-grid"><button type="button" data-lv="1">+1 szint</button><button type="button" data-lv="-1">−1 szint</button><button type="button" data-lv="98">+ összes szint</button><button type="button" data-lv="-98">− összes szint</button><button type="button" data-g="1000000">+1 000 000 G</button><button type="button" data-c="1000000">+1 000 000 Csillagszív</button></div><h4>Mentés fájlba</h4><button id="set-export" type="button">Mentés letöltése</button><button id="set-import" type="button">Mentés betöltése</button><input id="set-file" type="file" accept=".json,application/json" hidden><h4>Új játék</h4><button id="set-reset" type="button">Mindent elölről</button><button id="set-undo" type="button" hidden>Előző játék visszahozása</button></section><dialog id="reset-dialog" aria-labelledby="reset-title"><h3 id="reset-title"></h3><p id="reset-text"></p><div><button id="reset-no" type="button">Mégse</button><button id="reset-yes" type="button"></button></div></dialog>
 <aside id="scanner"><div class="radar-heading">RADAR <button id="center-camera" type="button" aria-label="Kamera középre, hajó követése" title="Kamera középre, hajó követése" aria-pressed="true">⌖</button><span class="config-switch"><button type="button" id="config-current" aria-haspopup="listbox" aria-expanded="false" title="Konfiguráció választása (10)">1 ▾</button></span></div><canvas id="radar" width="160" height="100" aria-label="Radar"></canvas><small id="radar-coords"></small><button id="open-starmap" type="button" data-system="map" aria-haspopup="dialog">Térképek</button></aside>
@@ -31,42 +31,42 @@
 <section id="rotate-screen" role="status"><span aria-hidden="true">⤾</span><h2>Fordítsd el a telefonod</h2><p>A játék fekvő tájolásban indul.</p></section>
 </main>
 <dialog id="systems" class="ug-panel" aria-labelledby="system-title"><svg class="ug-frame" aria-hidden="true"></svg><div class="hangar-head ug-head"><div><small id="system-fac" class="ug-fac"></small><h2 id="system-title"></h2></div><div id="system-money" class="ug-money"></div><button id="system-close" title="Bezárás (Esc)" aria-label="Bezárás">✕</button></div><nav id="system-subs" aria-label="Alfülek" hidden></nav><div id="system-content"></div></dialog>
-<script src="galaxis-adat.js?v=my3n1tp1"></script>
-<script src="szornyek.js?v=my3n1tp1"></script>
-<script src="flight-systems.js?v=my3n1tp1"></script>
-<script src="pancel.js?v=my3n1tp1"></script>
-<script src="echo.js?v=my3n1tp1"></script>
-<script src="ai-felszereles.js?v=my3n1tp1"></script>
-<script src="harc.js?v=my3n1tp1"></script>
-<script src="ai-elet.js?v=my3n1tp1"></script>
-<script src="csapat.js?v=my3n1tp1"></script>
-<script src="cimek.js?v=my3n1tp1"></script>
-<script src="robot.js?v=my3n1tp1"></script>
-<script src="hangok/lista.js?v=my3n1tp1"></script>
-<script src="hang.js?v=my3n1tp1"></script>
-<script src="space-backdrop.js?v=my3n1tp1"></script>
-<script src="hatter-elet.js?v=my3n1tp1"></script>
-<script src="ship-looks.js?v=my3n1tp1"></script>
-<script src="teljesitmeny.js?v=my3n1tp1"></script><script src="palya-elet.js?v=my3n1tp1"></script>
-<script src="pajzsjel.js?v=my3n1tp1"></script>
-<script src="game.js?v=my3n1tp1"></script>
-<script src="cset.js?v=my3n1tp1"></script>
-<script src="cset-esz.js?v=my3n1tp1"></script>
-<script src="ujgui.js?v=my3n1tp1"></script><script src="radar-keret.js?v=my3n1tp1"></script>
-<script src="gyorssav.js?v=my3n1tp1"></script>
-<script src="proto/slotmap.js?v=my3n1tp1"></script>
-<script src="proto-adat.js?v=my3n1tp1"></script>
-<script src="proto.js?v=my3n1tp1"></script>
-<script src="feketepiac.js?v=my3n1tp1"></script>
-<script src="esemenybolt.js?v=my3n1tp1"></script>
-<script src="finomito.js?v=my3n1tp1"></script>
-<script src="szef.js?v=my3n1tp1"></script>
-<script src="ermek.js?v=my3n1tp1"></script>
-<script src="elo.js?v=my3n1tp1"></script>
+<script src="galaxis-adat.js?v=my3n3n3q"></script>
+<script src="szornyek.js?v=my3n3n3q"></script>
+<script src="flight-systems.js?v=my3n3n3q"></script>
+<script src="pancel.js?v=my3n3n3q"></script>
+<script src="echo.js?v=my3n3n3q"></script>
+<script src="ai-felszereles.js?v=my3n3n3q"></script>
+<script src="harc.js?v=my3n3n3q"></script>
+<script src="ai-elet.js?v=my3n3n3q"></script>
+<script src="csapat.js?v=my3n3n3q"></script>
+<script src="cimek.js?v=my3n3n3q"></script>
+<script src="robot.js?v=my3n3n3q"></script>
+<script src="hangok/lista.js?v=my3n3n3q"></script>
+<script src="hang.js?v=my3n3n3q"></script>
+<script src="space-backdrop.js?v=my3n3n3q"></script>
+<script src="hatter-elet.js?v=my3n3n3q"></script>
+<script src="ship-looks.js?v=my3n3n3q"></script>
+<script src="teljesitmeny.js?v=my3n3n3q"></script><script src="palya-elet.js?v=my3n3n3q"></script>
+<script src="pajzsjel.js?v=my3n3n3q"></script>
+<script src="game.js?v=my3n3n3q"></script>
+<script src="cset.js?v=my3n3n3q"></script>
+<script src="cset-esz.js?v=my3n3n3q"></script>
+<script src="ujgui.js?v=my3n3n3q"></script><script src="radar-keret.js?v=my3n3n3q"></script>
+<script src="gyorssav.js?v=my3n3n3q"></script>
+<script src="proto/slotmap.js?v=my3n3n3q"></script>
+<script src="proto-adat.js?v=my3n3n3q"></script>
+<script src="proto.js?v=my3n3n3q"></script>
+<script src="feketepiac.js?v=my3n3n3q"></script>
+<script src="esemenybolt.js?v=my3n3n3q"></script>
+<script src="finomito.js?v=my3n3n3q"></script>
+<script src="szef.js?v=my3n3n3q"></script>
+<script src="ermek.js?v=my3n3n3q"></script>
+<script src="elo.js?v=my3n3n3q"></script>
 <script type="importmap">{"imports":{"three":"./vendor/three/three.module.js"}}</script>
-<script type="module" src="loot3d.js?v=my3n1tp1"></script>
-<script type="module" src="ship3d.js?v=my3n1tp1"></script>
-<script type="module" src="epulet3d.js?v=my3n1tp1"></script>
-<script type="module" src="hatter-elet3d.js?v=my3n1tp1"></script>
+<script type="module" src="loot3d.js?v=my3n3n3q"></script>
+<script type="module" src="ship3d.js?v=my3n3n3q"></script>
+<script type="module" src="epulet3d.js?v=my3n3n3q"></script>
+<script type="module" src="hatter-elet3d.js?v=my3n3n3q"></script>
 </body>
 </html>

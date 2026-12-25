@@ -103,6 +103,8 @@ body.ujgui #zoom-slider{height:108px}
 
 /* a célpont a középre tett menü mellé kerül, hogy ne takarják egymást */
 body.ujgui #target-panel{left:116px!important}
+#target-close{position:absolute;right:0;top:0;width:30px;height:28px;min-width:0;padding:0;border:0;background:none;color:#a9bdd3;font:18px/1 system-ui;cursor:pointer}#target-close:hover{color:#ff8a80}#target-close:focus-visible{outline:2px solid #ffd23c;outline-offset:-2px}#target-name{padding-right:22px}
+.erinto #target-close{width:44px;height:40px}.erinto #target-name{padding-right:36px}
 
 /* bal fent: név és rang helyett profil-hatszög (kattintásra a pilótaengedély) */
 body.ujgui .pilot-line{display:none!important}
