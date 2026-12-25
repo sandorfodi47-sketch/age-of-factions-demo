@@ -95,7 +95,7 @@ function csapatGond(unit, p) { // fél másodpercenként dönt: kire lőjön, mi
   const legkozelebb = list => list.sort((a, b) => distance(unit, a) - distance(unit, b))[0];
   const tamado = targets.filter(o => elerheto(o) && distance(o, kozep) < 900 && o.combatTarget && tag(o.combatTarget));
   let foe = mod !== 'var' && elerheto(csapat.cel) ? csapat.cel : null;
-  if (!foe && mod !== 'ved' && mod !== 'var' && autoFire && elerheto(selected)) foe = selected; // amit te lősz
+  if (!foe && mod !== 'ved' && mod !== 'var' && autoFire && elerheto(selected?.isMira ? selected.owner : selected)) foe = selected.isMira ? selected.owner : selected; // amit te lősz
   foe ||= legkozelebb(tamado.filter(o => o.combatTarget === player)) || legkozelebb(tamado);
   if (!foe && elapsed - unit.hitAt < 4 && elerheto(unit.hurtBy)) foe = unit.hurtBy;
   if (!foe && (mod === 'vadasz' || mod === 'gyujt')) {
@@ -156,7 +156,7 @@ function csapatParancs(mod, kik = csapatTagok()) {
   for (const p of kik) { csapat.mod[p.id] = mod; const u = csapatHajo(p); if (u) { u.thinkIn = 0; u.loot = null; if (mod === 'var') u.home = {x:u.x, y:u.y}; if (mod === 'bekes' || mod === 'var') u.combatTarget = null; } }
   if (mod === 'bekes' || mod === 'var' || mod === 'kovet') csapat.cel = null; csapatPanel(true);
 }
-function csapatTamad(cel) { if (!cel || !(cel.hp > 0) || isAlly(cel)) return false; csapat.cel = cel; for (const p of csapatTagok()) { if (csapatMod(p) !== 'javit') csapat.mod[p.id] = 'kovet'; const u = csapatHajo(p); if (u) u.thinkIn = 0; } csapatPanel(true); return true; }
+function csapatTamad(cel) { if (cel?.isMira) cel = cel.owner; if (!cel || !(cel.hp > 0) || isAlly(cel)) return false; csapat.cel = cel; for (const p of csapatTagok()) { if (csapatMod(p) !== 'javit') csapat.mod[p.id] = 'kovet'; const u = csapatHajo(p); if (u) u.thinkIn = 0; } csapatPanel(true); return true; }
 function csapatPanel(most) {
   const n = $('csapat'); if (!n || !most && performance.now() < csapat.ido) return; csapat.ido = performance.now() + 250;
   const tagok = csapatTagok(), hiv = selected?.aiId !== undefined && selected.hp > 0 && aiRoster?.[selected.aiId], hivhat = hiv && !csapatMiertNem(hiv) ? hiv : null;

@@ -149,7 +149,7 @@ const tierNames = ['Szürke', 'Zöld', 'Kék', 'Lila', 'Piros', 'Arany'];
 const tierMult = [1, 1.1, 1.2, 1.3, 1.45, 1.6], tierPrice = [1, 2, 3.5, 6, 10, 16];
 // Sanyi 2026-12-16: mindenhol a Codex 3D képei (dist/items/icons) legyenek az ikonok; ahol nincs, marad a 2D rajz.
 // A fokozatos lézereknél a kép sarkában színes pont jelzi a fokozatot; a vetőknél a Codex mind a 6 színt megcsinálta.
-const iconPng = {"repair2": "javito-ii", "repair3": "javito-iii", "shieldup1": "pajzstolto", "shieldup2": "pajzstolto-ii", "shieldup3": "pajzstolto-iii", "xenit": "xyrium", "crystals": "csillagsziv", "dust": "lumenpor", "logbook": "fedelzeti-naplo", "gatePart": "kapudarab", "key": "kalozkulcs", "alloy": "ferrolit", "glowstone": "pyronit", "hardAlloy": "nexalit", "starSteel": "solarium", "gel": "nyalkagel", "prism": "prizmako", "plasma": "plazmaszal", "scrapIron": "roncsvas", "cube": "kockakristaly", "gold": "kalozarany", "cable": "fenykabel", "nanocase": "nanohaz", "socket": "prizmafoglalat", "condenser": "nanosurito", "hybrid": "hibrid-processzor", "transistor": "mikrotranzisztor", "laser": "alapcella", "pulse": "kettos-cella", "x3": "harmas-cella", "x4": "negyes-cella", "x6": "viharcella", "ion": "pajzsszivo", "xa": "szornyolo", "pvp": "vadaszcella", "heal": "javito-toltet", "rocket": "raketa-i", "rocket2": "raketa-ii", "rocket3": "raketa-iii", "rocket4": "raketa-iv", "rslow": "lassito-raketa", "rblind": "vakito-raketa", "rfreeze": "fagyaszto-raketa", "rpierce": "panceltoro-raketa", "eco": "sorozatraketa", "hstrm": "jegeso", "ubr": "szornyirto", "sar1": "pajzsszivo-sorozat-i", "sar2": "pajzsszivo-sorozat-ii", "bomb": "bomba", "mine": "akna", "mpierce": "panceltoro-akna", "mshield": "pajzsbonto-akna", "mslow": "lassito-akna", "mreveal": "felfedo-akna", "emp": "zavaro-impulzus", "homejump": "hazaugro", "cpucloak": "alcazas", "rangechip": "hatotav-chip", "fws": "kis-tuzijatek", "fwm": "kozepes-tuzijatek", "fwl": "nagy-tuzijatek", "repair": "javito", "boost": "hajtomu-lila", "eq_laser1": "szikra-i", "eq_needle": "tuske", "eq_hunt1": "vadaszsugar-i", "eq_laser2": "szikra-ii", "eq_hunt2": "vadaszsugar-ii", "eq_medlaser": "javito-lezer", "eq_laser3": "szikra-iii", "eq_engine1": "hajtomu-i", "eq_engine2": "hajtomu-ii", "eq_engine3": "hajtomu-iii", "eq_engine4": "hajtomu-iv", "eq_engine5": "hajtomu-v", "eq_engine6": "hajtomu-vi", "eq_shield1": "pajzsgenerator-i", "eq_shield2": "pajzsgenerator-ii", "eq_shield3": "pajzsgenerator-iii", "eq_shield4": "pajzsgenerator-iv", "eq_shield5": "pajzsgenerator-v", "eq_shield6": "pajzsgenerator-vi", "instaShield": "villampajzs", "ore0": "ferron", "ore1": "nebulit", "ore2": "pyrion", "wisp": "lidercfeny", "credits": "galaktikus-erme-g", "xp": "tapasztalat-tp", "obr": "pilotavadasz", "cbr": "viharszivo", "repbot1": "javitorobot-i", "repbot2": "javitorobot-ii", "repbot3": "javitorobot-iii", "repbot4": "javitorobot-iv", "cpu_rocketTurbo": "raketagyorsito", "cpu_autoRocket": "automata-raketa", "cpu_ammoBuy": "loszerpotlo", "cpu_mine1": "turboakna-i", "cpu_mine2": "turboakna-ii", "cpu_cargo2": "raktarsurito", "cpu_rocketBuy": "raketapotlo", "cpu_instaShield": "villampajzs", "cpu_petRepair": "szarnyseged-javito"};
+const iconPng = {"repair2": "javito-ii", "repair3": "javito-iii", "shieldup1": "pajzstolto", "shieldup2": "pajzstolto-ii", "shieldup3": "pajzstolto-iii", "xenit": "xyrium", "crystals": "csillagsziv", "dust": "lumenpor", "logbook": "fedelzeti-naplo", "gatePart": "kapudarab", "key": "kalozkulcs", "alloy": "ferrolit", "glowstone": "pyronit", "hardAlloy": "nexalit", "starSteel": "solarium", "gel": "nyalkagel", "prism": "prizmako", "plasma": "plazmaszal", "scrapIron": "roncsvas", "cube": "kockakristaly", "gold": "kalozarany", "cable": "fenykabel", "nanocase": "nanohaz", "socket": "prizmafoglalat", "condenser": "nanosurito", "hybrid": "hibrid-processzor", "transistor": "mikrotranzisztor", "laser": "alapcella", "pulse": "kettos-cella", "x3": "harmas-cella", "x4": "negyes-cella", "x6": "viharcella", "ion": "pajzsszivo", "xa": "szornyolo", "pvp": "vadaszcella", "heal": "javito-toltet", "rocket": "raketa-i", "rocket2": "raketa-ii", "rocket3": "raketa-iii", "rocket4": "raketa-iv", "rslow": "lassito-raketa", "rblind": "vakito-raketa", "rfreeze": "fagyaszto-raketa", "rpierce": "panceltoro-raketa", "eco": "sorozatraketa", "hstrm": "jegeso", "ubr": "szornyirto", "sar1": "pajzsszivo-sorozat-i", "sar2": "pajzsszivo-sorozat-ii", "bomb": "bomba", "mine": "akna", "mpierce": "panceltoro-akna", "mshield": "pajzsbonto-akna", "mslow": "lassito-akna", "mreveal": "felfedo-akna", "emp": "zavaro-impulzus", "homejump": "hazaugro", "cpucloak": "alcazas", "rangechip": "hatotav-chip", "fws": "kis-tuzijatek", "fwm": "kozepes-tuzijatek", "fwl": "nagy-tuzijatek", "repair": "javito", "boost": "hajtomu-lila", "eq_laser1": "szikra-i", "eq_needle": "tuske", "eq_hunt1": "vadaszsugar-i", "eq_laser2": "szikra-ii", "eq_hunt2": "vadaszsugar-ii", "eq_medlaser": "javito-lezer", "eq_laser3": "szikra-iii", "eq_engine1": "hajtomu-i", "eq_engine2": "hajtomu-ii", "eq_engine3": "hajtomu-iii", "eq_engine4": "hajtomu-iv", "eq_engine5": "hajtomu-v", "eq_engine6": "hajtomu-vi", "eq_shield1": "pajzsgenerator-i", "eq_shield2": "pajzsgenerator-ii", "eq_shield3": "pajzsgenerator-iii", "eq_shield4": "pajzsgenerator-iv", "eq_shield5": "pajzsgenerator-v", "eq_shield6": "pajzsgenerator-vi", "instaShield": "villampajzs", "ore0": "ferron", "ore1": "nebulit", "ore2": "pyrion", "wisp": "lidercfeny", "credits": "galaktikus-erme-g", "xp": "tapasztalat-tp", "obr": "pilotavadasz", "cbr": "viharszivo", "mbot1": "mira-szerelo-i", "mbot2": "mira-szerelo-ii", "mbot3": "mira-szerelo-iii", "mbot4": "mira-szerelo-iv", "repbot1": "javitorobot-i", "repbot2": "javitorobot-ii", "repbot3": "javitorobot-iii", "repbot4": "javitorobot-iv", "cpu_rocketTurbo": "raketagyorsito", "cpu_autoRocket": "automata-raketa", "cpu_ammoBuy": "loszerpotlo", "cpu_mine1": "turboakna-i", "cpu_mine2": "turboakna-ii", "cpu_cargo2": "raktarsurito", "cpu_rocketBuy": "raketapotlo", "cpu_instaShield": "villampajzs", "cpu_petRepair": "szarnyseged-javito"};
 // Xenorit-csomag (Codex Xenorit-3D, 2026-12-20): szilánk, palack, 1–6 palackos rekesz, Ugrómodul (a műszerfali dokk)
 Object.assign(iconPng, {xshard:'xenorit-szilank', xvial:'xenorit-palack', cpu_jumper:'ugromodul', cpu_autopilot:'robotpilota-processzor', xpack1:'xenorit-rekesz-1', xpack2:'xenorit-rekesz-2', xpack3:'xenorit-rekesz-3', xpack4:'xenorit-rekesz-4', xpack5:'xenorit-rekesz-5', xpack6:'xenorit-rekesz-6'});
 function iconPngFor(name) {
@@ -159,7 +159,7 @@ function iconPngFor(name) {
   return iconPng[name] ? [iconPng[name], 0] : null;
 }
 // A tárgyképek változata: új képeknél emeld, különben a böngésző a régit mutatja
-const iconVer = '20261224b';
+const iconVer = '20261225s';
 function svgIcon(name) {
   const p = typeof hudSettings !== 'undefined' && hudSettings.icons3d === false ? null : iconPngFor(name);
   if (p) return '<svg viewBox="0 0 24 24" aria-hidden="true"><image href="items/icons/' + p[0] + '.png?v=' + iconVer + '" x="0" y="0" width="24" height="24"/>' + (p[1] ? '<circle cx="20.5" cy="3.5" r="2.6" fill="' + qualityColors[p[1] - 1] + '" stroke="#0a1220" stroke-width=".8"/>' : '') + '</svg>';
@@ -390,7 +390,7 @@ const orePrices = [5,8,13];
 const oreHonorStep = [100000,66666,40000];
 function orePrice(index) { return Math.min(orePrices[index]*2, orePrices[index] + Math.max(0, profile.honor||0)/oreHonorStep[index]); }
 const rareOre = 'Xyrium';
-const coinName='Galaktikus érme'; // rövidítése: G · csak a Védőr-rend veri, napenergiát zár magába
+const coinName='Napérme'; // Sanyi 2026-12-25, előtte Galaktikus érme; a képernyőn a G helyén a képe látszik (ermek.js) · csak a Védőr-rend veri, napenergiát zár magába
 const crystalName = 'Csillagszív';
 const dustName = 'Lumenpor';
 // Finomítási lánc: ércek → Ferrolit / Pyronit → Nexalit → Solarium, plusz hadianyag-gyártás
@@ -442,7 +442,7 @@ function pieceCount(b) {
   return profile.items?.[b] || 0;
 }
 function pieceLevels(b) { const n = pieceCount(b), a = profile.upl?.[b] || []; return Array.from({length:n}, (_, i) => a[i] || 0); }
-function pieceTaker() { const used = {}; return b => { const L = pieceLevels(b).sort((x, y) => y - x), i = used[b] = used[b] || 0; used[b]++; return 1 + (L[i] || 0) / 100; }; }
+function pieceTaker() { const used = {}, levels = {}; return b => { const L = levels[b] ||= pieceLevels(b).sort((x, y) => y - x), i = used[b] = used[b] || 0; used[b]++; return 1 + (L[i] || 0) / 100; }; }
 function pieceBest(b) { return 1 + Math.max(0, ...pieceLevels(b)) / 100; }
 function pieceCost(kind, lv) { const f = lv + 1; if (f > pieceMax) return null; return {m:f <= 4 ? (kind === 'laser' || kind === 'pod' ? 'glowstone' : 'alloy') : f <= 8 ? 'hardAlloy' : 'starSteel', a:f <= 4 ? f * 3 : f <= 8 ? (f - 4) * 2 : f - 8, g:f * 25000}; }
 function upgradeCost(level, key) {
@@ -793,6 +793,29 @@ function launchFirework(size) {
 const repairBots = [null, {name:'Javítórobot I', time:165, price:5000, still:true}, {name:'Javítórobot II', time:120, price:32000, still:true}, {name:'Javítórobot III', time:105, crystals:2500}, {name:'Javítórobot IV', time:90, crystals:10000},
   // prémium (Ft): profile.bots mondja meg, melyik van meg, profile.botOn, hogy melyik van a hajón
   {name:'Kohász', time:95, prem:'napvihar_repair', shield:.03, text:'a teljes javítás végén 3% pajzsot is ad'}, {name:'Vasmester', time:85, prem:'orbastya_repair', armor:.02, text:'a teljes javítás végén a kopott páncél 2%-át is rendbe hozza'}, {name:'Suhanó', time:90, prem:'sarkifeny_repair', wait:2, text:'1 mp-cel hamarabb indul'}];
+// A megvett robotok (profile.botLv) közül bármelyik felszerelhető, nem csak a legjobb (Sanyi 2026-12-25); profile.cpu.repair: amelyik a hajón van
+function botMap() { if (!profile.botLv) { profile.botLv = {}; for (let i = 1; i <= Math.min(4, profile.cpu?.repair || 0); i++) profile.botLv[i] = 1; } return profile.botLv; }
+function botVan(n) { return !!botMap()[n]; }
+function botAd(n) { botMap()[n] = 1; if ((profile.cpu?.repair || 0) < n) profile.cpu = {...profile.cpu, repair:n}; } // a jobb robot rögtön a helyére kerül
+function botEl(n) { const m = botMap(); delete m[n]; if (profile.cpu.repair === n) profile.cpu.repair = Math.max(0, ...Object.keys(m).map(Number)); }
+// M.I.R.A.-szerelő I–IV: a M.I.R.A. életét javítja repülés közben; a legjobb sem gyorsabb a prémium Javítórobotoknál (Sanyi 2026-12-25)
+const miraBots = [null, {name:'M.I.R.A.-szerelő I', time:165, price:2500, still:true}, {name:'M.I.R.A.-szerelő II', time:130, price:16000, still:true}, {name:'M.I.R.A.-szerelő III', time:110, crystals:1250}, {name:'M.I.R.A.-szerelő IV', time:95, crystals:5000}];
+const miraBotNow = () => profile.mbot?.[profile.mbotOn] ? miraBots[profile.mbotOn] : null;
+const miraBotFile = n => 'mira-szerelo-' + ['i', 'ii', 'iii', 'iv'][n - 1];
+function miraJavit(m, bot, max, nyugton, dt) {
+  const on = bot && m.hp > 0 && m.hp < max && elapsed - m.hitAt > 3 && (!bot.still || nyugton);
+  if (on) m.hp = Math.min(max, m.hp + max / bot.time * dt);
+  m.javit = clamp((m.javit || 0) + (on ? dt * 2.5 : -dt * 1.6), 0, 1);
+}
+// a kis szerelő a M.I.R.A. körül köröz és hegeszt
+function drawMiraBot(g, m, n) {
+  if (!(m.javit > 0) || !n) return;
+  const a = elapsed * 1.9 + n, r = 30 * (.4 + .6 * m.javit), x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r * .8, d = Math.atan2(m.y - y, m.x - x), tx = x + Math.cos(d) * 8, ty = y + Math.sin(d) * 8;
+  g.save(); g.globalAlpha = m.javit; g.strokeStyle = 'rgba(125,255,208,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx, ty); g.lineTo(m.x, m.y); g.stroke();
+  if (Math.random() < .4) glowSpark(tx, ty, (Math.random() - .5) * 80, (Math.random() - .5) * 80, '#9dffe0', .3, 1.3, .3);
+  const rb = window.loot3d?.sprite(miraBotFile(n), Math.floor(elapsed * 8) % 12, 12); if (rb) { const w = 17 / rb.len; g.drawImage(rb, x - w / 2, y - w / 2, w, w); }
+  g.restore();
+}
 function botNow() { const k = profile.botOn; return k && profile.bots?.[k] ? repairBots.find(b => b?.prem === k) : profile.cpuOff?.repair ? null : repairBots[profile.cpu?.repair || 0]; }
 const cpuList = [
   {key:'rocketTurbo', name:'Rakétagyorsító', text:'a rakéták és a rakétavető fele annyi idő alatt tölt', crystals:5000},
@@ -887,7 +910,7 @@ function repairBotIcon(c, lv) {
     + '<circle cx="11.4" cy="12" r="2.6" fill="#123a2a"/><circle cx="11.8" cy="11.6" r="1.3" fill="#7dffb0"/>'
     + (lv >= 3 ? '<path d="M5.5 8.3q4-2.4 8 0" fill="none" stroke="' + c + '" stroke-width=".8"/>' : '') + (lv >= 4 ? '<path d="M5.5 15.7q4 2.4 8 0" fill="none" stroke="' + c + '" stroke-width=".8"/>' : '') + pips;
 }
-['#6dff8a', '#5aa8ff', '#b77dff', '#ffcc33'].forEach((c, i) => { icons['repbot' + (i + 1)] = repairBotIcon(c, i + 1); }); // zöld, kék, lila, arany
+['#6dff8a', '#5aa8ff', '#b77dff', '#ffcc33'].forEach((c, i) => { icons['repbot' + (i + 1)] = icons['mbot' + (i + 1)] = repairBotIcon(c, i + 1); }); // zöld, kék, lila, arany
 for (const [key, r] of Object.entries(salvoTypes)) icons[key] = salvoMagIcon(r.color);
 function cpuIcon(c, sym) {
   const legs = [7, 10, 13, 16].map(v => '<path d="M' + v + ' 2.5v2.5M' + v + ' 19v2.5M2.5 ' + v + 'h2.5M19 ' + v + 'h2.5" stroke="#9fb0c8" stroke-width="1.1"/>').join('');
@@ -950,9 +973,9 @@ function drawRepairDrone(g) {
     if (Math.random() < .5) glowSpark(tx, ty, (Math.random() - .5) * 90, (Math.random() - .5) * 90, Math.random() < .5 ? '#9dffc0' : '#e8fff0', .3, 1.4, .3);
     g.translate(x, y); g.rotate(toShip); g.scale(1.35, 1.35);
     // Sanyi: a javítórobot is 3D (Codex javítórobot I–IV, a saját mozgó animációjával); a régi rajz csak amíg töltődik
-    const rlv = Math.max(1, Math.min(4, botNow()?.prem ? 4 : profile.cpu?.repair || 1)), rfr = Math.floor(elapsed * 8) % 12;
-    const rb = window.loot3d && hudSettings.loot3d !== false && window.loot3d.sprite('javitorobot-' + ['i', 'ii', 'iii', 'iv'][rlv - 1], rfr, 12);
-    if (rb) { g.rotate(-toShip); const w = 17 / rb.len; g.drawImage(rb, -w / 2, -w / 2, w, w); } else {
+    const bn = botNow(), rlv = Math.max(1, Math.min(4, profile.cpu?.repair || 1)), rfr = Math.floor(elapsed * 8) % 12;
+    const rb = window.loot3d && hudSettings.loot3d !== false && window.loot3d.sprite(bn?.prem ? '../../proto/m3/premium/' + bn.prem : 'javitorobot-' + ['i', 'ii', 'iii', 'iv'][rlv - 1], rfr, 12);
+    if (rb) { g.rotate(-toShip); const w = 20 / rb.len; g.drawImage(rb, -w / 2, -w / 2, w, w); } else {
     // két robotkar: váll, könyök, csipesz; ritmusra mozognak, mintha szerelne
     for (const side of [-1, 1]) {
       const swing = Math.sin(elapsed * 9 + (side > 0 ? 0 : 2.2)) * .45, sx = 2, sy = side * 3.2;
@@ -1297,6 +1320,8 @@ function petStep(dt) {
   if (!firing && opts.guard) { const foe = targets.filter(u => u.hp > 0 && !isAlly(u) && u.combatTarget === player && distance(u, player) < 650).sort((a, b) => distance(a, pet) - distance(b, pet))[0]; if (foe) { target = foe; firing = true; } }
   // gyűjtés: ha nem harcol, a hajó közelében (600) a legközelebbi kívánt dolgot felszedi
   if (!firing && (!pet.grab || !drops.includes(pet.grab) || distance(pet.grab, player) > 700)) pet.grab = drops.filter(dr => distance(dr, player) < 600 && petWants(dr)).sort((a, b) => distance(a, pet) - distance(b, pet))[0] || null;
+  // ha egy másik M.I.R.A. lövi, visszalő rá
+  if (opts.guard && elapsed - pet.hitAt < 4 && miraEl(pet.hurtBy) && !isAlly(pet.hurtBy) && distance(pet, pet.hurtBy) < 650) { target = pet.hurtBy; firing = true; }
   if (firing) pet.grab = null;
   d.fuel = Math.max(0, d.fuel - petFuelUse() * dt * (firing ? 1.5 : 1));
   if (d.fuel <= 0) { pet.on = false; d.hp = pet.hp; d.armorHp = pet.armor; notify('Elfogyott a M.I.R.A. üzemanyaga, leállt'); saveProfile(); return; }
@@ -1315,6 +1340,7 @@ function petStep(dt) {
   let turn = Math.atan2(Math.sin(want - pet.angle), Math.cos(want - pet.angle)); pet.angle += Math.max(-6 * dt, Math.min(6 * dt, turn));
   if (elapsed - pet.hitAt > 4) pet.shield = Math.min(petMaxShield(), pet.shield + petMaxShield() * .08 * dt);
   miraArmorRegen(pet, petArmorMax(), dt);
+  miraJavit(pet, miraBotNow(), petMaxHp(), botResting(), dt);
   pet.flash = Math.max(0, pet.flash - dt);
   pet.healBeam = Math.max(0, (pet.healBeam || 0) - dt); pet.healCool = (pet.healCool || 0) - dt;
   if (opts.heal && petMeds() && pet.healCool <= 0 && player.hp > 0 && player.hp < maxHp() && distance(pet, player) < 420) {
@@ -1329,12 +1355,12 @@ function petStep(dt) {
     if (ammo !== 'laser') { if ((profile.stock[ammo] || 0) > 0) profile.stock[ammo]--; else ammo = 'laser'; }
     const colors = {laser:'#7dffd0', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', xa:'#ffd23c', pvp:'#ff3b6b'};
     fire(pet, bearing(pet, target), false, target, petShotDamage(target, ammo), colors[ammo] || '#7dffd0', sndAmmo[ammo]?.[0] || 'lezer1');
-    const shot = shots[shots.length - 1]; shot.credit = true; pet.cool = .5;
+    const shot = shots[shots.length - 1]; shot.credit = true; shot.mira = pet; pet.cool = .5;
   }
 }
 function petHitTest(shot) {
   if (!pet.on || distance(shot, pet) > (pet.shield > 0 ? 24 : 17)) return false;
-  shot.life = 0; pet.hitAt = elapsed; pet.flash = .2;
+  shot.life = 0; pet.hitAt = elapsed; pet.flash = .2; pet.hurtBy = shot.mira || null;
   let dmg = shot.damage * (1 - petArmorReduce()); const took = Math.min(pet.shield, dmg * petAbsorb()); pet.shield -= took; dmg -= took; // páncélmodul: %-os csökkentés; a pajzs a sebzés egy részét elnyeli
   dmg = miraArmorHit(pet, dmg); pet.hp = Math.max(0, pet.hp - dmg); burst(shot.x, shot.y, took ? '#8bbfff' : '#ff766f', 5);
   if (!pet.hp) { pet.on = false; profile.pet.dead = true; profile.pet.hp = 0; delete profile.pet.armorHp; burst(pet.x, pet.y, '#ffb378', 26);
@@ -1393,6 +1419,7 @@ function drawPet(g) {
   if (pet.healBeam > 0) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = pet.healBeam * 3; g.strokeStyle = '#4dff8a'; g.lineWidth = 2.5; g.shadowColor = '#4dff8a'; g.shadowBlur = 10; g.beginPath(); g.moveTo(pet.x, pet.y); g.lineTo(player.x, player.y); g.stroke(); g.restore(); }
   drawPetBody(g, pet, petLevel(), profile.pet.look || '', petShow(), petMaxShield(), petMaxHp());
   drawPetName(g, pet, petLevel(), petName(profile.pet), '#9fffd9');
+  drawMiraBot(g, pet, profile.mbotOn);
 }
 // a csíkok a test alatt kezdődnek (a nagy szintű M.I.R.A. hosszabb), a neve a csíkok alatt van (Sanyi 2026-12-25)
 function petBarY(lvl) { const l = Math.max(1, lvl); return Math.max(24, (26 + (l - 1) * 1.1) * (1.15 + l * .05) / 2 + 5); }
@@ -1841,14 +1868,18 @@ function itemStats(key) {
   return fixed[key] || [['Leírás', 'nincs adat']];
 }
 function buildCpuShop(content, text, button, redraw) {
-  text(content, 'h3', 'Hajóprocesszorok');
-  const grid = cardGrid(content);
-  const level = profile.cpu?.repair || 0, next = repairBots[level + 1];
-  if (next && !next.prem) itemCard(grid, {icon:'repbot' + (level + 1), name:next.name, price:next.price || 0, crystals:next.crystals || 0, have:repairBots[level]?.name || '', info:[['Hatás', next.still ? 'magától javít, ha állsz, nem lősz, és 3 mp-ig nem ér találat' : 'menet közben is javít, ha 3 mp-ig nem ér találat'], ['Teljes javítás', next.time + ' mp alatt'], ['Most', repairBots[level]?.name || 'nincs']],
-    disabled:profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0), buy:() => {
-    if (profile.credits < (next.price || 0) || profile.crystals < (next.crystals || 0)) return;
-    profile.credits -= next.price || 0; profile.crystals -= next.crystals || 0; profile.cpu = {...profile.cpu, repair: level + 1}; saveProfile(); redraw();
-  }});
+  let grid;
+  // mind a négy fokozat látszik, és külön-külön megvehető (Sanyi 2026-12-25: „ne csak színben térjen el”)
+  const robotKartya = (b, n, ic, van, ad, mit) => itemCard(grid, {icon:ic + n, name:b.name, price:b.price || 0, crystals:b.crystals || 0, have:van ? 'megvan' : '', single:true,
+    info:[['Hatás', mit + (b.still ? ', ha a hajód áll, nem lősz, és 3 mp-ig nem éri találat' : ' menet közben is, ha 3 mp-ig nem éri találat')], ['Teljes javítás', b.time + ' mp alatt'], ['Hol cserélhető', 'a Szerelődokkban, a Javítórobotok helyein']],
+    disabled:van || profile.credits < (b.price || 0) || profile.crystals < (b.crystals || 0), buy:() => {
+      if (van || profile.credits < (b.price || 0) || profile.crystals < (b.crystals || 0)) return;
+      profile.credits -= b.price || 0; profile.crystals -= b.crystals || 0; ad(); saveProfile(); redraw(); }});
+  text(content, 'h3', 'Javítórobotok (hajó és M.I.R.A.)'); grid = cardGrid(content);
+  repairBots.forEach((b, n) => { if (b && !b.prem) robotKartya(b, n, 'repbot', botVan(n), () => botAd(n), 'a hajó életét javítja'); });
+  miraBots.forEach((b, n) => { if (b) robotKartya(b, n, 'mbot', !!profile.mbot?.[n], () => { profile.mbot = {...profile.mbot, [n]:1}; if ((profile.mbotOn || 0) < n) profile.mbotOn = n; }, 'a M.I.R.A. életét javítja'); });
+  text(content, 'h3', 'Hajóprocesszorok'); grid = cardGrid(content);
+
   for (const c of cpuList) {
     if (c.prem) continue;
     const owned = !!profile.cpu?.[c.key];
@@ -1914,7 +1945,7 @@ function dropPart(chance) {
 const assemblyRecipes = [
   {name:'Szikra III lézer', need:{cable:2, nanocase:1, prism:40}, credits:100000, give:() => { profile.items.laser3 = (profile.items.laser3 || 0) + 1; }},
   {name:'Pajzsgenerátor IV', need:{condenser:1, gel:50}, credits:100000, give:() => { profile.items.shield4 = (profile.items.shield4 || 0) + 1; }},
-  {name:'Javítórobot IV', need:{scrapIron:375, gel:160}, credits:0, can:() => (profile.cpu?.repair || 0) < 4, give:() => { profile.cpu = {...profile.cpu, repair:4}; }},
+  {name:'Javítórobot IV', need:{scrapIron:375, gel:160}, credits:0, can:() => !botVan(4), give:() => botAd(4)},
   {name:'Hármas cella ×1000', need:{prism:12, gel:8, plasma:2}, credits:0, give:() => { profile.stock.x3 += 1000; ensureSlot('x3'); }},
   {name:'Pajzsszívó cella ×500', need:{gel:6, plasma:2, prism:1}, credits:0, give:() => { profile.stock.ion += 500; }},
   {name:'Szörnyirtó sorozat ×100', need:{plasma:215, scrapIron:55, prism:2}, credits:0, give:() => { profile.stock.ubr += 100; ensureSlot('ubr'); }},
@@ -2352,7 +2383,7 @@ const equipItems = [
   {key:'laser2', kind:'laser', name:'Szikra II', power:140, price:125000, text:'140 erősség'},
   {key:'hunt2', kind:'laser', name:'Vadászsugár II', power:145, pvp:90, price:150000, text:'145 erősség szörny ellen · 90 pilóta ellen'},
   {key:'medlaser', kind:'laser', name:'Javító lézer', power:20, heal:1, price:40000, text:'20 erősség · Javító töltettel a csapattársat gyógyítja'},
-  {key:'laser3', kind:'laser', name:'Szikra III', power:175, alien:1.15, crystals:5000, text:'175 erősség · szörnyek ellen +15%'},
+  {key:'laser3', kind:'laser', name:'Szikra III', power:175, alien:1.15, crystals:25000, text:'175 erősség · szörnyek ellen +15%'},
   {key:'engine1', kind:'gen', name:'Hajtómű I', speed:2, price:1000, text:'2 erősség'},
   {key:'engine2', kind:'gen', name:'Hajtómű II', speed:3, price:2000, text:'3 erősség'},
   {key:'engine3', kind:'gen', name:'Hajtómű III', speed:4, price:4000, text:'4 erősség'},
@@ -2472,9 +2503,9 @@ const confCopy = x => JSON.parse(JSON.stringify(x ?? null));
 function confGear(m) { return confCopy({lasers:m.lasers, gens:m.gens, drives:m.drives, cpus:m.cpus, at:m.at}); }
 function confNow() {
   const g = gearOf(hull), a = shipArmor(hull), bot = profile.botOn || '';
-  return confCopy({lasers:g.lasers, gens:g.gens, drives:g.drives, cpus:g.cpus, at:g.at || {}, plates:a.plates, want:a.want, pat:a.at || {}, mod:a.mod || 0, pod:profile.launcher ? [profile.launcher, launcherTier()] : null, bot, rep:bot ? false : !!profile.cpuOff?.repair});
+  return confCopy({lasers:g.lasers, gens:g.gens, drives:g.drives, cpus:g.cpus, at:g.at || {}, plates:a.plates, want:a.want, pat:a.at || {}, mod:a.mod || 0, pod:profile.launcher ? [profile.launcher, launcherTier()] : null, bot, rep:bot ? false : !!profile.cpuOff?.repair, rl:profile.cpu?.repair || 0, mb:profile.mbotOn || 0});
 }
-function confSign(m) { return JSON.stringify([...['lasers', 'gens', 'drives', 'cpus'].map(k => [...m[k]].sort()), m.mod, m.pod, m.bot, m.rep]); }
+function confSign(m) { return JSON.stringify([...['lasers', 'gens', 'drives', 'cpus'].map(k => [...m[k]].sort()), m.mod, m.pod, m.bot, m.rep, m.rl ?? (profile.cpu?.repair || 0), m.mb ?? (profile.mbotOn || 0)]); }
 // ok: elmentve · mod: változott a mentés óta · ures: még nincs elmentve
 function confState(n) { const m = n > 0 && configSaved(n) && loadouts()[n - 1].ment?.[hull]; return !m ? 'ures' : n !== cfgNo() || !shipArmor(hull).pmod && confSign(m) === confSign(confNow()) ? 'ok' : 'mod'; }
 function confSave() {
@@ -2501,6 +2532,7 @@ function confLoad() { // az aktív konfig mentett összeállítása felkerül a 
     if (!m.pod || j >= 0) { if (j >= 0) sp.splice(j, 1); if (now) sp.push(now); profile.launcher = m.pod ? m.pod[0] : 0; if (m.pod) profile.launcherF = m.pod[1]; }
   }
   profile.botOn = m.bot && profile.bots?.[m.bot] ? m.bot : ''; if (!m.bot) profile.cpuOff = {...profile.cpuOff, repair:m.rep};
+  if (m.rl && botVan(m.rl)) profile.cpu.repair = m.rl; if (m.mb !== undefined) profile.mbotOn = profile.mbot?.[m.mb] ? m.mb : 0;
 }
 function gearSummary(n, type = hull) { if (n === 0) return 'a mentettek megmaradnak'; const g = loadouts()[n - 1].ships[type]; return g && (g.lasers.length || g.gens.length || g.drives?.length) ? g.lasers.length + ' lézer · ' + g.gens.length + ' pajzsgenerátor' + (g.drives?.length ? ' · ' + g.drives.length + ' hajtómű' : '') : 'üres'; }
 // ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
@@ -3317,6 +3349,7 @@ function detectionRadius(unit) {
 }
 function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.hp<=0) return;
+  if (target.isMira) { miraSeb(target, damage, fromPlayer, damageSource); return; }
   if (fromPlayer && target.faction===undefined) damage *= formation().monster;
   if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
   target.hitAt = elapsed;
@@ -4124,13 +4157,12 @@ function monsterLabel(unit) {
   const name = models[unit.type]?.name; if (!name || (unit.combatTarget !== player && unit !== selected && distance(unit, player) > 460)) return;
   const size = (models[unit.type]?.size || 1) * (unit.rank > 1 ? (unit.rank === 8 ? 1.5 : 1.25) : 1);
   const text = (unit.rank === 8 ? '★ ' : unit.rank > 1 ? '◆ ' : '') + name, y = unit.y + 24 * size + 22;
-  ctx.save(); ctx.font = 'bold 11px system-ui'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  const w = ctx.measureText(text).width, left = unit.x - (w + 16) / 2;
-  ctx.fillStyle = '#050910cc'; ctx.fillRect(left - 3, y - 8, w + 19, 16);
-  ctx.fillStyle = unit.combatTarget === player ? '#ff454b' : models[unit.type]?.trader ? '#ffd23c' : '#9aa4b4';
-  ctx.beginPath(); ctx.arc(left + 4, y, 3, 0, tau); ctx.fill();
-  ctx.fillStyle = unit.rank > 1 ? '#ffd9a0' : '#dfe8f4'; ctx.fillText(text, left + 11, y);
-  ctx.restore();
+  // kész képként rajzoljuk ki, mint a pilóták nevét (2026-12-25: fps)
+  const w = textWidth('bold 11px system-ui', text), left = unit.x - (w + 16) / 2 - 3, k = ctx.getTransform().a, dot = unit.combatTarget === player ? '#ff454b' : models[unit.type]?.trader ? '#ffd23c' : '#9aa4b4', ink = unit.rank > 1 ? '#ffd9a0' : '#dfe8f4';
+  const art = labelImage(['m', text, dot, ink, k.toFixed(3)].join('|'), k, w + 19, 16, c => {
+    c.font = 'bold 11px system-ui'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillStyle = '#050910cc'; c.fillRect(0, -8, w + 19, 16);
+    c.fillStyle = dot; c.beginPath(); c.arc(7, 0, 3, 0, tau); c.fill(); c.fillStyle = ink; c.fillText(text, 14, 0); return true; });
+  labelPut(art, left - 2, y - 10);
 }
 // a pilóták neve mindig látszik, ha a képernyőn vannak (Sanyi 2026-12-25; előtte csak 460 egységen belül)
 function onScreen(u, pad = 120) { return u.x > camera.x - pad && u.y > camera.y - pad && u.x < camera.x + viewWidth / camera.scale + pad && u.y < camera.y + viewHeight / camera.scale + pad; }
@@ -4143,6 +4175,8 @@ function labelImage(key, k, wide, high, paint) { // paint(c) igazat ad, ha minde
   if (done) { labelArt.set(key, art); if (labelArt.size > 300) { const [old] = labelArt; labelArt.delete(old[0]); old[1].close(); } }
   return art;
 }
+// egész képpontra igazítva rajzolja ki, hogy a szöveg éles maradjon
+function labelPut(art, x, y) { const m = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(art, Math.round(x * m.a + m.e), Math.round(y * m.d + m.f)); ctx.restore(); }
 const labelWidths = new Map();
 function textWidth(font, text) { const key = font + text; let w = labelWidths.get(key); if (w === undefined) { ctx.save(); ctx.font = font; w = ctx.measureText(text).width; ctx.restore(); if (labelWidths.size > 5000) labelWidths.clear(); labelWidths.set(key, w); } return w; }
 function pilotLabel(unit) {
@@ -4420,7 +4454,7 @@ const storyScenes = [
   {title:'Az Árulás Éjszakája', lines:['Ám a béke kényelmessé tette a hatalmasokat, a kényelem pedig éhessé.', 'Egy éjszakán a Tanács legerősebbjei flottákat gyűjtöttek, és a csillag szíve ellen indultak.', 'Ott volt Orion Vasakarat, ott volt Mirra, a Gyökéranya, és ott volt Vorax, a Hamukirály.', 'Hogy ki vezette az árulókat, máig senki sem tudja. Mindhárom a másik kettőt vádolja.']},
   {title:'A Széthullás', lines:['De a csillag nem engedte magát birtokolni.', 'Egyetlen vakító pillanatban a szíve ezer meg ezer szilánkra tört, és szétszóródott a galaxisban.', 'A fénnyel együtt az egység is elveszett, és a népek három zászló alá álltak:', 'Astra Flotta, Verdán Szövetség, Karmazsin Kollektíva.']},
   {title:'A Pecsét Kora', lines:['Csak egyvalaki állt a csillag szívénél, és élte túl: Aion, az Utolsó Tanácsos. Teste helyén azóta csak fény van.', 'Ő és a hűségesek esküt tettek: „Nem a tiétek. Nem a miénk. Mindenkié.” Így született a Védőr-rend.', 'A Védőrök összegyűjtötték a szilánkokat, törhetetlen kristályba zárták, és az Örök Pecsét lezárta őket. Ez a Csillagszív.', 'A Pecsétet a Pecsétflotta őrzi a galaxis szélén, az Örökmécses gyomrában. A Pecsétflotta nem támad. A Pecsétflotta nem hátrál.']},
-  {title:'A Védőrök esküje', lines:['A Védőrök a régi Napverdét is megőrizték. Ma is csak ők verhetnek Galaktikus érmét.', 'Ebben az egyben a háborúzó frakciók még megbíznak.', 'Kapuőreik ott állnak minden ugrókapunál, és minden pilótát átengednek, akármelyik zászló alatt repül.', 'Mert az esküjük így szól: az átkelő mindenkié.']},
+  {title:'A Védőrök esküje', lines:['A Védőrök a régi Napverdét is megőrizték. Ma is csak ők verhetnek Napérmét.', 'Ebben az egyben a háborúzó frakciók még megbíznak.', 'Kapuőreik ott állnak minden ugrókapunál, és minden pilótát átengednek, akármelyik zászló alatt repül.', 'Mert az esküjük így szól: az átkelő mindenkié.']},
   {title:'Most', lines:['A háború nem az elvekről szól. A birtoklásról szól, mindenek felett.', 'Csillagszívekért, Ferronért, Nebulitért és Pyrionért, és minden egyes szektorért harcolnak.', 'A kikötőkben pedig pletyka terjed: az Örökmécses gyomrában ott a csillag szívének legnagyobb, még le nem pecsételt darabja.']},
   {title:'Te', lines:['A csaták mögött mindig ugyanaz a kérdés áll:', 'kié lesz végül a fény?', 'Te is egy darabjáért harcolsz, akár tudod, akár nem.', 'Válaszd ki, kinek a zászlaja alatt repülsz.']}
 ];
@@ -4642,7 +4676,7 @@ function refreshLobby() {
   row('Szint', pilotLevel() + '.');
   row('Hajó', models[hull]?.name || '');
   row(coinName, fmt(profile.credits) + ' G', '#ffe08a');
-  row(crystalName, fmt(profile.crystals), '#ff7fd0');
+  row(crystalName, fmt(profile.crystals) + ' ' + crystalName, '#ff7fd0');
 }
 
 function buildSystems() {

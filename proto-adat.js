@@ -107,12 +107,13 @@ window.PD = (() => {
     const boxes = Math.ceil(plateSlots(k) / 3), plateSl = settle(a, 'plate', plates.filter((_, j) => j % 3 === 0), boxes).map(i => i !== null ? put(reg(pName(i), 'plate', i + 1, pFile(i), {i})) : null);
     const lv = profile.launcher, pb = botNow()?.prem ? botNow() : null, rp = !pb && profile.cpu?.repair && !profile.cpuOff?.repair ? profile.cpu.repair : 0;
     const bot = b => put(reg(b.name, 'repair', 6, PF(b.prem), {prem:b.prem}));
+    const rReg = n => reg(rName(n), 'repair', n, 'javitorobot-' + T[n - 1].toLowerCase(), {lv:n}), mReg = n => reg(miraBots[n].name, 'repair', n, miraBotFile(n), {lv:n, mira:true});
     const c = {
       laser: seat('laser', gear.lasers, nl, eq), shield: seat('shield', gear.gens, ng, eq), drive: seat('drive', gear.drives, driveSlots(k), eq),
       cpu: seat('cpu', gear.cpus, cpuSlots(k), key => { const cp = cpuList.find(x => x.key === key); return cp ? put(reg(cp.name, 'cpu', CPUT[key] || 4, iconPng['cpu_' + key], {key})) : null; }),
       plate: plateSl,
       pod: [lv ? put(reg(lName(lv, launcherTier()), 'pod', launcherTier(), lIcon(lv, launcherTier()), {lv, f:launcherTier(), on:1})) : null],
-      repair: [pb ? bot(pb) : rp ? put(reg(rName(rp), 'repair', rp + 1, 'javitorobot-' + T[rp - 1].toLowerCase(), {lv:rp})) : null],
+      repair: [pb ? bot(pb) : rp ? put(rReg(rp)) : null, miraBotNow() ? put(mReg(profile.mbotOn)) : null], // 1. hely: a hajóé, 2. hely: a M.I.R.A.-é
       armor: [a.mod ? put(reg(aName(a.mod - 1), 'armor', a.mod, aFile(a.mod - 1), {i:a.mod - 1})) : null]
     };
     for (const d of drones()) for (const key of d.items) if (equipByKey[key]) eq(key); // a drónokba tett tárgyak is kellenek a képhez, akkor is, ha nincs belőlük szabad
@@ -122,9 +123,9 @@ window.PD = (() => {
     armorState().plates.forEach((n, i) => { if (n > 0) STASH[put(reg(pName(i), 'plate', i + 1, pFile(i), {i}))] = n; });
     for (const [l2, f2] of profile.spareLaunchers || []) { const n = put(reg(lName(l2, f2), 'pod', f2, lIcon(l2, f2), {lv:l2, f:f2})); STASH[n] = (STASH[n] || 0) + 1; }
     for (const b of repairBots) if (b?.prem && profile.bots?.[b.prem] && b !== pb) STASH[bot(b)] = 1;
-    if (profile.cpu?.repair && !rp) STASH[put(reg(rName(profile.cpu.repair), 'repair', profile.cpu.repair + 1, 'javitorobot-' + T[profile.cpu.repair - 1].toLowerCase(), {lv:profile.cpu.repair}))] = 1;
+    for (let n = 1; n < 5; n++) { if (botVan(n) && n !== rp) STASH[put(rReg(n))] = 1; if (profile.mbot?.[n] && n !== profile.mbotOn) STASH[put(mReg(n))] = 1; }
     for (let i = 0; i < 9; i++) { const n = modsFree(i); if (n > 0) STASH[put(reg(aName(i), 'armor', i + 1, aFile(i), {i}))] = n; }
-    const SLOTS = {laser:['Lézerek', nl], shield:['Pajzsgenerátorok', ng], drive:['Hajtóművek', driveSlots(k)], cpu:['Processzorok', cpuSlots(k)], plate:['Páncéllemezek', boxes], pod:['Rakétavető', 1], repair:['Javítórobot', 1], armor:['Páncélmodul', 1]};
+    const SLOTS = {laser:['Lézerek', nl], shield:['Pajzsgenerátorok', ng], drive:['Hajtóművek', driveSlots(k)], cpu:['Processzorok', cpuSlots(k)], plate:['Páncéllemezek', boxes], pod:['Rakétavető', 1], repair:['Javítórobotok', 2], armor:['Páncélmodul', 1]};
     // leírás minden tárgyhoz (a Raktár-oszlop kártyájára kattintva látszik)
     const ITD = {}, botTip = l => l.still ? 'magától javít, ha állsz, nem lősz, és 3 mp-ig nem ér találat' : 'menet közben is javít, ha 3 mp-ig nem ér találat';
     for (const [n, b] of Object.entries(BY)) {
@@ -135,6 +136,7 @@ window.PD = (() => {
       else if (b.kind === 'armor') d = '−' + (armorModPct[b.i] * 100).toLocaleString('hu-HU') + '% sebzés, amíg van páncél' + (premMods[b.i]?.text ? ' · ' + premMods[b.i].text : '');
       else if (b.kind === 'pod') d = launchers[b.lv].size + ' rakétás sorozat' + (launcherText(launchers[b.lv]) ? ' · ' + launcherText(launchers[b.lv]) : '');
       else if (b.prem) { const r = repairBots.find(x => x?.prem === b.prem); d = 'menet közben is javít, ha ' + (r.wait || 3) + ' mp-ig nem ér találat · teljes javítás ' + r.time + ' mp alatt · ' + r.text; }
+      else if (b.mira) { const r = miraBots[b.lv]; d = 'a M.I.R.A. életét javítja ' + (r.still ? ', ha a hajód áll, nem lősz, és 3 mp-ig nem éri találat' : 'menet közben is, ha 3 mp-ig nem éri találat') + ' · teljes javítás ' + r.time + ' mp alatt'; d = d.replace(' ,', ','); }
       else if (b.kind === 'repair') d = botTip(repairBots[b.lv]) + ' · teljes javítás ' + repairBots[b.lv].time + ' mp alatt';
       if (d) ITD[n] = d[0].toUpperCase() + d.slice(1);
     }
@@ -146,13 +148,15 @@ window.PD = (() => {
     if (cfgNo() !== ci + 1) switchConfigNow(ci + 1);
     const d = dock(k, ci), b = BY[name], g = d.gear;
     if (!b || b.kind !== kind) return 'Ide nem illik: ' + name;
+    if (kind === 'repair') idx = b.mira ? 1 : 0; // a hajó robotja és a M.I.R.A.-szerelő külön helyen ül
     const old = d.c[kind][idx];
     if (old) unfit(k, ci, kind, idx, true);
     if (kind === 'laser' || kind === 'shield' || kind === 'drive') { const list = gearList(g, b.key), max = slotsFor(k, b.key); if (list.length >= max) return 'Tele a helyek'; list.push(b.key); g.at[kind][idx] = b.key; }
     else if (kind === 'cpu') { if (g.cpus.length >= cpuSlots(k)) return 'Tele a processzorhelyek'; g.cpus.push(b.key); g.at.cpu[idx] = b.key; }
     else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), room = plateSlots(k) - platesOn(k), n = Math.min(3, room, st.plates[b.i]); if (n < 1) return 'Nincs több hely a lemezeknek'; st.plates[b.i] -= n; s.plates[b.i] += n; s.at.plate[idx] = b.i; s.pmod = true; if (s.want !== undefined) s.want = Math.max(s.want, platesOn(k)); }
     else if (kind === 'pod') { const sp = profile.spareLaunchers || [], j = sp.findIndex(([l, f]) => l === b.lv && f === b.f); if (j < 0) return 'Nincs ilyen a Raktárban'; sp.splice(j, 1); if (profile.launcher) sp.push([profile.launcher, launcherTier()]); profile.launcher = b.lv; profile.launcherF = b.f; profile.spareLaunchers = sp; }
-    else if (kind === 'repair') { profile.botOn = b.prem || ''; if (!b.prem) profile.cpuOff = {...profile.cpuOff, repair:false}; }
+    else if (b.mira) profile.mbotOn = b.lv;
+    else if (kind === 'repair') { profile.botOn = b.prem || ''; if (!b.prem) { profile.cpu.repair = b.lv; profile.cpuOff = {...profile.cpuOff, repair:false}; } }
     else if (kind === 'armor') { if (modsFree(b.i) < 1) return 'Nincs szabad'; shipArmor(k).mod = b.i + 1; }
     if (!quiet) save(); return (old ? 'Csere: ' + old + ' → ' : 'Felszerelve: ') + name;
   }
@@ -165,6 +169,7 @@ window.PD = (() => {
     if (list) { drop1(list, BY[old].key); g.at[kind][idx] = null; }
     else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), i = BY[old].i, n = Math.min(3, s.plates[i]); s.plates[i] -= n; st.plates[i] += n; s.at.plate[idx] = null; s.want = platesOn(k); s.pmod = true; if (!platesOn(k)) s.wear = 0; }
     else if (kind === 'pod') { (profile.spareLaunchers ||= []).push([profile.launcher, launcherTier()]); profile.launcher = 0; }
+    else if (kind === 'repair' && idx === 1) profile.mbotOn = 0;
     else if (kind === 'repair') { profile.botOn = ''; profile.cpuOff = {...profile.cpuOff, repair:true}; }
     else if (kind === 'armor') shipArmor(k).mod = 0;
     if (!quiet) save();
@@ -187,8 +192,8 @@ window.PD = (() => {
     for (const kind of kinds) if (kind !== 'plate') for (let i = 0, d = dock(k, ci); i < d.c[kind].length; i++, d = dock(k, ci)) {
       if (up === !!d.c[kind][i]) continue;
       if (!up) { if (unfit(k, ci, kind, i, true)) n++; continue; }
-      const best = Object.keys(d.STASH).filter(x => d.STASH[x] > 0 && d.IT[x][0] === kind).sort((a, b) => (ero(BY[b]) || 0) - (ero(BY[a]) || 0))[0];
-      if (!best) break;
+      const best = Object.keys(d.STASH).filter(x => d.STASH[x] > 0 && d.IT[x][0] === kind && (kind !== 'repair' || !!BY[x].mira === (i === 1))).sort((a, b) => (ero(BY[b]) || 0) - (ero(BY[a]) || 0))[0];
+      if (!best) { if (kind === 'repair') continue; break; }
       fit(k, ci, kind, i, best, true); if (dock(k, ci).c[kind][i]) n++; else break;
     }
     if (n) save();
@@ -310,7 +315,7 @@ window.PD = (() => {
     return null;
   }
   // a kártya színe (Sanyi: amiből 3 fokozat van, az zöld, kék, lila): 2: zöld, kék · 3: + lila · 4: szürke, zöld, kék, lila, mint a modelljük · 6: mind a hat; ami egyféle, szürke
-  const famTiers = {'Javító':3, 'Pajzstöltő':3, 'Turbóakna':2, 'Pajzsszívó sorozat':2, 'Rakéta':4, 'Javítórobot':4};
+  const famTiers = {'Javító':3, 'Pajzstöltő':3, 'Turbóakna':2, 'Pajzsszívó sorozat':2, 'Rakéta':4, 'Javítórobot':4, 'M.I.R.A.-szerelő':4};
   const famColor = {'Kis tűzijáték':2, 'Közepes tűzijáték':3, 'Nagy tűzijáték':4, 'Kettős cella':2, 'Hármas cella':3, 'Négyes cella':4, 'Viharcella':6, 'Kalózkulcs':2, 'Csillagkulcs':3, 'Bosskulcs':4};
   function tierColor(name) {
     const n = name.replace(/ [×(].*$/, ''), q = / · (\S+)$/.exec(n)?.[1], qi = q ? tierNames.findIndex(x => x.toLowerCase() === q.toLowerCase()) : -1; if (qi >= 0) return qi + 1;
@@ -374,7 +379,7 @@ window.PD = (() => {
     const t = title.toLowerCase();
     if (/rakétavető/.test(t)) return 'Rakétavető';
     if (/lőszer|rakéta/.test(t)) return /^r|rocket/.test(ic) ? 'Rakéta' : 'Lőszer';
-    if (/processzor/.test(t)) return 'Processzor';
+    if (/processzor|javítórobot/.test(t)) return 'Proci és robot';
     if (/lézer|generátor/.test(t)) return 'Felszerelés';
     if (/páncél/.test(t)) return 'Páncél';
     if (/alakzat/.test(t)) return 'Drón';
@@ -416,7 +421,8 @@ window.PD = (() => {
     if (profile.launcher) fel.push(mk(lName(profile.launcher, launcherTier()), 'launcher' + profile.launcher + (launcherTier() > 1 ? '_f' + launcherTier() : ''), 1, {kind:'Rakétavető', tier:launcherTier(), desc:'beszerelve'}));
     for (const [l, f] of profile.spareLaunchers || []) fel.push(mk(lName(l, f), 'launcher' + l + (f > 1 ? '_f' + f : ''), 1, {kind:'Rakétavető', tier:f, desc:'a Raktárban'}));
     for (const c of cpuList) if (profile.cpu?.[c.key]) fel.push(mk(c.name, 'cpu_' + c.key, 1, {kind:'Processzor', tier:CPUT[c.key] || 4, desc:(c.text || '') + (cpuOn(c.key) ? ' · beszerelve' : ' · a Raktárban')}));
-    if (profile.cpu?.repair) fel.push(mk(rName(profile.cpu.repair), 'repair', 1, {kind:'Javítórobot', tier:profile.cpu.repair + 1, desc:profile.cpuOff?.repair || botNow()?.prem ? 'a Raktárban' : 'beszerelve'}));
+    for (let n = 1; n < 5; n++) if (botVan(n)) fel.push(mk(rName(n), 'repbot' + n, 1, {kind:'Javítórobot', tier:n, desc:'a hajó életét javítja · teljes javítás ' + repairBots[n].time + ' mp · ' + (botNow() === repairBots[n] ? 'beszerelve' : 'a Raktárban')}));
+    for (let n = 1; n < 5; n++) if (profile.mbot?.[n]) fel.push(mk(miraBots[n].name, 'mbot' + n, 1, {kind:'Javítórobot', tier:n, desc:'a M.I.R.A. életét javítja · teljes javítás ' + miraBots[n].time + ' mp · ' + (profile.mbotOn === n ? 'beszerelve' : 'a Raktárban')}));
     for (const b of repairBots) if (b?.prem && profile.bots?.[b.prem]) fel.push(mk(b.name, b.prem, 1, {kind:'Javítórobot', tier:6, desc:b.text + ' · ' + (botNow() === b ? 'beszerelve' : 'a Raktárban')}));
     armorState().plates.forEach((n, i) => { if (n > 0) fel.push(mk(pName(i), plateTiers[i].prem || 'platebox' + (i + 1) + '_3', n, {kind:'Páncéllemez', tier:i + 1, desc:'szabad lemez · ' + plateTiers[i].v * 10 + ' páncélpont darabonként'})); });
     armorState().mods.forEach((n, i) => { if (n > 0) fel.push(mk(aName(i), premMods[i]?.prem || 'armormod' + (i + 1), n, {kind:'Páncélmodul', tier:i + 1, desc:'−' + (armorModPct[i] * 100).toLocaleString('hu-HU') + '% sebzés, amíg van páncél · szabad: ' + modsFree(i)})); });
@@ -448,7 +454,7 @@ window.PD = (() => {
       const dr = r.icon?.startsWith('drone_') ? r.icon.slice(6) : '', fm = r.icon?.startsWith('form_') ? r.icon.slice(5) : '';
       if (!dr && !fm) continue; // Sanyi: az Összeszerelésben csak az van, ami a vázlatban (drónok, alakzat)
       const grp = dr ? 'Drónok' : fm ? 'Alakzat' : r.launcher || /^Rakétavető/.test(r.name) ? 'Rakétavető' : /×/.test(r.name) ? 'Lőszer' : 'Felszerelés';
-      const img = dr ? 'dr:' + dr : fm ? 'form:' + fm : fileOf(r.launcher ? 'launcher' + r.launcher : /^Rakétavető/.test(r.name) ? 'launcher2' : /Javítórobot/.test(r.name) ? 'repair' : /lézer/.test(r.name) ? 'eq_laser3' : /Pajzs/.test(r.name) ? 'eq_shield4' : /Hármas/.test(r.name) ? 'x3' : /Pajzsszívó/.test(r.name) ? 'ion' : /Viharcella/.test(r.name) ? 'x6' : 'ubr');
+      const img = dr ? 'dr:' + dr : fm ? 'form:' + fm : fileOf(r.launcher ? 'launcher' + r.launcher : /^Rakétavető/.test(r.name) ? 'launcher2' : /Javítórobot/.test(r.name) ? 'repbot4' : /lézer/.test(r.name) ? 'eq_laser3' : /Pajzs/.test(r.name) ? 'eq_shield4' : /Hármas/.test(r.name) ? 'x3' : /Pajzsszívó/.test(r.name) ? 'ion' : /Viharcella/.test(r.name) ? 'x6' : 'ubr');
       const why = dr ? droneWhy(dr) : r.launcher && r.can && !r.can() ? (profile.launcher === r.launcher ? 'már fel van szerelve' : 'előbb szerelj fel egy Rakétavető II-t') : r.can && !r.can() ? 'már megvan, vagy most nem rakható össze' : '';
       const x = [grp, r.name, img, {...r.need}, r.credits || 0, dr ? '2 hely (lézer, pajzsgenerátor vagy hajtómű). Legfeljebb 1 lehet.' : fm ? 'Drónalakzat: így állnak a drónjaid a hajó körül. ' + (droneFormations[fm]?.text || '') : r.launcher ? launchers[r.launcher].size + ' rakéta egyszerre · ' + launcherText(launchers[r.launcher]) + '. A mostani rakétavetőd a tartalékba kerül.' : 'Kapsz: ' + r.name, dr || ''];
       x.why = why; x.okv = !why && Object.entries(r.need).every(([k, n]) => matHave(k) >= n) && profile.credits >= (r.credits || 0);

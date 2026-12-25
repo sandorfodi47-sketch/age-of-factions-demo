@@ -25,7 +25,7 @@ const FP = window.FP = (() => {
     if (t === 'eq') { const e = equipByKey[k]; if (!e) return null; Object.assign(a, {nev:e.name, ic:'eq_' + k, ar:[e.price || 0, e.crystals || 0], leir:e.text, up:k}); }
     else if (t === 'la') { const [l, f] = k.split('_').map(Number), x = launchers[l]; if (!x) return null; Object.assign(a, {nev:launcherName(l, f), ic:'launcher' + l + (f > 1 ? '_f' + f : ''), tier:f, ar:[Math.round((x.price || 0) * tierPrice[f - 1]), Math.round((x.crystals || 0) * tierPrice[f - 1])], leir:x.size + ' rakéta egyszerre', up:'L' + k, tipp:1000000}); }
     else if (t === 'cp') { const c = cpuList.find(x => x.key === k); if (!c) return null; Object.assign(a, {nev:c.name, ic:'cpu_' + k, tier:4, ar:[c.price || 0, c.crystals || 0], leir:c.text, egy:true}); }
-    else if (t === 're') { const r = repairBots[+k]; if (!r) return null; Object.assign(a, {nev:r.name, ic:'repair', tier:+k + 1, ar:[r.price || 0, r.crystals || 0], leir:'teljes javítás ' + r.time + ' mp alatt', egy:true}); }
+    else if (t === 're') { const r = repairBots[+k]; if (!r) return null; Object.assign(a, {nev:r.name, ic:'repbot' + k, tier:+k, ar:[r.price || 0, r.crystals || 0], leir:'teljes javítás ' + r.time + ' mp alatt', egy:true}); }
     else if (t === 'pl') Object.assign(a, {nev:'Páncéllemez ' + armorRoman[k], ic:'platebox' + (+k + 1) + '_3', tier:+k + 1, ar:[plateTiers[k].price, 0], leir:plateTiers[k].v * 10 + ' páncélpont'});
     else if (t === 'mo') Object.assign(a, {nev:'Fejlett páncél ' + armorRoman[k], ic:'armormod' + (+k + 1), tier:+k + 1, ar:[armorModPrice[k], 0], leir:'−' + (armorModPct[k] * 100).toLocaleString('hu-HU') + '% sebzés, amíg van páncél', up:'A' + k});
     else if (t === 'st') { const g = gear.find(x => x.action === k); if (!g) return null; Object.assign(a, {nev:g.name, ic:k, cat:'Lőszer', ar:bolti(k), tipp:200}); }
@@ -52,7 +52,7 @@ const FP = window.FP = (() => {
     if (t === 'eq') return Math.max(0, freeItems(k));
     if (t === 'la') return (profile.spareLaunchers || []).filter(([l, f]) => l + '_' + (f || 1) === k).length;
     if (t === 'cp') return profile.cpu?.[k] && !cpuOn(k) ? 1 : 0;
-    if (t === 're') return profile.cpu?.repair === +k && profile.cpuOff?.repair ? 1 : 0;
+    if (t === 're') return botVan(+k) && botNow() !== repairBots[+k] ? 1 : 0;
     if (t === 'pl') return armorState().plates[k] || 0;
     if (t === 'mo') return Math.max(0, modsFree(+k));
     if (t === 'st') return Math.floor(profile.stock?.[k] || 0);
@@ -69,7 +69,7 @@ const FP = window.FP = (() => {
     return 0;
   }
   function keszlet() {
-    const ids = [...equipItems.filter(e => !e.prem).map(e => 'eq:' + e.key), ...new Set((profile.spareLaunchers || []).filter(([l]) => !launchers[l].prem).map(([l, f]) => 'la:' + l + '_' + (f || 1))), ...cpuList.filter(c => !c.prem).map(c => 'cp:' + c.key), ...(profile.cpu?.repair ? ['re:' + profile.cpu.repair] : []),
+    const ids = [...equipItems.filter(e => !e.prem).map(e => 'eq:' + e.key), ...new Set((profile.spareLaunchers || []).filter(([l]) => !launchers[l].prem).map(([l, f]) => 'la:' + l + '_' + (f || 1))), ...cpuList.filter(c => !c.prem).map(c => 'cp:' + c.key), ...[1, 2, 3, 4].filter(botVan).map(n => 're:' + n),
       ...[0, 1, 2, 3, 4, 5].map(i => 'mo:' + i), ...[0, 1, 2, 3, 4, 5].map(i => 'pl:' + i), ...Object.keys(droneTypes).map(k => 'dr:' + k), ...Object.keys(profile.formations || {}).filter(k => !droneFormations[k]?.premium).map(k => 'fo:' + k),
       ...profile.ships.map(k => 'sh:' + k), ...(profile.ownLooks || []).map(k => 'lo:' + k), ...(profile.ownEvents || []).map(k => 'ev:' + k), ...gear.filter(g => g.action !== 'laser').map(g => 'st:' + g.action),
       'an:xvial', 'an:xshard', ...Object.keys(KULCS).map(k => 'ke:' + k), 'or:0', 'or:1', 'or:2', ...Object.keys(ANYAG).filter(k => k[0] !== 'x' || k === 'xenit').map(k => 'an:' + k), ...Object.keys(monsterMats).map(k => 'ma:' + k), ...Object.keys(partNames).map(k => 'pa:' + k)];
@@ -82,7 +82,7 @@ const FP = window.FP = (() => {
     if (t === 'eq') profile.items[k] -= n;
     else if (t === 'la') for (let i = 0; i < n; i++) profile.spareLaunchers.splice(profile.spareLaunchers.findIndex(([l, f]) => l + '_' + (f || 1) === k), 1);
     else if (t === 'cp') delete profile.cpu[k];
-    else if (t === 're') { profile.cpu.repair = 0; delete profile.cpuOff.repair; }
+    else if (t === 're') botEl(+k);
     else if (t === 'pl') armorState().plates[k] -= n;
     else if (t === 'mo') armorState().mods[k] -= n;
     else if (t === 'st') profile.stock[k] -= n;
@@ -103,7 +103,7 @@ const FP = window.FP = (() => {
     if (t === 'eq') profile.items[k] = (profile.items[k] || 0) + n;
     else if (t === 'la') { profile.spareLaunchers ||= []; for (let i = 0; i < n; i++) profile.spareLaunchers.push(k.split('_').map(Number)); }
     else if (t === 'cp') (profile.cpu ||= {})[k] = true;
-    else if (t === 're') { (profile.cpu ||= {}).repair = +k; (profile.cpuOff ||= {}).repair = true; }
+    else if (t === 're') { const volt = botNow(); botMap()[k] = 1; if (!profile.cpu?.repair) { (profile.cpu ||= {}).repair = +k; if (!volt) (profile.cpuOff ||= {}).repair = true; } }
     else if (t === 'pl') armorState().plates[k] += n;
     else if (t === 'mo') armorState().mods[k] += n;
     else if (t === 'st') { profile.stock[k] = (profile.stock[k] || 0) + n; ensureSlot(k); }
@@ -124,7 +124,7 @@ const FP = window.FP = (() => {
     const {t, k, egy} = adat(id);
     if (t === 'sh') { if (profile.ships.includes(k)) return 'Ez a hajó már megvan'; if (pilotLevel() < (models[k].level ?? 1)) return 'Ehhez ' + models[k].level + '. szint kell'; }
     if (t === 'cp' && profile.cpu?.[k] || t === 'fo' && profile.formations?.[k] || t === 'lo' && (profile.ownLooks || []).includes(k) || t === 'ev' && (profile.ownEvents || []).includes(k)) return 'Ez már megvan';
-    if (t === 're' && (profile.cpu?.repair || 0) >= +k) return 'Van már ilyen jó Javítórobotod';
+    if (t === 're' && botVan(+k)) return 'Ez már megvan';
     if (t === 'dr' && (k === 'pille' || k === 'lampas' ? droneOwned(k) + n > maxPerDroneType : droneOwned(k) + n > 1)) return 'Ebből a drónból nem fér több';
     if (lot && (egy || t === 'dr')) { const mas = allas().lots.find(l => l !== lot && l.id === id && (l.b === 'me' || l.o === 'me')); if (mas) return mas.o === 'me' ? 'Épp ilyet árulsz' : 'Egy ilyenre már te vezetsz'; }
     return '';
@@ -312,10 +312,12 @@ const FP = window.FP = (() => {
   function gomb() { const g = mode === 'play' && helyek.find(x => x.bent()); if (!g || g.nyitva()) return null; const w = 176, h = 38; return {...g, x:viewWidth / 2 - w / 2, y:gombY(), w, h}; }
   const folotte = e => { const b = gomb(); if (!b) return false; const box = field.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top; return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; };
   function gombRajz() {
-    const b = gomb(); if (!b) return; const cy = b.y + b.h / 2, c = 11, r = field.piacHover, [keret, hatter, hatterR, keretR, betu] = b.szin;
-    ctx.save(); ctx.beginPath(); ctx.moveTo(b.x + c, b.y); ctx.lineTo(b.x + b.w - c, b.y); ctx.lineTo(b.x + b.w, cy); ctx.lineTo(b.x + b.w - c, b.y + b.h); ctx.lineTo(b.x + c, b.y + b.h); ctx.lineTo(b.x, cy); ctx.closePath();
-    ctx.fillStyle = r ? hatterR : hatter; ctx.fill(); ctx.strokeStyle = r ? keretR : keret; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = betu; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.felirat, b.x + b.w / 2, cy + 1); ctx.restore();
+    const b = gomb(); if (!b) return; const c = 11, r = field.piacHover, [keret, hatter, hatterR, keretR, betu] = b.szin;
+    const k = ctx.getTransform().a, art = labelImage(['gomb', b.felirat, r ? 1 : 0, k.toFixed(3)].join('|'), k, b.w + 8, b.h + 4, c2 => {
+    c2.beginPath(); c2.moveTo(4 + c, -19); c2.lineTo(4 + b.w - c, -19); c2.lineTo(4 + b.w, 0); c2.lineTo(4 + b.w - c, 19); c2.lineTo(4 + c, 19); c2.lineTo(4, 0); c2.closePath();
+    c2.fillStyle = r ? hatterR : hatter; c2.fill(); c2.strokeStyle = r ? keretR : keret; c2.lineWidth = 2; c2.stroke();
+    c2.fillStyle = betu; c2.font = 'bold 15px system-ui'; c2.textAlign = 'center'; c2.textBaseline = 'middle'; c2.fillText(b.felirat, 4 + b.w / 2, 0 + 1); return true;});
+    labelPut(art, b.x - 6, b.y - 4);
   }
   function nyit() { const g = helyek.find(x => x.nyitva()) || helyek.find(x => x.bent()); if (!g) return false; if (field.piacHover) { field.piacHover = false; field.style.cursor = ''; } g.nyit(); return true; }
   return {html, cim, bent, helyek, nyit, folotte, gombRajz, adat, szabad, keszlet, betesz, kivesz, felrak, licit, lezar, lepes, allas, minimum, akadaly, aiKinal, tesz, F};

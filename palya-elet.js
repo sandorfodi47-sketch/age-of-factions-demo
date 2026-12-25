@@ -112,7 +112,9 @@ function palyaLista() {
 }
 function palyaKor(x, y, r, color) { ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.stroke(); }
 function palyaFelirat(text, x, y) {
-  ctx.save(); ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#050b16c0'; ctx.strokeText(text, x, y); ctx.fillStyle = '#eef7ff'; ctx.fillText(text, x, y); ctx.restore();
+  const k = ctx.getTransform().a, w = textWidth('bold 20px system-ui', text) + 8;
+  const art = labelImage(['hely', text, k.toFixed(3)].join('|'), k, w, 32, c => { c.font = 'bold 20px system-ui'; c.lineWidth = 4; c.strokeStyle = '#050b16c0'; c.strokeText(text, 4, 6); c.fillStyle = '#eef7ff'; c.fillText(text, 4, 6); return true; });
+  labelPut(art, x - w / 2 - 2, y - 24);
 }
 const palyaNevek = {anya:[['Eseménybolt', 5600, 1330]], banya:[['Bánya', 820, 1400], ['Finomító', 4250, 4440]], piac:[['Feketepiac-kikötő', 5360, 2220]]};
 function palyaRajz() {

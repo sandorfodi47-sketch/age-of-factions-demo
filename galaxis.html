@@ -349,7 +349,9 @@ let GLS={mode:0,k:0,seed:[0,0]},GLr=null
  GLr=t=>{let r=cv.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,1.5),W=Math.max(2,r.width*dp|0),H=Math.max(2,r.height*dp|0);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);if(view==='n')return
   gl.uniform2f(U.res,W,H);gl.uniform2f(U.pan,x,y);gl.uniform2f(U.seed,...GLS.seed);gl.uniform1f(U.t,t);gl.uniform1f(U.zm,z);gl.uniform1f(U.mode,GLS.mode);gl.uniform1f(U.kq,GLS.k);gl.drawArrays(gl.TRIANGLES,0,3)}})()
-function loop(ms){if(!still)requestAnimationFrame(loop);try{loop1(ms)}catch(e){console.warn('Háttér',e)}}
+// ha a beágyazott térkép nem látszik (a panel bezárva), nem rajzol, csak félmásodpercenként megnézi, kell-e (Sanyi 2026-12-25: fps)
+function latszom(){let f=null;try{f=window.frameElement}catch{}return !f||innerWidth>0&&f.checkVisibility({visibilityProperty:true,opacityProperty:true})}
+function loop(ms){if(!latszom()){setTimeout(()=>requestAnimationFrame(loop),400);return}if(!still)requestAnimationFrame(loop);try{loop1(ms)}catch(e){console.warn('Háttér',e)}}
 function loop1(ms){let t=ms/1000;GLr&&GLr(still?3:t);let rc=fx.getBoundingClientRect(),dp=Math.min(devicePixelRatio||1,2),FW=Math.max(2,rc.width*dp|0),FH=Math.max(2,rc.height*dp|0);if(fx.width!==FW||fx.height!==FH){fx.width=FW;fx.height=FH}let kx=FW/970,ky=FH/620;g2.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,FW,FH);g2.setTransform(kx*z,0,0,ky*z,kx*(485+x-485*z),ky*(308+y-308*z));g2.globalAlpha=1;if(FX&&view!=='n')FX(still?3:t);g2.globalAlpha=1}
 requestAnimationFrame(loop)
 window.onhashchange=route;route();if(still)setTimeout(()=>requestAnimationFrame(loop),50)

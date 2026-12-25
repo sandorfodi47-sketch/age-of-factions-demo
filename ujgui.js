@@ -335,11 +335,11 @@
       let t = -9, sel = null, now = 0; try { t = p.hitAt ?? -9; sel = selected; now = elapsed; } catch (e) {}
       const by = p.lastHitBy, inPlay = (() => { try { return mode === 'play'; } catch (e) { return true; } })();
       if (inPlay && by && by.hp > 0 && by !== sel && now - t < 4) {
-        attacker = by; alarm.hidden = false;
+        const uj = alarm.hidden || attacker !== by; attacker = by; if (alarm.hidden) alarm.hidden = false;
         let n = by.name || by.title || ''; try { if (!n) n = models[by.type]?.name || ''; } catch (e) {}
-        alarm.querySelector('small').textContent = n;
-        const h = document.querySelector('header')?.getBoundingClientRect(), wb = $id('wb-bar'), wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null; alarm.style.top = (Math.max(h ? h.bottom : 60, wr && wr.height ? wr.bottom : 0) + 6) + 'px';
-      } else alarm.hidden = true;
+        if (alarm._n !== n) { alarm._n = n; alarm.querySelector('small').textContent = n; }
+        if (layout || uj) { const h = document.querySelector('header')?.getBoundingClientRect(), wb = $id('wb-bar'), wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null; alarm.style.top = (Math.max(h ? h.bottom : 60, wr && wr.height ? wr.bottom : 0) + 6) + 'px'; }
+      } else if (!alarm.hidden) alarm.hidden = true;
     }
     const fmtN = v => { try { return fmt(v); } catch (e) { return String(v); } };
     requestAnimationFrame(frame);

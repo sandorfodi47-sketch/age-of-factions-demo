@@ -232,6 +232,7 @@ const rocks = Array.from({length: 340}, () => ({
 })).filter(rock => distance(rock, {x: width / 2, y: height / 2}) > 160);
 
 let mode = 'intro';
+Object.defineProperty(models, 'mira', {value:{name:'M.I.R.A.', size:.75, role:'Kísérőhajó'}, enumerable:false}); // nem hajótípus: a listákban nem jelenik meg
 let viewWidth, viewHeight, player, targets, shots, drops, sparks, wave, score, ore, nextWave, selected, elapsed;
 let heldBoost = false;
 
@@ -304,6 +305,10 @@ function drawPortrait(surface, unit, hostile) {
   ship({type:unit.type, x:50 / zoom, y:32 / zoom, angle:-.3, phase:unit.phase || 0}, hostile, surface);
   surface.setTransform(1, 0, 0, 1, 0, 0);
 }
+function drawMiraPortrait(surface, m) {
+  surface.setTransform(1, 0, 0, 1, 0, 0); surface.clearRect(0, 0, 96, 64); surface.setTransform(1.5, 0, 0, 1.5, 0, 0);
+  drawPetBody(surface, {x:32, y:21, angle:-.3, v:0, shield:0, flash:0}, m.level, '', m.show, 1, 1, false); surface.setTransform(1, 0, 0, 1, 0, 0);
+}
 function hudFrame() {
   if (!player) return;
   if (portraitHull !== hull) { portraitHull = hull; drawPortrait(shipPortrait, {type:hull}, false); $('ship-name').textContent = models[hull].name; }
@@ -315,15 +320,15 @@ function hudFrame() {
   const t = selected?.hp > 0 ? selected : null, panel = $('target-panel');
   panel.hidden = !t || mode !== 'play';
   if (!panel.hidden) {
-    { // bal felső sarok, a pilótakártya alatt
+    if (performance.now() - (panel.helyAt || -999) > 250) { panel.helyAt = performance.now(); // bal felső sarok, a pilótakártya alatt; elég negyed másodpercenként mérni (fps)
       const head = document.querySelector('header')?.getBoundingClientRect(), card = document.querySelector('.pilot-card')?.getBoundingClientRect();
       if (head && card) { const pad = card.left - head.left; panel.style.top = Math.round(head.bottom + 8) + 'px'; panel.style.left = Math.round(head.left) + 'px'; panel.style.width = Math.round(Math.max(240, card.right - head.left + pad)) + 'px'; } } // a felső sáv keretének bal széléhez igazítva, a pilótakártyáig érve
     const pilot = t.faction !== undefined, model = models[t.type];
-    drawPortrait(targetPortrait, t, !pilot);
+    if (t.isMira) drawMiraPortrait(targetPortrait, t); else drawPortrait(targetPortrait, t, !pilot);
     const ally = pilot && isAlly(t);
     $('target-name').textContent = pilot ? t.name : (t.title || model.name);
     $('target-name').style.color = ally ? '#8dffb0' : '#ffb09a';
-    $('target-sub').textContent = (pilot ? factions[t.faction].name + (ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m' + aiGearText(t);
+    $('target-sub').textContent = (pilot ? factions[t.faction].name + (t.isMira ? ' · ' + (t.owner.title || t.owner.name) + ' M.I.R.A.-ja, ' + t.level + '. szint' : ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m' + aiGearText(t);
     const maxHp = t.maxHp || t.hp, maxShield = t.maxShield || 0;
     $('target-hp').style.width = (t.hp / maxHp * 100) + '%'; $('target-hp').style.background = hpColor(t.hp / maxHp);
     const k = t.scale || 1, num = v => k > 1 ? fmt(Math.round(v * k)) : Math.ceil(v); // világboss: milliós kijelzés
@@ -829,6 +834,7 @@ function update(dt) {
   if (dt > 0) p.vnow = Math.min(speed, Math.hypot(p.x - ox, p.y - oy) / dt); // a sebességkijelzőnek
   const firing = !transit && autoFire;
   // Javító töltettel csak csapattársra, mással csak ellenfélre lő
+  miraKijelolt();
   const lock = selected?.hp > 0 && distance(p, selected) <= laserRange() && (laserMode === 'heal' ? isAlly(selected) : !isAlly(selected)) ? selected : null;
   if (lock) p.angle = bearing(p, lock);
   p.cooldown -= dt;
@@ -916,6 +922,7 @@ function update(dt) {
     }
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
+      if (hit.isMira) { if (!miraEl(hit)) shot.life = 0; else aiMiraHit(shot, hit.owner); continue; }
       if (hit.mira && aiMiraHit(shot, hit)) continue;
       if (distance(hit, shot) >= (shieldUp(hit) ? shieldRadius(hit) : (hit.heavy ? 24 : 17) * (models[hit.type]?.size || 1))) continue;
       if (shot.heal) { shot.life = 0; healHit(hit, shot.heal); continue; } // gyógyító lövés: nem sebez
@@ -1619,7 +1626,7 @@ field.addEventListener('pointerdown', event => {
   if (overJumpButton(event)) { jumpKey(); return; }
   if (window.FP?.folotte(event)) { FP.nyit(); return; }
   if (transit) return;
-  const clicked = targets.filter(enemy => distance(enemy, world) <= 27 / camera.scale)
+  const clicked = [...targets.filter(enemy => distance(enemy, world) <= 27 / camera.scale), ...miraKozel(world, 24 / camera.scale)]
     .sort((a, b) => distance(a, world) - distance(b, world))[0];
   if (clicked) {
     if (clicked!==selected && isAlly(clicked)) { autoFire=false;refreshSlots(); }
