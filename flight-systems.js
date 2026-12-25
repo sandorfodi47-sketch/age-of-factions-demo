@@ -326,7 +326,7 @@ const steps = (a, n) => Array.from({length:n}, (_, i) => a * (i + 1));
 const pilotSkills = [
   {key:'hull1', name:'Páncélzat I', tone:'blue', col:1, values:[3,6], text:'% páncél', cost:[5000,10000], icon:'hull'},
   {key:'repair', name:'Javítómérnök', tone:'blue', col:1, values:[5,10,15,20,30], text:'%-kal többet javít a Javító', cost:steps(5000,5), icon:'repair', max:'kék javítófény'},
-  {key:'shieldTech', name:'Pajzstechnika', tone:'blue', col:1, values:[4,8,12,18,25], text:'% pajzs', cost:steps(5000,5), icon:'shield', max:'fehér pajzsfény'},
+  {key:'shieldTech', name:'Pajzstechnika', tone:'blue', col:1, values:[4,8,12,18,25], text:'% pajzs', cost:steps(5000,5), icon:'shield', max:'derengő hatszöges pajzsgömb'},
   {key:'hull2', name:'Páncélzat II', tone:'blue', col:2, values:[8,12,18], text:'% páncél', cost:steps(50000,3), nexalit:steps(50,3), req:{keys:['hull1'], need:2}, icon:'hull'},
   {key:'evade1', name:'Cselezés I', tone:'blue', col:2, values:[2,4], text:'% esély, hogy egy lövés elkerül', cost:steps(50000,2), nexalit:steps(50,2), req:{keys:['repair','shieldTech'], need:2}, icon:'evade'},
   {key:'shieldMech', name:'Pajzsfeszítés', tone:'blue', col:3, values:[2,4,6,8,12], text:'%-kal kevesebb sebzés, amíg van pajzs', cost:steps(500000,5), nexalit:steps(500,5), req:{keys:['hull2'], need:3}, icon:'shield'},

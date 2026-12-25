@@ -632,6 +632,34 @@ function laserImage(color, w, blur, len, k) {
   c.shadowBlur = 0; c.shadowColor = 'transparent'; c.strokeStyle = '#ffffff'; c.globalAlpha = .5; c.lineWidth = w * .36; line(.4, .94);
   art = {img:cv.transferToImageBitmap(), x:-len - pad / k, w:cv.width / k, h:cv.height / k}; laserArt.set(key, art); return art;
 }
+// Kimaxolt Pajzstechnika jele (Sanyi 2026-12-25): alig látható, áttetsző pajzsgömb hatszögekkel; nem hullámzik, csak egy halvány fény jár körbe rajta
+let gombRacs = null;
+function pajzsRacs() { // hatszögrács egységnyi gömbre feszítve: a széle felé sűrűsödik, ettől gömbölyű
+  if (gombRacs) return gombRacs;
+  const h = .2, w = h * Math.sqrt(3), path = new Path2D(), max = Math.PI / 2;
+  const pont = (x, y) => { const d = Math.hypot(x, y), k = d ? Math.sin(Math.min(d, max)) / d : 1; return [x * k, y * k]; };
+  for (let row = -7; row <= 7; row++) for (let col = -7; col <= 7; col++) {
+    const cx = col * w + (row & 1) * w / 2, cy = row * h * 1.5;
+    if (Math.hypot(cx, cy) > max) continue;
+    for (let k = 0; k < 6; k++) path[k ? 'lineTo' : 'moveTo'](...pont(cx + hexCos[k] * h * .93, cy + hexSin[k] * h * .93));
+    path.closePath();
+  }
+  return gombRacs = path;
+}
+function pajzsGomb(unit) {
+  const r = shieldRadius(unit) * (1.04 + Math.max(0, (models[unit.type]?.size || 1) - 1.8) * .32), t = elapsed * .55;
+  const leheg = .85 + Math.sin(elapsed * 1.1) * .15, fx = Math.cos(t) * .62, fy = Math.sin(t * 1.3) * .62;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(unit.x, unit.y); ctx.scale(r, r);
+  const g = ctx.createRadialGradient(0, 0, .55, 0, 0, 1);
+  g.addColorStop(0, 'rgba(120,210,255,0)'); g.addColorStop(1, `rgba(140,220,255,${.11 * leheg})`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, tau); ctx.fill();
+  ctx.lineWidth = .6 / r; ctx.strokeStyle = `rgba(180,235,255,${.15 * leheg})`; ctx.stroke();
+  // a hatszögek alig látszanak, csak a körbejáró fénynél derengenek fel
+  const f = ctx.createRadialGradient(fx, fy, 0, fx, fy, .95);
+  f.addColorStop(0, `rgba(190,240,255,${.26 * leheg})`); f.addColorStop(1, 'rgba(150,225,255,.05)');
+  ctx.strokeStyle = f; ctx.lineWidth = .8 / r; ctx.stroke(pajzsRacs());
+  ctx.restore();
+}
 function hexShield(unit) {
   if (!onScreen(unit, 200)) return;
   const age = elapsed - (unit.shieldHitAt ?? -9); if (age > .5) return;
@@ -1486,7 +1514,7 @@ function render() {
     drawPet(ctx);
     ctx.globalAlpha = 1;
     drawRepairDrone(ctx);
-    if (skillMaxed('shieldTech') && player.shield > 0) ring(player.x, player.y, 30 + Math.sin(elapsed * 3) * 1.5, '#ffffff66');
+    if (skillMaxed('shieldTech') && player.shield > 0) pajzsGomb(player);
     hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
     const barY = player.y + 22 + plateDrop(player) + 34 / camera.scale;
