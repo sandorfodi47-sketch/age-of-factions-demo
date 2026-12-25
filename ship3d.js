@@ -359,7 +359,7 @@ function miraSprite(level, look = '', show = {}) {
     for (const part of [...(cfg.weaponMounts[L] || []), ...(cfg.equipmentMounts[L] || [])]) { const m = root.getObjectByName(part.node); if (m) m.visible = !!show[part.kind || 'laser']; }
     if (d && !full) {
       // dísz a foglalatba, a saját helyi elhelyezésével; színek az azonos nevű anyagok saját másolatára
-      if (deco) for (const [part, socket] of Object.entries(d.mounts || {})) { const src = deco.scene.getObjectByName(part), to = root.getObjectByName(socket); if (src && to) to.add(src.clone(true)); }
+      if (deco) for (const [part, socket] of Object.entries(d.mounts || {})) { const src = deco.scene.getObjectByName(part), to = root.getObjectByName(socket); if (src && to) { const q = src.clone(true); q.scale.multiplyScalar(d.scale || 1); to.add(q); } }
       const glow = {hot:.38, plasma:.38, faction:.18}, done = new Map();
       root.traverse(o => { if (!o.isMesh) return; const mats = Array.isArray(o.material) ? o.material : [o.material];
         const out = mats.map(m => { const c = m && d.colors[m.name]; if (!c || (L === 15 && m.name === 'plasma' && /gold|arany/i.test(m.userData?.role || ''))) return m;

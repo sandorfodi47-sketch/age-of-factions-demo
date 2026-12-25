@@ -24,13 +24,18 @@
       "colors": {
         "faction": "#ff8532",
         "hot": "#ffccbb",
-        "plasma": "#ffaa88"
+        "plasma": "#ffaa88",
+        "alloy": "#4a2412",
+        "steel": "#1c0f0a",
+        "porcelain": "#f07a1e",
+        "gold": "#86e03a"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "jeg": {
       "name": "Jégszilánk",
@@ -39,13 +44,18 @@
       "colors": {
         "faction": "#6aeaff",
         "hot": "#c4f4ff",
-        "plasma": "#9cefff"
+        "plasma": "#9cefff",
+        "alloy": "#6fc3ea",
+        "steel": "#1f4a70",
+        "porcelain": "#eefaff",
+        "gold": "#bfefff"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "tojas": {
       "name": "Hímes tojás",
@@ -54,13 +64,18 @@
       "colors": {
         "faction": "#ff91bc",
         "hot": "#ffcfdf",
-        "plasma": "#ffb1cd"
+        "plasma": "#ffb1cd",
+        "alloy": "#ff9cc6",
+        "steel": "#8f6ad0",
+        "porcelain": "#fff3c9",
+        "gold": "#8ee6c0"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "nap": {
       "name": "Napkorona",
@@ -69,13 +84,18 @@
       "colors": {
         "faction": "#ffc939",
         "hot": "#ffe5bc",
-        "plasma": "#ffd689"
+        "plasma": "#ffd689",
+        "alloy": "#e07a12",
+        "steel": "#6a2a08",
+        "porcelain": "#ffd43a",
+        "gold": "#fff4bd"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "arny": {
       "name": "Sötétanyag",
@@ -84,13 +104,18 @@
       "colors": {
         "faction": "#c58bff",
         "hot": "#e3ceff",
-        "plasma": "#d4aeff"
+        "plasma": "#d4aeff",
+        "alloy": "#1a1230",
+        "steel": "#0b0814",
+        "porcelain": "#38265e",
+        "gold": "#b878ff"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "sziv": {
       "name": "Szívek napja",
@@ -99,13 +124,18 @@
       "colors": {
         "faction": "#ff537b",
         "hot": "#ffc0c9",
-        "plasma": "#ff92a5"
+        "plasma": "#ff92a5",
+        "alloy": "#a01238",
+        "steel": "#42091e",
+        "porcelain": "#ee3560",
+        "gold": "#ffe3e8"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "sakura": {
       "name": "Cseresznyevirág",
@@ -114,13 +144,18 @@
       "colors": {
         "faction": "#ffafdb",
         "hot": "#ffdaed",
-        "plasma": "#ffc4e4"
+        "plasma": "#ffc4e4",
+        "alloy": "#f2a2c8",
+        "steel": "#6d3c4c",
+        "porcelain": "#fff4f8",
+        "gold": "#8fcf6c"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "mely": {
       "name": "Mélységi medúza",
@@ -129,13 +164,18 @@
       "colors": {
         "faction": "#42efdb",
         "hot": "#bdf7ed",
-        "plasma": "#8cf3e4"
+        "plasma": "#8cf3e4",
+        "alloy": "#0c5f80",
+        "steel": "#07304c",
+        "porcelain": "#1fb3a4",
+        "gold": "#ff9d5c"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "denever": {
       "name": "Vérhold",
@@ -144,13 +184,18 @@
       "colors": {
         "faction": "#ff395e",
         "hot": "#ffbcc2",
-        "plasma": "#ff8997"
+        "plasma": "#ff8997",
+        "alloy": "#2b0a12",
+        "steel": "#0d0508",
+        "porcelain": "#7a0f22",
+        "gold": "#ff395e"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "fenyo": {
       "name": "Karácsony",
@@ -159,13 +204,18 @@
       "colors": {
         "faction": "#54e59a",
         "hot": "#c0f2d3",
-        "plasma": "#92ebb7"
+        "plasma": "#92ebb7",
+        "alloy": "#1c7a42",
+        "steel": "#0f3a22",
+        "porcelain": "#c9252f",
+        "gold": "#ffd45a"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "csillag": {
       "name": "Csillaghullás",
@@ -174,13 +224,18 @@
       "colors": {
         "faction": "#8ebcff",
         "hot": "#cfdfff",
-        "plasma": "#afcdff"
+        "plasma": "#afcdff",
+        "alloy": "#152563",
+        "steel": "#0a1230",
+        "porcelain": "#2f55c0",
+        "gold": "#f2f6ff"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "skarabeusz": {
       "name": "Sivatagi napéj",
@@ -189,13 +244,18 @@
       "colors": {
         "faction": "#ffca62",
         "hot": "#ffe5c3",
-        "plasma": "#ffd798"
+        "plasma": "#ffd798",
+        "alloy": "#b0762c",
+        "steel": "#135f68",
+        "porcelain": "#ecc878",
+        "gold": "#2fe0d0"
       },
       "mounts": {
         "badge": "crest",
         "port": "left",
         "starboard": "right"
-      }
+      },
+      "scale": 1.5
     },
     "jade": {
       "name": "Aranytoll",
