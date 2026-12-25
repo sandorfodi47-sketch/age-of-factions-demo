@@ -392,7 +392,9 @@ const DPLAIN=[['Vérvörös','#e0102a','sepia(1) saturate(14) hue-rotate(-40deg)
 const DBON=[['lézersebzés','+3% lézerpontosság'],['pajzs','+3% páncél'],['páncél','+3% pajzs'],['rakétasebzés','−3% rakéta-újratöltés'],['tapasztalat','−3% képesség-újratöltés'],['sebzés szörnyek ellen','+3% kitérés']]
 const DEVN=()=>DPLAIN.length+Object.keys(DLOOK).length,DBI=i=>i<DPLAIN.length?i:i<DEVN()?(i-DPLAIN.length)%6:(i-DEVN()+DPLAIN.length)%6,DBP=i=>i<DPLAIN.length||i>=DEVN()?1:1.1
 // hajó designok bónusza (Sanyi, 2026-12-23): ugyanaz a 6 fajta sorban, esemény +3%, prémium +5%
-const SBI=i=>i<SHIPLOOKS.length?i%6:(i-SHIPLOOKS.length)%6,SBP=i=>i<SHIPLOOKS.length?3:5
+// a prémium hajó designok bónusza sorban körbejár; akinek Sanyi mást kért, az itt van név szerint (sorszám a DBON-ban)
+const SBK={'Csillagbálna':1}
+const SBI=i=>{if(i<SHIPLOOKS.length)return i%6;const j=i-SHIPLOOKS.length,n=PREM.filter(p=>p[2].some(y=>y[2]==='small'))[j]?.[0];return SBK[n]??j%6},SBP=i=>i<SHIPLOOKS.length?3:5
 let KS=0,KSEL=[0,0,0],KON=[-1,-1,-1]
 const KIMG=f=>window.EMB&&EMB['dl/'+f]||ROOT+'items/drones/'+f+'.png'
 const MIMG={};function miraImg(c,big){const k=c+big;if(MIMG[k])return MIMG[k];const cv=document.createElement('canvas');cv.width=cv.height=big?240:120;const x=cv.getContext('2d');x.translate(cv.width/2,cv.height/2);x.rotate(-Math.PI/2);petShape(x,15,c,cv.width/58);return MIMG[k]=cv.toDataURL()}
