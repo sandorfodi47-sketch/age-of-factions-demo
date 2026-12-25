@@ -347,6 +347,7 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .evl{width:16px;height:16px;vertical-align:-3px;margin-right:4px}
 #p .kdes .kh{grid-column:1/-1;margin:4px 0 0;font:700 11px system-ui;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 #p .kdes .kgrid{flex:1;min-height:200px;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+#p .nore{display:block;padding:5px 9px;border:1px solid #ff9a5a;border-left:4px solid #ff9a5a;border-radius:5px;background:#3a2418;color:#ffd9bd;font-weight:600}
 @media (max-height:820px){#p .kdes .kgrid{flex:none;overflow:visible}}
 #p .kdes .kcard{padding:6px 4px;gap:2px}
 #p .kdes .kcard b{font-size:12.5px}

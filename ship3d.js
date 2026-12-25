@@ -1,4 +1,3 @@
-import {createWarp} from './warp.js';
 // 3D hajók (Codex V14 Hajótár, Three.js): minden hajómodellt egyszer, felülnézetből lerajzol egy képre,
 // a game.js ship() pedig ezt a képet forgatja a régi 2D rajz helyett. Amíg a modell nem töltődött be, marad a régi rajz.
 import * as THREE from 'three';
@@ -383,4 +382,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, warp:createWarp({renderer,canvas,sprite,liveSetup,shellReady}),sprite, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, sprite, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

@@ -727,18 +727,10 @@ function gateGuards(gate) {
   return [-1, 1].map(side => ({type:'guard', x: gate.x + side * 72, y: gate.y + side * 31, angle: side * .43}));
 }
 
-function updateGatePanel() {
-  const gate = transit?.gate ?? nearbyGate();
-  $('gate-panel').hidden = !gate;
-  if (gate) $('gate-panel').style.bottom = (innerHeight - document.querySelector('footer').getBoundingClientRect().top + 10) + 'px';
-  $('jump').hidden = Boolean(transit);
-  $('cancel-jump').hidden = !transit;
-  $('jump-progress').hidden = !transit;
-  if (!gate) return;
-  const label = transit ? 'Ugrás: ' + Math.ceil(transit.left) + ' mp' : 'Cél: ' + maps[gate.to].name;
-  if ($('gate-route').textContent !== label) $('gate-route').textContent = label;
-  if (transit) $('jump-progress').value = 3 - transit.left;
-}
+// Sanyi 2026-12-25: nincs kapupanel; T-re (vagy dupla kattintásra a kapun) indul az ugrás, a kapu körül körbefutó ív mutatja a 3 mp-et, még egy T megszakítja
+function updateGatePanel() { $('gate-panel').hidden = true; }
+function cancelJump() { transit = null; shots = shots.filter(shot => !shot.guard); }
+function jumpKey() { if (transit) cancelJump(); else if (nearbyGate()) startJump(); else notify('Nincs a közelben kapu'); }
 
 function finishJump() {
   // a boss-térkép kapuja a teleportáláskor nézi meg a Bosskulcsot (és ott von le egyet)
@@ -1111,61 +1103,49 @@ function ship(unit, hostile, surface = ctx) {
   surface.restore();
 }
 
+// Ugrókapu (Sanyi 2026-12-25): a tervezett arany gyűrűkapu (docs/Ugrokapu) két kész képből: álló gyűrű és forgó örvény. Az örvény színe a célpálya frakciója.
+const gateArt = {};
+function gateImage(name) { return gateArt[name] ??= Object.assign(new Image(), {src:'icons/kapu/' + name + '.webp'}); }
+function gateTint(gate) { const to = maps[gate.to]; if (to.bossMap) return 'lila'; const f = to.base?.faction ?? to.faction; return ['kek', 'zold', 'piros'][f] || 'turkiz'; }
+// az ugrás 3 másodperce: körbefutó ív (a kapu körül neked, a hajó körül a többieknek)
+function jumpArc(x, y, r, part, color = '#ffffff', wide = 5) {
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = wide; ctx.strokeStyle = '#0a1a2499'; ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.stroke();
+  ctx.strokeStyle = color; ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.max(.02, Math.min(1, part)) * tau); ctx.stroke(); ctx.restore();
+}
+// Kattintható gomb a kapu alatt (mindig ugyanakkora a képernyőn): „Ugrás · T", ugrás közben visszaszámlálás és megszakítás
+function jumpButton() {
+  const gate = transit?.gate ?? (mode === 'play' ? nearbyGate() : null); if (!gate) return null;
+  const w = 176, h = 38, x = (gate.x - camera.x) * camera.scale, y = Math.min((gate.y + jumpRadius - camera.y) * camera.scale + 32, viewHeight - 225); // a gyorssáv és a kategóriasor fölött marad
+  return {x:x - w / 2, y:y - h / 2, w, h};
+}
+function overJumpButton(event) {
+  const b = jumpButton(); if (!b) return false;
+  const box = field.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
+  return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+}
+function drawJumpButton() {
+  const b = jumpButton(); if (!b) return;
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, c = 11;
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(b.x + c, b.y); ctx.lineTo(b.x + b.w - c, b.y); ctx.lineTo(b.x + b.w, cy); ctx.lineTo(b.x + b.w - c, b.y + b.h); ctx.lineTo(b.x + c, b.y + b.h); ctx.lineTo(b.x, cy); ctx.closePath();
+  ctx.fillStyle = field.jumpHover ? '#1d4a55f2' : '#0d2029e6'; ctx.fill();
+  if (transit) { ctx.save(); ctx.clip(); ctx.fillStyle = '#3fe0c455'; ctx.fillRect(b.x, b.y, b.w * Math.min(1, (3 - transit.left) / 3), b.h); ctx.restore(); }
+  ctx.strokeStyle = field.jumpHover ? '#d8fff6' : '#77ffd1'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#f0fffb'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(transit ? Math.ceil(transit.left) + ' mp · Mégse (T)' : 'Ugrás (T)', cx, cy + 1);
+  ctx.restore();
+}
 function drawGate(gate) {
   if (!onScreen(gate, jumpRadius + 40)) return; // a képen kívüli kaput nem rajzoljuk
-  const active = transit?.gate === gate;
-  const inRange = distance(gate, player) <= jumpRadius;
-  ctx.setLineDash([5, 6]);
-  ring(gate.x, gate.y, jumpRadius, inRange ? '#81ffd6a9' : '#81ffd645');
-  ctx.setLineDash([]);
-  // Sanyi: nagyobb, jól látható kapu; teleportáláskor nagy, forgó örvény, ami az ugrásig egyre nő
-  const prog = active ? Math.min(1, (3 - transit.left) / 3) : 0;
-  const R = 62 + prog * 58, t = elapsed;
-  const portal = ctx.createRadialGradient(gate.x, gate.y, 0, gate.x, gate.y, R * 1.25);
-  portal.addColorStop(0, active ? '#ffffff' : '#9affde99');
-  portal.addColorStop(.45, active ? '#7dfff0cc' : '#3fe0c444');
-  portal.addColorStop(1, '#158a9700');
-  ctx.fillStyle = portal;
-  ctx.fillRect(gate.x - R * 1.25, gate.y - R * 1.25, R * 2.5, R * 2.5);
+  const active = transit?.gate === gate, inRange = distance(gate, player) <= jumpRadius, R = 62, k = R / 160;
+  ctx.setLineDash([5, 6]); ring(gate.x, gate.y, jumpRadius, inRange ? '#81ffd6a9' : '#81ffd645'); ctx.setLineDash([]);
+  const frame = gateImage('gyuru'), swirl = gateImage('orveny-' + gateTint(gate));
+  gate.spin = (gate.spin || 0) + Math.min(.05, Math.max(0, elapsed - (gate.spinAt ?? elapsed))) * (active ? 5 : .6); gate.spinAt = elapsed;
   ctx.save(); ctx.translate(gate.x, gate.y);
-  // forgó spirálkarok (alapból lassan, ugráskor gyorsan)
-  const arms = active ? 6 : 4, spin = t * (active ? 2.2 + prog * 5 : .5);
-  ctx.lineCap = 'round';
-  for (let k = 0; k < arms; k++) {
-    ctx.beginPath();
-    for (let j = 0; j <= 24; j++) {
-      const f = j / 24, ang = spin + k * tau / arms + f * 2.6, r = R * (.12 + f * .88);
-      const x = Math.cos(ang) * r, y = Math.sin(ang) * r;
-      j ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    }
-    ctx.strokeStyle = active ? '#c9fff5' + (k % 2 ? 'b0' : 'e0') : '#8bffe0' + (k % 2 ? '55' : '88');
-    ctx.lineWidth = active ? 3 : 2; ctx.stroke();
-  }
-  // vastag külső gyűrű + ellentétesen forgó, szaggatott belső gyűrű
-  ctx.lineWidth = active ? 5 : 3.5;
-  ctx.beginPath(); ctx.arc(0, 0, R, 0, tau); ctx.strokeStyle = active ? '#eafffa' : '#77ffd1'; ctx.stroke();
-  ctx.lineWidth = 2; ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * (active ? 90 : 20);
-  ctx.beginPath(); ctx.arc(0, 0, R * .72, 0, tau); ctx.strokeStyle = active ? '#ffffffcc' : '#9fffe788'; ctx.stroke();
-  ctx.setLineDash([]); ctx.lineDashOffset = 0;
-  // forgó ívek a külső gyűrűn kívül
-  ctx.lineWidth = active ? 4 : 2.5;
-  for (let i = 0; i < 3; i++) {
-    const angle = t * (active ? 4 + prog * 4 : .6) + i * tau / 3;
-    ctx.beginPath(); ctx.arc(0, 0, R + 10, angle, angle + .7); ctx.strokeStyle = '#acfff0'; ctx.stroke();
-  }
-  if (active) {
-    // az ugrás állapota: körbefutó fényes ív
-    ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(0, 0, R + 20, -Math.PI / 2, -Math.PI / 2 + prog * tau);
-    ctx.strokeStyle = '#ffffff'; ctx.shadowColor = '#7dfff0'; ctx.shadowBlur = 18; ctx.stroke(); ctx.shadowBlur = 0;
-    // befelé áramló fénypöttyök
-    for (let i = 0; i < 18; i++) {
-      const ang = i * 2.399 + t * .7, f = 1 - ((t * 1.3 + i * .37) % 1), r = R * (.15 + f * 1.1);
-      ctx.fillStyle = '#e9fffb' + (f > .8 ? '66' : 'dd');
-      ctx.beginPath(); ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 2.2, 0, tau); ctx.fill();
-    }
-  }
-  ctx.lineCap = 'butt'; ctx.lineWidth = 1;
+  if (swirl.naturalWidth) { ctx.save(); ctx.rotate(gate.spin); ctx.globalAlpha = active ? 1 : .85; ctx.drawImage(swirl, -128 * k, -128 * k, 256 * k, 256 * k); ctx.restore(); }
+  if (frame.naturalWidth) ctx.drawImage(frame, -256 * k, -256 * k, 512 * k, 512 * k);
   ctx.restore();
+  if (active) jumpArc(gate.x, gate.y, jumpRadius, (3 - transit.left) / 3);
   for (const guard of gateGuards(gate)) {
     const attacker = active && targets.find(enemy => enemy.attacker);
     if (attacker) guard.angle = bearing(guard, attacker);
@@ -1174,7 +1154,7 @@ function drawGate(gate) {
   ctx.fillStyle = '#dcfff5';
   ctx.textAlign = 'center';
   ctx.font = 'bold 14px system-ui';
-  ctx.fillText(maps[gate.to].name + (maps[gate.to].bossMap ? ' · Bosskulcs' : ''), gate.x, gate.y - R - 30);
+  ctx.fillText(maps[gate.to].name + (maps[gate.to].bossMap ? ' · Bosskulcs' : ''), gate.x, gate.y - R - 52);
 }
 
 const galleryPortraits = [];
@@ -1427,6 +1407,7 @@ function render() {
     if (near) drawAiDrones(enemy, ctx);
     ship(enemy, enemy.faction===undefined);
     if (near) drawAiMira(enemy, ctx);
+    if (enemy.jump > 0 && enemy.aiId !== undefined) jumpArc(enemy.x, enemy.y, 34, (3 - enemy.jump) / 3, factions[enemy.faction].color, 3); // ugrani készül
     pilotLabel(enemy); monsterLabel(enemy);
     drawUnitBars(enemy);
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#5dff9a'); // a kijelölt célpont köre is zöld
@@ -1486,6 +1467,7 @@ function render() {
   ctx.globalAlpha = 1;
   window.chatDraw?.(ctx); // szövegbuborékok, emojik: cset.js
   ctx.restore();
+  drawJumpButton();
   window.ship3d?.liveFlush?.(); // az élő hajók közös képe a következő képkockához
 
   { // kerek radar (új felület): a 160×100-as térképet a kör közepére méretezi
@@ -1551,6 +1533,7 @@ field.addEventListener('pointerdown', event => {
   if (mode !== 'play' || portraitPhone.matches || event.button !== 0) return;
   const box = field.getBoundingClientRect();
   const world = {x: camera.x + (event.clientX - box.left) / camera.scale, y: camera.y + (event.clientY - box.top) / camera.scale};
+  if (overJumpButton(event)) { jumpKey(); return; }
   if (transit) return;
   const clicked = targets.filter(enemy => distance(enemy, world) <= 27 / camera.scale)
     .sort((a, b) => distance(a, world) - distance(b, world))[0];
@@ -1562,14 +1545,18 @@ field.addEventListener('pointerdown', event => {
     if (dbl && !isAlly(clicked)) startFire();
     return;
   }
+  const gate = nearbyGate(), twice = performance.now() - (field.lastGateClick || 0) < 400; if (gate && distance(gate, world) < 70) { field.lastGateClick = performance.now(); if (twice) { startJump(); return; } }
   player.destination = {x:clamp(world.x,-outerLimit,width+outerLimit), y:clamp(world.y,-outerLimit,height+outerLimit)};
 });
+
+field.addEventListener('pointermove', event => { const on = overJumpButton(event); if (on !== Boolean(field.jumpHover)) { field.jumpHover = on; field.style.cursor = on ? 'pointer' : ''; } });
 
 window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if ($('systems').open || $('hangar').open) return;
   if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
   if (mode==='play' && !event.repeat && key==='r') { event.preventDefault(); weaponAction('rocketFire'); return; }
+  if (mode==='play' && !event.repeat && key==='t' && !event.ctrlKey && !event.altKey && !event.metaKey) { event.preventDefault(); jumpKey(); return; }
   if (mode==='play' && !event.repeat && key==='e') { event.preventDefault(); petToggle(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
     event.preventDefault();weaponAction(key===' ' ? 'fire' : slotAction((Number(key)+9)%10));return;
@@ -1652,11 +1639,7 @@ $('set-allbars').addEventListener('change', event => { hudSettings.allBars = eve
 $('set-log').addEventListener('change', event => { hudSettings.log = event.target.checked; saveHudSettings(); });
 $('set-fullscreen').addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); });
 $('jump').addEventListener('click', startJump);
-$('cancel-jump').addEventListener('click', () => {
-  transit = null;
-  shots = shots.filter(shot => !shot.guard);
-  updateGatePanel();
-});
+$('cancel-jump').addEventListener('click', cancelJump);
 portraitPhone.addEventListener('change', () => {
   if (portraitPhone.matches && $('hangar').open) $('hangar').close();
   if (portraitPhone.matches && $('systems').open) $('systems').close();
@@ -1682,8 +1665,6 @@ refreshLobby();
 $('pilot-name').textContent=playerCallsign;
 $('own-callsign').textContent=playerCallsign;
 let last = performance.now();
-const warpReduced = matchMedia('(prefers-reduced-motion: reduce)');
-let warpFailed=false;
 function frame(now) {
   requestAnimationFrame(frame); // legelöl: ha egy képkockában hiba van, a játék akkor sem áll meg
   if (!perfTick(now)) return; // FPS-korlát: ez a kocka kimarad
@@ -1693,13 +1674,6 @@ function frame(now) {
   if (robotCatch) return; // a robotpilóta a kimaradt időt pótolja (robot.js)
   if (mode === 'play' && !portraitPhone.matches && !$('systems').open) update(dt);
   render();
-  if(transit && mode==='play' && !portraitPhone.matches && !$('systems').open && hudSettings.ships3d!==false && !warpReduced.matches && !warpFailed && window.ship3d?.warp){
-    try{
-    let hide = typeof profile !== 'undefined' && profile.shipLook ? ['laser', 'pod', 'drive', 'shield'].filter(k => profile.shipLook[k] === false).join(',') : '';
-    if (armorShown(player)) hide += (hide ? ',' : '') + 'acel';
-    window.ship3d.warp(ctx,viewWidth,viewHeight,shipFile(player), hide,1-transit.left/3,maps[sector].name,maps[transit.gate.to].name);
-    }catch(error){warpFailed=true;console.warn('Ugrásnézet',error)}
-  }
 }
 requestAnimationFrame(frame);
 
