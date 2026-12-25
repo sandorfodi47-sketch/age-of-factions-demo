@@ -854,7 +854,7 @@ function mineBlast(mine) {
     if (type === 'mpierce') { const kept = unit.shield || 0; unit.shield = 0; damageUnit(unit, Math.max(5, .2 * unit.hp) * power, true); if (unit.hp > 0) unit.shield = kept; }
     if (type === 'mshield' && unit.shield > 0) unit.shield *= .5;
     if (type === 'mslow') { unit.slowed = 5; unit.slowAmount = .5; }
-    if (type === 'mreveal') { unit.combatTarget = null; unit.nextDecision = 3; }
+    if (type === 'mreveal') { unit.combatTarget = null; unit.harag?.clear(); unit.nextDecision = 3; }
   }
   startWave(mine, radius, mineTypes[type].color, .38); snd('nagyrobban', mine, 1.2, .8); burst(mine.x, mine.y, mineTypes[type].color, type === 'mine' && skillMaxed('blast2') ? 34 : 16);
 }
@@ -3410,7 +3410,7 @@ function weaponAction(action) {
   }
   if (mineTypes[action]) { snd('akna'); mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
-  if (action==='emp') { snd('impulzus'); const hit = targets.filter(unit => unit.hp>0 && !isAlly(unit) && distance(unit,player)<empRange); for (const unit of hit) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; startWave(player, empRange, empColor, 1.15, hit); burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · ' + (hit.length ? hit.length + ' ellenfél elveszítette a célzást' : 'nincs ellenfél a közelben')); }
+  if (action==='emp') { snd('impulzus'); const hit = targets.filter(unit => unit.hp>0 && !isAlly(unit) && distance(unit,player)<empRange); for (const unit of hit) { unit.combatTarget=null; unit.harag?.clear(); unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; startWave(player, empRange, empColor, 1.15, hit); burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · ' + (hit.length ? hit.length + ' ellenfél elveszítette a célzást' : 'nincs ellenfél a közelben')); }
   mentesHamar();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés
@@ -3536,6 +3536,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.isMira) { miraSeb(target, damage, fromPlayer, damageSource); return; }
   if (fromPlayer && target.faction===undefined) damage *= formation().monster;
   if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
+  bossHarag(target, fromPlayer ? player : damageSource || (credit ? player : null), damage);
   target.hitAt = elapsed;
   if (target.aiId !== undefined) target.hurtBy = fromPlayer ? player : damageSource || target.hurtBy;
   piacBun(fromPlayer ? player : damageSource, target);
@@ -3943,6 +3944,22 @@ function monsterFire(unit, aim, target, damage, moving) {
   if (!shot.hostile && !shot.wild) return;
   shot.vx = Math.cos(angle) * g.speed; shot.vy = Math.sin(angle) * g.speed; shot.prey = true; shot.aimed = !miss; shot.life = miss ? .9 : 1.3;
 }
+// ===== Kit támad a boss? (Sanyi 2026-12-26: „ha én abbahagytam és más bántja, őt lője”) =====
+// Minden boss, titán, vezér és óriás megjegyzi, ki mennyit sebzett rajta. Azt lövi, aki az utóbbi 6 mp-ben a legjobban bántotta;
+// ha abbahagyod és más lövi tovább, arra vált. Csak akkor vált, ha a másik jóval (1,4×) többet üt, így nem kapkod ide-oda
+const bossHaragIdo = 6;
+function bossHarag(boss, ki, seb) {
+  if (boss.faction !== undefined || !(boss.worldBoss || bossE(boss)) || !ki || !(seb > 0)) return;
+  if (ki === pet) ki = player; else if (ki.owner) ki = ki.owner; if (ki !== player && ki.faction === undefined) return;
+  const h = boss.harag ||= new Map(), e = h.get(ki), d = e ? elapsed - e.t : 0; h.set(ki, {t:elapsed, seb:(e && d >= 0 ? e.seb * Math.exp(-d / bossHaragIdo) : 0) + seb});
+}
+function bossVedett(ki) { const b = maps[sector].base; return ki === player && (playerCloak || !!b && b.faction === profile.faction && distance(player, b) < baseRange); }
+function bossTamadok(boss, tav) { // akik most bántják, a legnagyobb sebzővel az elején
+  if (!boss.harag) return []; const L = [];
+  for (const [ki, e] of boss.harag) { const d = elapsed - e.t; if (d < 0 || d > bossHaragIdo || !(ki.hp > 0) || ki !== player && !targets.includes(ki)) { boss.harag.delete(ki); continue; } if (distance(boss, ki) <= tav && !bossVedett(ki)) L.push([ki, e.seb * Math.exp(-d / bossHaragIdo)]); }
+  return L.sort((a, b) => b[1] - a[1]);
+}
+function bossCelja(boss, tav) { const L = bossTamadok(boss, tav); if (!L.length) return boss.haragCel = null; const most = L.find(x => x[0] === boss.haragCel); return boss.haragCel = most && L[0][1] < most[1] * 1.4 ? most[0] : L[0][0]; }
 function pilotStep(unit, dt) {
   if (unit.gear) aiGearStep(unit, dt); // drón, M.I.R.A., pajzs, páncél
   if (unit.titan) { titanStep(unit, dt); return; }
@@ -3954,7 +3971,8 @@ function pilotStep(unit, dt) {
   const radius = detectionRadius(unit);
   const leash = radius+100;
   const home = unit.home;
-  const provoked = unit.combatTarget===player && (unit.provoked||0)>elapsed && distance(unit,player)<1100 && !playerCloak;
+  const bantja = unit.harag ? bossCelja(unit, 1100) : null; if (bantja) unit.combatTarget = bantja; // boss: aki épp bántja
+  const provoked = !!bantja || unit.combatTarget===player && (unit.provoked||0)>elapsed && distance(unit,player)<1100 && !playerCloak;
   if (unit.combatTarget && !provoked && (unit.combatTarget.hp<=0 || distance(unit,unit.combatTarget)>leash ||
       distance(unit,home)>radius+230)) unit.combatTarget=null;
   unit.nextDecision=(unit.nextDecision ?? 0)-dt;
@@ -3985,7 +4003,7 @@ function pilotStep(unit, dt) {
     unit.y=clamp(unit.y+Math.sin(stride)*speed*dt,18,height-18);
   }
   unit.cooldown-=dt;
-  if (target && distance(unit,target)<=radius+25 && unit.cooldown<=0) {
+  if (target && distance(unit,target)<=(bantja ? Math.max(radius+25,430) : radius+25) && unit.cooldown<=0) { // a boss visszaér arra, aki messzebbről lövi
     if (transit && target===player) unit.attacker=true;
     const dmg=target===player || target.aiId!==undefined ? (unit.hit ?? 12) : (unit.unitHit ?? 1.4); // a szörny a gépi pilótát is ugyanakkorát üti, mint a játékost
     if (!(unit.blind>0 && Math.random()<.4)) monsterFire(unit,aim,target,dmg,moving);
@@ -4016,30 +4034,35 @@ function titanSpawnStep(dt, state) {
   state.titanTimer = (state.titanTimer ?? 300 + Math.random() * 300) - dt;
   if (state.titanTimer <= 0) { titanSpawn(); state.titanTimer = 900 + Math.random() * 600; }
 }
-function titanEscorts(unit, n) {
+function titanEscorts(unit, n, cel) {
   const pool = sectorPool().map(([t]) => t).filter(t => !models[t].boss && !models[t].titan);
   for (let i = 0; i < n && pool.length; i++) {
     const a = i / n * Math.PI * 2, e = makeMonster(pool[Math.floor(Math.random() * pool.length)], unit.x + Math.cos(a) * 120, unit.y + Math.sin(a) * 120, Math.max(6, sectorLevel()));
-    e.combatTarget = player; e.provoked = elapsed + 90; targets.push(e);
+    e.combatTarget = cel; if (cel === player) e.provoked = elapsed + 90; targets.push(e);
   }
 }
-function titanFire(unit, angle, mult, color, seek) {
-  fire(unit, angle, true, player, unit.dpsIn * mult, color);
+function titanEro(unit, ki) { return ki === player ? unit.dpsIn : Math.max(1, ((ki.maxHp || ki.hp) + (ki.maxShield || 0)) / 45); } // a gépi pilótát a saját erejéhez mérve üti, mint téged
+function titanKor(unit, angle, mult, color) { titanFire(unit, angle, mult, color, 0, player); shots[shots.length - 1].mindenki = mult; } // gyűrű: akit útközben ér, azt találja el
+function titanKorTalal(shot) {
+  for (const u of targets) if (u.aiId !== undefined && u.hp > 0 && distance(shot, u) < (shieldUp(u) ? shieldRadius(u) : 20)) { shot.life = 0; impact(shot, u); damageSource = shot.from; damageUnit(u, titanEro(shot.from, u) * shot.mindenki, false); damageSource = null; return; }
+}
+function titanFire(unit, angle, mult, color, seek, cel = player) {
+  fire(unit, angle, cel === player, cel, titanEro(unit, cel) * mult, color);
   const shot = shots[shots.length - 1]; shot.life = 3.2; if (seek) { shot.seek = seek; shot.vx *= .75; shot.vy *= .75; shot.life = 4.5; }
 }
 function titanStep(unit, dt) {
-  const model = models[unit.type], base = maps[sector].base, d = distance(unit, player);
-  const safe = base && base.faction === profile.faction && distance(player, base) < baseRange;
-  const engaged = player.hp > 0 && !playerCloak && !safe && (d < 760 || (elapsed - unit.hurtAt < 20 && d < 1700));
+  const model = models[unit.type], tav = distance(unit, player), bantja = bossCelja(unit, 1700);
+  // aki bántja, arra megy; ha épp senki, akkor rád, ha a közelében vagy (vagy 20 mp-en belül te lőtted)
+  const cel = bantja || (player.hp > 0 && !bossVedett(player) && (tav < 760 || (elapsed - unit.hurtAt < 20 && tav < 1700)) ? player : null), engaged = !!cel, d = cel ? distance(unit, cel) : tav;
   // szakaszok
   const frac = unit.hp / unit.maxHp;
-  if (unit.stage === 1 && frac < .66) { unit.stage = 2; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 3); notify('⚠ ' + unit.title + ' feldühödött! Pajzsa feltöltődött, kísérőket hívott'); burst(unit.x, unit.y, model.color, 40); }
-  if (unit.stage === 2 && frac < .33) { unit.stage = 3; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 4); notify('⚠ ' + unit.title + ' utolsó erejével tör rád!'); burst(unit.x, unit.y, model.color, 60); }
+  if (unit.stage === 1 && frac < .66) { unit.stage = 2; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 3, cel || player); notify('⚠ ' + unit.title + ' feldühödött! Pajzsa feltöltődött, kísérőket hívott'); burst(unit.x, unit.y, model.color, 40); }
+  if (unit.stage === 2 && frac < .33) { unit.stage = 3; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 4, cel || player); notify('⚠ ' + unit.title + ' utolsó erejével tör rád!'); burst(unit.x, unit.y, model.color, 60); }
   // otthagyva visszagyógyul
   if (elapsed - unit.hurtAt > 12 && !engaged) { unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .005 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + unit.maxShield * .02 * dt); }
-  if (engaged || d < 1200) titanKozel = unit; else if (titanKozel === unit) titanKozel = null;
+  if (cel === player || tav < 1200) titanKozel = unit; else if (titanKozel === unit) titanKozel = null;
   const rage = unit.stage === 3 ? 1.45 : unit.stage === 2 ? 1.2 : 1;
-  const aim = bearing(unit, engaged ? player : unit.home);
+  const aim = bearing(unit, cel || unit.home);
   unit.angle = aim;
   let move = aim, speed = 90 * foePace * (model.pace || 1) * (unit.slowed > 0 ? .85 : 1);
   if (unit.slowed > 0) unit.slowed -= dt;
@@ -4047,16 +4070,16 @@ function titanStep(unit, dt) {
   else if (distance(unit, unit.home) < 30) speed = 0;
   unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 40, width - 40);
   unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 40, height - 40);
-  unit.combatTarget = engaged ? player : null;
+  unit.combatTarget = cel;
   if (!engaged) { unit.charge = 0; unit.pull = 0; return; }
   // alaplövés: két csőből
   unit.gun -= dt * rage;
-  if (unit.gun <= 0 && d < 620) { unit.gun = .55; for (const s of [-.03, .03]) titanFire(unit, aim + s, .18, model.color); }
+  if (unit.gun <= 0 && d < 620) { unit.gun = .55; for (const s of [-.03, .03]) titanFire(unit, aim + s, .18, model.color, 0, cel); }
   // húzás (Csillagfaló)
   if (unit.pull > 0) {
     unit.pull -= dt / (premOn('orbastya_drive') ? .92 : 1);
-    if (!player.boost && d > 170) { const a = bearing(player, unit); player.x += Math.cos(a) * 165 * dt; player.y += Math.sin(a) * 165 * dt; }
-    if (unit.pull <= 0) for (let i = 0; i < 18; i++) titanFire(unit, i / 18 * Math.PI * 2, 1.2, '#d7a8ff');
+    const hz = unit.pullCel?.hp > 0 ? unit.pullCel : cel; if (!(hz.boost > 0) && distance(unit, hz) > 170) { const a = bearing(hz, unit); hz.x += Math.cos(a) * 165 * dt; hz.y += Math.sin(a) * 165 * dt; }
+    if (unit.pull <= 0) for (let i = 0; i < 18; i++) titanKor(unit, i / 18 * Math.PI * 2, 1.2, '#d7a8ff');
   }
   // különleges támadás: 1,2 mp előre jelez (villogó gyűrű)
   if (unit.charge > 0) {
@@ -4064,13 +4087,13 @@ function titanStep(unit, dt) {
     if (unit.charge <= 0) {
       if (unit.type === 'ironcolossus') {
         const n = 16 + unit.stage * 4, off = Math.random();
-        for (let i = 0; i < n; i++) titanFire(unit, (i + off) / n * Math.PI * 2, 2, '#ffd27a');
-        if (unit.stage >= 2) setTimeout(() => { if (unit.hp > 0 && mode === 'play') for (let i = 0; i < n; i++) titanFire(unit, (i + off + .5) / n * Math.PI * 2, 2, '#ffd27a'); }, 450);
+        for (let i = 0; i < n; i++) titanKor(unit, (i + off) / n * Math.PI * 2, 2, '#ffd27a');
+        if (unit.stage >= 2) setTimeout(() => { if (unit.hp > 0 && mode === 'play') for (let i = 0; i < n; i++) titanKor(unit, (i + off + .5) / n * Math.PI * 2, 2, '#ffd27a'); }, 450);
       } else if (unit.type === 'ashbringer') {
         const n = 4 + unit.stage * 2;
-        for (let i = 0; i < n; i++) titanFire(unit, aim + (i - (n - 1) / 2) * .32, .45, '#ff8a3c', 1.5 + unit.stage * .25);
+        for (let i = 0; i < n; i++) titanFire(unit, aim + (i - (n - 1) / 2) * .32, .45, '#ff8a3c', 1.5 + unit.stage * .25, cel);
       } else {
-        unit.pull = 2.6; player.shield = Math.max(0, player.shield * .7); notify(unit.title + ' magához ránt és szívja a pajzsodat! (Hajtómű segít)');
+        unit.pull = 2.6; unit.pullCel = cel; cel.shield = Math.max(0, (cel.shield || 0) * .7); if (cel === player) notify(unit.title + ' magához ránt és szívja a pajzsodat! (Hajtómű segít)');
       }
     }
   } else if ((unit.special -= dt * rage) <= 0) { unit.charge = 1.2; unit.special = 7.5; }
@@ -4089,7 +4112,7 @@ function drawTitanFx(g) {
     if (unit.pull > 0) { // örvény a Csillagfaló körül
       g.globalAlpha = .45; g.strokeStyle = '#c99bff'; g.lineWidth = 2;
       for (let i = 0; i < 6; i++) { const a = elapsed * 4 + i * 1.05; g.beginPath(); g.arc(unit.x, unit.y, r * 2 + i * 22 - (elapsed * 90 % 22), a, a + 1.6); g.stroke(); }
-      g.beginPath(); g.moveTo(unit.x, unit.y); g.lineTo(player.x, player.y); g.stroke();
+      g.beginPath(); { const hz = unit.pullCel?.hp > 0 ? unit.pullCel : player; g.moveTo(unit.x, unit.y); g.lineTo(hz.x, hz.y); } g.stroke();
     }
     g.restore();
   }
@@ -4203,8 +4226,10 @@ function worldBossStep(unit, dt) {
   if (distance(unit, goal) > 12) { unit.x = clamp(unit.x + Math.cos(a) * 26 * dt, 80, width - 80); unit.y = clamp(unit.y + Math.sin(a) * 26 * dt, 80, height - 80);
     const turn = Math.atan2(Math.sin(a - unit.angle), Math.cos(a - unit.angle)); unit.angle += Math.max(-.15 * dt, Math.min(.15 * dt, turn)); }
   const tank = maxHp() + shieldCapacity();
-  const near = targets.filter(u => u.faction !== undefined && u.hp > 0 && distance(u, unit) < 760);
-  const meIn = player.hp > 0 && !playerCloak && distance(player, unit) < 760;
+  // akik bántják, azokat lövi; ha épp senki, akkor bárkit a közelében
+  const bant = bossTamadok(unit, 760).map(x => x[0]); unit.combatTarget = bant[0] || null;
+  const near = bant.length ? bant.filter(u => u !== player) : targets.filter(u => u.faction !== undefined && u.hp > 0 && distance(u, unit) < 760);
+  const meIn = bant.length ? bant.includes(player) : player.hp > 0 && !playerCloak && distance(player, unit) < 760;
   // gyenge sebzés: 1,4 mp-enként legfeljebb 3 közeli támadóra lő
   unit.gun -= dt;
   if (unit.gun <= 0) {

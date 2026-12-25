@@ -239,8 +239,14 @@ function csapatPanel(most) {
   const alap = tagok.map(p => p.id).join() + '|' + (hivhat?.id ?? ''); n.hidden = !tagok.length && !hivhat;
   if (alap !== csapat.rajz) {
     csapat.rajz = alap; n.replaceChildren(); const el = (tag, cls, txt, to = n) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; if (tag === 'button') e.type = 'button'; to.append(e); return e; };
+    const hex = el('button', 'hex'); hex.innerHTML = '<svg viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="13" cy="6" r="3.6"/><path d="M6.5 19c0-4.200 2.700-6.800 6.500-6.800s6.500 2.600 6.500 6.800"/><circle cx="4.800" cy="8.600" r="2.300"/><circle cx="21.200" cy="8.600" r="2.300"/><path d="M1.300 17c0-2.600 1.200-4 3.300-4.200M24.700 17c0-2.600-1.200-4-3.300-4.200"/></svg>'; el('b', '', tagok.length ? (tagok.length + 1) + '/' + (csapatMax + 1) : '+', hex);
+    hex.title = 'Csapat: kattintásra kinyílik, húzva áttehető'; hex.setAttribute('aria-label', 'Csapat kinyitása'); hex.addEventListener('click', () => csapatCsuk(false));
+    const fej = el('div', 'fej'); fej.title = 'Fogd meg és húzd, ahova szeretnéd'; if (!tagok.length) el('h3', '', 'Csapat', fej);
     if (tagok.length) {
-      el('h3', '', 'Csapat ' + (tagok.length + 1) + '/' + (csapatMax + 1)).title = 'A jutalom megosztása: te ' + Math.round(csapatResz[tagok.length][0] * 100) + '%, társanként ' + Math.round(csapatResz[tagok.length][1] * 100) + '%';
+      el('h3', '', 'Csapat ' + (tagok.length + 1) + '/' + (csapatMax + 1), fej).title = 'A jutalom megosztása: te ' + Math.round(csapatResz[tagok.length][0] * 100) + '%, társanként ' + Math.round(csapatResz[tagok.length][1] * 100) + '%';
+    }
+    const cs = el('button', 'csuk', '–', fej); cs.title = 'Összecsukás hatszöggé'; cs.setAttribute('aria-label', cs.title); cs.addEventListener('click', () => csapatCsuk(true));
+    if (tagok.length) {
       for (const p of tagok) {
         const row = el('div', 'tag'); row.dataset.id = p.id; const b = el('button', 'nev', '', row); el('b', '', p.name, b); el('small', '', '', b); el('i', 'pajzs', '', b); el('i', 'elet', '', b); b.title = 'Kijelölés (például javító töltethez)';
         b.addEventListener('click', () => { const u = csapatHajo(p); if (u) { selected = u; autoFire = false; refreshSlots(); } else notify(p.name + ': ' + csapatAllapot(p)); });
@@ -256,8 +262,24 @@ function csapatPanel(most) {
     }
     if (hivhat) { const b = el('button', 'hiv', '+ ' + hivhat.name + ' a csapatba'); b.addEventListener('click', () => { if (csapatFel(hivhat)) csapatSzol(hivhat, ['Benne vagyok, mehetünk!', 'Jövök, vezess!', 'Szívesen, repüljünk!'], 'be' + hivhat.id, 1); }); }
   }
+  if (alap !== csapat.volt) { csapat.volt = alap; csapatHelyre(); }
+  n.querySelector('.hex')?.classList.toggle('baj', tagok.some(p => { const u = csapatHajo(p); return p.dead > 0 || (u ? u.hp / u.maxHp : p.h) < .3; })); // piros a hatszög, ha valaki bajban van
   for (const row of n.querySelectorAll('.tag')) { const p = aiRoster[row.dataset.id], u = csapatHajo(p), h = p.dead > 0 ? 0 : u ? u.hp / u.maxHp : p.h, s = p.dead > 0 ? 0 : u ? u.shield / Math.max(1, u.maxShield) : p.s, txt = aiLevel(p) + '. szint · ' + csapatAllapot(p), sm = row.querySelector('small'); if (sm.textContent !== txt) sm.textContent = txt; row.querySelector('.elet').style.setProperty('--v', clamp(h, 0, 1)); row.querySelector('.pajzs').style.setProperty('--v', clamp(s, 0, 1)); row.classList.toggle('kijelolt', Boolean(u) && u === selected); }
   const modok = new Set(tagok.map(csapatMod)); for (const b of n.querySelectorAll('.parancs button')) b.classList.toggle('on', b.dataset.mod === 'tamad' ? Boolean(csapat.cel) : !csapat.cel && modok.size === 1 && modok.has(b.dataset.mod));
 }
-{ const n = document.createElement('section'); n.id = 'csapat'; n.hidden = true; n.setAttribute('aria-label', 'Csapat'); document.querySelector('main').append(n); }
+{ const n = document.createElement('section'); n.id = 'csapat'; n.hidden = true; n.setAttribute('aria-label', 'Csapat'); document.querySelector('main').append(n);
+  // a fejlécénél (vagy összecsukva a hatszögnél) fogva bárhová húzható; a helyét és a csukott állapotot megjegyzi (Sanyi 2026-12-26)
+  let fog = null, huzott = false;
+  n.addEventListener('pointerdown', e => { if (e.button || !e.target.closest('.fej,.hex') || e.target.closest('.csuk')) return; const r = n.getBoundingClientRect(); fog = {id:e.pointerId, x:e.clientX, y:e.clientY, dx:e.clientX - r.left, dy:e.clientY - r.top}; huzott = false; });
+  addEventListener('pointermove', e => { if (!fog || e.pointerId !== fog.id) return; if (!huzott && Math.hypot(e.clientX - fog.x, e.clientY - fog.y) < 5) return; huzott = true; n.classList.add('huz'); hudSettings.csapatHely = [e.clientX - fog.dx, e.clientY - fog.dy]; csapatHelyre(true); });
+  const el = e => { if (!fog || e.pointerId !== fog.id) return; fog = null; n.classList.remove('huz'); if (huzott) saveHudSettings(); setTimeout(() => { huzott = false; }, 0); };
+  addEventListener('pointerup', el); addEventListener('pointercancel', el); addEventListener('resize', () => csapatHelyre());
+  n.addEventListener('click', e => { if (huzott) { e.stopPropagation(); e.preventDefault(); } }, true); // a húzás végén nem kattint
+}
+function csapatCsuk(be) { hudSettings.csapatCsukva = be; saveHudSettings(); csapatHelyre(); }
+function csapatHelyre(ment) { // a képernyőn tartja; kinyitva beljebb csúszhat, de a választott helyét nem felejti el
+  const n = $('csapat'); if (!n || n.hidden) return; n.classList.toggle('csukva', !!hudSettings.csapatCsukva); const h = hudSettings.csapatHely; if (!h) return;
+  const x = clamp(h[0], 4, Math.max(4, innerWidth - n.offsetWidth - 4)), y = clamp(h[1], 4, Math.max(4, innerHeight - n.offsetHeight - 4)); if (ment) hudSettings.csapatHely = [x, y];
+  const o = n.offsetParent?.getBoundingClientRect(); n.style.left = x - (o?.left || 0) + 'px'; n.style.top = y - (o?.top || 0) + 'px';
+}
 setInterval(() => { if (mode === 'play' && aiRoster) csapatPanel(); }, 300);

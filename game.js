@@ -949,8 +949,8 @@ function update(dt) {
   for (const shot of shots) {
     if (shot.rocket && !(shot.target?.hp > 0)) { rocketOrphan(shot); if (shot.life <= 0) continue; }
     if (shot.rocket && shot.target?.hp > 0) rocketSteer(shot, dt);
-    else if (shot.seek && shot.hostile) { // titán követő rakétája: lassan fordul, kitérhető
-      const cur = Math.atan2(shot.vy, shot.vx), d = Math.atan2(Math.sin(bearing(shot, p) - cur), Math.cos(bearing(shot, p) - cur));
+    else if (shot.seek && (shot.hostile || shot.wild)) { // titán követő rakétája: lassan fordul, kitérhető
+      const kit = shot.hostile ? p : shot.target, cur = Math.atan2(shot.vy, shot.vx), d = Math.atan2(Math.sin(bearing(shot, kit) - cur), Math.cos(bearing(shot, kit) - cur));
       const a = cur + clamp(d, -shot.seek * dt, shot.seek * dt), sp = Math.hypot(shot.vx, shot.vy);
       shot.vx = Math.cos(a) * sp; shot.vy = Math.sin(a) * sp;
       if (Math.random() < .5) glowSpark(shot.x, shot.y, -shot.vx * .1, -shot.vy * .1, '#ff8a3c', .35, 2, 3);
@@ -988,6 +988,7 @@ function update(dt) {
       if (!p.hp && shot.attacker?.aiId !== undefined) aiCreditPlayerKill(shot.attacker);
       burst(shot.x, shot.y, absorbed ? '#8bbfff' : '#ff766f', 8);
     }
+    if (shot.mindenki && shot.life > 0) titanKorTalal(shot); // a titán lövedékgyűrűje a gépi pilótákat is eltalálja
     if (!shot.hostile && shot.target?.hp > 0) {
       const hit = shot.target;
       if (hit.isMira) { if (!miraEl(hit)) shot.life = 0; else aiMiraHit(shot, hit.owner); continue; }
@@ -998,7 +999,7 @@ function update(dt) {
       if (shot.rocket) rocketHit(hit, shot);
       if (shot.pierce) { const kept = hit.shield || 0; hit.shield = 0; damageUnit(hit, shot.damage, true, true); if (hit.hp > 0) hit.shield = kept; continue; }
       if (shot.leech && hit.shield > 0) { const taken = Math.min(hit.shield, shot.leech); drainTo(shot.from, taken); hit.shield -= taken; burst(hit.x, hit.y, '#5ff6f0', 6); }
-      if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); drainTo(shot.from, taken); hit.shield -= taken; if (shot.from?.aiId !== undefined) { hit.hitAt = elapsed; if (hit.aiId !== undefined) hit.hurtBy = shot.from; } burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
+      if (shot.drain) { const taken = Math.min(hit.shield || 0, shot.damage); drainTo(shot.from, taken); hit.shield -= taken; bossHarag(hit, shot.credit ? player : shot.from, taken); if (shot.from?.aiId !== undefined) { hit.hitAt = elapsed; if (hit.aiId !== undefined) hit.hurtBy = shot.from; } burst(hit.x, hit.y, '#5ff6f0', 6); continue; }
       damageSource = shot.from || null; damageUnit(hit,shot.damage ?? 1,shot.credit || shot.guard,shot.credit); damageSource = null;
     }
   }
@@ -1692,6 +1693,22 @@ function resize() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+// Mire kattintott? (Sanyi 2026-12-26: „alig bírok rákattintani a szörnyekre, ha kicsik, ha nagyok”)
+// A teljes látható test számít, a kicsiknél legalább 40 képpont (érintőn 54); a névtábla és a csíkok is. Ha több is ott van, az nyer, amelyiknek a közepéhez arányosan közelebb vagy; az ellenfél megelőzi a társat
+function celMeret(unit) { const v = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, m = models[unit.type] || {}; return Math.max(npcLen3d[unit.type] ? npcLen3d[unit.type] * v * .56 : 0, 24 * (m.size || 1) * v) + 6; }
+function celAlatt(world, ujj) {
+  const k = 1 / camera.scale, min = (ujj ? 54 : 40) * k; let jo = null, pont = 1;
+  const probal = (u, r, alja) => {
+    const dx = world.x - u.x, dy = world.y - u.y; let p = Math.hypot(dx, dy) / r;
+    if (p > 1 && alja && dy > 0 && dy < alja && Math.abs(dx) < Math.max(48, r * .8)) p = .97; // névtábla, csíkok
+    if (p <= 1) { if (u.isMira) p = .25 + p * .75; if (isAlly(u.isMira ? u.owner : u)) p = 1 + p; if (!jo || p < pont) { jo = u; pont = p; } }
+  };
+  for (const u of targets) if (u.hp > 0 && Math.abs(u.x - world.x) < 400 && Math.abs(u.y - world.y) < 400) {
+    const m = celMeret(u), pilot = u.faction !== undefined; probal(u, Math.max(m, min), pilot ? 58 + plateDrop(u) : u === selected || distance(u, player) <= 460 ? 24 * (models[u.type]?.size || 1) * (u.rank === 8 ? 1.5 : u.rank > 1 ? 1.25 : 1) + 32 : 0);
+  }
+  for (const m of miraKozel(world, (ujj ? 38 : 28) * k)) probal(m, (ujj ? 38 : 28) * k, 0);
+  return jo;
+}
 field.addEventListener('pointerdown', event => {
   if (mode !== 'play' || portraitPhone.matches || event.button !== 0) return;
   const box = field.getBoundingClientRect();
@@ -1699,8 +1716,9 @@ field.addEventListener('pointerdown', event => {
   if (overJumpButton(event)) { jumpKey(); return; }
   if (window.FP?.folotte(event)) { FP.nyit(); return; }
   if (transit) return;
-  const clicked = [...targets.filter(enemy => distance(enemy, world) <= (event.pointerType === 'touch' ? 46 : 27) / camera.scale), ...miraKozel(world, (event.pointerType === 'touch' ? 34 : 24) / camera.scale)]
-    .sort((a, b) => distance(a, world) - distance(b, world))[0];
+  let clicked = celAlatt(world, event.pointerType === 'touch');
+  // a dupla kattintás második fele akkor is ráér, ha a célpont közben arrébb ment
+  if (!clicked && selected?.hp > 0 && performance.now() - (field.lastTargetClick || 0) < 400 && distance(selected, world) < celMeret(selected) + 90 / camera.scale) clicked = selected;
   if (clicked) {
     if (clicked!==selected && isAlly(clicked)) { autoFire=false;refreshSlots(); }
     // dupla kattintás ugyanarra a célra: kijelöli és rögtön támad (mint az 1-es Tűz)
@@ -1721,7 +1739,9 @@ setInterval(() => {
   player.destination = {x:clamp(camera.x + (u.x - box.left) / camera.scale,-outerLimit,width+outerLimit), y:clamp(camera.y + (u.y - box.top) / camera.scale,-outerLimit,height+outerLimit)};
 }, 80);
 
-field.addEventListener('pointermove', event => { const on = overJumpButton(event); const piac = !on && !!window.FP?.folotte(event); if (on !== Boolean(field.jumpHover) || piac !== Boolean(field.piacHover)) { field.jumpHover = on; field.piacHover = piac; field.style.cursor = on || piac ? 'pointer' : ''; } });
+field.addEventListener('pointermove', event => { const on = overJumpButton(event); const piac = !on && !!window.FP?.folotte(event); if (on !== Boolean(field.jumpHover) || piac !== Boolean(field.piacHover)) { field.jumpHover = on; field.piacHover = piac; }
+  let cel = false; if (!on && !piac && mode === 'play' && event.pointerType !== 'touch') { const b = field.getBoundingClientRect(); cel = !!celAlatt({x:camera.x + (event.clientX - b.left) / camera.scale, y:camera.y + (event.clientY - b.top) / camera.scale}); }
+  const k = on || piac || cel ? 'pointer' : ''; if (field._k !== k) { field._k = k; field.style.cursor = k; } }); // célpont fölött kéz mutatja, hogy kattintható
 
 window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
