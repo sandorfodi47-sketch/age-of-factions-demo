@@ -211,10 +211,13 @@ function J(m,back,g,box='-20 -8 140 112'){const id='mb_'+ ++badgeNo,f=`url(#g${i
 const bolt=f=>`<path d="M57 17L30 54H47L41 83L71 43H53Z" fill="${f}"/>`,leaf=(f,m)=>`<path d="M50 16Q78 38 70 62Q64 76 50 78Q36 76 30 62Q22 38 50 16Z" fill="${f}"/><path d="M50 30V86M50 52L62 42M50 52L38 42M50 66L63 56M50 66L37 56" stroke="${m[2]}" stroke-width="4" fill="none"/>`,flame=(f,m)=>`<path d="M52 15Q56 32 68 43Q78 56 70 70Q63 82 50 82Q35 82 30 69Q26 56 36 45Q38 54 44 55Q41 33 52 15Z" fill="${f}"/><path d="M51 50Q61 61 57 71Q51 78 44 71Q41 61 51 50Z" fill="${m[0]}"/>`,cry=(f,m)=>`<path d="M50 14L66 36L60 80H40L34 36Z" fill="${f}"/><path d="M50 14L66 36L50 42Z" fill="#fff" opacity=".45"/><path d="M34 36L50 42L48 80H40Z" fill="${m[3]}" opacity=".35"/><path d="M28 50L34 80H22ZM72 50L78 80H66Z" fill="${f}"/>`
 const koro=(f,m)=>`<path d="M24 12L19 -8L35 2L50 -14L65 2L81 -8L76 12Z" fill="${f}" stroke="${m[3]}" stroke-width="2"/>`
 const sun=n=>(f,m)=>`<circle cx="50" cy="50" r="${n===1?17:14}" fill="${f}"/>`+(n>1?`<circle cx="50" cy="50" r="22" fill="none" stroke="${m[0]}" stroke-width="4"/>`:'')+(n>2?`<path d="M36 47L43 52L50 43L57 52L64 47L61 60H39Z" fill="${m[3]}"/>`+[0,120,240].map(a=>`<circle transform="rotate(${a} 50 50)" cx="50" cy="28" r="6" fill="#fff"/>`).join(''):'')
+// függő: láncszem és csiszolt csepp, fokozatonként eggyel több (Sanyi)
+const fuggo=n=>[[[50,91,1.1]],[[34,88,.95],[66,88,.95]],[[27,84,.8],[73,84,.8],[50,91,1.1]]][n-1].map(([x,y,s])=>`<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="3" rx="3.6" ry="5" fill="none" stroke="#fff0b8" stroke-width="2.6"/><path d="M0 7L10 19L0 35L-10 19Z" fill="#ffb43a" stroke="#3a2606" stroke-width="4" stroke-linejoin="round"/><path d="M0 7L-10 19L-2 21Z" fill="#fffbe0"/><path d="M0 7L-2 21L10 19Z" fill="#ffd968"/><path d="M-10 19L-2 21L0 35Z" fill="#ffb02e"/><path d="M-2 21L10 19L0 35Z" fill="#d9780f"/><path d="M0 7L10 19L0 35L-10 19Z" fill="none" stroke="#fff3c4" stroke-width="1.6" stroke-linejoin="round"/></g>`).join('');
+const medal=n=>J(FA,ray(n),(f,m)=>crown(n)(f,m)+fuggo(n),'-20 -10 140 144').replace('class="wide"','class="wide medal"');
 const NA=['#fff6c8','#ff9426','#5c2806','#1e0c02'];
 const TU=['#d5fffb','#19b8b4','#0b3d46','#041519'],VO=['#ffd0c8','#e8323f','#4c0f18','#1b0408'],FA=['#ffffff','#f0c04a','#574010','#1c1402'];
 const FR=[[['#dff0ff','#4a90ff','#142f66','#050d20'],bolt],[['#dcffd6','#3fc46a','#123f22','#04160b'],leaf],[VO,flame],[['#f0e0ff','#8f55f0','#2b1358','#0d051e'],cry]];
-return [i=>{const g=Math.floor(i/3),n=i%3+1;return g===0?J(TU,wing(n),deltas(n)):g===1?J(VO,pen(n),sword(n)):g===2?J(NA,ray(n),sun(n)):J(FA,ray(n),crown(n))},
+return [i=>{const g=Math.floor(i/3),n=i%3+1;return g===0?J(TU,wing(n),deltas(n)):g===1?J(VO,pen(n),sword(n)):g===2?J(NA,ray(n),sun(n)):medal(n)},
   (f,k)=>J(FR[f][0],(c,m)=>(k>1?wing(k)(c,m):'')+(k>2?koro(c,m):''),FR[f][1],k>2?'-20 -16 140 120':k>1?'-20 -8 140 112':'4 2 92 96').replace(k>1?'\0':'class="wide" ','')];
 })();
 function glassBadge(n) { // 28–30. rang: áttetsző üveghatszög lapolt gyémánttal, a Csillagszív modellje nyomán (Sanyi 2026-12-25)
@@ -257,7 +260,7 @@ function placeBadge(n) {
 }
 const plateImages = {};
 function plateImage(key, svg) { // rajz a hajók alatti táblára; w: szélesség a magassághoz képest
-  if (!plateImages[key]) { const text = svg(), wide = text.includes('class="wide"'), img = new Image(), [, , vw, vh] = text.match(/viewBox="([^"]+)"/)[1].split(' '); img.w = vw / vh; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + (wide ? 130 : 92) + '" height="96" ')); plateImages[key] = img; }
+  if (!plateImages[key]) { const text = svg(), wide = text.includes('class="wide'), img = new Image(), [, , vw, vh] = text.match(/viewBox="([^"]+)"/)[1].split(' '); img.w = vw / vh; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + (wide ? 130 : 92) + '" height="96" ')); plateImages[key] = img; }
   return plateImages[key];
 }
 const actIcons = {
@@ -4330,7 +4333,7 @@ function pilotLabel(unit) {
   const foe = unit.combatTarget, attacking = foe && foe.hp > 0 && (foe === player || foe.faction !== undefined);
   const farming = !attacking && (foe?.hp > 0 || unit.loot), p = unit.aiId === undefined ? null : aiRoster[unit.aiId];
   const name = p ? p.name : unit.name, level = p ? String(unit.level) : '', index = p ? (p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p))) : unit.rank ? 7 : 3, place = p ? aiC(p).place : 0;
-  const parts = [[plateImage('r' + index, () => rankBadge(index)), 17]], tail = [];
+  const parts = [[plateImage('r' + index, () => rankBadge(index)), index > 23 && index < 27 ? 22 : 17]], tail = [];
   const top = !!p && aiTop?.p === p; if (top) tail.push([plateImage('napor', sunBadge), 18]);
   const frak = p && p.honor > traitorHonor ? frakRang(aiRankPoints(p), place) : 0; if (frak) tail.push([plateImage('f' + unit.faction + frak, () => frakBadge(unit.faction, frak)), frak > 2 ? 19 : 17]);
   if (place && frak < 3) tail.push([plateImage('p' + place, () => placeBadge(place)), 14]);
