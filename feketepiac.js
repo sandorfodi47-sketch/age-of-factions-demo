@@ -307,7 +307,9 @@ const FP = window.FP = (() => {
 
   // ----- a kattintható gomb a hajó alatt, mint a kapunál (F); az eseménybolt is ezt használja -----
   const helyek = [{felirat:'Feketepiac (F)', szin:['#d78bff', '#251433f2', '#4a2866f2', '#f0d4ff', '#fbf0ff'], bent, nyitva, nyit:() => { if (nyitva()) { window.proto.close(); return; } F.resz = 'v'; window.ugNyit('p:piac:0'); }}];
-  function gomb() { const g = mode === 'play' && helyek.find(x => x.bent()); if (!g || g.nyitva()) return null; const w = 176, h = 38; return {...g, x:viewWidth / 2 - w / 2, y:Math.min(viewHeight * .62, viewHeight - 262), w, h}; }
+  // a gomb a név és a csíkok alatt van; ha ott már nem fér el a gyorssáv fölött, a hajó és a drónok fölé kerül
+  function gombY() { const k = camera.scale, y = (player.y - camera.y) * k, r = 22 + plateDrop(player), also = Math.max(viewHeight * .62, y + r * k + 58), max = viewHeight - 262; return also <= max ? also : Math.max(70, y - r * k - 56); }
+  function gomb() { const g = mode === 'play' && helyek.find(x => x.bent()); if (!g || g.nyitva()) return null; const w = 176, h = 38; return {...g, x:viewWidth / 2 - w / 2, y:gombY(), w, h}; }
   const folotte = e => { const b = gomb(); if (!b) return false; const box = field.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top; return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; };
   function gombRajz() {
     const b = gomb(); if (!b) return; const cy = b.y + b.h / 2, c = 11, r = field.piacHover, [keret, hatter, hatterR, keretR, betu] = b.szin;

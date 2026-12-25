@@ -1604,6 +1604,8 @@ function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false, 
   const turn = droneTurn.a, ss = droneTurn.s * far;
   const half = Math.max(...list.map(d => 34 * (droneSize3d[d.type]?.[(d.level || droneLevel(d)) - 1] || .6) / 2));
   const spots = clearFlame(unit, spotsAt(now), half).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
+  // meddig érnek a drónok (ez alá kerül a név és a csík); a hullámzó alakzatnál se ugráljon, ezért kis eltérésre nem mozdul
+  const reach = Math.max(...spots.map(([x, y]) => Math.hypot(x, y))) / Math.max(.1, ss) * far + half * .8; if (!(unit.dronReach >= reach && unit.dronReach < reach + 10)) unit.dronReach = reach; unit.dronAt = performance.now();
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
     const level = d.level || droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);

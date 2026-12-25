@@ -673,7 +673,8 @@ function hullReach(unit, side = 1) {
   return unit[key] = unit[key] === undefined || dt >= .1 ? goal : unit[key] + (goal - unit[key]) * (1 - Math.exp(-dt * 7));
 }
 // ennyivel kerül lejjebb a név és a csík, hogy ne lógjon a hajóra (kis hajónál 0, marad a megszokott helyén)
-const plateDrop = unit => Math.max(0, hullReach(unit) + 4 - 22);
+// a név és a csíkok a hajó és a legtávolabbi drón alá kerülnek, hogy egyik se takarja a másikat (Sanyi 2026-12-25)
+const plateDrop = unit => Math.max(0, hullReach(unit) + 4 - 22, performance.now() - (unit.dronAt || -1e9) < 500 ? unit.dronReach - 22 : 0);
 // a fúvókák helye a hajó saját rendszerében (3D hajónál a modell valódi hajtóműveiből)
 function enginePoints(unit) {
   const look = shipLooks[unit.type]; let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
