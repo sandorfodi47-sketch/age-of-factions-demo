@@ -345,10 +345,10 @@ window.PD = (() => {
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, h = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 + (key === 'forgokerek' ? 9 : 4);
     // a Forgókerék álló képe ugyanaz, mint a Pajzsgyűrűé: két ív nyíl mutatja, hogy forog
     const R = Math.max(...sp.map(p => Math.hypot(...p))) + 5.5, ar = d => { const q = a => [R * Math.cos(a), R * Math.sin(a)].map(v => v.toFixed(2)).join(' '); return '<path d="M' + q(d) + 'A' + R.toFixed(2) + ' ' + R.toFixed(2) + ' 0 0 1 ' + q(d + 1.7) + '" style="fill:none;stroke:#7fd6ff;stroke-width:1.3;stroke-linecap:round"/><path d="M-2 -2.4L2.4 0L-2 2.4z" style="fill:#7fd6ff" transform="translate(' + q(d + 1.75).replace(' ', ',') + ') rotate(' + ((d + 1.75) * 180 / Math.PI + 90).toFixed(0) + ')"/>'; };
-    const hex = ([x, y]) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 3 * k + Math.PI / 6; return (x + 2.7 * Math.cos(a)).toFixed(2) + ',' + (y + 2.7 * Math.sin(a)).toFixed(2); }).join(' ');
-    return '<svg class="formsvg" viewBox="' + [cx - h, cy - h, 2 * h, 2 * h].map(v => v.toFixed(2)).join(' ') + '" width="100%" height="100%" role="img" aria-label="Drónalakzat">'
+    const hex = ([x, y]) => [0, 1, 2, 3, 4, 5].map(k => { const a = Math.PI / 3 * k; return (x + 2.7 * Math.cos(a)).toFixed(2) + ',' + (y + 2.7 * Math.sin(a)).toFixed(2); }).join(' ');
+    return '<svg class="formsvg" viewBox="' + [cy - h, -cx - h, 2 * h, 2 * h].map(v => v.toFixed(2)).join(' ') + '" width="100%" height="100%" role="img" aria-label="Drónalakzat"><g transform="rotate(-90)">' // a hajó orra felfelé néz (Sanyi 2026-12-25)
       + sp.map(p => '<polygon points="' + hex(p) + '" fill="#16486a" stroke="#7fd6ff" stroke-width=".8" stroke-linejoin="round"/>').join('')
-      + '<path d="M6 0L-4.4 -4L-2.4 0L-4.4 4z" fill="#ffd36b" stroke="#7a5310" stroke-width=".5" stroke-linejoin="round"/>' + (key === 'forgokerek' ? ar(-2.4) + ar(.74) : '') + '</svg>';
+      + '<path d="M6 0L-4.4 -4L-2.4 0L-4.4 4z" fill="#ffd36b" stroke="#7a5310" stroke-width=".5" stroke-linejoin="round"/>' + (key === 'forgokerek' ? ar(-2.4) + ar(.74) : '') + '</g></svg>';
   }
   function iconInfo(ic) { const lk = lookInfo(ic); if (lk) return lk; if (/^form_/.test(ic) && droneFormations[ic.slice(5)]) return {svg:formSvg(ic.slice(5)), tier:0}; const p = iconPngFor(ic); return p ? {f:p[0], img:icon(p[0]), tier:p[1] || 0} : {svg:/<svg[^>]*><\/svg>/.test(svgIcon(ic)) ? '' : svgIcon(ic), tier:0}; }
   function mk(name, ic, have, o = {}) {
