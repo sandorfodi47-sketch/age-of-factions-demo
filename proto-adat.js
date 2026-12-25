@@ -45,11 +45,11 @@ window.PD = (() => {
   // a Szerelődokk kártyájához: a tárgy neve alapján, a mutatott hajón és konfigurációban (vagy a kijelölt drónban)
   function gainOf(name, dr) { const b = BY[name]; return b?.key && equipByKey[b.key] ? gain(b.key, {...dockAt, dr}) : ''; }
   function stat(k) {
-    const m = models[k], a = {hp:m.hp, ar:0, ca:Math.max(100, Math.round(m.hp * 2 / 50) * 50), sh:Math.round(m.shield * .3), sp:Math.round(m.speed * shipPace), dm:dps(m.damage * .3, k)};
+    const m = models[k], a = {hp:m.hp, ar:0, ca:Math.max(100, Math.round(m.hp * 2 / 50) * 50), sh:Math.round(m.shield * .3), ab:50, sp:Math.round(m.speed * shipPace), dm:dps(m.damage * .3, k)};
     if (!owns(k)) return {a, v:{...a}, own:false};
     const old = hull, set = activeLoadout().ships, had = set[k]; let v;
     if (k !== old && had) set[k] = JSON.parse(JSON.stringify(had));
-    try { hull = k; v = {hp:maxHp(), ar:armorPoints(k), ca:cargoCap(), sh:shieldCapacity(), sp:Math.round(shipSpeed()), dm:dps(laserDamage(), k)}; }
+    try { hull = k; v = {hp:maxHp(), ar:armorPoints(k), ca:cargoCap(), sh:shieldCapacity(), ab:Math.round(shieldAbsorb() * 100), sp:Math.round(shipSpeed()), dm:dps(laserDamage(), k)}; }
     finally { hull = old; if (k !== old) { if (had) set[k] = had; else delete set[k]; } }
     return {a, v, own:true};
   }
