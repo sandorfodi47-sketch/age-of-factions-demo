@@ -110,8 +110,29 @@ function miraSeb(m, damage, enyem, kitol, atut) {
 // a páncél a pajzs után fog; visszaadja, mennyi sebzés megy tovább az életre
 function aiArmorHit(unit, damage) { if (!(unit.armor > 0) || !(damage > 0)) return damage; const took = Math.min(unit.armor, damage); unit.armor -= took; return damage - took; }
 function aiGearText(unit) { const g = unit.gear; if (!g) return ''; return (g.drones.length ? ' · ' + g.drones.length + ' drón' : '') + (g.mira ? ' · M.I.R.A. ' + g.mira + (unit.mira?.down > 0 ? ' (lelőve)' : '') : ''); }
+// Tömegben (2026-12-25, sok FPS-t vitt a 400 külön rajzolt drón): a rajok három közös lapra kerülnek, képkockánként egy lap frissül,
+// a pályára pilótánként egyetlen kép megy. A lap a képernyő valódi képpontjaival készül, ezért ugyanolyan éles.
+const RAJ = 384, rajLapok = [0, 1, 2].map(() => ({cells:new Map(), k:0, g:null})); let rajKocka = 0, rajMegy = false;
+function rajElokeszit(units) { // a hajók rajzolása előtt, egyszer képkockánként
+  rajMegy = units.length >= 12 && units.length <= 72; if (!rajMegy) return;
+  const n = rajKocka++ % 3, lap = rajLapok[n], k = ctx.getTransform().a;
+  if (!lap.g) { lap.cv = document.createElement('canvas'); lap.cv.width = RAJ * 6; lap.cv.height = RAJ * 4; lap.g = lap.cv.getContext('2d'); lap.g.rajLap = true; }
+  const g = lap.g; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, lap.cv.width, lap.cv.height); lap.cells.clear(); lap.k = k;
+  let i = 0;
+  for (const u of units) {
+    if (u.aiId % 3 !== n || i >= 24) continue;
+    if (((u.dronReach || 0) / Math.max(.4, Math.cos(viewTilt())) + 24) * k > RAJ / 2) continue; // ami nem férne a cellába, az külön rajzolódik
+    const cx = (i % 6 + .5) * RAJ, cy = (Math.floor(i / 6) + .5) * RAJ; i++;
+    g.setTransform(k, 0, 0, k, cx - u.x * k, cy - u.y * k); drawAiDrones(u, g); lap.cells.set(u, [cx - RAJ / 2, cy - RAJ / 2]);
+  }
+}
+function rajKep(unit) { // igaz, ha a raj kész képe kirajzolódott
+  const lap = rajMegy && rajLapok[unit.aiId % 3], c = lap && lap.k === ctx.getTransform().a && lap.cells.get(unit); if (!c) return false;
+  const w = RAJ / lap.k, r = Math.min(RAJ / 2, Math.ceil(((unit.dronReach || 0) / Math.max(.4, Math.cos(viewTilt())) + 24) * lap.k)), o = RAJ / 2 - r, d = r / lap.k;
+  ctx.drawImage(lap.cv, c[0] + o, c[1] + o, r * 2, r * 2, unit.x - d, unit.y - d, d * 2, d * 2); return true;
+}
 function drawAiDrones(unit, surface) {
-  const g = unit.gear; if (!g?.drones.length) return;
+  const g = unit.gear; if (!g?.drones.length) return; if (surface === ctx && rajKep(unit)) return;
   const size = models[unit.type]?.size || 1;
   g.spots ||= formationSpots(g.formation, g.drones.length, (30 * size + 16) * .6);
   drawDroneSwarm(unit, surface, g.drones, () => g.spots, g.turn ||= {a:null, t:0, s:1}, true);

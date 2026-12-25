@@ -1786,7 +1786,7 @@ function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false, 
   if (plain && !still && unit.hullOf) droneTurn.still = still = {list, type:unit.type, form:unit.gear?.formation, half, at:place()};
   const spots = (still ? still.at : place()).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   // meddig érnek a drónok (ez alá kerül a név és a csík); a hullámzó alakzatnál se ugráljon, ezért kis eltérésre nem mozdul
-  const ky = surface === ctx ? Math.cos(viewTilt()) : 1; // döntött nézetben a raj síkja is dől
+  const ky = surface === ctx || surface.rajLap ? Math.cos(viewTilt()) : 1; // döntött nézetben a raj síkja is dől
   const reach = (Math.max(...spots.map(([x, y]) => Math.hypot(x, y))) / Math.max(.1, ss) * far + half * .8) * ky; if (!(unit.dronReach >= reach && unit.dronReach < reach + 10)) unit.dronReach = reach; unit.dronAt = performance.now();
   list.forEach((d, i) => {
     const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + (fx * sa + fy * ca) * ky + Math.sin(now * 2 + i) * 1.5;
@@ -2386,7 +2386,7 @@ function setZoom(value) {
   bar.querySelector('#zoom-in').addEventListener('click', () => setZoom((hudSettings.zoom || 1) - ((hudSettings.zoom || 1) > 1 ? .5 : .2)));
   bar.querySelector('#zoom-out').addEventListener('click', () => setZoom((hudSettings.zoom || 1) + ((hudSettings.zoom || 1) >= 1 ? .5 : .2)));
   // a hajópanel fölé igazítva, bármilyen képernyőméretnél
-  const place = () => { const panel = document.querySelector('.ship-panel'), foot = document.querySelector('footer'); if (!panel || !foot) return; const top = Math.min(foot.getBoundingClientRect().top, panel.getBoundingClientRect().top, ...[...foot.children].map(node => node.getBoundingClientRect().top)); bar.style.left = Math.max(8, panel.getBoundingClientRect().left) + 'px'; bar.style.bottom = (innerHeight - top + 12) + 'px'; };
+  const place = () => { if (bar.closest('#scanner')) return; const panel = document.querySelector('.ship-panel'), foot = document.querySelector('footer'); if (!panel || !foot) return; const top = Math.min(foot.getBoundingClientRect().top, panel.getBoundingClientRect().top, ...[...foot.children].map(node => node.getBoundingClientRect().top)); bar.style.left = Math.max(8, panel.getBoundingClientRect().left) + 'px'; bar.style.bottom = (innerHeight - top + 12) + 'px'; };
   addEventListener('resize', place); setInterval(place, 1000); setTimeout(place, 50);
 })();
 // ===== Határon túl: sugárzás. Minél messzebb, annál erősebb; először a pajzs fogy, aztán a HP =====
@@ -4277,7 +4277,6 @@ function hpColor(f) { const t = Math.max(0, Math.min(1, f || 0)); return 'hsl(' 
 function unitBars(x, y, hp, maxHp, shield, maxShield, width=46, armor=0, maxArmor=0) {
   // felül kék pajzs, alatta acélszürke páncél (ha van), legalul az élet
   const left = x - width/2, armY = maxShield ? y+4 : y, hpY = armY + (maxArmor ? 4 : 0);
-  ctx.save();
   ctx.fillStyle='#050910cc'; ctx.fillRect(left-1, y-1, width+2, hpY - y + 5);
   if (maxShield) {
     ctx.fillStyle=barEmpty; ctx.fillRect(left, y, width, 3);
@@ -4290,7 +4289,6 @@ function unitBars(x, y, hp, maxHp, shield, maxShield, width=46, armor=0, maxArmo
   ctx.fillStyle=barEmpty; ctx.fillRect(left, hpY, width, 3);
   ctx.fillStyle = hpColor(hp/maxHp);
   ctx.fillRect(left, hpY, width*Math.max(0,Math.min(1,hp/maxHp)), 3);
-  ctx.restore();
 }
 function drawUnitBars(unit) {
   if (unit.hp<=0) return;
@@ -4326,7 +4324,7 @@ function labelImage(key, k, wide, high, paint) { // paint(c) igazat ad, ha minde
   return art;
 }
 // egész képpontra igazítva rajzolja ki, hogy a szöveg éles maradjon
-function labelPut(art, x, y) { const m = ctx.getTransform(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(art, Math.round(x * m.a + m.e), Math.round(y * m.d + m.f)); ctx.restore(); }
+function labelPut(art, x, y) { const m = ctx.getTransform(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(art, Math.round(x * m.a + m.e), Math.round(y * m.d + m.f)); ctx.setTransform(m); }
 const labelWidths = new Map();
 function textWidth(font, text) { const key = font + text; let w = labelWidths.get(key); if (w === undefined) { ctx.save(); ctx.font = font; w = ctx.measureText(text).width; ctx.restore(); if (labelWidths.size > 5000) labelWidths.clear(); labelWidths.set(key, w); } return w; }
 function pilotLabel(unit) {

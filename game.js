@@ -689,6 +689,7 @@ function designFit(unit, sp) {
 }
 // meddig ér a hajó képe lefelé (side = 1) vagy felfelé (side = -1) a közepétől, a pillanatnyi fordulásával; finoman követi, hogy a név ne ugráljon
 function hullReach(unit, side = 1) {
+  const kesz = side > 0 ? unit.reachDown : unit.reachUp; if (kesz !== undefined && performance.now() - (side > 0 ? unit.reachDownAt : unit.reachUpAt) < 2) return kesz; // egy képkockán belül elég egyszer (a név és a csík is kéri)
   const model = models[unit.type], look = shipLooks[unit.type], sp = look && window.ship3d && hudSettings.ships3d !== false && window.ship3d.sprite(shipFile(unit), '');
   if (!sp) return 22;
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, k = (model.size || 1) * variant, va = unit.viewAngle ?? unit.angle;
@@ -737,6 +738,7 @@ function exhaust(unit, accent, level, k, hostile) {
   // Sanyi 2026-12-20: mindenkinek ugyanekkora (kicsi) lángja van, a sebességtől függetlenül (a teljes gáz lángja túl nagy volt)
   level = .4;
   // Sanyi (2026-12-19): ugyanez a láng, csak kicsiben: rövid szikracsóva
+  const seen = Math.hypot(c, s * ky), bx = -c / seen, by = -s * ky / seen, art = flameArt(accent), M = ctx.getTransform(); ctx.save(); ctx.globalCompositeOperation = 'lighter';
   for (const [ex, ey, ez = 0] of pts) {
     const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + (s * ex * k + c * ey * k) * ky - ez * k * kz;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
@@ -744,10 +746,11 @@ function exhaust(unit, accent, level, k, hostile) {
       glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp * ky + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level) * .22, random(1.6, 3.4) * k * .42, 3, unit === player);
     }
     // kerek izzás helyett kis, hegyes lángnyelv fúvókánként (Sanyi mintája, 2026-12-19): a kerek foltok egy nagy felhővé olvadtak
-    const seen = Math.hypot(c, s * ky), fl = flameLen * k * (.85 + Math.random() * .3) * seen, fw = flameWide * k, bx = -c / seen, by = -s * ky / seen;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(nx, ny); ctx.transform(bx, by, -by, bx, 0, 0);
-    ctx.drawImage(flameArt(accent), 0, -fw, fl, fw * 2); ctx.restore();
+    const fl = flameLen * k * (.85 + Math.random() * .3) * seen, fw = flameWide * k;
+    ctx.setTransform(M.a * bx + M.c * by, M.b * bx + M.d * by, -M.a * by + M.c * bx, -M.b * by + M.d * bx, M.a * nx + M.c * ny + M.e, M.b * nx + M.d * ny + M.f);
+    ctx.drawImage(art, 0, -fw, fl, fw * 2);
   }
+  ctx.restore();
 }
 
 function nearbyGate() {
@@ -1360,7 +1363,7 @@ function renderOwnPilot() {
   const title = titleInfo(profile.title), cim = $('own-title'), key = title ? title.text : ''; if (cim.title !== key) { cim.title = key; cim.innerHTML = title ? titleIcon(title.tier, title.sym, title.num) : ''; }
 }
 
-let liveUnits = new Set(); const liveMax = 14;
+let liveUnits = new Set(), liveMax = 14; // tömegben 6: a többi kész képből (LOD), 2026-12-25
 function render() {
   const w = viewWidth, h = viewHeight;
   const scale = clamp(Math.min(w / 860, h / 560), .65, 1.55) / (hudSettings.zoom || 1);
@@ -1411,7 +1414,9 @@ function render() {
   // Sanyi: remegtek a hajók. Élő 3D animáció csak a képen látható hajóknak jár, és aki egyszer megkapta, megtartja
   // (különben képkockánként váltogattak az élő és a kész kép között). A saját hajód mindig élő.
   { const on = u => u.hp > 0 && u.x > viewLeft - 120 && u.x < viewRight + 120 && u.y > viewTop - 120 && u.y < viewBottom + 120;
-    const keep = new Set([player]); for (const u of liveUnits) if (u !== player && targets.includes(u) && on(u) && keep.size < liveMax) keep.add(u);
+    let n = 0; for (const u of targets) if (on(u)) n++; if (n > 22) liveMax = 6; else if (n < 16) liveMax = 14; // két határ, hogy ne váltogasson
+    const keep = new Set([player]); if (selected && selected.hp > 0 && targets.includes(selected) && on(selected)) keep.add(selected);
+    for (const u of liveUnits) if (u !== player && targets.includes(u) && on(u) && keep.size < liveMax) keep.add(u);
     for (const u of targets) { if (keep.size >= liveMax) break; if (!keep.has(u) && on(u)) keep.add(u); }
     liveUnits = keep; }
   rocks.forEach((rock, index) => {
@@ -1442,6 +1447,7 @@ function render() {
   for (const e of lootList) if (!drawn3d?.has(e.drop) && !/^m_/.test(e.id) && !(e.drop.event && eventCrateImg(e.drop.event))) drawLoot(ctx, e.id, e.x, e.y, e.size, elapsed + (e.drop.phase ?? (e.x + e.y) * .01));
   for(const mine of mines) { const c=mineTypes[mine.kind||'mine'].color; ring(mine.x,mine.y,8,c); ring(mine.x,mine.y,3+Math.abs(Math.sin(elapsed*4))*3,c); }
   if (player.destination) ring(player.destination.x, player.destination.y, 10, '#8bffe5aa');
+  rajElokeszit(targets.filter(u => u.aiId !== undefined && u.hp > 0 && u.gear?.drones.length && u.x > viewLeft - 120 && u.x < viewRight + 120 && u.y > viewTop - 120 && u.y < viewBottom + 120));
   for (const enemy of targets) {
     if (enemy !== selected && !onScreen(enemy, 260 + 160 * (models[enemy.type]?.size || 1))) continue; // a képen kívül semmi nem látszana belőle
     const near = enemy.gear && enemy.x > viewLeft - 120 && enemy.x < viewRight + 120 && enemy.y > viewTop - 120 && enemy.y < viewBottom + 120;
@@ -1511,7 +1517,7 @@ function render() {
   drawJumpButton(); window.FP?.gombRajz();
   window.ship3d?.liveFlush?.(); // az élő hajók közös képe a következő képkockához
 
-  radarRajz(); nagyTerkepRajz();
+  { const most = performance.now(); if (most - radarIdo >= (targets.length > 25 ? 48 : 30)) { radarIdo = most; radarRajz(); } } nagyTerkepRajz(); // a radar másodpercenként 20–33-szor elég (tömegben 3-4 ms volt képkockánként)
 }
 // kattintás a nagy térképen: kijelöli a célt (zöld: mehet, piros: nincs meg hozzá a processzor), az Indulás gombra a robotpilóta odaviszi a hajót
 // (Sanyi 2026-12-25); kapura, épületre közel kattintva pontosan arra áll.
@@ -1538,7 +1544,7 @@ function terkepCel(event) {
   terkepJel = {x:clamp(p.x, 0, width), y:clamp(p.y, 0, height), sector};
 }
 // a nagyító gomb térképe (Sanyi 2026-12-25): ugyanaz a rajz és ugyanakkora jelek, mint a kerek radaron, de az egész pálya látszik, a kapuk és épületek nevével
-let nagyTerkep = null, nagyTerkepIdo = 0; // a vászna, ha nyitva van (ujgui.js)
+let nagyTerkep = null, nagyTerkepIdo = 0, radarIdo = 0; // a vászna, ha nyitva van (ujgui.js)
 function nagyTerkepRajz() {
   if (!nagyTerkep || mode === 'menu') return; const most = performance.now(); if (most - nagyTerkepIdo < 40) return; nagyTerkepIdo = most;
   const cw = nagyTerkep.clientWidth, ch = nagyTerkep.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1); if (!cw) return;

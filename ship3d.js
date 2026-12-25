@@ -322,7 +322,7 @@ function liveFlush() { // a képkocka végén: a kért hajók egyetlen közös k
     S.ctx.restore(); S.state[i] = 2;
   }
   atlas.frame++; if (!list.length) return;
-  const crowd = list.length > 8; // tömegben a többiek képe minden második képkockában frissül, felváltva (a sajátod mindig)
+  const crowd = list.length > 5; // tömegben a többiek képe minden második képkockában frissül, felváltva (a sajátod mindig)
   for (const c of list) {
     if (crowd && c.done === c.look && !c.me && (c.i + atlas.frame) % 2) continue;
     const x = (c.i % AT) * RES, y = Math.floor(c.i / AT) * RES, L = c.L;
