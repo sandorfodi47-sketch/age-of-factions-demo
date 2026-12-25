@@ -2460,7 +2460,48 @@ function gearOf(type) {
 }
 // mentés ki: a konfiguráció nem őrzi meg az összeállítást, hajó- vagy konfigurációváltáskor lekerül
 function configSaved(n) { return n > 0 && !loadouts()[n - 1].nosave; }
-function leaveGear(n, type) { if (n > 0 && !configSaved(n)) delete loadouts()[n - 1].ships[type]; }
+function leaveGear(n, type) {
+  if (n > 0 && !configSaved(n)) { delete loadouts()[n - 1].ships[type]; return; }
+  const m = n > 0 && loadouts()[n - 1].ment?.[type]; if (!m) return;
+  if (confState(n) === 'mod') notify(configName(n) + ': a nem mentett változás elveszett, a mentett összeállítás marad');
+  loadouts()[n - 1].ships[type] = confGear(m);
+}
+// Mentés gomb és pipa (Sanyi 2026-12-25): az elmentett konfiguráció a hajó teljes összeállítását őrzi (lézer, pajzs, hajtómű, processzor, páncéllemez,
+// rakétavető, javítórobot, páncélmodul), és konfig- vagy hajóváltáskor magától visszakerül. Amelyik konfig nincs elmentve, az a régi módon működik
+const confCopy = x => JSON.parse(JSON.stringify(x ?? null));
+function confGear(m) { return confCopy({lasers:m.lasers, gens:m.gens, drives:m.drives, cpus:m.cpus, at:m.at}); }
+function confNow() {
+  const g = gearOf(hull), a = shipArmor(hull), bot = profile.botOn || '';
+  return confCopy({lasers:g.lasers, gens:g.gens, drives:g.drives, cpus:g.cpus, at:g.at || {}, plates:a.plates, want:a.want, pat:a.at || {}, mod:a.mod || 0, pod:profile.launcher ? [profile.launcher, launcherTier()] : null, bot, rep:bot ? false : !!profile.cpuOff?.repair});
+}
+function confSign(m) { return JSON.stringify([...['lasers', 'gens', 'drives', 'cpus'].map(k => [...m[k]].sort()), m.mod, m.pod, m.bot, m.rep]); }
+// ok: elmentve · mod: változott a mentés óta · ures: még nincs elmentve
+function confState(n) { const m = n > 0 && configSaved(n) && loadouts()[n - 1].ment?.[hull]; return !m ? 'ures' : n !== cfgNo() || !shipArmor(hull).pmod && confSign(m) === confSign(confNow()) ? 'ok' : 'mod'; }
+function confSave() {
+  const n = cfgNo(); if (!n) return 'A „Minden levéve” nem menthető';
+  const l = loadouts()[n - 1]; delete l.nosave; shipArmor(hull).pmod = shipArmor(hull).var = false; (l.ment ||= {})[hull] = confNow(); saveProfile();
+  return configName(n) + ' elmentve · ' + models[hull].name;
+}
+// a mentett lemezek fel; menet közben a páncél nem cserélhető (harc közbeni feltöltés lenne), az anyahajóhoz érve kerül a helyére
+function confPlates() {
+  const n = cfgNo(), m = n > 0 && loadouts()[n - 1].ment?.[hull], a = shipArmor(hull), st = armorState(); a.pmod = false;
+  if (!m) { a.var = false; return; }
+  a.var = !canRefit(); if (a.var) return;
+  a.plates.forEach((c, i) => { st.plates[i] += c; const k = Math.min(m.plates[i] || 0, st.plates[i]); a.plates[i] = k; st.plates[i] -= k; });
+  a.at = confCopy(m.pat); a.want = m.want ?? m.plates.reduce((t, c) => t + c, 0); a.wear = Math.min(a.wear || 0, platePoints(hull)); armorDirty = true;
+}
+function confLoad() { // az aktív konfig mentett összeállítása felkerül a hajóra; ami közben elfogyott, az kimarad
+  const n = cfgNo(), l = n > 0 && configSaved(n) && loadouts()[n - 1], m = l && l.ment?.[hull]; if (!m) return;
+  l.ships[hull] = confGear(m); gearOf(hull);
+  confPlates(); const a = shipArmor(hull);
+  a.mod = 0; if (m.mod && modsFree(m.mod - 1) > 0) a.mod = m.mod;
+  const sp = profile.spareLaunchers ||= [], now = profile.launcher ? [profile.launcher, launcherTier()] : null;
+  if (JSON.stringify(now) !== JSON.stringify(m.pod)) {
+    const j = m.pod ? sp.findIndex(([v, f]) => v === m.pod[0] && (f || 1) === m.pod[1]) : -1;
+    if (!m.pod || j >= 0) { if (j >= 0) sp.splice(j, 1); if (now) sp.push(now); profile.launcher = m.pod ? m.pod[0] : 0; if (m.pod) profile.launcherF = m.pod[1]; }
+  }
+  profile.botOn = m.bot && profile.bots?.[m.bot] ? m.bot : ''; if (!m.bot) profile.cpuOff = {...profile.cpuOff, repair:m.rep};
+}
 function gearSummary(n, type = hull) { if (n === 0) return 'a mentettek megmaradnak'; const g = loadouts()[n - 1].ships[type]; return g && (g.lasers.length || g.gens.length || g.drives?.length) ? g.lasers.length + ' lézer · ' + g.gens.length + ' pajzsgenerátor' + (g.drives?.length ? ' · ' + g.drives.length + ' hajtómű' : '') : 'üres'; }
 // ===== Drónok (TERV 5/e): a hajó körül repülnek, mindegyikbe lézer, pajzsgenerátor vagy hajtómű tehető =====
 // Szint 1–10 a harcban gyűjtött tapasztalattal (0/100/200/…/25 600, szintenként duplázódik), szintenként +2% a beletett tárgyra, és nagyobb lesz.
@@ -2727,7 +2768,7 @@ function switchConfig(n) {
   const now = performance.now() / 1000;
   if (configReady > now) { notify('Konfigváltás ' + Math.ceil(configReady - now) + ' mp múlva'); return; }
   leaveGear(cfgNo(), hull);
-  profile.config = n; configReady = now + 5; gearOf(hull);
+  profile.config = n; configReady = now + 5; confLoad(); gearOf(hull);
   if (player) { player.hp = Math.min(player.hp, maxHp()); player.shield = Math.min(player.shield, shieldCapacity()); }
   saveProfile(); configButtons(); hud(); notify(configName(n) + ' (' + gearSummary(n) + ') · lézersebzés ' + laserDamage().toFixed(2) + ' · pajzs ' + shieldCapacity() + ' · sebesség ' + Math.round(shipSpeed()));
   if (document.getElementById('systems')?.open && document.querySelector('.system-tabs [aria-current]')?.textContent === 'Felszerelés') document.querySelector('.system-tabs [aria-current]').click();

@@ -69,7 +69,7 @@ window.PD = (() => {
       if (!free) { saveProfile(); hud(); return 'Megvetted: ' + m.name + ' · beüzemelni az anyahajódnál tudod'; }
     }
     if (x.k !== hull) leaveGear(cfgNo(), hull);
-    hull = x.k; profile.hull = x.k; saveProfile();
+    const valt = x.k !== hull; hull = x.k; profile.hull = x.k; if (valt) confLoad(); saveProfile();
     if (mode === 'intro' || mode === 'over') reset();
     else if (player) { player.type = x.k; player.hp = maxHp(); player.shield = shieldCapacity(); refreshSlots?.(); hud(); }
     return 'Most ezzel repülsz: ' + m.name + ' · ' + configName(cfgNo()) + ': ' + gearSummary(cfgNo());
@@ -150,7 +150,7 @@ window.PD = (() => {
     if (old) unfit(k, ci, kind, idx, true);
     if (kind === 'laser' || kind === 'shield' || kind === 'drive') { const list = gearList(g, b.key), max = slotsFor(k, b.key); if (list.length >= max) return 'Tele a helyek'; list.push(b.key); g.at[kind][idx] = b.key; }
     else if (kind === 'cpu') { if (g.cpus.length >= cpuSlots(k)) return 'Tele a processzorhelyek'; g.cpus.push(b.key); g.at.cpu[idx] = b.key; }
-    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), room = plateSlots(k) - platesOn(k), n = Math.min(3, room, st.plates[b.i]); if (n < 1) return 'Nincs több hely a lemezeknek'; st.plates[b.i] -= n; s.plates[b.i] += n; s.at.plate[idx] = b.i; }
+    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), room = plateSlots(k) - platesOn(k), n = Math.min(3, room, st.plates[b.i]); if (n < 1) return 'Nincs több hely a lemezeknek'; st.plates[b.i] -= n; s.plates[b.i] += n; s.at.plate[idx] = b.i; s.pmod = true; if (s.want !== undefined) s.want = Math.max(s.want, platesOn(k)); }
     else if (kind === 'pod') { const sp = profile.spareLaunchers || [], j = sp.findIndex(([l, f]) => l === b.lv && f === b.f); if (j < 0) return 'Nincs ilyen a Raktárban'; sp.splice(j, 1); if (profile.launcher) sp.push([profile.launcher, launcherTier()]); profile.launcher = b.lv; profile.launcherF = b.f; profile.spareLaunchers = sp; }
     else if (kind === 'repair') { profile.botOn = b.prem || ''; if (!b.prem) profile.cpuOff = {...profile.cpuOff, repair:false}; }
     else if (kind === 'armor') { if (modsFree(b.i) < 1) return 'Nincs szabad'; shipArmor(k).mod = b.i + 1; }
@@ -163,7 +163,7 @@ window.PD = (() => {
     if (!old) return '';
     const list = {laser:g.lasers, shield:g.gens, drive:g.drives, cpu:g.cpus}[kind];
     if (list) { drop1(list, BY[old].key); g.at[kind][idx] = null; }
-    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), i = BY[old].i, n = Math.min(3, s.plates[i]); s.plates[i] -= n; st.plates[i] += n; s.at.plate[idx] = null; if (!platesOn(k)) s.wear = 0; }
+    else if (kind === 'plate') { const s = shipArmor(k), st = armorState(), i = BY[old].i, n = Math.min(3, s.plates[i]); s.plates[i] -= n; st.plates[i] += n; s.at.plate[idx] = null; s.want = platesOn(k); s.pmod = true; if (!platesOn(k)) s.wear = 0; }
     else if (kind === 'pod') { (profile.spareLaunchers ||= []).push([profile.launcher, launcherTier()]); profile.launcher = 0; }
     else if (kind === 'repair') { profile.botOn = ''; profile.cpuOff = {...profile.cpuOff, repair:true}; }
     else if (kind === 'armor') shipArmor(k).mod = 0;
@@ -181,6 +181,7 @@ window.PD = (() => {
       const A = shipArmor(k), st = armorState(), full = () => dock(k, ci).c.plate.filter(Boolean).length, was = full();
       if (up) for (const i of plateTiers.map((_, j) => j).sort((x, y) => plateTiers[y].v - plateTiers[x].v)) { const m = Math.min(st.plates[i], plateSlots(k) - platesOn(k)); st.plates[i] -= m; A.plates[i] += m; }
       else { A.plates.forEach((m, i) => { st.plates[i] += m; A.plates[i] = 0; }); A.wear = 0; }
+      if (up) delete A.want; else A.want = 0; if (full() !== was) A.pmod = true;
       n += Math.abs(full() - was);
     }
     for (const kind of kinds) if (kind !== 'plate') for (let i = 0, d = dock(k, ci); i < d.c[kind].length; i++, d = dock(k, ci)) {
@@ -203,7 +204,7 @@ window.PD = (() => {
     return other ? 'Helyet cseréltek' : name + ' · ' + (j + 1) + '. hely';
   }
   // a dokkban a konfiguráció gombja az aktív konfigurációt is váltja (amit látsz, azzal repülsz) – a 5 mp-es várakozás nélkül, mert a dokkban vagy
-  function switchConfigNow(n) { if (cfgNo() === n) return; leaveGear(cfgNo(), hull); profile.config = n; gearOf(hull); configButtons?.(); }
+  function switchConfigNow(n) { if (cfgNo() === n) return; leaveGear(cfgNo(), hull); profile.config = n; confLoad(); gearOf(hull); configButtons?.(); }
   // konfiguráció kiválasztása a dokkban: az anyahajónál azonnal, máshol a játék szokásos 5 mp-es várakozásával
   function pickCfg(i) { if (refitOk()) switchConfigNow(i + 1); else switchConfig(i + 1); save(); }
   function cfgLabel(i) { const n = loadouts()[i].name; return (i + 1) + '. konfig' + (n ? ' · ' + n : ''); }
@@ -505,5 +506,5 @@ window.PD = (() => {
     save(); return 'Ingyen a tiéd (saját gép): ' + name + (L.length === 1 && cpuOn(L[0][0]) ? ' · beszerelve' : ' · a Raktárban van');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {fitAll, ftBuy, ftHave, design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, gain, gainOf, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {confSt:i => confState(i + 1), confSave, fitAll, ftBuy, ftHave, design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, gain, gainOf, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();

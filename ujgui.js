@@ -134,6 +134,7 @@
     const panels = [$id('systems'), $id('hangar')].filter(Boolean);
     // a <main> saját rétegben van (isolation): a panelek is oda kerülnek, hogy a méhsejt menü fölöttük legyen
     panels.forEach(p => main.append(p));
+    { const k = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); k.id = 'ug-keret'; main.insertBefore(k, main.querySelector(':scope > #p')); } // a panelek egyetlen, közös kerete és háttere
     // a <main> nem görgethető (overflow:hidden), de a panelen belüli fókusz elgörgetné: mindig visszaáll
     main.addEventListener('scroll', () => { if (main.scrollTop || main.scrollLeft) { main.scrollTop = 0; main.scrollLeft = 0; } });
     const hang = $id('hangar'), hangBtn = $id('menu-hangar');
@@ -169,20 +170,16 @@
       const pp = document.getElementById('p'), pcs = pp && getComputedStyle(pp), px = v => parseFloat(v) || 0;
       const L2 = pcs ? (closed ? 14 : px(pcs.getPropertyValue('--ML')) || 120) : left, T2 = pcs ? 72 : top, R2 = pcs ? 210 : right, B2 = pcs ? 100 : bottom;
       Object.assign(sysd.style, {left: L2 + 'px', top: T2 + 'px', width: Math.max(320, innerWidth - L2 - R2) + 'px', height: Math.max(260, innerHeight - T2 - B2) + 'px'});
-      const pr = sysd.getBoundingClientRect(), w = pr.width, h = pr.height, c = 24;
+      const pr = sysd.getBoundingClientRect();
       const b = menu.querySelector('.mh.active-tab');
-      let notch = null;
+      let cy = 0, bw = 0, bh = 0;
       if (b && !closed) {
-        const br = {left: mr.left + b.offsetLeft, top: mr.top + b.offsetTop, width: b.offsetWidth, height: b.offsetHeight}, hw = br.width / 2; // eltolás nélkül mérve, hogy ne ugráljon
-        b.style.transform = `translateX(${L2 + 4 - (br.left + hw)}px) scale(1.12)`; // a rögzített bal szélhez (nyitáskor a panel még beúszik)
-        notch = {cy: br.top + br.height / 2 - pr.top, r: br.height * .62, tw: hw * 1.25};
+        const bl = mr.left + b.offsetLeft, bt = mr.top + b.offsetTop; bw = b.offsetWidth; bh = b.offsetHeight; // eltolás nélkül mérve, hogy ne ugráljon
+        b.style.transform = `translateX(${L2 + 1 - (bl + bw / 2)}px) scale(1.12)`; cy = bt + bh / 2 - pr.top;
       }
-      const pts = (o, e) => {
-        const t = [[c, o], [w - c, o], [w - o, c], [w - o, h - c], [w - c, h - o], [c, h - o], [o, h - c]];
-        if (notch && notch.cy + notch.r < h - c && notch.cy - notch.r > c) { const {cy, r, tw} = notch; t.push([o, cy + r - e], [o - tw + e * 1.4, cy + r * .5 - e * .5], [o - tw + e * 1.4, cy - r * .5 + e * .5], [o, cy - r + e]); }
-        t.push([o, c]); return t.map(q => q.join(',')).join(' ');
-      };
-      sysd.querySelector('.ug-frame').innerHTML = `<polygon points="${pts(1, 0)}" style="fill:color-mix(in srgb,var(--fc,#71baff) 6%,#262a30);opacity:.95"/><polygon points="${pts(1, 0)}" fill="none" stroke="#e9eef3" stroke-opacity=".9" stroke-width="2" style="filter:drop-shadow(0 0 5px var(--fc,#71baff))"/><polygon points="${pts(6, 5)}" fill="none" style="stroke:var(--fc,#71baff)" stroke-opacity=".75" stroke-width="1.2"/>`;
+      // ugyanaz a keret, mint a vázlat paneljéé; csak a kezdőképernyőről nyitott (legfelső rétegű) ablaknak kell saját
+      const own = sysd.querySelector('.ug-frame'), modal = sysd.matches(':modal'); if (!modal) own.innerHTML = '';
+      window.keretRajz?.(pr, cy, bw, bh, getComputedStyle(sysd), modal ? own : undefined);
     }
     window.ugFrame = ugFrame;
     addEventListener('resize', ugFrame);

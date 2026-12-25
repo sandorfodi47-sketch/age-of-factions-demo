@@ -1262,7 +1262,7 @@ function buildGallery() {
           notify('Új hajó a hangárban · ' + model.name);
         }
         if (type !== hull) leaveGear(cfgNo(), hull); // ha a konfiguráció mentése ki van kapcsolva, a régi hajóról lekerül
-        hull = type; profile.hull = type; saveProfile();
+        const valt = type !== hull; hull = type; profile.hull = type; if (valt) confLoad(); saveProfile();
         if (mode === 'intro' || mode === 'over') reset();
         else if (player) { player.type = type; player.hp = maxHp(); player.shield = shieldCapacity(); refreshSlots?.(); hud(); notify('Most ezzel repülsz: ' + model.name + ' · ' + configName(cfgNo()) + ': ' + gearSummary(cfgNo())); }
         cards.forEach(updateCard => updateCard());

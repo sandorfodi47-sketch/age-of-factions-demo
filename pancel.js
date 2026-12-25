@@ -51,16 +51,18 @@ function armorHit(dmg) {
   return left * mul;
 }
 // üres lemezhelyek feltöltése a Raktárból, a legerősebb lemezekkel kezdve
-function armorRefill(type = hull) {
-  const a = armorState(), s = shipArmor(type); let put = 0;
-  for (let i = 5; i >= 0; i--) while (platesOn(type) < plateSlots(type) && a.plates[i] > 0) { a.plates[i]--; s.plates[i]++; put++; }
+// want: ennyi lemezt akar a játékos a hajón (amit ő levett, az nem kerül vissza magától, csak a harcban elkopott; Sanyi 2026-12-25)
+function plateWant(type = hull) { return Math.min(plateSlots(type), shipArmor(type).want ?? plateSlots(type)); }
+function armorRefill(type = hull, kezi = false) {
+  const a = armorState(), s = shipArmor(type); let put = 0; if (kezi) { delete s.want; s.pmod = true; }
+  for (let i = 5; i >= 0; i--) while (platesOn(type) < plateWant(type) && a.plates[i] > 0) { a.plates[i]--; s.plates[i]++; put++; }
   if (put) armorDirty = true;
   return put;
 }
 function armorStrip(type = hull) { const a = armorState(), s = shipArmor(type); let back = 0;
   // a kopott lemez nem jár vissza
   if (s.wear > 0) { const i = s.plates.findIndex(n => n > 0); if (i >= 0) { s.plates[i]--; } s.wear = 0; }
-  s.plates.forEach((n, i) => { a.plates[i] += n; back += n; s.plates[i] = 0; }); armorDirty = true; return back; }
+  s.plates.forEach((n, i) => { a.plates[i] += n; back += n; s.plates[i] = 0; }); s.want = 0; s.pmod = true; armorDirty = true; return back; }
 // zsákmányládákból ritkán 1–2 lemez esik, véletlen fokozattal (a gyengébb a gyakoribb)
 const _collectLootNoArmor = collectLoot;
 collectLoot = function (drop) {
@@ -101,10 +103,10 @@ buildEquip = function (content, text, redraw) {
   const spare = a.plates.reduce((t, n) => t + n, 0);
   const row = document.createElement('div'); row.className = 'skill-actions'; box.append(row);
   const act = (label, run, off) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.disabled = !refit || off; b.addEventListener('click', () => { const msg = run(); if (msg) notify(msg); saveProfile(); hud(); redraw(); }); row.append(b); };
-  act('Lemezek fel a Raktárból (' + spare + ' szabad)', () => { const n = armorRefill(); return n ? n + ' páncéllemez felszerelve' : 'Nincs szabad lemez vagy hely'; }, !spare || platesOn() >= plateSlots());
+  act('Lemezek fel a Raktárból (' + spare + ' szabad)', () => { const n = armorRefill(hull, true); return n ? n + ' páncéllemez felszerelve' : 'Nincs szabad lemez vagy hely'; }, !spare || platesOn() >= plateSlots());
   act('Lemezek le', () => { const n = armorStrip(); return n + ' lemez vissza a Raktárba (a kopott elveszett)'; }, !platesOn());
   const tip = document.createElement('p'); tip.className = 'skill-tip';
-  tip.textContent = 'A páncél a pajzs és az élet között véd. Nem töltődik vissza: a kopott lemez elfogy, újat a Boltban veszel (Páncél). Az anyahajódnál az üres helyekre magától felkerülnek a Raktárban lévő lemezek.';
+  tip.textContent = 'A páncél a pajzs és az élet között véd. Nem töltődik vissza: a kopott lemez elfogy, újat a Boltban veszel (Páncél). Az anyahajódnál a harcban elkopott lemezek helyére magától felkerül, ami a Raktárban van.';
   box.append(tip);
 };
 // Bolt: Páncél rész (hívja a bolt a Kristálybolt előtt)
@@ -132,6 +134,7 @@ function armorShop(content, text, cardGrid, redraw) {
 // mentés harc közben (a páncél kopása), és feltöltés az anyahajónál
 setInterval(() => {
   try {
+    if (typeof mode !== 'undefined' && mode === 'play' && typeof player !== 'undefined' && player && shipArmor().var && canRefit()) confPlates();
     if (typeof mode !== 'undefined' && mode === 'play' && typeof player !== 'undefined' && player && canRefit() && platesOn() < plateSlots() && armorState().plates.some(n => n > 0)) {
       const n = armorRefill(); if (n) notify(n + ' páncéllemez felszerelve a Raktárból');
     }
