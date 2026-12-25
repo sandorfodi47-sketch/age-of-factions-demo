@@ -2405,9 +2405,9 @@ function shipSlots(type) { const [l, g] = slotTable[type] || [15,15]; return [l 
 // Sanyi 2026-12-20 (Szerelődokk, fő prototípus): a hajtóműnek külön helye van (nem a pajzsgenerátorok közt),
 // és a processzoroknak is. Csak a beszerelt processzor működik.
 // Hajtómű- és processzorhely a hajó szintje szerint (Sanyi 2026-12-25: a kicsin kevés, a nagyon bőven; a 98-as hajó 100-nak számít):
-// hajtómű 3, 20 szintenként +1 (legfeljebb 8) · processzor 8, 15 szintenként +1 (legfeljebb 14). A helyek rajza: worker/proto_dokk.py
+// hajtómű: a kicsikben kettő, a nagyokban sok, hogy 300–380 sebességgel is mehessenek · processzor 8, 15 szintenként +1 (legfeljebb 14). A helyek rajza: worker/proto_dokk.py
 function hullLevel(type) { const l = models[type]?.level || 0; return l >= 98 ? 100 : l; }
-function driveSlots(type) { return 3 + Math.floor(hullLevel(type) / 20); }
+function driveSlots(type) { return [2, 4, 8, 14, 20, 24][Math.floor(hullLevel(type) / 20)]; }
 function cpuSlots(type) { return 8 + Math.floor(hullLevel(type) / 15); }
 function isDrive(key) { const e = equipByKey[key]; return !!e && e.kind === 'gen' && !e.shield && !!e.speed; }
 function gearList(gear, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? gear.lasers : isDrive(key) ? gear.drives : gear.gens; }
