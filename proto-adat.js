@@ -432,5 +432,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();

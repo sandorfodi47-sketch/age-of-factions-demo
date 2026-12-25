@@ -1463,7 +1463,7 @@ function render() {
   ctx.globalAlpha = 1;
   window.chatDraw?.(ctx); // szövegbuborékok, emojik: cset.js
   ctx.restore();
-  drawJumpButton();
+  drawJumpButton(); window.FP?.gombRajz();
   window.ship3d?.liveFlush?.(); // az élő hajók közös képe a következő képkockához
 
   { // kerek radar (új felület): a 160×100-as térképet a kör közepére méretezi
@@ -1531,6 +1531,7 @@ field.addEventListener('pointerdown', event => {
   const box = field.getBoundingClientRect();
   const world = {x: camera.x + (event.clientX - box.left) / camera.scale, y: camera.y + (event.clientY - box.top) / camera.scale};
   if (overJumpButton(event)) { jumpKey(); return; }
+  if (window.FP?.folotte(event)) { FP.nyit(); return; }
   if (transit) return;
   const clicked = targets.filter(enemy => distance(enemy, world) <= 27 / camera.scale)
     .sort((a, b) => distance(a, world) - distance(b, world))[0];
@@ -1546,7 +1547,7 @@ field.addEventListener('pointerdown', event => {
   player.destination = {x:clamp(world.x,-outerLimit,width+outerLimit), y:clamp(world.y,-outerLimit,height+outerLimit)};
 });
 
-field.addEventListener('pointermove', event => { const on = overJumpButton(event); if (on !== Boolean(field.jumpHover)) { field.jumpHover = on; field.style.cursor = on ? 'pointer' : ''; } });
+field.addEventListener('pointermove', event => { const on = overJumpButton(event); const piac = !on && !!window.FP?.folotte(event); if (on !== Boolean(field.jumpHover) || piac !== Boolean(field.piacHover)) { field.jumpHover = on; field.piacHover = piac; field.style.cursor = on || piac ? 'pointer' : ''; } });
 
 window.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
@@ -1554,6 +1555,7 @@ window.addEventListener('keydown', event => {
   if (mode==='play' && !event.repeat && key==='q') { event.preventDefault(); useSkill(); return; }
   if (mode==='play' && !event.repeat && key==='r') { event.preventDefault(); weaponAction('rocketFire'); return; }
   if (mode==='play' && !event.repeat && key==='t' && !event.ctrlKey && !event.altKey && !event.metaKey) { event.preventDefault(); jumpKey(); return; }
+  if (mode==='play' && !event.repeat && key==='f' && !event.ctrlKey && !event.altKey && !event.metaKey && window.FP?.nyit()) { event.preventDefault(); return; } // Feketepiac
   if (mode==='play' && !event.repeat && key==='e') { event.preventDefault(); petToggle(); return; }
   if (mode==='play' && !event.repeat && (/^[0-9]$/.test(key) || key===' ')) {
     event.preventDefault();weaponAction(key===' ' ? 'fire' : slotAction((Number(key)+9)%10));return;
