@@ -3,7 +3,7 @@
 // Minden hely és méret a jóváhagyott vázlaté; a modellek 80%-osak (az Őrállás 40%).
 const palyaMeret = .8, bazisMeret = .8;
 const palyaHely = {
-  anya:{kereskedo:{x:5600, y:1100}},
+  anya:{kereskedo:{x:3480, y:1770}, kontener:{x:3930, y:1245}}, // az anyahajó (3400, 1000), az eseménybolt és a konténerhajó közel, háromszögben (Sanyi 2026-12-25)
   banya:{banya:{x:820, y:780}, finomito:{x:4330, y:3560}},
   piac:{piac:{x:5360, y:1480}},
 };
@@ -116,18 +116,25 @@ function palyaFelirat(text, x, y) {
   const art = labelImage(['hely', text, k.toFixed(3)].join('|'), k, w, 32, c => { c.font = 'bold 20px system-ui'; c.lineWidth = 4; c.strokeStyle = '#050b16c0'; c.strokeText(text, 4, 6); c.fillStyle = '#eef7ff'; c.fillText(text, 4, 6); return true; });
   labelPut(art, x - w / 2 - 2, y - 24);
 }
-const palyaNevek = {anya:[['Eseménybolt', 5600, 1330]], banya:[['Bánya', 820, 1400], ['Finomító', 4250, 4440]], piac:[['Feketepiac-kikötő', 5360, 2220]]};
+const palyaNevek = {anya:[['Eseménybolt', 3480, 2000], ['Konténerhajó', 3930, 1435]], banya:[['Bánya', 820, 1400], ['Finomító', 4250, 4440]], piac:[['Feketepiac-kikötő', 5360, 2220]]};
+// Konténerhajó (széf): egy helyben áll, kicsivel kisebb az anyahajónál; a képét a ship3d.js készíti az anyahajóval együtt
+function kontenerRajz(latszik) {
+  const p = palyaHely.anya.kontener, k = window.ship3d?.mothership?.(maps[sector].faction)?.kont; if (!k || !latszik(p.x, p.y, 300)) return;
+  const m = bazisMeret; ctx.drawImage(k.img, p.x - k.ox * m, p.y - k.oy * m, k.w * m, k.h * m);
+}
 function palyaRajz() {
   const z = szerep(); if (!z) return;
   const w = viewWidth / camera.scale, h = viewHeight / camera.scale, latszik = (x, y, r) => x + r > camera.x && x - r < camera.x + w && y + r > camera.y && y - r < camera.y + h;
   if (z === 'piac') { const p = palyaHely.piac.piac; // ugyanolyan halvány dupla kör, mint az anyahajónál
     if (latszik(p.x, p.y, piacVedett + 10)) { ctx.save(); ctx.lineWidth = 3; ctx.setLineDash([18, 22]); palyaKor(p.x, p.y, piacVedett, '#5dff7a80'); palyaKor(p.x, p.y, piacNpc, '#ff4a4a90'); ctx.restore(); } }
+  if (z === 'anya') kontenerRajz(latszik);
   window.epulet3d?.draw(ctx, palyaLista().filter(e => latszik(e.x, e.y, e.R || 330)), {x:camera.x, y:camera.y, w, h}, z);
   for (const [t, x, y] of palyaNevek[z] || []) if (latszik(x, y, 200)) palyaFelirat(t, x, y);
 }
 // kistérkép: minden épületnek saját színű, fehér keretes hatszöge van, benne a jele (a sárga ládáktól és narancs pöttyöktől elüt)
 const palyaJel = {
   kereskedo:['#e0319f', [[[-2.3, -.9], [2.3, -.9], [2.3, 2.3], [-2.3, 2.3], [-2.3, -.9]], [[0, -.9], [0, 2.3]], [[0, -.9], [-1.7, -2.5], [0, -.9], [1.7, -2.5]]]], // ajándékdoboz
+  kontener:['#a8622a', [[[-2.5, -.6], [-2.5, 2.3], [2.5, 2.3], [2.5, -.6]], [[-2.5, -.6], [-1.9, -2.2], [1.9, -2.2], [2.5, -.6], [-2.5, -.6]], [[0, -.6], [0, .8]]]], // láda
   piac:['#8a35e0', [[[-2.4, 2.4], [.6, -.6]], [[-1.2, -1.4], [1.4, 1.2]], [[.4, -2.6], [2.6, -.4]], [[-1.2, -1.4], [.4, -2.6]], [[1.4, 1.2], [2.6, -.4]]]], // kalapács
   banya:['#1f7fd6', [[[-2.2, 2.4], [1.1, -.9]], [[-1.3, -2.4], [1, -2.1], [2.2, -.9], [2.5, 1.4]]]], // csákány
   finomito:['#0f9f8c', [[[-1, -2.6], [-1, -.8], [-2.4, 2.4], [2.4, 2.4], [1, -.8], [1, -2.6]], [[-1.7, .9], [1.7, .9]]]], // lombik
@@ -141,14 +148,14 @@ function palyaRadar(RX, RY) {
   radar.restore();
 }
 // a nagy térkép feliratai az épületek jelei alatt
-const palyaJelNev = {kereskedo:'Eseménybolt', piac:'Feketepiac', banya:'Bánya', finomito:'Finomító'};
+const palyaJelNev = {kereskedo:'Eseménybolt', kontener:'Konténerhajó', piac:'Feketepiac', banya:'Bánya', finomito:'Finomító'};
 function palyaNevLista(nev) { for (const [k, p] of Object.entries(palyaHely[szerep()] || {})) if (palyaJel[k]) nev(p, palyaJelNev[k], '#ffffff', 6); }
 // épületre nem kerül zsákmány és nem születik szörny; a feketepiac körébe sem születik
 function palyaTiltott(spot, szorny) {
   const z = szerep(), H = palyaHely[z]; if (!H) return false;
   if (z === 'piac') return distance(spot, H.piac) < (szorny ? piacVedett + 150 : 700);
   if (z === 'anya' && szorny) return distance(spot, H.kereskedo) < boltVedett + 100;
-  return Object.entries(H).some(([k, p]) => distance(spot, p) < {kereskedo:320, banya:560, finomito:820}[k]);
+  return Object.entries(H).some(([k, p]) => distance(spot, p) < {kereskedo:320, kontener:260, banya:560, finomito:820}[k]);
 }
 
 // ----- a feketepiac tornyai: a körben vásárlókat védik -----

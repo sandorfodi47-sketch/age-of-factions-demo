@@ -3,7 +3,7 @@
 const EB = window.EB = (() => {
   const doboz = document.createElement('div'); doboz.id = 'eb'; doboz.hidden = true; document.body.append(doboz);
   let kulcs = '', info = ''; // info: melyik kártya adatai látszanak ('hogyan': a gyűjtésről)
-  const bent = () => typeof szerep === 'function' && szerep() === 'anya' && !!player && player.hp > 0 && !transit && distance(player, palyaHely.anya.kereskedo) < boltVedett;
+  const bent = () => typeof szerep === 'function' && szerep() === 'anya' && !!player && player.hp > 0 && !transit && distance(player, palyaHely.anya.kereskedo) < 420;
   const nyitva = () => !doboz.hidden;
   const most = () => activeEvent() || null;
   const vege = e => new Date(2000, e.to[0] - 1, e.to[1]).toLocaleDateString('hu-HU', {month:'long', day:'numeric'});

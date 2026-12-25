@@ -486,7 +486,9 @@ async function buildMotherships() {
       const m = mz.length ? mz.map(o => o.getWorldPosition(new THREE.Vector3())).reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / mz.length) : null;
       f.muzzle = m ? f.at(m) : [0, 0]; turret.push(f);
     }
-    MS[kind] = {body, ring:ring2, turret, heights:sockets.map(p => p ? p.y : 8), engines:engines.map(p => body.at(p))};
+    // konténerhajó (széf) az anyahajó mellett (Sanyi 2026-12-25; docs/Kontenerhajo/hat.py)
+    let kont = null; try { kont = msShot(rr, (await loader.loadAsync('ships3d/anyahajo/kontener_' + key + '.glb')).scene); } catch (e) { console.warn('konténerhajó', key, e); }
+    MS[kind] = {body, kont, ring:ring2, turret, heights:sockets.map(p => p ? p.y : 8), engines:engines.map(p => body.at(p))};
   }
   rr.dispose(); rr.forceContextLoss?.();
 }
