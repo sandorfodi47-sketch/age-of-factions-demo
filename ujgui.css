@@ -660,3 +660,15 @@ body .slot-pick>button{flex:none;align-self:center;margin:0}
 .telefon #p{top:12px;right:14px;bottom:12px}
 .telefon body.ujgui:is(.ug-open,.p-open) :is(.quickbar,#ug-vitals,#scanner,#chat,header,#target-panel,#titan-bar,#wb-bar){visibility:hidden!important}
 .telefon body.ujgui #titan-bar,.telefon body.ujgui #wb-bar{width:360px;left:calc(50% + 70px)}
+/* ===== Beállítások: Pajzsjelek (pajzsjel.js) ===== */
+#set-pajzsjel{display:grid;gap:5px}
+#set-pajzsjel details{background:#0b162299;border:1px solid #5c646e88;padding:0 10px}
+#set-pajzsjel details[open]{border-color:#8ff0ff88;padding-bottom:8px}
+#set-pajzsjel summary{display:flex;align-items:center;gap:9px;min-height:36px;cursor:pointer;list-style:none;font-weight:600}
+#set-pajzsjel summary::-webkit-details-marker{display:none}
+#set-pajzsjel summary span{flex:1}
+#set-pajzsjel summary span::after{content:' ▾';color:#8fa3b5}#set-pajzsjel details[open] summary span::after{content:' ▴'}
+#set-pajzsjel summary i{width:14px;height:16px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+#set-pajzsjel details>div{display:flex;align-items:center;gap:10px}
+#set-pajzsjel canvas{flex:none;width:96px;height:96px;background:#050a14}
+#set-pajzsjel p{margin:0;font-size:13px;line-height:1.35;color:#b9c5d2}

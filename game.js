@@ -1523,7 +1523,7 @@ function render() {
     pilotLabel(enemy); monsterLabel(enemy);
     drawUnitBars(enemy);
     if (selected === enemy) ring(enemy.x, enemy.y, 28, '#5dff9a'); // a kijelölt célpont köre is zöld
-    hexShield(enemy);
+    hexShield(enemy); pajzsJel(enemy);
   }
   const sceneK = ctx.getTransform().a;
   for (const shot of shots) {
@@ -1552,6 +1552,7 @@ function render() {
     ctx.globalAlpha = 1;
     drawRepairDrone(ctx);
     if (skillMaxed('shieldTech') && player.shield > 0) pajzsGomb(player);
+    pajzsJel(player);
     hexShield(player);
     if (player.flash) ring(player.x, player.y, 24 + (1 - player.flash * 4) * 8, player.shield ? '#86c9ff' : '#ff876c');
     const barY = player.y + 22 + plateDrop(player) + 34 / camera.scale;

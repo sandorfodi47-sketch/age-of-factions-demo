@@ -1835,7 +1835,8 @@ function empArc(surface, x, y, radius, from, sweep, jag) {
 }
 function empDraw(surface) {
   for (const n of empWaves) {
-    const t = Math.min(1, n.age / n.time), radius = empRadius(n), fade = n.age < n.time ? 1 : Math.max(0, 1 - (n.age - n.time) / (n.emp ? .7 : .35)), dark = n.emp ? '8,40,96' : '50,20,8', w = n.emp ? 1 : .6;
+    const t = Math.min(1, n.age / n.time), radius = empRadius(n), fade = n.age < n.time ? 1 : Math.max(0, 1 - (n.age - n.time) / (n.emp ? .7 : .35)); if (n.emp && jelCfg.hullam.be) { jelHullam(surface, n, radius, fade); continue; } // hatszögletű hullám (pajzsjel.js)
+    const dark = n.emp ? '8,40,96' : '50,20,8', w = n.emp ? 1 : .6;
     const ring = (r, width, color) => { surface.strokeStyle = color; surface.lineWidth = width; surface.beginPath(); surface.arc(n.x, n.y, r, 0, Math.PI * 2); surface.stroke(); };
     surface.save(); surface.lineCap = surface.lineJoin = 'round';
     // sötét alap, hogy világos háttér előtt is látszódjon
@@ -1850,7 +1851,7 @@ function empDraw(surface) {
     if (n.emp) for (let i = 0; i < 9; i++) empArc(surface, n.x, n.y, radius - 10, i / 9 * Math.PI * 2 + n.age * 1.5, .38, 34);
     surface.restore();
   }
-  for (const m of empMarks) {
+  if (!jelCfg.zavar.be) for (const m of empMarks) { // bekapcsolva a Zavarva pajzsjel mutatja
     const u = m.unit, r = (u.r || u.radius || 24) + 16, fade = Math.min(1, m.left / .6);
     surface.save(); surface.lineCap = surface.lineJoin = 'round';
     for (const [w, c] of [[6, 'rgba(8,40,96,' + .45 * fade + ')'], [2.2, 'rgba(150,215,255,' + fade + ')']]) { surface.strokeStyle = c; surface.lineWidth = w; for (let i = 0; i < 3; i++) empArc(surface, u.x, u.y, r, i * 2.09 + m.left * 5, 1.25, 12); }
