@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {GLTFLoader} from './vendor/three/addons/loaders/GLTFLoader.js';
 
 const hajok = ['telerjaro', 'orszem', 'sarlopenge', 'eskupajzs'];
-const palyaModellek = {anya:['orallas', 'rejtek'], banya:['orallas', 'toroktaro', 'finomito_alap', 'terkoho', ...hajok], piac:['orallas', 'rejtek', 'feketepiac'], kijarat:['orallas'], boss:['orallas']};
+const palyaModellek = {anya:['orallas', 'rejtek', 'bastya1', 'bastya4', 'bastya6'], banya:['orallas', 'toroktaro', 'finomito_alap', 'terkoho', ...hajok], piac:['orallas', 'rejtek', 'feketepiac'], kijarat:['orallas'], boss:['orallas']};
 const canvas = document.createElement('canvas'), loader = new GLTFLoader(), modellek = {}, peldanyok = new Map();
 let renderer = null, scene, cam, utolso = 0;
 
@@ -37,7 +37,7 @@ function osszevon(darabok) {
 function tomorit(gltf, kotegelt) {
   const root = gltf.scene, mozog = new Set(), csoport = new Map();
   for (const a of gltf.animations) for (const t of a.tracks) { const o = root.getObjectByName(THREE.PropertyBinding.parseTrackName(t.name).nodeName); if (o) mozog.add(o); }
-  root.traverse(o => { if (/^turret_\d|^dock_rejtek$/.test(o.name)) mozog.add(o); });
+  root.traverse(o => { if (/^turret_\d|^loveg_\d$|^dock_rejtek$/.test(o.name)) mozog.add(o); });
   root.traverse(o => {
     if (!o.isMesh) return;
     const m = new THREE.Matrix4(); let a = o;
@@ -86,6 +86,7 @@ function mozgat(e, p, most, dt) {
   if (p.dokk && !p.dokk.children.length && modellek.rejtek) p.dokk.add(modellek.rejtek.root.clone(true)); // a kereskedőhajó a dokkban
   p.toronyok.forEach((o, i) => {
     if (e.tipus === 'orallas') { const cel = e.cel ? alapNezet.irany(e.cel.x - e.x, e.cel.y - e.y) - e.rz : Math.sin(most / 2600 + i * 1.7) * .7; o.userData.szog = kozelit(o.userData.szog ?? 0, cel, dt * 5); o.quaternion.copy(o.userData.allo).premultiply(q.setFromAxisAngle(Y, o.userData.szog)); }
+    else if (!e.piac) { const u = o.userData; u.szog = kozelit(u.szog ?? e.celok[i], e.celok[i], dt * 6); o.quaternion.setFromAxisAngle(Y, u.szog); } // bástya: célra vagy kifelé néz
     else { const cel = e.celok[i]; const u = o.userData; u.k = Math.max(0, Math.min(1, (u.k || 0) + (cel === undefined ? -dt : dt * 5))); if (cel !== undefined) u.cel = cel; if (u.k) o.quaternion.slerp(q.setFromAxisAngle(Y, u.cel), u.k); }
   });
 }

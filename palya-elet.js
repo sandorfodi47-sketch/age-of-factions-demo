@@ -8,7 +8,7 @@ const palyaHely = {
   piac:{piac:{x:5360, y:1480}},
 };
 // a feketepiac körei, mint az anyahajónál: a belső piros a szörnyeké és az NPC-ké, a külső zöld a játékosoké
-const piacNpc = 900, piacVedett = 1200;
+const piacNpc = 900, piacVedett = 1200, boltVedett = 700; // az eseménybolt köre
 const szerep = () => (gateRun ? '' : maps[sector]?.szerep || '');
 
 // ----- ferde nézet: ugyanaz, mint az anyahajóé; a feketepiacé meredekebb (Sanyi képe szerint) -----
@@ -98,7 +98,7 @@ function kapuOrok(gate) {
 function palyaLista() {
   const z = szerep(); if (!z) return [];
   const H = palyaHely[z] || {}, out = [];
-  if (H.kereskedo) out.push({id:'kereskedo', tipus:'rejtek', ...H.kereskedo, rz:0, s:palyaMeret, ido:elapsed, R:420});
+  if (H.kereskedo) out.push({id:'kereskedo', tipus:'rejtek', ...H.kereskedo, rz:0, s:palyaMeret, ido:elapsed, R:420}, ...boltTornyok.map(([nr, dx, dy], i) => ({id:'bastya' + nr, tipus:'bastya' + nr, x:H.kereskedo.x + dx, y:H.kereskedo.y + dy, rz:0, s:palyaMeret, celok:[boltAllas.irany[i] ?? alapNezet.irany(dx, dy)], R:200})));
   if (H.banya) {
     out.push({id:'banya', tipus:'toroktaro', ...H.banya, rz:-Math.PI / 2, s:palyaMeret, R:760});
     out.push({id:'alap', tipus:'finomito_alap', ...H.finomito, rz:Math.PI, s:15.2 * palyaMeret, R:1100});
@@ -114,7 +114,7 @@ function palyaKor(x, y, r, color) { ctx.strokeStyle = color; ctx.beginPath(); ct
 function palyaFelirat(text, x, y) {
   ctx.save(); ctx.font = 'bold 20px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 4; ctx.strokeStyle = '#050b16c0'; ctx.strokeText(text, x, y); ctx.fillStyle = '#eef7ff'; ctx.fillText(text, x, y); ctx.restore();
 }
-const palyaNevek = {anya:[['Feketepiaci kereskedőhajó', 5600, 1330]], banya:[['Bánya', 820, 1400], ['Finomító', 4250, 4440]], piac:[['Feketepiac-kikötő', 5360, 2220]]};
+const palyaNevek = {anya:[['Eseménybolt', 5600, 1330]], banya:[['Bánya', 820, 1400], ['Finomító', 4250, 4440]], piac:[['Feketepiac-kikötő', 5360, 2220]]};
 function palyaRajz() {
   const z = szerep(); if (!z) return;
   const w = viewWidth / camera.scale, h = viewHeight / camera.scale, latszik = (x, y, r) => x + r > camera.x && x - r < camera.x + w && y + r > camera.y && y - r < camera.y + h;
@@ -123,16 +123,26 @@ function palyaRajz() {
   window.epulet3d?.draw(ctx, palyaLista().filter(e => latszik(e.x, e.y, e.R || 330)), {x:camera.x, y:camera.y, w, h}, z);
   for (const [t, x, y] of palyaNevek[z] || []) if (latszik(x, y, 200)) palyaFelirat(t, x, y);
 }
-// kistérkép: kis arany ház az épületeknek
+// kistérkép: minden épületnek saját színű, fehér keretes hatszöge van, benne a jele (a sárga ládáktól és narancs pöttyöktől elüt)
+const palyaJel = {
+  kereskedo:['#e0319f', [[[-2.3, -.9], [2.3, -.9], [2.3, 2.3], [-2.3, 2.3], [-2.3, -.9]], [[0, -.9], [0, 2.3]], [[0, -.9], [-1.7, -2.5], [0, -.9], [1.7, -2.5]]]], // ajándékdoboz
+  piac:['#8a35e0', [[[-2.4, 2.4], [.6, -.6]], [[-1.2, -1.4], [1.4, 1.2]], [[.4, -2.6], [2.6, -.4]], [[-1.2, -1.4], [.4, -2.6]], [[1.4, 1.2], [2.6, -.4]]]], // kalapács
+  banya:['#1f7fd6', [[[-2.2, 2.4], [1.1, -.9]], [[-1.3, -2.4], [1, -2.1], [2.2, -.9], [2.5, 1.4]]]], // csákány
+  finomito:['#0f9f8c', [[[-1, -2.6], [-1, -.8], [-2.4, 2.4], [2.4, 2.4], [1, -.8], [1, -2.6]], [[-1.7, .9], [1.7, .9]]]], // lombik
+};
 function palyaRadar(RX, RY) {
-  for (const p of Object.values(palyaHely[szerep()] || {})) { const x = RX(p), y = RY(p);
-    radar.beginPath(); radar.moveTo(x - 2.4, y + 2); radar.lineTo(x - 2.4, y - .6); radar.lineTo(x, y - 2.8); radar.lineTo(x + 2.4, y - .6); radar.lineTo(x + 2.4, y + 2); radar.closePath();
-    radar.fillStyle = '#ffd27a'; radar.fill(); radar.lineWidth = .4; radar.strokeStyle = '#000'; radar.stroke(); }
+  radar.save(); radar.lineJoin = radar.lineCap = 'round';
+  for (const [k, p] of Object.entries(palyaHely[szerep()] || {})) { const x = RX(p), y = RY(p), [szin, vonalak] = palyaJel[k], r = 5.6;
+    radar.beginPath(); for (let i = 0; i < 6; i++) radar.lineTo(x + Math.sin(i * Math.PI / 3) * r, y - Math.cos(i * Math.PI / 3) * r); radar.closePath();
+    radar.strokeStyle = '#050b16'; radar.lineWidth = 2.6; radar.stroke(); radar.fillStyle = szin; radar.fill(); radar.strokeStyle = '#fff'; radar.lineWidth = 1; radar.stroke();
+    radar.lineWidth = .95; radar.beginPath(); for (const v of vonalak) v.forEach(([a, b], i) => radar[i ? 'lineTo' : 'moveTo'](x + a, y + b)); radar.stroke(); }
+  radar.restore();
 }
 // épületre nem kerül zsákmány és nem születik szörny; a feketepiac körébe sem születik
 function palyaTiltott(spot, szorny) {
   const z = szerep(), H = palyaHely[z]; if (!H) return false;
   if (z === 'piac') return distance(spot, H.piac) < (szorny ? piacVedett + 150 : 700);
+  if (z === 'anya' && szorny) return distance(spot, H.kereskedo) < boltVedett + 100;
   return Object.entries(H).some(([k, p]) => distance(spot, p) < {kereskedo:320, banya:560, finomito:820}[k]);
 }
 
@@ -141,13 +151,35 @@ function palyaTiltott(spot, szorny) {
 const piacAllas = {irany:[], cool:0};
 const piacTornyok = [[0, -720], [463, -552], [709, -125], [624, 360], [270, 668], [-174, 699], [-552, 463], [-709, -125], [-463, -552]];
 const piacVed = unit => szerep() === 'piac' && distance(unit, palyaHely.piac.piac) < piacVedett;
+const boltVed = unit => szerep() === 'anya' && distance(unit, palyaHely.anya.kereskedo) < boltVedett;
 function piacBun(tamado, aldozat) { // aki előbb támad, az a bűnös; a visszalövés nem számít annak
-  if (!tamado || tamado === aldozat || !(tamado.hp > 0) || !piacVed(aldozat) || aldozat.bunos > elapsed) return;
+  if (!tamado || tamado === aldozat || !(tamado.hp > 0) || !piacVed(aldozat) && !boltVed(aldozat) || aldozat.bunos > elapsed) return;
+  if (boltVed(aldozat) && (tamado === player ? profile : tamado).faction === maps[sector].faction) return; // otthon a hazai pilóta a betolakodóra is lőhet
   if (aldozat !== player && aldozat.faction === undefined) return;
-  if (tamado === player && !(player.bunos > elapsed)) notify('Megtámadtál egy vásárlót! A feketepiac tornyai rád lőnek');
+  if (tamado === player && !(player.bunos > elapsed)) notify('Megtámadtál egy vásárlót! ' + (szerep() === 'piac' ? 'A feketepiac tornyai' : 'Az eseménybolt bástyái') + ' rád lőnek');
   tamado.bunos = elapsed + 12;
 }
+// ----- az eseménybolt 3 bástyája: a kereskedőhajónál a szörnyekre lőnek, és arra, aki ott megtámad valakit -----
+const boltAllas = {irany:[], cool:0}, boltTornyok = [[1, -440, -40], [4, 440, -40], [6, 0, 430]]; // modell, hely a hajóhoz képest (a jóváhagyott vázlat szerint)
+function boltStep(dt) {
+  if (player.bunos > elapsed + 13) player.bunos = 0;
+  boltAllas.cool -= dt; if (boltAllas.cool > 0) return; boltAllas.cool = .6;
+  const K = palyaHely.anya.kereskedo, ellen = targets.filter(e => e.hp > 0 && !e.worldBoss && distance(e, K) < boltVedett && (e.bunos > elapsed || e.faction === undefined && !models[e.type]?.trader));
+  if (player.hp > 0 && player.bunos > elapsed && distance(player, K) < boltVedett + 200 && !skillActive('cloak') && !playerCloak) ellen.push(player);
+  boltTornyok.forEach(([, x, y], k) => {
+    if (!ellen.length) { boltAllas.irany[k] = undefined; return; }
+    const [dx, dy] = alapNezet.kep(0, 62 * palyaMeret, 0), t = {x:K.x + x + dx, y:K.y + y + dy};
+    toronyLo(t, ellen, a => { boltAllas.irany[k] = alapNezet.irany(Math.cos(a), Math.sin(a)); });
+  });
+}
+function toronyLo(t, ellen, fordul) { // a toronyhoz legközelebbi ellenfélre
+  const e = ellen.length > 1 ? [...ellen].sort((a, b) => distance(a, t) - distance(b, t))[0] : ellen[0], a = bearing(t, e);
+  fordul(a); t.x += Math.cos(a) * 40; t.y += Math.sin(a) * 40;
+  if (e === player) shots.push({x:t.x, y:t.y, vx:Math.cos(a) * 620, vy:Math.sin(a) * 620, hostile:true, attacker:null, damage:Math.max(3, maxHp() * .004), life:2.6, color:'#ff6a5a'});
+  else shots.push({x:t.x, y:t.y, vx:Math.cos(a) * 950, vy:Math.sin(a) * 950, target:e, life:1.8, hostile:false, damage:Math.max(8, Math.round((e.maxHp + (e.maxShield || 0)) * .08)), color:'#45d8ff'});
+}
 function piacStep(dt) {
+  if (szerep() === 'anya' && player) { boltStep(dt); return; }
   if (szerep() !== 'piac' || !player) return;
   const P = palyaHely.piac.piac, bent = player.hp > 0 && distance(player, P) < piacVedett;
   if (player.bunos > elapsed + 13) player.bunos = 0; // új játéknál az idő nulláról indul
@@ -159,10 +191,6 @@ function piacStep(dt) {
   piacTornyok.forEach(([x, z], k) => {
     if (!ellen.length) { piacAllas.irany[k] = undefined; return; }
     const [dx, dy] = piacNezet.kep(x * palyaMeret, 62 * palyaMeret, z * palyaMeret), t = {x:P.x + dx, y:P.y + dy};
-    const e = ellen.length > 1 ? [...ellen].sort((a, b) => distance(a, t) - distance(b, t))[0] : ellen[0], a = bearing(t, e); // mindegyik a hozzá legközelebbit lövi
-    piacAllas.irany[k] = piacNezet.irany(Math.cos(a), Math.sin(a));
-    t.x += Math.cos(a) * 40; t.y += Math.sin(a) * 40;
-    if (e === player) shots.push({x:t.x, y:t.y, vx:Math.cos(a) * 620, vy:Math.sin(a) * 620, hostile:true, attacker:null, damage:Math.max(3, maxHp() * .004), life:2.6, color:'#ff6a5a'});
-    else shots.push({x:t.x, y:t.y, vx:Math.cos(a) * 950, vy:Math.sin(a) * 950, target:e, life:1.8, hostile:false, damage:Math.max(8, Math.round((e.maxHp + (e.maxShield || 0)) * .08)), color:'#45d8ff'});
+    toronyLo(t, ellen, a => { piacAllas.irany[k] = piacNezet.irany(Math.cos(a), Math.sin(a)); });
   });
 }

@@ -305,15 +305,16 @@ const FP = window.FP = (() => {
   document.addEventListener('change', e => { const k = e.target?.dataset?.fpi; if (!k) return; if (k === 'ar') F.ar = Math.max(1, F.ar); if (k === 'db') F.db = Math.max(1, Math.min(szabad(F.valaszt), F.db)); const kesobb = () => rajzol(); setTimeout(kesobb, 150); }, true); // előbb a gomb kattintása fusson le
   setInterval(() => { try { lepes(); } catch (e) { console.error('Feketepiac', e); } }, 1000);
 
-  // ----- a kattintható gomb a hajó alatt, mint a kapunál (F) -----
-  function gomb() { if (mode !== 'play' || !bent() || nyitva()) return null; const w = 176, h = 38; return {x:viewWidth / 2 - w / 2, y:Math.min(viewHeight * .62, viewHeight - 262), w, h}; }
+  // ----- a kattintható gomb a hajó alatt, mint a kapunál (F); az eseménybolt is ezt használja -----
+  const helyek = [{felirat:'Feketepiac (F)', szin:['#d78bff', '#251433f2', '#4a2866f2', '#f0d4ff', '#fbf0ff'], bent, nyitva, nyit:() => { if (nyitva()) { window.proto.close(); return; } F.resz = 'v'; window.ugNyit('p:piac:0'); }}];
+  function gomb() { const g = mode === 'play' && helyek.find(x => x.bent()); if (!g || g.nyitva()) return null; const w = 176, h = 38; return {...g, x:viewWidth / 2 - w / 2, y:Math.min(viewHeight * .62, viewHeight - 262), w, h}; }
   const folotte = e => { const b = gomb(); if (!b) return false; const box = field.getBoundingClientRect(), x = e.clientX - box.left, y = e.clientY - box.top; return x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h; };
   function gombRajz() {
-    const b = gomb(); if (!b) return; const cy = b.y + b.h / 2, c = 11, r = field.piacHover;
+    const b = gomb(); if (!b) return; const cy = b.y + b.h / 2, c = 11, r = field.piacHover, [keret, hatter, hatterR, keretR, betu] = b.szin;
     ctx.save(); ctx.beginPath(); ctx.moveTo(b.x + c, b.y); ctx.lineTo(b.x + b.w - c, b.y); ctx.lineTo(b.x + b.w, cy); ctx.lineTo(b.x + b.w - c, b.y + b.h); ctx.lineTo(b.x + c, b.y + b.h); ctx.lineTo(b.x, cy); ctx.closePath();
-    ctx.fillStyle = r ? '#4a2866f2' : '#251433f2'; ctx.fill(); ctx.strokeStyle = r ? '#f0d4ff' : '#d78bff'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#fbf0ff'; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Feketepiac (F)', b.x + b.w / 2, cy + 1); ctx.restore();
+    ctx.fillStyle = r ? hatterR : hatter; ctx.fill(); ctx.strokeStyle = r ? keretR : keret; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = betu; ctx.font = 'bold 15px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.felirat, b.x + b.w / 2, cy + 1); ctx.restore();
   }
-  function nyit() { if (nyitva()) { window.proto.close(); return true; } if (!bent()) return false; if (field.piacHover) { field.piacHover = false; field.style.cursor = ''; } F.resz = 'v'; window.ugNyit('p:piac:0'); return true; }
-  return {html, cim, bent, nyit, folotte, gombRajz, adat, szabad, keszlet, betesz, kivesz, felrak, licit, lezar, lepes, allas, minimum, akadaly, aiKinal, tesz, F};
+  function nyit() { const g = helyek.find(x => x.nyitva()) || helyek.find(x => x.bent()); if (!g) return false; if (field.piacHover) { field.piacHover = false; field.style.cursor = ''; } g.nyit(); return true; }
+  return {html, cim, bent, helyek, nyit, folotte, gombRajz, adat, szabad, keszlet, betesz, kivesz, felrak, licit, lezar, lepes, allas, minimum, akadaly, aiKinal, tesz, F};
 })();
