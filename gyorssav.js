@@ -40,7 +40,7 @@
     // minden eszköznek van jele (Sanyi 2026-12-24): áthúzott halvány bábu = álcázás, ház = haza, dupla nyíl = gyorsítás, távolság = hatótáv
     cloak:['#aab6c4', '<g fill="#aab6c4" fill-opacity=".6" stroke="#04101a" stroke-width="1"><path d="M1.8 15.2C1.8 11 4.2 8.8 8 8.8s6.2 2.2 6.2 6.4z"/><circle cx="8" cy="4.5" r="3.7"/></g><path d="M1.6 13.6L14.4 2.4" stroke="#04101a" stroke-width="3"/><path d="M1.6 13.6L14.4 2.4" stroke="#eef3f8" stroke-width="1.5"/>'],
     home:['#8fd0ff', '<path d="M1.6 8.2L8 2l6.4 6.2" /><path fill="#8fd0ff" fill-opacity=".35" d="M3.7 7.6v6.2h8.6V7.6"/><path d="M8 13.6v-3"/>'],
-    speed:['#5fe3ff', '<path d="M2.6 3l5.2 5-5.2 5M8.2 3l5.2 5-5.2 5" stroke-width="2.4"/>'],
+    speed:['#c08cff', '<path d="M2.6 3l5.2 5-5.2 5M8.2 3l5.2 5-5.2 5" stroke-width="2.4"/>'],
     range:['#ffe08a', '<path d="M1.2 3.2v9.6M14.8 3.2v9.6M3.6 8h8.8M6 5.4L3.4 8 6 10.6M10 5.4L12.6 8 10 10.6" stroke-width="1.7"/>'],
     fx:['#ffcf4a', '<path d="M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z"/>']
   };
