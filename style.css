@@ -305,7 +305,7 @@ h2{font-size:var(--fs3)}
 .qty-step{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:3px;margin-top:2px}
 .qty-step button{width:26px;height:26px;padding:0;font:700 16px/1 system-ui,sans-serif}
 .qty-step .qty-all{flex:0 0 104px;padding:0 7px;font:700 12px/1 system-ui,sans-serif}
-.qty-step input{width:46px;height:26px;padding:0 4px;text-align:center;background:#0a1626;color:#e6f0ff;border:1px solid #5ad1ff70;border-radius:4px;font-size:var(--fs1)}
+.qty-step input{width:56px;height:26px;padding:0 4px;text-align:center;background:#0a1626;color:#e6f0ff;border:1px solid #5ad1ff70;border-radius:4px;font-size:var(--fs1)}
 .qty-step input::-webkit-inner-spin-button,.qty-step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.qty-step input{-moz-appearance:textfield;appearance:textfield}
 .slot-pick{max-width:min(560px,92vw)}
 .slot-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:55vh;overflow:auto;margin:8px 0}

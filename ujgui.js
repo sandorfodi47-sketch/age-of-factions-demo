@@ -141,7 +141,7 @@
     function ugHead(p) {
       try {
         const fac = factions[profile.faction]; p.style.setProperty('--fc', fac.color);
-        p.querySelector('.ug-fac').textContent = fac.name;
+        if (p.querySelector('.ug-fac')) p.querySelector('.ug-fac').textContent = fac.name;
         p.querySelector('.ug-money').innerHTML = '<span class="chip lvc" title="A pilótád szintje">★ ' + pilotLevel() + '. szint</span>'
           + '<span class="chip" title="Napérme"><img src="icons/erme.png" alt="">' + fmt(profile.credits) + '</span>'
           + '<span class="chip" title="Csillagszív"><img src="icons/csillagsziv.png" alt="">' + fmt(profile.crystals) + '</span>'
@@ -180,6 +180,29 @@
       // ugyanaz a keret, mint a vázlat paneljéé; csak a kezdőképernyőről nyitott (legfelső rétegű) ablaknak kell saját
       const own = sysd.querySelector('.ug-frame'), modal = sysd.matches(':modal'); if (!modal) own.innerHTML = '';
       window.keretRajz?.(pr, cy, bw, bh, getComputedStyle(sysd), modal ? own : undefined);
+    }
+    // Szünet / Pilótaközpont ugyanabban a panelben, mint minden más (Sanyi 2026-12-25)
+    const ov = $id('overlay'), lob = ov?.querySelector('.lobby');
+    if (lob) {
+      const bal = lob.querySelector('.brief'), side = lob.querySelector('.lobby-side'), el = (t, c, h) => { const e = document.createElement(t); if (c) e.className = c; if (h) e.innerHTML = h; return e; };
+      const fej = el('div', 'ug-head'), cim = el('div'), money = el('div', 'ug-money'), x = el('button', '', '✕'); x.type = 'button'; x.title = 'Folytatás'; x.setAttribute('aria-label', 'Folytatás'); x.onclick = () => $id('start').click();
+      cim.append($id('kicker'), $id('heading')); fej.append(cim, money, x);
+      const ful = el('div'); ful.id = 'lobby-subs';
+      const fo = el('div', 'lobby-lap fo'), b1 = el('div', 'bal'), b2 = el('div', 'jobb'), ind = el('section', 'doboz'); ind.append($id('description'), $id('start'));
+      b1.append(ind, side.querySelector('.lobby-menu'), side.querySelector('.news')); b2.append(side.querySelector('.license')); fo.append(b1, b2);
+      const lapok = [['Pilótaközpont', fo]]; bal.querySelectorAll('details.help').forEach(d => { const l = el('div', 'lobby-lap'), bx = el('section', 'doboz'), n = d.querySelector('summary').textContent; bx.append(el('h2', '', n), ...d.querySelectorAll('p')); l.append(bx); lapok.push([n, l]); });
+      const mutat = i => { [...ful.children].forEach((b, k) => b.classList.toggle('on', k === i)); lapok.forEach((l, k) => l[1].hidden = k !== i); };
+      lapok.forEach(([n], i) => { const b = el('button', '', n); b.type = 'button'; b.onclick = () => mutat(i); ful.append(b); });
+      const kf = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); kf.setAttribute('class', 'ug-frame'); kf.setAttribute('aria-hidden', 'true');
+      lob.replaceChildren(kf, fej, ful, ...lapok.map(l => l[1])); mutat(0);
+      const ovRajz = () => {
+        if (ov.hidden) return;
+        ugHead(lob); const cs = getComputedStyle(document.getElementById('p')), ML = closed ? 14 : parseFloat(cs.getPropertyValue('--ML')) || 120;
+        Object.assign(lob.style, {left: ML + 'px', top: '72px', width: Math.max(320, innerWidth - ML - 210) + 'px', height: Math.max(260, innerHeight - 172) + 'px'});
+        window.keretRajz?.(lob.getBoundingClientRect(), 0, 0, 0, getComputedStyle(lob), kf);
+      };
+      new MutationObserver(() => { if (!ov.hidden) mutat(0); ovRajz(); }).observe(ov, {attributes: true, attributeFilter: ['hidden']});
+      addEventListener('resize', ovRajz); tab.addEventListener('click', () => requestAnimationFrame(ovRajz)); requestAnimationFrame(ovRajz); setTimeout(ovRajz, 1500);
     }
     window.ugFrame = ugFrame;
     addEventListener('resize', ugFrame);

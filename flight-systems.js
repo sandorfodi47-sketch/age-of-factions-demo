@@ -1827,19 +1827,42 @@ function priceTag(price, crystals) {
 let buyBatch = 0, batchNote = '', batchShow = null;
 function buyState() { return JSON.stringify([Object.values(profile).filter(v => typeof v === 'number'), profile.items, profile.stock, profile.drones?.length, profile.formations, profile.cpu, profile.minerals, profile.mats, profile.parts, profile.keys, profile.armor, profile.spareLaunchers, profile.holdMods]); }
 // az „Összes” gomb száma: legfeljebb hányszor megy (pénz, hozzávaló; o.max: a kártya saját határa)
-const buyCap = 9999;
+const buyCap = 999999;
 function cardMax(o) {
   let m = Infinity; if (o.max) m = o.max();
   if (o.price > 0) m = Math.min(m, profile.credits / o.price); if (o.crystals > 0) m = Math.min(m, profile.crystals / o.crystals);
   for (const [, n, got] of o.need || []) if (n > 0) m = Math.min(m, got / n);
   return m === Infinity ? 1 : Math.max(1, Math.min(buyCap, Math.floor(m)));
 }
+const numSnap = () => JSON.parse(JSON.stringify(profile));
+function numDiff(a, b, path = [], out = []) { // csak számok változtak? akkor [[út, különbség], …], különben null
+  if (a === b) return out;
+  if (typeof a === 'number' && typeof b === 'number') { out.push([path, b - a]); return out; }
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return null;
+  const ka = Object.keys(a); if (ka.length !== Object.keys(b).length) return null;
+  for (const k of ka) { if (!(k in b) || !numDiff(a[k], b[k], [...path, k], out)) return null; }
+  return out;
+}
 function buyMany(run, n) {
   buyBatch = 1; batchNote = ''; batchShow = null; let done = 0; const lock = saveLock; saveLock = true; // sok darabnál csak a végén ment egyszer
-  try { for (; done < n; done++) { const before = buyState(); run(); if (buyState() === before) break; } }
+  try {
+    const one = () => { const before = buyState(); run(); if (buyState() === before) return false; done++; return true; };
+    let ok = true; while (ok && done < Math.min(n, 3)) ok = one();
+    if (ok && n > 20) { // sok darabnál: ha két egymás utáni vétel pontosan ugyanannyit változtat, a többit egyszerre számoljuk
+      const s0 = numSnap(); ok = one(); const s1 = numSnap(); ok = ok && one(); const d1 = numDiff(s0, s1), d2 = ok && numDiff(s1, numSnap());
+      if (d1?.length && d2 && JSON.stringify(d1) === JSON.stringify(d2)) {
+        const at = path => path.slice(0, -1).reduce((o, k) => o[k], profile); let k = n - done;
+        for (const [path, d] of d1) if (d < 0) k = Math.min(k, Math.floor(at(path)[path.at(-1)] / -d + 1e-9));
+        if (k > 0) { for (const [path, d] of d1) at(path)[path.at(-1)] += d * k; done += k; }
+        n = done;
+      }
+    }
+    for (const top = Math.min(n, 9999); ok && done < top;) ok = one();
+  }
   finally { buyBatch = 0; saveLock = lock; saveProfile(); }
-  if (batchNote) notify(done > 1 ? batchNote + ' · ×' + done : batchNote);
+  if (batchNote) notify(done > 1 ? batchNote + ' · ×' + fmt(done) : batchNote);
   if (batchShow) batchShow();
+  return done;
 }
 function itemCard(grid, o) {
   const card = document.createElement('div'); card.className = 'item-card' + (o.disabled ? ' off' : '');

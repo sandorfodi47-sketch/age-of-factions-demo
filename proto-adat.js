@@ -443,12 +443,12 @@ window.PD = (() => {
     for (const x of L) { x[3] = x.edb; x[4] = x.ear[1] || x.ear[0]; x.cur = x.ear[1] ? 'c' : ''; }
     return F.map(([k, n]) => [n, L.filter(x => x[5] === k)]).filter(s => s[1].length);
   }
-  function sellCard(x, q) { if (!x.sell) return; if (q <= 1) x.sell(); else buyMany(x.sell, Math.min(q, x.edb || q)); }
+  function sellCard(x, q) { if (!x.sell) return 0; if (q <= 1) { x.sell(); return 1; } return buyMany(x.sell, Math.min(q, x.edb || q)); }
   // vétel egy kattintással a kártya zöld árán (Sanyi 2026-12-24); visszaadja, mi történt
-  function quickBuy(x) {
+  function quickBuy(x, q = 1) {
     if (!x?.run || x.dis) return '';
-    const before = buyState(); x.run();
-    return buyState() !== before ? 'Megvetted: ' + x[0] + ' · ' + fmt(x[4]) + ' ' + (x.cur === 'c' ? crystalName : 'G') : '';
+    const before = buyState(); let n = 1; if (q > 1 && !x.single) n = buyMany(x.run, q); else x.run();
+    return buyState() !== before ? 'Megvetted: ' + x[0] + (n > 1 ? ' · ' + fmt(n) + '-szer' : '') + ' · ' + fmt(x[4] * n) + ' ' + (x.cur === 'c' ? crystalName : 'Napérme') : '';
   }
   const cardMx = (x, sell) => sell ? Math.max(1, x.edb || x[3] || 1) : x.mx ? x.mx() : 1; // „Összes” gomb
   function runCard(x, q) { if (!x.run) return; if (x.single || q <= 1) x.run(); else buyMany(x.run, q); }

@@ -822,4 +822,46 @@ body.p-open #p{display:flex}
 #p .qsum{margin:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
 #p .qsum[hidden]{display:none}
 @media(max-width:1500px){#p .hero .sb.hb{grid-template-columns:90px minmax(52px,1fr) auto minmax(42px,auto) minmax(56px,auto);gap:6px;font-size:12.5px}#p .hero .sb.hb q{min-width:36px}}
+#p .cq{display:flex;width:100%;height:24px;border:1px solid var(--bd);border-radius:5px;overflow:hidden;margin-top:2px}
+#p .cq button{flex:none;width:20px;padding:0;border:0;background:#10243a;color:#e4e7eb;cursor:pointer;font:700 14px/1 system-ui}
+#p .cq button:hover{background:#1b3a5c}
+#p .cq .qmx{width:auto!important;padding:0 5px;font:700 10px system-ui!important;border-left:1px solid var(--bd)}
+#p .cq input{flex:1;width:0;min-width:0;padding:0;border:0;text-align:center;background:#06101e;color:#fff;font:700 12px ui-monospace,Consolas,monospace}
+#p .card .price.csell{border-color:#ff9a3c;box-shadow:0 0 8px #ff9a3c55;cursor:pointer}
+#p .qhint{margin:auto 0 0;font-size:12px;color:var(--dim);text-align:center}
+#p .card:has(.price):not(.ship){display:flex;flex-direction:column;align-items:center;min-height:244px}
+#p .card:has(.price):not(.ship) .slot{height:104px}
+#p .card:has(.price):not(.ship)>.price{margin-top:auto;font-size:14px;padding:4px 12px}
+#p .card:has(.cq)>.cq{margin-top:auto;margin-bottom:7px;flex:none}
+#p .card:has(.cq)>.price{margin-top:0!important}
+#p .cq{height:28px}
+#p .cq button{width:22px;font-size:16px}
+#p .cq input{font-size:13px}
+#p .pcard,#p .pfc,#p .ech{position:relative;border-width:1px}
+#p .pfc{border-color:#ffc53d}
+#p .ech{border-color:color-mix(in srgb,var(--ec) 50%,#2a3a4c)}
+#p .pcard::before,#p .pfc::before,#p .ech::before{content:"";position:absolute;left:0;top:0;width:100%;height:3px;background:var(--pc,var(--ec,#ffc53d))}
+#p .pfc::before{background:#ffc53d}
+#p .ech::before{background:var(--ec)}
+#p .ech img,#p .pit{border-radius:0}
+#p .pcard select{border-radius:0}
+#p .detail,#p .hero,#p .kprev{--cs:14px;--bw:1px;border-radius:0;clip-path:polygon(var(--cs) 0,100% 0,100% calc(100% - var(--cs)),calc(100% - var(--cs)) 100%,0 100%,0 var(--cs))}
+#p .lbx{--cs:18px;--bw:1px;border-radius:0;clip-path:polygon(var(--cs) 0,100% 0,100% calc(100% - var(--cs)),calc(100% - var(--cs)) 100%,0 100%,0 var(--cs))}
+#p .fpc{--cs:16px;--bw:1px;border-radius:0;clip-path:polygon(var(--cs) 0,100% 0,100% calc(100% - var(--cs)),calc(100% - var(--cs)) 100%,0 100%,0 var(--cs))}
+#p .card,#p .kfc,#p .fcard,#p .dsc,#p .kcard,#p .mdet,#p .kfp,#p .pcard,#p .pfc,#p .ech,#p .stash,#p .kbox,#p .dspare,#p .fgrp{--cs:12px;--bw:1px;border-radius:0;clip-path:polygon(var(--cs) 0,100% 0,100% calc(100% - var(--cs)),calc(100% - var(--cs)) 100%,0 100%,0 var(--cs))}
+#p .icard,#p .mrow,#p .mn,#p .unow,#p .itt,#p .pit{--cs:8px;--bw:1px;border-radius:0;clip-path:polygon(var(--cs) 0,100% 0,100% calc(100% - var(--cs)),calc(100% - var(--cs)) 100%,0 100%,0 var(--cs))}
+#p .chip,#p .tag,#p .card .price:is(.ok,#p .lock),#p .dsc .dpr:is(.ok,#p .lock),#p .ech .price:is(.ok,#p .lock),#p .cq,#p .v3g,#p .pbuy button,#p .pbdg{--cs:7px;--bw:1px;border-radius:0;clip-path:polygon(var(--cs) 0,100% 0,100% calc(100% - var(--cs)),calc(100% - var(--cs)) 100%,0 100%,0 var(--cs))}
+#p .icard{--bw:2px}
+#p .card .price:is(.ok,#p .lock){--bw:1px}
+#p .detail,#p .kprev,#p .stash,#p .kbox,#p .dspare,#p .fgrp,#p .icard,#p .mrow,#p .unow,#p .itt,#p .pit,#p .chip,#p .tag,#p .card .price:is(.ok,#p .lock),#p .dsc .dpr:is(.ok,#p .lock),#p .ech .price:is(.ok,#p .lock),#p .cq,#p .pbuy button{position:relative}
+#p .detail::after,#p .hero::after,#p .kprev::after,#p .lbx::after,#p .fpc::after,#p .card::after,#p .kfc::after,#p .fcard::after,#p .dsc::after,#p .kcard::after,#p .mdet::after,#p .kfp::after,#p .pcard::after,#p .pfc::after,#p .ech::after,#p .stash::after,#p .kbox::after,#p .dspare::after,#p .fgrp::after,#p .icard::after,#p .mrow::after,#p .mn::after,#p .unow::after,#p .itt::after,#p .pit::after,#p .chip::after,#p .tag::after,#p .card .price:is(.ok,#p .lock)::after,#p .dsc .dpr:is(.ok,#p .lock)::after,#p .ech .price:is(.ok,#p .lock)::after,#p .cq::after,#p .v3g::after,#p .pbuy button::after,#p .pbdg::after{content:"";position:absolute;inset:calc(-1*var(--bw));box-sizing:border-box;width:auto;height:auto;margin:0;border:var(--cs) solid;border-color:inherit;border-radius:0;background:none;pointer-events:none;z-index:2;mask:linear-gradient(135deg,#0000 calc(50% - 1px),#000 calc(50% - .5px),#000 calc(50% + 1.2px),#0000 calc(50% + 1.8px)) 0 0/var(--cs) var(--cs) no-repeat,linear-gradient(-45deg,#0000 calc(50% - 1px),#000 calc(50% - .5px),#000 calc(50% + 1.2px),#0000 calc(50% + 1.8px)) 100% 100%/var(--cs) var(--cs) no-repeat}
+#p .card .price:is(.ok,#p .lock),#p .dsc .dpr:is(.ok,#p .lock),#p .ech .price:is(.ok,#p .lock){border-width:1px}
+#p .cq input{font:700 11.5px system-ui;letter-spacing:-.2px;padding:0;min-width:42px;flex:1}
+#p .cq button{padding:0 3px;width:auto;min-width:18px;flex:none}
+#p .cq .qmx{font-size:9.5px!important;padding:0 6px 0 4px;letter-spacing:-.2px}
+#p .detail,#p .kprev,#p .stash{background-image:linear-gradient(135deg,#0000 calc(50% - 1px),var(--bd) calc(50% - .5px),var(--bd) calc(50% + 1.2px),#0000 calc(50% + 1.8px)),linear-gradient(-45deg,#0000 calc(50% - 1px),var(--bd) calc(50% - .5px),var(--bd) calc(50% + 1.2px),#0000 calc(50% + 1.8px));background-position:0 0,100% 100%;background-size:var(--cs) var(--cs);background-repeat:no-repeat;background-origin:border-box;background-clip:border-box}
+#p :is(.detail,#p .kprev,#p .stash)::after{content:none}
+#p .vv.on3:not(:has(>.v3c.kesz)):not(:has(>.v3err))>.v2d{display:grid;place-items:center;position:absolute;inset:0;pointer-events:none}
+#p .vv.on3>.v2d>img{max-width:100%;max-height:100%;object-fit:contain}
+#p .gmap{border:0;border-radius:0;background:none}
 #p .cfgs{flex-wrap:wrap;row-gap:6px}#p .cfgs button[data-cfg]:not(.on){padding:7px 11px}#p .cfgs .have{flex:1 1 300px;min-width:300px}
