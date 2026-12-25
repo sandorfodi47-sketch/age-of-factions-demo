@@ -493,7 +493,8 @@ function aiWriteBack(unit, p) { p.h = clamp(unit.hp / unit.maxHp, 0, 1); p.s = c
 function aiPilotKilled(unit) { const p = aiRoster[unit.aiId]; if (!p || unit.left) return; p.plates[0] = 0; aiDirty(p); aiDie(p, {x:unit.x, y:unit.y}); }
 function aiCreditKill(p, t) { if (p && t.aiId !== p.id) aiReward(p, t); }
 function aiCreditPlayerKill(unit) { const p = aiRoster?.[unit.aiId]; if (!p) return; aiReward(p, {faction:profile.faction, heavy:pilotLevel() >= 10, type:hull}); aiCollect(p, {hunter:true}); }
-function aiSafeSpot(unit, o) { return !(maps[sector].base && maps[sector].base.faction !== unit.faction && distance(o, maps[sector].base) < (unit.style === 'harcias' ? 720 : 830)); } // az idegen anyahajó lövegei elől kitérnek
+function aiSafeSpot(unit, o) { if (piacVed(o) && (o === player || o.aiId !== undefined) && unit.style !== 'harcias' && !(o.bunos > elapsed)) return false; // a feketepiacnál csak a harcias mer vásárlót támadni
+  return !(maps[sector].base && maps[sector].base.faction !== unit.faction && distance(o, maps[sector].base) < (unit.style === 'harcias' ? 720 : 830)); } // az idegen anyahajó lövegei elől kitérnek
 function aiCanHunt(unit) { // a játékos is csak egy pilóta; a saját anyahajója körében védett (a harcias a zöld kör széléig bemerészkedik), és a nála 10 szinttel nagyobb nem bántja
   const base = maps[sector].base; if (!(player.hp > 0) || playerCloak || isAlly(unit) || player.invuln > elapsed || mode !== 'play') return false;
   return !(base && base.faction === profile.faction && distance(player, base) < (unit.style === 'harcias' ? 720 : baseRange)) && unit.level <= pilotLevel() + 10;

@@ -3145,6 +3145,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
   if (target.worldBoss) worldBossTally(target, damage, fromPlayer || credit);
   target.hitAt = elapsed;
   if (target.aiId !== undefined) target.hurtBy = fromPlayer ? player : damageSource || target.hurtBy;
+  piacBun(fromPlayer ? player : damageSource, target);
   if (target.armor > 0) damage *= 1 - target.armorCut; // páncélmodul: %-os csökkentés, amíg van páncél
   sndFoeHit(target, fromPlayer, damage);
   // a pajzs fogja fel először a sebzést, utána a páncél (gépi pilótáknál), végül az élet
@@ -3325,7 +3326,7 @@ function freeSpot(margin) {
   const base = maps[sector]?.base;
   for (let k=0;k<20;k++) {
     const spot = {x:margin+Math.random()*(width-margin*2), y:margin+Math.random()*(height-margin*2)};
-    if (!base || distance(spot, base) > 560) return spot;
+    if ((!base || distance(spot, base) > 560) && !palyaTiltott(spot)) return spot;
   }
   return {x:margin, y:margin};
 }
@@ -3387,7 +3388,7 @@ function farSpot(min = 650) {
   const base = maps[sector].base;
   for (let i = 0; i < 40; i++) {
     const spot = {x:80 + Math.random() * (width - 160), y:80 + Math.random() * (height - 160)};
-    if ((!base || distance(spot, base) > 1050) && (!player || distance(spot, player) > min)) return spot;
+    if ((!base || distance(spot, base) > 1050) && !palyaTiltott(spot, true) && (!player || distance(spot, player) > min)) return spot;
   }
   return {x:80 + Math.random() * (width - 160), y:80 + Math.random() * (height - 160)};
 }
@@ -3467,6 +3468,7 @@ function seedSector() {
   aiReconcile(true);
   for (let i=0;i<14;i++) drops.push({x:width*.12+i*width*.055,y:height/2+Math.sin(i*2.7+sector)*height*.3,amount:i%2 ? 0 : 2,box:Boolean(i%2),mineral:maps[sector].mineral});
   if (maps[sector].base) drops = drops.filter(drop => distance(drop, maps[sector].base) > 560);
+  drops = drops.filter(drop => !palyaTiltott(drop));
   scatterBonusBoxes(40);
   // Kalózládák a Törmelékövben és a Vörös Határban, Csillagláda ritkán bárhol
   const pirates = maps[sector].name==='Kalózfészek' ? 8 : Math.min(danger()+1, 6)*(danger()>=1 ? 1 : 0);
