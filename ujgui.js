@@ -364,7 +364,7 @@
         const uj = alarm.hidden || attacker !== by; attacker = by; if (alarm.hidden) alarm.hidden = false;
         let n = by.name || by.title || ''; try { if (!n) n = models[by.type]?.name || ''; } catch (e) {}
         if (alarm._n !== n) { alarm._n = n; alarm.querySelector('small').textContent = n; }
-        if (layout || uj) { const h = document.querySelector('header')?.getBoundingClientRect(), wb = $id('wb-bar'), wr = wb && !wb.hidden ? wb.getBoundingClientRect() : null; alarm.style.top = (Math.max(h ? h.bottom : 60, wr && wr.height ? wr.bottom : 0) + 6) + 'px'; }
+        if (layout || uj) { const h = document.querySelector('header')?.getBoundingClientRect(), also = [$id('wb-bar'), $id('titan-bar')].map(e => e && !e.hidden ? e.getBoundingClientRect().bottom : 0); alarm.style.top = (Math.max(h ? h.bottom : 60, ...also) + 6) + 'px'; }
       } else if (!alarm.hidden) alarm.hidden = true;
     }
     const fmtN = v => { try { return fmt(v); } catch (e) { return String(v); } };

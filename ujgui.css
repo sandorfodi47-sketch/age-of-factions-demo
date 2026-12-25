@@ -133,7 +133,7 @@ body.ujgui #weapon-slots button.armed{background-image:url(icons/ui/alap/kijelol
 body.ujgui #weapon-slots .cd{inset:8%!important}
 body.ujgui #weapon-slots button,body.ujgui #weapon-slots button.armed,body.ujgui #slot-page,body.ujgui #ug-gear{background-color:transparent!important}
 /* Sanyi: a boss-kör sávja felülre, középre (ne a gyorssávra) */
-body.ujgui #wb-bar{top:10px!important;bottom:auto!important}
+body.ujgui #titan-bar{top:10px;bottom:auto}body.ujgui #wb-bar{top:10px!important;bottom:auto!important}
 /* a hatszög-képek eredeti arányban (nem nyújtva) */
 body.ujgui #weapon-slots button,body.ujgui #slot-page,body.ujgui #ug-gear{background-size:contain!important;background-position:center!important}
 
@@ -174,7 +174,7 @@ body.ujgui #ug-menu .mh:hover,body.ujgui #ug-menu .mh.active-tab,body.ujgui #ug-
 /* rakétalista: sebzés NPC és pilóta ellen a név alatt */
 #slot-picker span em{display:block;font:600 11px system-ui;font-style:normal;color:#9fb6cc;margin-top:1px;white-space:nowrap}
 /* világboss-sáv: halvány szürkés háttér és keret, hogy a szöveg olvasható legyen a világos háttér előtt is */
-body.ujgui #wb-bar{background:rgba(10,16,28,.72);border:1px solid #9fb6cc44;border-radius:10px;padding:6px 12px 7px;box-shadow:0 4px 18px #0008;backdrop-filter:blur(2px)}
+body.ujgui :is(#wb-bar,#titan-bar){background:rgba(10,16,28,.72);border:1px solid #9fb6cc44;border-radius:10px;padding:6px 12px 7px;box-shadow:0 4px 18px #0008;backdrop-filter:blur(2px)}
 
 /* Hol vagy: a radar alatt, két sorban */
 #ug-radar-wrap #hud-where{display:flex;flex-direction:column;align-items:center;gap:1px;margin-top:4px;padding:3px 10px;border:1px solid #ffe08a55;border-radius:10px;background:#0a1626cc;font:700 11px ui-monospace,Consolas,monospace;color:#c9d6e3;text-shadow:0 1px 3px #000;white-space:nowrap}

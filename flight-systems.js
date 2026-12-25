@@ -3568,7 +3568,7 @@ function damageUnit(target,damage,credit,fromPlayer=false) {
     } else { profile.pilotKills++; gainMerit(Math.round((target.heavy ? 300 : 150)*resz), target.heavy ? 100 : 50); }
     let [coins, star] = own ? [0, 0] : killReward(target, enemyPilot);
     if (resz<1) { coins = Math.round(coins*resz); star = csapatKerek(star*resz); }
-    if (target.titan) { coins += 60000; star += 150; placeChest('star', target.x - 30, target.y); placeChest('star', target.x + 30, target.y + 20); titanBar(null); notify('🏆 Legyőzted a titánt: ' + target.title + '! Hatalmas zsákmány'); }
+    if (target.titan) { coins += 60000; star += 150; placeChest('star', target.x - 30, target.y); placeChest('star', target.x + 30, target.y + 20); notify('🏆 Legyőzted a titánt: ' + target.title + '! Hatalmas zsákmány'); }
     if (target.elite) { coins += 25000; star += 60; placeChest('star', target.x-20, target.y); notify('Legyőzted: ' + target.name + '! Óriási zsákmány'); }
     if (target.faction===undefined) coins = Math.round(coins*(1+skillBonus('greed')));
     const relicText = models[target.type]?.eventBeast ? gainRelic(models[target.type].eventBeast, [0,1,2,5,25][models[target.type].eventRank]) : '';
@@ -4013,7 +4013,7 @@ function titanStep(unit, dt) {
   if (unit.stage === 2 && frac < .33) { unit.stage = 3; unit.shield = Math.max(unit.shield, unit.maxShield * .6); titanEscorts(unit, 4); notify('⚠ ' + unit.title + ' utolsó erejével tör rád!'); burst(unit.x, unit.y, model.color, 60); }
   // otthagyva visszagyógyul
   if (elapsed - unit.hurtAt > 12 && !engaged) { unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * .005 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + unit.maxShield * .02 * dt); }
-  titanBar(engaged || d < 1200 ? unit : null);
+  if (engaged || d < 1200) titanKozel = unit; else if (titanKozel === unit) titanKozel = null;
   const rage = unit.stage === 3 ? 1.45 : unit.stage === 2 ? 1.2 : 1;
   const aim = bearing(unit, engaged ? player : unit.home);
   unit.angle = aim;
@@ -4071,20 +4071,27 @@ function drawTitanFx(g) {
   }
 }
 // a gyorsgombsáv fölött a titán élet- és pajzscsíkja
-let titanBarNode = null;
+// Boss-csík felül, ugyanolyan, mint a világbossé (Sanyi 2026-12-25: „fentre kellene, mindenféle bossnak, mikor támadom”)
+let titanBarNode = null, titanKozel = null; // titanKozel: a közeli titán, a titanStep állítja
+function bossE(unit) { return !!unit && unit.faction === undefined && !unit.worldBoss && !!(unit.titan || unit.roamBoss || models[unit.type]?.boss || unit.rank >= 4); }
+function bossCsik() { // a hudFrame hívja: a támadott boss, különben a közeli titán
+  const tamad = selected?.hp > 0 && bossE(selected) && (autoFire || selected.hp < (selected.maxHp || 0) || (selected.shield || 0) < (selected.maxShield || 0)) ? selected : null;
+  titanBar(tamad || (titanKozel && targets.includes(titanKozel) ? titanKozel : null));
+}
 function titanBar(unit) {
   if (!titanBarNode) {
     if (!unit) return;
     titanBarNode = document.createElement('div'); titanBarNode.id = 'titan-bar';
-    titanBarNode.innerHTML = '<b></b><div class="tb-s"><i></i></div><div class="tb-h"><i></i></div>';
+    titanBarNode.innerHTML = '<b></b><div class="wb-hp"><i class="s"></i><i class="h"></i><em></em></div>';
     document.body.append(titanBarNode);
   }
-  if (!unit || unit.hp <= 0 || mode !== 'play') { titanBarNode.hidden = true; return; }
-  titanBarNode.hidden = false;
-  const foot = document.querySelector('footer')?.getBoundingClientRect(); if (foot) titanBarNode.style.bottom = Math.round(innerHeight - foot.top + 10) + 'px';
-  titanBarNode.querySelector('b').textContent = unit.title + ' · ' + ['', 'I.', 'II.', 'III.'][unit.stage] + ' szakasz';
-  titanBarNode.querySelector('.tb-h i').style.width = (unit.hp / unit.maxHp * 100).toFixed(1) + '%';
-  titanBarNode.querySelector('.tb-s i').style.width = (unit.shield / unit.maxShield * 100).toFixed(1) + '%';
+  const n = titanBarNode, nincs = !unit || unit.hp <= 0 || mode !== 'play'; if (n.hidden !== nincs) n.hidden = nincs; if (nincs) return;
+  const mp = unit.maxShield || 0, k = unit.scale || 1, max = unit.maxHp || unit.hp;
+  ir(n.querySelector('b'), '⚠ ' + (unit.title || models[unit.type].name) + (unit.titan ? ' · ' + ['', 'I.', 'II.', 'III.'][unit.stage] + ' szakasz' : ''));
+  stil(n.querySelector('.h'), 'width', (unit.hp / max * 100).toFixed(1) + '%');
+  stil(n.querySelector('.s'), 'width', (mp ? (unit.shield || 0) / mp * 100 : 0).toFixed(1) + '%');
+  ir(n.querySelector('em'), fmt(Math.ceil((unit.hp + (unit.shield || 0)) * k)) + ' / ' + fmt(Math.round((max + mp) * k)));
+  const wb = wbBarNode && !wbBarNode.hidden ? wbBarNode.offsetHeight + 16 : 10; if (n._top !== wb) { n._top = wb; n.style.top = wb + 'px'; } // ha a világboss csíkja is kint van, alá kerül
 }
 // ===== Világboss: Ősi Leviatán (Sanyi kérése) =====
 // Ritkán jelenik meg. Élete óriási (kijelezve 100–300 millió), a sebzése kicsi. Mindenki odarepül és lövi:

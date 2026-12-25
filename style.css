@@ -351,13 +351,6 @@ h2{font-size:var(--fs3)}
 @media (orientation:portrait) and (any-pointer:coarse){#zoom-bar{display:none}}
 
 /* Titán csíkja a gyorsgombsáv fölött */
-#titan-bar{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:min(460px,60vw);z-index:6;pointer-events:none;text-align:center;font-weight:700;color:#ffe7c2;text-shadow:0 1px 3px #000}
-#titan-bar b{display:block;font-size:14px;letter-spacing:.06em;margin-bottom:3px}
-#titan-bar div{height:7px;background:#0008;border:1px solid #ffffff30;border-radius:4px;overflow:hidden;margin-top:2px}
-#titan-bar .tb-h{height:11px}
-#titan-bar i{display:block;height:100%;width:100%;transition:width .2s}
-#titan-bar .tb-s i{background:#4aa8ff}
-#titan-bar .tb-h i{background:linear-gradient(90deg,#ff3b3b,#ff9a3c)}
 
 /* Szárnysegéd fül */
 .pet-panel{display:grid;gap:8px;max-width:640px}
@@ -451,14 +444,14 @@ h2{font-size:var(--fs3)}
 #target-panel>div{flex:1;min-width:0}
 #target-panel .tbar{width:100%}
 /* Világboss csík: a gyorsgombsáv fölött, milliós élettel, saját részeddel és a legjobb sebzőkkel */
-#wb-bar{position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:min(560px,70vw);z-index:6;pointer-events:none;text-align:center;color:#dff6ff;text-shadow:0 1px 3px #000;font-weight:700}
-#wb-bar[hidden]{display:none}
-#wb-bar b{display:block;color:#9be8ff;letter-spacing:.04em}
-#wb-bar .wb-hp{position:relative;height:16px;margin:4px 0 3px;background:#0b1622;border:1px solid #5ad1ff88;overflow:hidden}
-#wb-bar .wb-hp i{position:absolute;left:0;display:block;transition:width .2s}
-#wb-bar .wb-hp .h{top:4px;bottom:0;background:linear-gradient(90deg,#2fd46a,#7dff9a)}
-#wb-bar .wb-hp .s{top:0;height:4px;background:#5aa8ff}
-#wb-bar .wb-hp em{position:absolute;inset:0;font:700 11px/16px ui-monospace,monospace;font-style:normal;color:#fff}
+:is(#wb-bar,#titan-bar){position:fixed;bottom:122px;left:50%;transform:translateX(-50%);width:min(560px,70vw);z-index:6;pointer-events:none;text-align:center;color:#dff6ff;text-shadow:0 1px 3px #000;font-weight:700}
+:is(#wb-bar,#titan-bar)[hidden]{display:none}
+:is(#wb-bar,#titan-bar) b{display:block;color:#9be8ff;letter-spacing:.04em}
+:is(#wb-bar,#titan-bar) .wb-hp{position:relative;height:16px;margin:4px 0 3px;background:#0b1622;border:1px solid #5ad1ff88;overflow:hidden}
+:is(#wb-bar,#titan-bar) .wb-hp i{position:absolute;left:0;display:block;transition:width .2s}
+:is(#wb-bar,#titan-bar) .wb-hp .h{top:4px;bottom:0;background:linear-gradient(90deg,#2fd46a,#7dff9a)}
+:is(#wb-bar,#titan-bar) .wb-hp .s{top:0;height:4px;background:#5aa8ff}
+:is(#wb-bar,#titan-bar) .wb-hp em{position:absolute;inset:0;font:700 11px/16px ui-monospace,monospace;font-style:normal;color:#fff}
 #wb-bar small{display:block;font-size:var(--fs1);color:#ffe08a}
 #wb-bar ol{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;margin:3px 0 0;padding:0;list-style:none;font-size:var(--fs1)}
 #wb-bar ol li{counter-increment:wb}

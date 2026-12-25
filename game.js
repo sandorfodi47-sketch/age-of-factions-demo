@@ -343,6 +343,7 @@ function hudFrame() {
     if (t.armorMax) { stil($('target-armor'), 'width', (t.armor / t.armorMax * 100) + '%'); ir($('target-armor-text'), Math.ceil(t.armor) + ' / ' + t.armorMax); }
     if (maxShield) { stil($('target-shield'), 'width', ((t.shield || 0) / maxShield * 100) + '%'); ir($('target-shield-text'), num(t.shield || 0) + ' / ' + num(maxShield)); }
   }
+  bossCsik();
   slotCooldowns();
   const hol = u => 'X ' + Math.round(u.x / 10) + ' · Y ' + Math.round(u.y / 10), cel = terkepJelMost(), rc = $('radar-coords'), sor = hol(player) + (cel ? '>' + hol(cel) + cel.ok : '');
   if (rc.dataset.sor !== sor) { rc.dataset.sor = sor; rc.classList.toggle('auto', !!cel); rc.classList.toggle('nem', !!cel && !cel.ok); if (cel) rc.innerHTML = hol(player) + robotFej + '<b>' + hol(cel) + '</b>'; else rc.textContent = hol(player); }
@@ -350,7 +351,7 @@ function hudFrame() {
 
 function setMode(state) {
   mode = state;
-  if (state !== 'play' && typeof wbBarNode !== 'undefined' && wbBarNode) wbBarNode.hidden = true; // szünetben a világboss-sáv ne takarja a menüt
+  if (state !== 'play' && typeof wbBarNode !== 'undefined' && wbBarNode) wbBarNode.hidden = true; if (state !== 'play' && typeof titanBarNode !== 'undefined' && titanBarNode) titanBarNode.hidden = true; // szünetben a világboss-sáv ne takarja a menüt
   $('overlay').hidden = state === 'play';
   if (state !== 'play') window.refreshLobby?.();
   $('pause').disabled = state !== 'play';
