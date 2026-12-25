@@ -1757,6 +1757,8 @@ function itemInfo(icon, name, rows) {
   const close = document.createElement('button'); close.type = 'button'; close.className = 'info-x'; close.textContent = '✕'; close.title = 'Bezárás'; close.setAttribute('aria-label', 'Bezárás'); close.addEventListener('click', () => box.remove()); box.append(close);
   (document.querySelector('dialog[open]') || document.body).append(box);
 }
+// amennyit egy darab a mostani hajón valójában ad (Sanyi 2026-12-25: a tárgy száma csak erősség, nem a tényleges sebzés)
+function egyDarab(key) { const g = window.PD?.gain?.(key); return g ? [['A hajódon egy darab', g]] : []; }
 // a tárgyak adatai az info ablakhoz
 function itemStats(key) {
   const sec = n => String(Math.round(n * 100) / 100).replace('.', ',') + ' mp', cad = models[hull]?.cadence || .15;
@@ -1776,9 +1778,9 @@ function itemStats(key) {
   if (m) return [['Fajta', 'akna'], ['Hatás', m.text], ['Élettartam', '18 mp'], ['Lerakás után', sec(.65 * mineCoolMult()) + ' várakozás']];
   const e = equipByKey[key];
   if (e) return e.kind === 'laser'
-    ? [['Fajta', 'lézerágyú'], ['Sebzés', String(e.power)], ...(e.pvp ? [['Pilóták ellen', String(e.pvp)]] : []), ...(e.alien ? [['Szörnyek ellen', '+' + Math.round((e.alien - 1) * 100) + '%']] : []), ['Lövésidő', sec(cad) + ' (a hajód üteme)'], ['Van', String(profile.items[key] || 0)]]
-    : e.shield ? [['Fajta', 'pajzsgenerátor'], ['Pajzs', fmt(e.shield)], ['Elnyelés', Math.round(e.absorb * 100) + '% (ennyit fog fel a találatból)'], ['Visszatöltés', 'ha 3,3 mp-ig nem ér találat'], ['Van', String(profile.items[key] || 0)]]
-    : [['Fajta', 'hajtómű'], ['Sebesség', '+' + e.speed], ['Van', String(profile.items[key] || 0)]];
+    ? [['Fajta', 'lézerágyú'], ['Erősség', String(e.power)], ...egyDarab(key), ...(e.pvp ? [['Pilóták ellen', String(e.pvp)]] : []), ...(e.alien ? [['Szörnyek ellen', '+' + Math.round((e.alien - 1) * 100) + '%']] : []), ['Lövésidő', sec(cad) + ' (a hajód üteme)'], ['Van', String(profile.items[key] || 0)]]
+    : e.shield ? [['Fajta', 'pajzsgenerátor'], ['Erősség', fmt(e.shield)], ...egyDarab(key), ['Elnyelés', Math.round(e.absorb * 100) + '% (ennyit fog fel a találatból)'], ['Visszatöltés', 'ha 3,3 mp-ig nem ér találat'], ['Van', String(profile.items[key] || 0)]]
+    : [['Fajta', 'hajtómű'], ['Erősség', String(e.speed)], ...egyDarab(key), ['Van', String(profile.items[key] || 0)]];
   const fixed = {
     bomb:[['Fajta', 'bomba'], ['Sebzés', '4 minden közeli ellenfélnek'], ['Sugár', '135']],
     ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [['Fajta', f.what === 'hp' ? 'élettöltő' : 'pajzstöltő'], ['Hatás', fixText(k) + ', azonnal'], ...(f.cool ? [['Újratöltés', f.cool + ' mp (a II. és a III. közös)']] : [])]])),
@@ -2292,25 +2294,25 @@ function notify(message) {
 
 // ===== Felszerelés: lézerek és generátorok a hajó helyein (TERV 5/g) =====
 const equipItems = [
-  {key:'laser1', kind:'laser', name:'Szikra I', power:65, price:5000, text:'65 sebzés'},
-  {key:'needle', kind:'laser', name:'Tüske', power:60, pvp:70, price:20000, text:'60 szörny ellen · 70 pilóta ellen'},
-  {key:'hunt1', kind:'laser', name:'Vadászsugár I', power:130, pvp:85, price:25000, text:'130 szörny ellen · 85 pilóta ellen'},
-  {key:'laser2', kind:'laser', name:'Szikra II', power:140, price:125000, text:'140 sebzés'},
-  {key:'hunt2', kind:'laser', name:'Vadászsugár II', power:145, pvp:90, price:150000, text:'145 szörny ellen · 90 pilóta ellen'},
-  {key:'medlaser', kind:'laser', name:'Javító lézer', power:20, heal:1, price:40000, text:'20 sebzés · Javító töltettel a csapattársat gyógyítja'},
-  {key:'laser3', kind:'laser', name:'Szikra III', power:175, alien:1.15, crystals:5000, text:'175 sebzés · szörnyek ellen +15%'},
-  {key:'engine1', kind:'gen', name:'Hajtómű I', speed:2, price:1000, text:'+2 sebesség'},
-  {key:'engine2', kind:'gen', name:'Hajtómű II', speed:3, price:2000, text:'+3 sebesség'},
-  {key:'engine3', kind:'gen', name:'Hajtómű III', speed:4, price:4000, text:'+4 sebesség'},
-  {key:'engine4', kind:'gen', name:'Hajtómű IV', speed:5, price:8000, text:'+5 sebesség'},
-  {key:'engine5', kind:'gen', name:'Hajtómű V', speed:7, crystals:500, text:'+7 sebesség'},
-  {key:'engine6', kind:'gen', name:'Hajtómű VI', speed:10, crystals:1000, text:'+10 sebesség'},
-  {key:'shield1', kind:'gen', name:'Pajzsgenerátor I', shield:1000, absorb:.6, price:4000, text:'1000 pajzs · 60% elnyelés'},
-  {key:'shield2', kind:'gen', name:'Pajzsgenerátor II', shield:2000, absorb:.7, price:8000, text:'2000 pajzs · 70% elnyelés'},
-  {key:'shield3', kind:'gen', name:'Pajzsgenerátor III', shield:5000, absorb:.75, price:128000, text:'5000 pajzs · 75% elnyelés'},
-  {key:'shield4', kind:'gen', name:'Pajzsgenerátor IV', shield:10000, absorb:.85, crystals:5000, text:'10 000 pajzs · 85% elnyelés'},
-  {key:'shield5', kind:'gen', name:'Pajzsgenerátor V', shield:15000, absorb:.88, crystals:10000, text:'15 000 pajzs · 88% elnyelés'},
-  {key:'shield6', kind:'gen', name:'Pajzsgenerátor VI', shield:20000, absorb:.9, crystals:20000, text:'20 000 pajzs · 90% elnyelés'}
+  {key:'laser1', kind:'laser', name:'Szikra I', power:65, price:5000, text:'65 erősség'},
+  {key:'needle', kind:'laser', name:'Tüske', power:60, pvp:70, price:20000, text:'60 erősség szörny ellen · 70 pilóta ellen'},
+  {key:'hunt1', kind:'laser', name:'Vadászsugár I', power:130, pvp:85, price:25000, text:'130 erősség szörny ellen · 85 pilóta ellen'},
+  {key:'laser2', kind:'laser', name:'Szikra II', power:140, price:125000, text:'140 erősség'},
+  {key:'hunt2', kind:'laser', name:'Vadászsugár II', power:145, pvp:90, price:150000, text:'145 erősség szörny ellen · 90 pilóta ellen'},
+  {key:'medlaser', kind:'laser', name:'Javító lézer', power:20, heal:1, price:40000, text:'20 erősség · Javító töltettel a csapattársat gyógyítja'},
+  {key:'laser3', kind:'laser', name:'Szikra III', power:175, alien:1.15, crystals:5000, text:'175 erősség · szörnyek ellen +15%'},
+  {key:'engine1', kind:'gen', name:'Hajtómű I', speed:2, price:1000, text:'2 erősség'},
+  {key:'engine2', kind:'gen', name:'Hajtómű II', speed:3, price:2000, text:'3 erősség'},
+  {key:'engine3', kind:'gen', name:'Hajtómű III', speed:4, price:4000, text:'4 erősség'},
+  {key:'engine4', kind:'gen', name:'Hajtómű IV', speed:5, price:8000, text:'5 erősség'},
+  {key:'engine5', kind:'gen', name:'Hajtómű V', speed:7, crystals:500, text:'7 erősség'},
+  {key:'engine6', kind:'gen', name:'Hajtómű VI', speed:10, crystals:1000, text:'10 erősség'},
+  {key:'shield1', kind:'gen', name:'Pajzsgenerátor I', shield:1000, absorb:.6, price:4000, text:'1000 erősség · 60% elnyelés'},
+  {key:'shield2', kind:'gen', name:'Pajzsgenerátor II', shield:2000, absorb:.7, price:8000, text:'2000 erősség · 70% elnyelés'},
+  {key:'shield3', kind:'gen', name:'Pajzsgenerátor III', shield:5000, absorb:.75, price:128000, text:'5000 erősség · 75% elnyelés'},
+  {key:'shield4', kind:'gen', name:'Pajzsgenerátor IV', shield:10000, absorb:.85, crystals:5000, text:'10 000 erősség · 85% elnyelés'},
+  {key:'shield5', kind:'gen', name:'Pajzsgenerátor V', shield:15000, absorb:.88, crystals:10000, text:'15 000 erősség · 88% elnyelés'},
+  {key:'shield6', kind:'gen', name:'Pajzsgenerátor VI', shield:20000, absorb:.9, crystals:20000, text:'20 000 erősség · 90% elnyelés'}
 ];
 // Sanyi 2026-12-16: a lézerekből mindegyik 1 darab, a saját színével; a lézerek sora maga a fokozat
 // (Szikra I szürke → Tüske zöld → Vadászsugár I kék → Szikra II lila → Vadászsugár II piros → Szikra III arany), a Javító lézer külön, zöld.

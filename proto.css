@@ -80,6 +80,7 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .sb.hb q{quotes:none;color:#fff;font-weight:700;text-align:right;white-space:nowrap}
 #p .sb.hb em{color:#19ff5a;font-weight:800;font-size:1.12em;white-space:nowrap}
 #p .hbn strong{color:#19ff5a}
+#p .ibox .ig b,#p b.gp{color:#63f08c;white-space:nowrap}
 #p .sb.hb small{color:#8fdca6;white-space:nowrap;font:700 13px system-ui;letter-spacing:normal;text-align:right}
 #p .sb.hb small.mn{color:#ff7a7a}
 #p .hbn{margin:2px 0 8px;font-size:13px;color:#a9bacb}

@@ -21,12 +21,35 @@ window.PD = (() => {
   function max() { const L = ships(); for (const f of ['hp', 'sh', 'sp', 'dm']) MAX[f] = Math.max(...L.map(x => x[f])); return MAX; }
   // A hajó tényleges értékei most (Sanyi 2026-12-25): „a”: a hajó magában, „v”: a felszerelt modulokkal, drónokkal, alakzattal és képzéssel együtt.
   // Ugyanazokkal a képletekkel számol, mint a játék; a nem használt saját hajónál a mentett felszerelés másolatával.
+  // lézer: sebzés másodpercenként ×1 cellával (a tár újratöltését a játék a lövések sebzésével kiegyenlíti)
+  const dps = (d, k) => Math.round(d / (models[k].cadence || .15) * 10) / 10;
+  // amennyit egy darab a tárgyból valójában ad: a játék saját képlete a tárggyal és nélküle, másolaton számolva.
+  // Ha már fent van (vagy tele a hely), egy lent lévő darabhoz mér. at: {k: hajó, ci: konfiguráció, dr: drón sorszáma}
+  function gain(key, at = {}) {
+    const e = equipByKey[key]; if (!e) return '';
+    const oh = hull, oc = profile.config, oi = profile.items, k = at.k || hull, ci = at.ci ?? Math.max(0, cfgNo() - 1);
+    const set = loadouts()[ci].ships, had = set[k], d = at.dr == null ? null : drones()[at.dr], di = d?.items; let g = 0;
+    try {
+      hull = k; profile.config = ci + 1; profile.items = {...oi, [key]:(oi[key] || 0) + 1000};
+      set[k] = had ? JSON.parse(JSON.stringify(had)) : {lasers:[], gens:[], drives:[], cpus:[]};
+      if (d) d.items = [...di];
+      const list = d ? d.items : gearList(gearOf(k), key), cap = d ? droneTypes[d.type].slots : slotsFor(k, key);
+      const mer = () => e.kind === 'laser' ? laserDamage() / (models[k].cadence || .15) : e.shield ? shieldCapacity() : shipSpeed();
+      const i = list.indexOf(key); if (i >= 0) list.splice(i, 1); else if (list.length >= cap) list.pop();
+      const nelkul = mer(); list.push(key); g = mer() - nelkul;
+    } finally { hull = oh; profile.config = oc; profile.items = oi; if (d) d.items = di; if (had) set[k] = had; else delete set[k]; }
+    const r = e.shield ? Math.round(g) : Math.round(g * 10) / 10;
+    return '+' + r.toLocaleString('hu-HU') + (e.kind === 'laser' ? ' sebzés/mp' : e.shield ? ' pajzs' : ' sebesség');
+  }
+  let dockAt = {};
+  // a Szerelődokk kártyájához: a tárgy neve alapján, a mutatott hajón és konfigurációban (vagy a kijelölt drónban)
+  function gainOf(name, dr) { const b = BY[name]; return b?.key && equipByKey[b.key] ? gain(b.key, {...dockAt, dr}) : ''; }
   function stat(k) {
-    const m = models[k], a = {hp:m.hp, ar:0, ca:Math.max(100, Math.round(m.hp * 2 / 50) * 50), sh:Math.round(m.shield * .3), sp:Math.round(m.speed * shipPace), dm:m.damage * .3};
+    const m = models[k], a = {hp:m.hp, ar:0, ca:Math.max(100, Math.round(m.hp * 2 / 50) * 50), sh:Math.round(m.shield * .3), sp:Math.round(m.speed * shipPace), dm:dps(m.damage * .3, k)};
     if (!owns(k)) return {a, v:{...a}, own:false};
     const old = hull, set = activeLoadout().ships, had = set[k]; let v;
     if (k !== old && had) set[k] = JSON.parse(JSON.stringify(had));
-    try { hull = k; v = {hp:maxHp(), ar:armorPoints(k), ca:cargoCap(), sh:shieldCapacity(), sp:Math.round(shipSpeed()), dm:laserDamage()}; }
+    try { hull = k; v = {hp:maxHp(), ar:armorPoints(k), ca:cargoCap(), sh:shieldCapacity(), sp:Math.round(shipSpeed()), dm:dps(laserDamage(), k)}; }
     finally { hull = old; if (k !== old) { if (had) set[k] = had; else delete set[k]; } }
     return {a, v, own:true};
   }
@@ -70,7 +93,7 @@ window.PD = (() => {
   let BY = {}; // név → {kind, key/level/index}
   function reg(name, kind, tier, file, ref) { BY[name] = {kind, ...ref}; return [name, kind, tier, file]; }
   function dock(k, ci) {
-    gearStart(); BY = {};
+    gearStart(); BY = {}; dockAt = {k, ci};
     const IT = {}, ITF = {}, STASH = {}, put = ([n, kind, tier, file]) => { IT[n] = [kind, Math.max(1, Math.min(6, tier || 1))]; ITF[n] = file; return n; };
     const cfgs = loadouts();
     const gear = cfgs[ci].ships[k] ? (cfgNo() === ci + 1 ? gearOf(k) : cfgs[ci].ships[k]) : (cfgNo() === ci + 1 ? gearOf(k) : {lasers:[], gens:[], drives:[], cpus:[]});
@@ -301,7 +324,7 @@ window.PD = (() => {
     x.nt = !!(useRow(ic) || /^form_/.test(ic)) && !/(^|\s)(I|II|III|IV|V|VI)(\s|$)/.test(name); // aminek nincs fokozata, arra nem írunk római számot
     return x;
   }
-  const rowsText = rows => (rows || []).filter(r => r && r[1] !== '' && r[1] != null).map(r => r[0] + ': ' + r[1]).join(' · ');
+  const rowsText = rows => (rows || []).filter(r => r && r[1] !== '' && r[1] != null).map(r => r[0] + ': ' + (r[0] === 'A hajódon egy darab' ? '<b class="gp">' + r[1] + '</b>' : r[1])).join(' · ');
   // a játék saját lapjait (Bolt, Ércraktár) a háttérben felépíttetjük, és a kártyáikat átvesszük – így minden ár, darabszám és vétel a játéké
   // a Bolt szűrői a vázlat szerint néhány fő csoport (nem minden szakasz külön gomb)
   // Fogyóeszközök sorai (Sanyi 2026-12-24: „ha már van élet, külön sor legyen a pajzs”): [szűrő, cím, cikkek a sor rendjében]
@@ -360,7 +383,7 @@ window.PD = (() => {
   }
   function raktar() {
     const fel = [];
-    for (const e of equipItems) { const n = profile.items[e.key] || 0; if (n > 0) fel.push(mk(e.name, 'eq_' + e.key, n, {kind:e.kind === 'laser' ? 'Lézer' : isDrive(e.key) ? 'Hajtómű' : 'Pajzsgenerátor', desc:e.text + ' · szabad: ' + Math.max(0, freeItems(e.key)) + ' · beszerelni a Szerelődokkban', sell:() => notify(sellEquip(e)), sellText:sellText(e.price, e.crystals)})); }
+    for (const e of equipItems) { const n = profile.items[e.key] || 0; if (n > 0) fel.push(mk(e.name, 'eq_' + e.key, n, {kind:e.kind === 'laser' ? 'Lézer' : isDrive(e.key) ? 'Hajtómű' : 'Pajzsgenerátor', desc:e.text + ' · a hajódon egy darab: <b class="gp">' + gain(e.key) + '</b> · szabad: ' + Math.max(0, freeItems(e.key)) + ' · beszerelni a Szerelődokkban', sell:() => notify(sellEquip(e)), sellText:sellText(e.price, e.crystals)})); }
     if (profile.launcher) fel.push(mk(lName(profile.launcher, launcherTier()), 'launcher' + profile.launcher + (launcherTier() > 1 ? '_f' + launcherTier() : ''), 1, {kind:'Rakétavető', tier:launcherTier(), desc:'beszerelve'}));
     for (const [l, f] of profile.spareLaunchers || []) fel.push(mk(lName(l, f), 'launcher' + l + (f > 1 ? '_f' + f : ''), 1, {kind:'Rakétavető', tier:f, desc:'a Raktárban'}));
     for (const c of cpuList) if (profile.cpu?.[c.key]) fel.push(mk(c.name, 'cpu_' + c.key, 1, {kind:'Processzor', tier:CPUT[c.key] || 4, desc:(c.text || '') + (cpuOn(c.key) ? ' · beszerelve' : ' · a Raktárban')}));
@@ -443,5 +466,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, gain, gainOf, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();
