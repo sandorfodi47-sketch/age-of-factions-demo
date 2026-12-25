@@ -4838,12 +4838,7 @@ function buildSystems() {
           info:[['Fokozat',f+'. · '+tierNames[f-1]],['Egyszerre',l.size+' rakéta'],['Töltés',(level===1?'5':'4')+' mp'],['Rakétasebzés',f>1?'+'+Math.round((tierMult[f-1]-1)*100)+'%':'alap'],['Mit lő','sorozatrakétákat'],['A régi','a tartalékba kerül, eladható 75%-ért'],['Most',profile.launcher?launcherName(profile.launcher,launcherTier()):'nincs']],
           disabled:off,buy:()=>{ if (off) return; profile.credits-=price; profile.crystals-=crystals; swapLauncher(level,f); saveProfile(); notify(name+' felszerelve'); redraw(); }});
       }
-      if (profile.spareLaunchers?.length) { text(content,'h3','Tartalék rakétavetők'); grid=cardGrid(content); }
-      (profile.spareLaunchers||[]).forEach(([level,f],i)=>{ const [g,c]=launcherValue(level,f);
-        itemCard(grid,{tier:f,icon:'launcher'+level+(f>1?'_f'+f:''),name:launcherName(level,f),have:'tartalékban',info:[['Állapot','nincs felszerelve'],['Eladási ár','az ár 75%-a']],
-          ...(launchers[level].prem?{}:{sell:()=>{notify(sellLauncher(i));redraw();},sellText:sellText(g/sellRate,c/sellRate)}),
-          buy:()=>{ const old=[level,f]; profile.spareLaunchers.splice(i,1); swapLauncher(...old); saveProfile(); notify(launcherName(level,f)+' visszaszerelve'); redraw(); },single:true,action:'Felszerelés'});
-      });
+      // a tartalék rakétavetők a Raktárban vannak, a Boltban nem (Sanyi 2026-12-25)
       text(content,'h3','Lézerek (a szín a fokozat)');
       grid=cardGrid(content);
       const equipCard=item=>itemCard(grid,{icon:'eq_'+item.key,name:item.name,price:item.price||0,crystals:item.crystals||0,have:profile.items[item.key]||0,info:[['Fokozat',itemTier(item)+'. · '+tierNames[itemTier(item)-1]],...itemStats(item.key)],disabled:profile.credits<(item.price||0)||profile.crystals<(item.crystals||0),buy:()=>{notify(buyEquip(item));redraw();},

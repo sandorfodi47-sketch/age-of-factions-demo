@@ -419,7 +419,10 @@ window.PD = (() => {
     const fel = [];
     for (const e of equipItems) { const n = profile.items[e.key] || 0; if (n > 0) fel.push(mk(e.name, 'eq_' + e.key, n, {kind:e.kind === 'laser' ? 'Lézer' : isDrive(e.key) ? 'Hajtómű' : 'Pajzsgenerátor', desc:e.text + ' · a hajódon egy darab: <b class="gp">' + gain(e.key) + '</b> · szabad: ' + Math.max(0, freeItems(e.key)) + ' · beszerelni a Szerelődokkban', ...(e.prem ? {} : {sell:() => notify(sellEquip(e)), sellText:sellText(e.price, e.crystals)})})); }
     if (profile.launcher) fel.push(mk(lName(profile.launcher, launcherTier()), 'launcher' + profile.launcher + (launcherTier() > 1 ? '_f' + launcherTier() : ''), 1, {kind:'Rakétavető', tier:launcherTier(), desc:'beszerelve'}));
-    for (const [l, f] of profile.spareLaunchers || []) fel.push(mk(lName(l, f), 'launcher' + l + (f > 1 ? '_f' + f : ''), 1, {kind:'Rakétavető', tier:f, desc:'a Raktárban'}));
+    // fajtánként egy kártya, darabszámmal; a Ft-os nem adható el
+    const vt = {}; for (const [l, f] of profile.spareLaunchers || []) { const k = l + '_' + (f || 1); vt[k] = (vt[k] || 0) + 1; }
+    for (const [k, n] of Object.entries(vt)) { const [l, f] = k.split('_').map(Number), [g, c] = launcherValue(l, f);
+      fel.push(mk(lName(l, f), 'launcher' + l + (f > 1 ? '_f' + f : ''), n, {kind:'Rakétavető', tier:f, desc:'tartalékban · beszerelni a Szerelődokkban', ...(launchers[l].prem ? {} : {sell:() => { const i = (profile.spareLaunchers || []).findIndex(([a, b]) => a === l && (b || 1) === f); if (i >= 0) notify(sellLauncher(i)); }, sellText:sellText(g / sellRate, c / sellRate)})})); }
     for (const c of cpuList) if (profile.cpu?.[c.key]) fel.push(mk(c.name, 'cpu_' + c.key, 1, {kind:'Processzor', tier:CPUT[c.key] || 4, desc:(c.text || '') + (cpuOn(c.key) ? ' · beszerelve' : ' · a Raktárban')}));
     for (let n = 1; n < 5; n++) if (botVan(n)) fel.push(mk(rName(n), 'repbot' + n, 1, {kind:'Javítórobot', tier:n, desc:'a hajó életét javítja · teljes javítás ' + repairBots[n].time + ' mp · ' + (botNow() === repairBots[n] ? 'beszerelve' : 'a Raktárban')}));
     for (let n = 1; n < 5; n++) if (profile.mbot?.[n]) fel.push(mk(miraBots[n].name, 'mbot' + n, 1, {kind:'Javítórobot', tier:n, desc:'a M.I.R.A. életét javítja · teljes javítás ' + miraBots[n].time + ' mp · ' + (profile.mbotOn === n ? 'beszerelve' : 'a Raktárban')}));
