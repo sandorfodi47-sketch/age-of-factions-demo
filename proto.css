@@ -160,10 +160,15 @@ body.p-open #p{display:flex}
 #p .dk>.bay{flex:1;height:auto;min-height:340px}
 #p .dk .bship{width:min(520px,92%)}
 #p .rk{width:auto;min-width:0;align-self:stretch;overflow:auto}
-#p .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+#p .igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 #p .icard{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:2px solid var(--tc);border-radius:8px;background:color-mix(in srgb,var(--tc) 16%,var(--bg1));color:#fff;font:700 11px system-ui;text-align:center;cursor:grab;user-select:none;touch-action:none}
 #p .icard img{width:48px;height:48px;object-fit:contain;pointer-events:none}
 #p .icard em{font-style:normal;color:var(--gold)}
+#p .icard .mit{display:block;letter-spacing:0;font:600 11px/1.25 system-ui}
+#p .icard .mit :is(u,#p strong){display:block;text-decoration:none}
+#p .icard .mit u{color:var(--kc)}
+#p .icard .mit strong{color:#63f08c}
+#p .icard em{margin-top:auto}
 #p .icard:hover{filter:brightness(1.2)}
 #p .icard.ch{border-color:#fff;box-shadow:0 0 10px var(--tc)}
 #p .rtop{position:sticky;top:-12px;z-index:3;display:flex;flex-direction:column;gap:6px;margin:0;padding:12px 0 6px;background:var(--bg1)}

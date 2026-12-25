@@ -147,6 +147,7 @@ function aiSell(p) { let g = 0; p.ore.forEach((n, i) => { g += n * Math.min(oreP
 function aiCollect(p, d) {
   if (d.chest && !(p.keys[chestKinds[d.chest].key] > 0)) return false;
   if (d.wisp) { p.wisp = (p.wisp || 0) + d.wisp; return true; }
+  if (d.xshard) { if (!csapatTag(p)) return false; p.xshard = (p.xshard || 0) + d.xshard; return true; } // csak a csapattárs gyűjti, kérésre
   if (d.bonus) {
     const tier = Math.random() < .6 ? 0 : Math.random() < .75 ? 1 : 2, upper = danger() >= 3 ? 1.5 : 1, roll = Math.random();
     if (roll < .4) aiGive(p, randomAmmo(), Math.round([5, 10, 20][tier] * upper));
@@ -615,7 +616,7 @@ function aiBrain(unit, dt) {
   let goal = target || (unit.run > elapsed && unit.hurtBy ? {x:unit.x * 2 - unit.hurtBy.x, y:unit.y * 2 - unit.hurtBy.y} : gate || unit.loot || unit.home), aim = bearing(unit, goal), d = distance(unit, goal), move = aim;
   let speed = k.speed * (unit.boost > 4.35 ? 2.14 : 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
   if (target) { const want = (target.worldBoss ? 300 : 230) + unit.phase * 12, near = clamp((want + 70 - d) / 120, 0, 1); move = aim + Math.PI * .72 * near * (unit.phase > 3 ? 1 : -1); speed *= 1 - .35 * near; }
-  else if (d < 12) speed = 0; else speed = Math.min(kovet ? Math.min(csapatTempo(unit, p, speed), 60 + d * 1.6) : speed, d / Math.max(dt, .001));
+  else if (d < 12) speed = 0; else speed = Math.min(kovet ? Math.min(speed, 60 + d * 1.6) : speed, d / Math.max(dt, .001));
   const base = maps[sector].base; if (base && base.faction !== unit.faction && csapatEl(p)) [move, speed] = csapatKerul(unit, base, target, goal, move, speed, dt);
   else if (base && base.faction !== unit.faction && distance(unit, base) < (unit.style === 'harcias' && target && unit.hp > unit.maxHp * .4 ? 620 : 800)) move = bearing(base, unit) + .5; // idegen lövegek elől kifordul
   unit.angle = kovet && d < 40 ? csapat.szog : aim; // melletted veled egy irányba néz
