@@ -58,6 +58,17 @@ function aiSave() { if (saveLock) return; try { localStorage.setItem(aiStoreKey(
 // helyezés a frakción belül (1. arany, 2. ezüst, 3. bronz), a játékossal együtt: rangpontból, tehát ki kell érdemelni (legalább Pilóta rang kell hozzá)
 // mark: csak a gépi pilóták sorrendje, a csatapontnál és a háborúnál számít
 let aiMyPlace = 0;
+// A galaxis elsője: egyetlen pilóta (vagy te), aki a Rangsor négy listájából a legtöbben első; azonos számnál a több rangpont dönt. {p: gépi pilóta vagy null = te, hol: [listák]}
+let aiTop = null;
+function aiTopSzamol(pts, mine) {
+  const el = [{p:null, rank:mine, wealth:profile.credits + profile.crystals * aiCsValue, battle:Math.round(profile.battle || 0), exp:profile.experience || 0},
+    ...aiRoster.map(p => ({p, rank:p.honor > traitorHonor ? pts.get(p) : -1, wealth:p.g + p.c * aiCsValue, battle:Math.round(p.battle), exp:Math.round(p.exp)}))].filter(e => e.rank >= 150); // áruló és kezdő nem lehet
+  const nyert = new Map();
+  for (const [k, nev] of [['rank', 'Rangpont'], ['wealth', 'Vagyon'], ['battle', 'Csatapont'], ['exp', 'Tapasztalat']]) { let b = null; for (const e of el) if (e[k] > 0 && (!b || e[k] > b[k])) b = e; if (b) (nyert.get(b) || nyert.set(b, []).get(b)).push(nev); }
+  const [e, hol] = [...nyert].sort((a, b) => b[1].length - a[1].length || b[0].rank - a[0].rank)[0] || [];
+  const volt = aiTop; aiTop = e ? {p:e.p, hol} : null;
+  if (volt && aiTop && volt.p !== aiTop.p && (!volt.p || !aiTop.p)) notify(aiTop.p ? 'Már nem te vagy a galaxis elsője: ' + aiTop.p.name + ' megelőzött' : 'Te lettél a galaxis elsője!');
+}
 function aiMarks() {
   const mine = isTraitor() ? -1 : rankPoints(); aiMyPlace = 0;
   const pts = new Map(aiRoster.map(p => [p, aiRankPoints(p)])); // egyszer számoljuk, nem minden összehasonlításnál
@@ -68,6 +79,7 @@ function aiMarks() {
     const list = aiRoster.filter(p => p.faction === f && p.honor > traitorHonor).map(p => ({p, n:pts.get(p)})); if (f === profile.faction) list.push({n:mine});
     list.filter(e => e.n >= 150).sort((a, b) => b.n - a.n).slice(0, 3).forEach((e, i) => { if (e.p) aiC(e.p).place = i + 1; else aiMyPlace = i + 1; });
   }
+  aiTopSzamol(pts, mine);
   titleTick();
 }
 // drónalakzatok, amiket a gépi pilóta is megvehet: csak az, aminek minden hatása nála is számít
@@ -637,13 +649,15 @@ function buildWar(content, text, button, redraw) {
 // ----- rangsor -----
 function buildLadder(content, text, redraw) {
   aiInit(); aiMarks();
-  const me = {me:true, place:aiMyPlace, index:rankInfo().index, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel(), ship:models[hull].name, g:profile.credits, c:profile.crystals};
-  const all = [me, ...aiRoster.map(p => ({name:p.name + ' ' + aiStyles[aiStyle(p)].icon, place:aiC(p).place, index:p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p)), faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle), exp:Math.round(p.exp), level:aiLevel(p), ship:models[p.hull].name, g:p.g, c:p.c}))];
+  const me = {me:true, top:!!aiTop && !aiTop.p, place:aiMyPlace, index:rankInfo().index, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel(), ship:models[hull].name, g:profile.credits, c:profile.crystals};
+  const all = [me, ...aiRoster.map(p => ({name:p.name + ' ' + aiStyles[aiStyle(p)].icon, top:aiTop?.p === p, place:aiC(p).place, index:p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p)), faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle), exp:Math.round(p.exp), level:aiLevel(p), ship:models[p.hull].name, g:p.g, c:p.c}))];
+  for (const e of all) e.frak = e.index < 0 ? 0 : frakRang(e.rank, e.place);
   { const row = document.createElement('div'); row.className = 'skill-actions'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '⟳ Frissítés';
     b.title = 'A rangsor újraszámolása a mostani pontokkal'; b.disabled = !redraw; b.addEventListener('click', () => { const top = content.scrollTop; redraw(); content.scrollTop = top; notify('Rangsor frissítve'); });
     row.append(b); content.append(row); }
   text(content, 'p', 'Te és a négy frakció ' + aiRoster.length + ' pilótája egy listában. Mindenki nulláról indult, ugyanazokkal a szabályokkal és árakkal, mint te.').className = 'skill-tip';
-  const line = (box, e, tail, value) => { const li = document.createElement('li'); if (value) li.value = value; li.textContent = e.name + ' (' + factions[e.faction].letter + ') · ' + tail; li.insertAdjacentHTML('afterbegin', '<span class="rank-badge" title="' + (e.index < 0 ? 'Áruló' : ranks[e.index][0]) + '">' + rankBadge(e.index) + '</span>' + (e.place ? '<span class="rank-badge" title="A frakciója ' + e.place + '. helyezettje">' + placeBadge(e.place) + '</span>' : '')); li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); };
+  const line = (box, e, tail, value) => { const li = document.createElement('li'); if (value) li.value = value; li.textContent = e.name + ' (' + factions[e.faction].letter + ') · ' + tail; li.insertAdjacentHTML('afterbegin', '<span class="rank-badge" title="' + (e.index < 0 ? 'Áruló' : ranks[e.index][0]) + '">' + rankBadge(e.index) + '</span>' + (e.top ? '<span class="rank-badge" title="A galaxis elsője">' + sunBadge() + '</span>' : '') + (e.frak ? '<span class="rank-badge" title="' + frakNevek[e.faction][e.frak - 1] + '">' + frakBadge(e.faction, e.frak) + '</span>' : '') + (e.place && e.frak < 3 ? '<span class="rank-badge" title="A frakciója ' + e.place + '. helyezettje">' + placeBadge(e.place) + '</span>' : '')); li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); };
+  if (aiTop) { const e = all.find(x => x.top); text(content, 'h3', 'A galaxis elsője'); const box = document.createElement('ol'); box.className = 'ladder napor'; line(box, e, 'itt vezet: ' + aiTop.hol.join(', ')); content.append(box); }
   { text(content, 'h3', 'A frakciók elsői'); const box = document.createElement('ol'); box.className = 'ladder';
     factions.map((_, f) => all.filter(e => e.faction === f).sort((a, b) => b.rank - a.rank)[0]).filter(Boolean).sort((a, b) => b.rank - a.rank).forEach(e => line(box, e, fmt(e.rank) + ' rangpont · ' + e.level + '. szint · ' + e.ship));
     content.append(box); }
@@ -655,6 +669,7 @@ function buildLadder(content, text, redraw) {
     const box = document.createElement('ol'); box.className = 'ladder'; list.slice(0, 15).forEach(e => line(box, e, tail(e)));
     if (mine >= 15) line(box, me, tail(me), mine + 1); content.append(box);
   }
+  text(content, 'p', 'A galaxis elsője (nap 1-essel): egyetlen pilóta az egész galaxisban, aki a négy lista közül a legtöbben első. Azonos számnál a több rangpont dönt, árulóé nem lehet.').className = 'skill-tip';
   text(content, 'p', 'Számozott hatszög: a saját frakcióján belüli helyezés, arany az 1., ezüst a 2., bronz a 3. Legalább Pilóta rang (150 rangpont) kell hozzá, és te is megszerezheted.').className = 'skill-tip';
   text(content, 'p', 'Jellem: ⛏ békés gyűjtögető, ⚖ vegyes, ⚔ harcias. A cél mindenkinél ugyanaz: a legjobb hajó és felszerelés.').className = 'skill-tip';
   text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), a frakció három legjobb gépi pilótája 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';

@@ -55,7 +55,7 @@ button.ship-card[aria-pressed=true]{border-color:#8bffe3;color:#b5fff0;backgroun
 .rank-ladder li.current{background:#5ff0d022;color:#fff;outline:1px solid #5ff0d088}
 .rank-note{font-size:var(--fs1);color:#9fb3c6}
 
-#own-level{font-style:normal;font-weight:700;color:#9fb4c8;font-size:.85em}#own-place svg{width:17px;height:18px;display:block}#own-place:empty,#own-title:empty{display:none}#own-title svg{width:20px;height:21px;display:block}#own-title svg.wide{width:28px}
+#own-level{font-style:normal;font-weight:700;color:#9fb4c8;font-size:.85em}#own-place svg{width:17px;height:18px;display:block}#own-place{display:flex;gap:4px}#own-place svg.wide{width:26px;height:21px}#own-top svg{width:21px;height:22px;display:block}#own-top:empty,#own-place:empty,#own-title:empty{display:none}#own-title svg{width:20px;height:21px;display:block}#own-title svg.wide{width:28px}
 
 #open-starmap{width:100%;margin-top:5px;padding:4px 2px;font:700 var(--fs1) system-ui,sans-serif}
 .starmap{grid-column:1/-1}

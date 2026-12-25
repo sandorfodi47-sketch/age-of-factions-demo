@@ -1355,7 +1355,8 @@ function renderOwnPilot() {
     ownRank.innerHTML = rankBadge(rank.index);
   }
   const level = String(pilotLevel()); if ($('own-level').textContent !== level) $('own-level').textContent = level;
-  const place = $('own-place'); if (place.dataset.n !== String(aiMyPlace)) { place.dataset.n = aiMyPlace; place.innerHTML = placeBadge(aiMyPlace); place.title = aiMyPlace ? 'A frakciód ' + aiMyPlace + '. helyezettje' : ''; }
+  const nap = $('own-top'), en = !!aiTop && !aiTop.p; if (nap.dataset.n !== String(en)) { nap.dataset.n = en; nap.innerHTML = en ? sunBadge() : ''; nap.title = en ? 'Te vagy a galaxis elsője' : ''; }
+  const place = $('own-place'), frak = ownFrak(), pk = profile.faction + '|' + frak + '|' + aiMyPlace; if (place.dataset.n !== pk) { place.dataset.n = pk; place.innerHTML = (frak ? frakBadge(profile.faction, frak) : '') + (frak < 3 ? placeBadge(aiMyPlace) : ''); place.title = (frak ? frakNevek[profile.faction][frak - 1] + (aiMyPlace ? ' · ' : '') : '') + (!aiMyPlace ? '' : 'A frakciód ' + aiMyPlace + '. helyezettje'); }
   const title = titleInfo(profile.title), cim = $('own-title'), key = title ? title.text : ''; if (cim.title !== key) { cim.title = key; cim.innerHTML = title ? titleIcon(title.tier, title.sym, title.num) : ''; }
 }
 

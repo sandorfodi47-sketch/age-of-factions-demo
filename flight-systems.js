@@ -87,7 +87,11 @@ const playerCallsign = decodeURIComponent(document.documentElement.dataset.calls
 const ranks = [
   ['Újonc',0,'·'],['Kadét',50,'▴'],['Pilóta',150,'▴▴'],['Tizedes',300,'▴▴▴'],['Őrmester',600,'❯'],['Törzsőrmester',1000,'❯❯'],
   ['Hadnagy',1600,'◆'],['Főhadnagy',2500,'◆◆'],['Százados',4000,'◆◆◆'],['Őrnagy',6000,'✦'],['Alezredes',9000,'✦✦'],['Ezredes',13000,'✦✦✦'],
-  ['Dandártábornok',18000,'★'],['Tábornok',25000,'★★'],['Főparancsnok',35000,'★★★']
+  ['Dandártábornok',18000,'★'],['Tábornok',25000,'★★'],['Főparancsnok',35000,'★★★'],
+  ['Kommodor',60000,'▲'],['Admirális',100000,'▲▲'],['Vezéradmirális',160000,'▲▲▲'],['Hadúr',240000,'†'],['Nagyhadúr',350000,'††'],['Csillaghadúr',500000,'†††'],
+  ['Napőr',700000,'☀'],['Napvezér',850000,'☀☀'],['Napkirály',1000000,'☀☀☀'],
+  ['Galaxisőr',1250000,'♛'],['Galaxisvezér',1600000,'♛♛'],['Legenda',2000000,'♛♛♛'],
+  ['Gyémántőr',2500000,'◈'],['Gyémántvezér',3200000,'◈◈'],['Csillagszív ura',4000000,'◈◈◈']
 ];
 const traitorHonor = -500;
 // ===== HUD-ikonok (saját rajz, 24×24) =====
@@ -177,6 +181,8 @@ let badgeNo = 0; // minden rajz saját színátmenet-azonosítót kap: rejtett e
 function rankBadge(index) {
   const rbx = 'rbx_' + ++badgeNo;
   if (index < 0) return '<svg viewBox="4 2 92 96" aria-hidden="true">' + rankDefs(rbx, ['#ff9a9a','#e0303a','#5a1418','#1c0508']) + rankFrame(rbx, '#ff7070') + '<path d="M35 34L65 66M65 34L35 66" stroke="#ff7070" stroke-width="10" stroke-linecap="round"/></svg>';
+  if (index > 26) return glassBadge(index - 26);
+  if (index > 14) return topRankBadge(index - 15);
   const t = Math.floor(index / 3), n = index % 3 + 1, metal = rankMetals[t], [a, , , d] = metal, id = 'rb' + index + '_' + badgeNo, fill = 'url(#g' + id + ')';
   const star = ([x, y, r], f) => { let q = ''; for (let k = 0; k < 10; k++) { const w = k * Math.PI / 5, l = k % 2 ? r * .42 : r; q += (x + Math.sin(w) * l).toFixed(1) + ',' + (y - Math.cos(w) * l).toFixed(1) + ' '; } return '<polygon points="' + q + '" fill="' + f + '"/>'; };
   let back = '', g = '';
@@ -191,6 +197,54 @@ function rankBadge(index) {
   }
   return '<svg ' + (t === 4 ? 'class="wide" viewBox="-15 2 130 96"' : 'viewBox="4 2 92 96"') + ' aria-hidden="true">' + rankDefs(id, metal) + back + rankFrame(id, a) + g + '</svg>';
 }
+// Magas rangok (16–27.) és frakciórangok (Sanyi 2026-12-25; vázlat: docs/gui-vazlatok/rang-bovites-vazlat.html)
+const [topRankBadge, frakBadge] = (() => {
+const st=(x,y,r,f)=>{let q='';for(let k=0;k<10;k++){const w=k*Math.PI/5,l=k%2?r*.42:r;q+=(x+Math.sin(w)*l).toFixed(1)+','+(y-Math.cos(w)*l).toFixed(1)+' '}return `<polygon points="${q}" fill="${f}"/>`}
+const pos=[[[50,50,1]],[[34,50,.72],[66,50,.72]],[[50,33,.62],[33,61,.62],[67,61,.62]]]
+const wing=n=>(f,m)=>[-1,1].map(s=>Array.from({length:n},(_,k)=>`<path d="M${50+s*30} ${56+k*9}L${50+s*(66-k*7)} ${30+k*12}L${50+s*(61-k*7)} ${46+k*11}L${50+s*30} ${67+k*8}Z" fill="${f}" stroke="${m[3]}" stroke-width="1.5"/>`).join('')).join('')
+const pen=n=>(f,m)=>[-1,1].map(s=>Array.from({length:n},(_,k)=>`<path d="M${50+s*34} ${34+k*15}H${50+s*(66-k*6)}L${50+s*(58-k*6)} ${44+k*15}H${50+s*34}Z" fill="${f}" stroke="${m[3]}" stroke-width="1.5"/>`).join('')).join('')
+const ray=n=>(f,m)=>Array.from({length:12},(_,k)=>{const a=k*30*Math.PI/180,l=52+(k%2?0:4)+n*3,p=(r,d)=>`${(50+Math.sin(a+d)*r).toFixed(1)} ${(50-Math.cos(a+d)*r).toFixed(1)}`;return `<path d="M${p(38,-.17)}L${p(l,0)}L${p(38,.17)}Z" fill="${f}" stroke="${m[3]}" stroke-width="1"/>`}).join('')
+const deltas=n=>f=>pos[n-1].map(([x,y,s])=>`<path transform="translate(${x} ${y}) scale(${s})" d="M0 -27L22 21L0 9L-22 21Z" fill="${f}"/><path transform="translate(${x} ${y}) scale(${s})" d="M0 -27L22 21L0 9Z" fill="#fff" opacity=".28"/>`).join('')
+const sword=n=>(f,m)=>{const b=`<path d="M46 20L50 12L54 20V60H64V66H54V80H46V66H36V60H46Z" fill="${f}"/>`;return n===1?b:n===2?`<g transform="rotate(38 50 50)">${b}</g><g transform="rotate(-38 50 50)">${b}</g>`:`<g transform="rotate(45 50 54)">${b}</g><g transform="rotate(-45 50 54)">${b}</g>`+st(50,27,13,m[0])}
+const crown=n=>(f,m)=>`<path d="M27 78L22 50L37 62L50 42L63 62L78 50L73 78Z" fill="${f}"/><path d="M29 72H71" stroke="${m[3]}" stroke-width="3"/>`+(n===1?[[50,30,13]]:n===2?[[37,32,12],[63,32,12]]:[[50,25,12],[31,38,9],[69,38,9]]).map(q=>st(...q,m[0])).join('')
+function J(m,back,g,box='-20 -8 140 112'){const id='mb_'+ ++badgeNo,f=`url(#g${id})`;return `<svg class="wide" viewBox="${box}" aria-hidden="true">${rankDefs(id,m)}${back(f,m)}${rankFrame(id,m[0])}${g(f,m)}</svg>`}
+const bolt=f=>`<path d="M57 17L30 54H47L41 83L71 43H53Z" fill="${f}"/>`,leaf=(f,m)=>`<path d="M50 16Q78 38 70 62Q64 76 50 78Q36 76 30 62Q22 38 50 16Z" fill="${f}"/><path d="M50 30V86M50 52L62 42M50 52L38 42M50 66L63 56M50 66L37 56" stroke="${m[2]}" stroke-width="4" fill="none"/>`,flame=(f,m)=>`<path d="M52 15Q56 32 68 43Q78 56 70 70Q63 82 50 82Q35 82 30 69Q26 56 36 45Q38 54 44 55Q41 33 52 15Z" fill="${f}"/><path d="M51 50Q61 61 57 71Q51 78 44 71Q41 61 51 50Z" fill="${m[0]}"/>`,cry=(f,m)=>`<path d="M50 14L66 36L60 80H40L34 36Z" fill="${f}"/><path d="M50 14L66 36L50 42Z" fill="#fff" opacity=".45"/><path d="M34 36L50 42L48 80H40Z" fill="${m[3]}" opacity=".35"/><path d="M28 50L34 80H22ZM72 50L78 80H66Z" fill="${f}"/>`
+const koro=(f,m)=>`<path d="M24 12L19 -8L35 2L50 -14L65 2L81 -8L76 12Z" fill="${f}" stroke="${m[3]}" stroke-width="2"/>`
+const sun=n=>(f,m)=>`<circle cx="50" cy="50" r="${n===1?17:14}" fill="${f}"/>`+(n>1?`<circle cx="50" cy="50" r="22" fill="none" stroke="${m[0]}" stroke-width="4"/>`:'')+(n>2?`<path d="M36 47L43 52L50 43L57 52L64 47L61 60H39Z" fill="${m[3]}"/>`+[0,120,240].map(a=>`<circle transform="rotate(${a} 50 50)" cx="50" cy="28" r="6" fill="#fff"/>`).join(''):'')
+const NA=['#fff6c8','#ff9426','#5c2806','#1e0c02'];
+const TU=['#d5fffb','#19b8b4','#0b3d46','#041519'],VO=['#ffd0c8','#e8323f','#4c0f18','#1b0408'],FA=['#ffffff','#f0c04a','#574010','#1c1402'];
+const FR=[[['#dff0ff','#4a90ff','#142f66','#050d20'],bolt],[['#dcffd6','#3fc46a','#123f22','#04160b'],leaf],[VO,flame],[['#f0e0ff','#8f55f0','#2b1358','#0d051e'],cry]];
+return [i=>{const g=Math.floor(i/3),n=i%3+1;return g===0?J(TU,wing(n),deltas(n)):g===1?J(VO,pen(n),sword(n)):g===2?J(NA,ray(n),sun(n)):J(FA,ray(n),crown(n))},
+  (f,k)=>J(FR[f][0],(c,m)=>(k>1?wing(k)(c,m):'')+(k>2?koro(c,m):''),FR[f][1],k>2?'-20 -16 140 120':k>1?'-20 -8 140 112':'4 2 92 96').replace(k>1?'\0':'class="wide" ','')];
+})();
+function glassBadge(n) { // 28–30. rang: áttetsző üveghatszög lapolt gyémánttal, a Csillagszív modellje nyomán (Sanyi 2026-12-25)
+  const id = 'uv_' + ++badgeNo, P = [[50,3],[90.7,26.5],[90.7,73.5],[50,97],[9.3,73.5],[9.3,26.5]], q = P.map(([x, y]) => [50 + (x - 50) * .74, 50 + (y - 50) * .74]);
+  const pt = a => a.map(p => p.map(v => v.toFixed(1)).join(',')).join(' '), lap = [.78, .42, .24, .34, .5, .92];
+  let s = '<svg class="wide" viewBox="-20 -8 140 116" aria-hidden="true"><defs><linearGradient id="b' + id + '" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#d9fffb" stop-opacity=".5"/><stop offset=".5" stop-color="#2fb9c4" stop-opacity=".22"/><stop offset="1" stop-color="#0d4f63" stop-opacity=".6"/></linearGradient><radialGradient id="k' + id + '"><stop offset="0" stop-color="#ffcf5a"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient></defs>';
+  // kristályszárnyak: fokozatonként eggyel több
+  for (const m of [-1, 1]) for (let k = 0; k < n; k++) { const y = 34 + k * 17, x = 50 + m * 40, l = m * (24 - k * 4); s += '<path d="M' + x + ' ' + (y + 5) + 'L' + (x + l * .55) + ' ' + (y - 9) + 'L' + (x + l) + ' ' + (y - 14) + 'L' + (x + l * .8) + ' ' + (y + 2) + 'L' + x + ' ' + (y + 15) + 'Z" fill="#8ff2ee" fill-opacity=".45" stroke="#dcfffc" stroke-width="2" stroke-linejoin="round"/><path d="M' + x + ' ' + (y + 5) + 'L' + (x + l) + ' ' + (y - 14) + 'L' + (x + l * .55) + ' ' + (y - 9) + 'Z" fill="#fff" opacity=".55"/>'; }
+  s += '<polygon points="' + pt(P) + '" fill="url(#b' + id + ')"/>';
+  P.forEach((p, i) => { const j = (i + 1) % 6; s += '<polygon points="' + pt([p, P[j], q[j], q[i]]) + '" fill="#9ff6f0" fill-opacity="' + lap[i] + '" stroke="#e6fffd" stroke-opacity=".7" stroke-width="1.2"/>'; });
+  s += '<polygon points="' + pt(P) + '" fill="none" stroke="#eafffd" stroke-width="3" stroke-linejoin="round"/>';
+  for (let k = 0; k < n; k++) s += '<ellipse cx="50" cy="50" rx="31" ry="11" transform="rotate(' + [-28, 28, 90][k] + ' 50 50)" fill="none" stroke="#bafff8" stroke-width="2" opacity=".85"/>';
+  // gyémánt: hat áttetsző lap, meleg maggal
+  const T = [50,17], B = [50,83], L = [32,43], R = [68,43], M = [46,49], N = [57,40];
+  s += '<circle cx="50" cy="52" r="' + (17 + n * 3) + '" fill="url(#k' + id + ')"/>';
+  for (const [a, f, o] of [[[T, L, M], '#ffffff', .92], [[T, M, N], '#b9fbff', .75], [[T, N, R], '#5fd8ea', .7], [[L, M, B], '#7fe9f2', .62], [[M, R, B], '#2a9fc0', .6], [[M, N, R], '#e9ffff', .8]]) s += '<polygon points="' + pt(a) + '" fill="' + f + '" fill-opacity="' + o + '"/>';
+  s += '<polygon points="' + pt([T, R, B, L]) + '" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M20 30L46 14.5L52 18L22 38Z" fill="#fff" opacity=".5"/>';
+  if (n > 2) s += '<path d="M76 6Q78 15 87 17Q78 19 76 28Q74 19 65 17Q74 15 76 6Z" fill="#fff"/>';
+  return s + '</svg>';
+}
+// frakciórang: 1 = 150 000, 2 = 500 000 rangpont, 3 = a frakció elsője, ha már megvan az 1. fok
+const frakNevek = [['Viharlovag','Viharúr','Viharkorona'],['Lombőr','Gyökérúr','Életkorona'],['Parázslovag','Hamuúr','Lángkorona'],['Árnylovag','Mélységúr','Obszidiánkorona']], frakPont = [150000, 500000];
+const frakRang = (points, place) => points < frakPont[0] ? 0 : place === 1 ? 3 : points >= frakPont[1] ? 2 : 1;
+const ownFrak = () => isTraitor() ? 0 : frakRang(rankPoints(), aiMyPlace);
+// A galaxis elsője (Sanyi 2026-12-25): napjelvény 1-essel, az egész galaxisban egyetlen pilótáé, aki a legtöbb rangsorban első
+function sunBadge() {
+  const id = 'nap_' + ++badgeNo, m = ['#fff6c8','#ff9426','#5c2806','#1e0c02'], f = 'url(#g' + id + ')', p = (r, a) => (50 + Math.sin(a) * r).toFixed(1) + ' ' + (50 - Math.cos(a) * r).toFixed(1);
+  let rays = ''; for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; rays += '<path d="M' + p(38, a - .17) + 'L' + p(k % 2 ? 55 : 59, a) + 'L' + p(38, a + .17) + 'Z" fill="' + f + '" stroke="' + m[3] + '"/>'; }
+  return '<svg viewBox="-6.5 -9 113 118" aria-hidden="true">' + rankDefs(id, m) + rays + rankFrame(id, m[0]) + '<circle cx="50" cy="50" r="26" fill="' + f + '"/><path d="M40 39L52 30H57V70H47V43L40 47Z" fill="' + m[3] + '"/></svg>';
+}
 // helyezés a saját frakción belül: 1. arany, 2. ezüst, 3. bronz hatszög
 function placeBadge(n) {
   const c = [, ['#fff3a8','#e0a11c','#6b4700'], ['#ffffff','#a9bccf','#33424f'], ['#ffd0a4','#c0703a','#4a230c']][n]; if (!c) return '';
@@ -199,7 +253,7 @@ function placeBadge(n) {
 }
 const plateImages = {};
 function plateImage(key, svg) { // rajz a hajók alatti táblára; w: szélesség a magassághoz képest
-  if (!plateImages[key]) { const text = svg(), wide = text.includes('class="wide"'), img = new Image(); img.w = wide ? 130 / 96 : 92 / 96; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + (wide ? 130 : 92) + '" height="96" ')); plateImages[key] = img; }
+  if (!plateImages[key]) { const text = svg(), wide = text.includes('class="wide"'), img = new Image(), [, , vw, vh] = text.match(/viewBox="([^"]+)"/)[1].split(' '); img.w = vw / vh; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="' + (wide ? 130 : 92) + '" height="96" ')); plateImages[key] = img; }
   return plateImages[key];
 }
 const actIcons = {
@@ -4273,13 +4327,15 @@ function pilotLabel(unit) {
   const farming = !attacking && (foe?.hp > 0 || unit.loot), p = unit.aiId === undefined ? null : aiRoster[unit.aiId];
   const name = p ? p.name : unit.name, level = p ? String(unit.level) : '', index = p ? (p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p))) : unit.rank ? 7 : 3, place = p ? aiC(p).place : 0;
   const parts = [[plateImage('r' + index, () => rankBadge(index)), 17]], tail = [];
-  if (place) tail.push([plateImage('p' + place, () => placeBadge(place)), 14]);
+  const top = !!p && aiTop?.p === p; if (top) tail.push([plateImage('napor', sunBadge), 18]);
+  const frak = p && p.honor > traitorHonor ? frakRang(aiRankPoints(p), place) : 0; if (frak) tail.push([plateImage('f' + unit.faction + frak, () => frakBadge(unit.faction, frak)), frak > 2 ? 19 : 17]);
+  if (place && frak < 3) tail.push([plateImage('p' + place, () => placeBadge(place)), 14]);
   if (attacking || farming) tail.push([plateImage(attacking ? 'fight' : 'farm', () => actIcons[attacking ? 'fight' : 'farm']), 12]);
   const title = p && aiC(p).title; if (title) tail.push([titlePlate(title), 17]);
   const drop = plateDrop(unit), y = unit.y + 32 + drop, gap = 5;
   const lw = level ? textWidth('bold 10px system-ui', level) + gap : 0, w = textWidth('bold 12px system-ui', name), wide = list => list.reduce((sum, [img, h]) => sum + img.w * h + gap, 0);
   const labelWidth = 18 + wide(parts) + w + lw + wide(tail) + 3, m = ctx.getTransform(), nameColor = foe === player && attacking ? '#ff6b6b' : csapatTag(p) ? '#7dff9a' : isAlly(unit) ? '#6cbcff' : '#eef7ff';
-  const art = labelImage([name, level, index, place, attacking ? 1 : farming ? 2 : 0, title || '', unit.faction, nameColor, m.a.toFixed(3)].join('|'), m.a, labelWidth, 24, ctx => { let x = 3; const y = 0, all = [...parts, ...tail];
+  const art = labelImage([name, level, index, place, frak, top ? 1 : 0, attacking ? 1 : farming ? 2 : 0, title || '', unit.faction, nameColor, m.a.toFixed(3)].join('|'), m.a, labelWidth, 24, ctx => { let x = 3; const y = 0, all = [...parts, ...tail];
   ctx.fillStyle='#050910dd'; ctx.fillRect(x-3,y-9,labelWidth,18);
   ctx.strokeStyle=faction.color; ctx.beginPath(); ctx.arc(x+6,y,6,0,tau); ctx.stroke();
   ctx.textBaseline='middle'; ctx.fillStyle=faction.color; ctx.font='bold 8px system-ui'; ctx.textAlign='center'; ctx.fillText(faction.letter,x+6,y+.5); ctx.textAlign='left'; ctx.textBaseline='middle'; x += 16;
@@ -5006,27 +5062,34 @@ function buildSystems() {
       const bar=(value,max)=>{const node=document.createElement('progress');node.max=max;node.value=value;node.className='rank-bar';content.append(node);};
       const title=text(content,'h3',rank.name+' · '+level+'. szint');title.className='rank-title'+(rank.traitor?' traitor':'');
       title.insertAdjacentHTML('afterbegin','<span class="rank-badge big">'+rankBadge(rank.index)+'</span>');
-      text(content,'p','Tapasztalat: '+profile.experience+' / '+levelExperience(level+1)+' (következő szint)');
+      text(content,'p','Tapasztalat: '+fmt(profile.experience)+' / '+fmt(levelExperience(level+1))+' (következő szint)');
       bar(profile.experience-levelExperience(level),levelExperience(level+1)-levelExperience(level));
       if (rank.traitor) text(content,'p','Áruló vagy: a saját frakciód is rád lő. Szerezz becsületet: ellenséges pilóta +50, nehézhajó +100, szörny +1. '+traitorHonor+' fölé kell jutnod.');
       else if (rank.next) {
-        text(content,'p','Rangpont: '+points+' / '+rank.next[1]+' · következő rang: '+rank.next[0]);
+        text(content,'p','Rangpont: '+fmt(points)+' / '+fmt(rank.next[1])+' · következő rang: '+rank.next[0]);
         bar(points-ranks[rank.index][1],rank.next[1]-ranks[rank.index][1]);
-      } else text(content,'p','Rangpont: '+points+' · elérted a legmagasabb rangot.');
+      } else text(content,'p','Rangpont: '+fmt(points)+' · elérted a legmagasabb rangot.');
       text(content,'p','Becsület: '+fmt(profile.honor)+' · Csatapont: '+fmt(profile.battle||0)+' · Lelőtt ellenséges pilóták: '+profile.pilotKills+' · Lelőtt saját frakcióbeliek: '+profile.allyKills);
+      if (aiTop) { const sor=text(content,'p',' '+(aiTop.p?'A galaxis elsője most '+aiTop.p.name+' ('+factions[aiTop.p.faction].name+')':'Te vagy a galaxis elsője')+' · itt vezet: '+aiTop.hol.join(', '));sor.className='napor-sor';sor.insertAdjacentHTML('afterbegin','<span class="rank-badge">'+sunBadge()+'</span>'); }
       text(content,'h3','Ranglétra');
       const ladder=document.createElement('ol');ladder.className='rank-ladder';
       ranks.forEach(([name,need,insignia],i)=>{
         const item=text(ladder,'li','');
-        text(item,'span','').innerHTML=rankBadge(i);text(item,'b',name);text(item,'small',need+' rangpont');
+        text(item,'span','').innerHTML=rankBadge(i);text(item,'b',name);text(item,'small',fmt(need)+' rangpont');
         if (i===rank.index) {item.className='current';item.setAttribute('aria-current','true');}
       });
       content.append(ladder);
+      text(content,'h3','Frakciórangok');
+      const frak=ownFrak(), fl=document.createElement('ol');fl.className='rank-ladder';
+      frakNevek[profile.faction].forEach((name,i)=>{ const item=text(fl,'li','');
+        text(item,'span','').innerHTML=frakBadge(profile.faction,i+1);text(item,'b',name);text(item,'small',i<2?fmt(frakPont[i])+' rangpont':'a frakció elsőjéé, '+fmt(frakPont[0])+' rangponttól');
+        if (i+1===frak) {item.className='current';item.setAttribute('aria-current','true');} });
+      content.append(fl);
       text(content,'h3','Miből mennyi pont jár?');
       const table=document.createElement('table');table.className='rank-points';
       table.innerHTML='<tr><th>Kit lősz le?</th><th>Tapasztalat</th><th>Becsület</th><th>Csatapont</th></tr>'+[['Szörny','+100','+1','+1'],['Nehéz szörny','+250','+3','+3'],['Főellenség','+250','+3','+25'],['Ellenséges pilóta','+150','+50','+10'],['Ellenséges nehézhajó','+300','+100','+20'],['Semleges Teherhordó','+100','−50','+1'],['Saját társ','0','−200','0']].map(r=>'<tr>'+r.map(c=>'<td'+(c[0]==='−'?' class="minus"':'')+'>'+c+'</td>').join('')+'</tr>').join('');
       content.append(table);
-      text(content,'p','Rangpont = tapasztalat ÷ 100 + becsület ÷ 10 + csatapont. Vezérért és ritka ellenfélért több csatapont jár, a készségek és a drónalakzatok növelhetik a pontokat. '+traitorHonor+' becsületnél áruló leszel, és a saját flottád is rád lő. A Főparancsnok rang később frakciónként csak egyetlen pilótáé lehet.').className='rank-note';
+      text(content,'p','Rangpont = tapasztalat ÷ 100 + becsület ÷ 10 + csatapont. Vezérért és ritka ellenfélért több csatapont jár, a készségek és a drónalakzatok növelhetik a pontokat. '+traitorHonor+' becsületnél áruló leszel, és a saját flottád is rád lő. A frakciórang a rendes rangod mellé jár.').className='rank-note';
     }
     if (tab==='faction') {
       text(content,'p','Válassz flottát a bevetéshez. Saját flottád hajói csak válaszul tüzelnek rád. A rakétát vagy a lézert külön kell indítanod, ha egy szövetségesre céloztál.');
