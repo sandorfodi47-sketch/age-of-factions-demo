@@ -2923,14 +2923,15 @@ function droneSet(skin) { const list = drones(); return list.length > 0 && list.
 // Tartalék drónok (Sanyi 2026-12-24): a leszerelt vagy a 8 fölött vett drónok; nem repülnek és nem fejlődnek, de a szintjük megmarad
 const maxPerDroneType = 10; // Sanyi: minden típusból legfeljebb 10 vehető (a fent lévők és a tartalék együtt)
 function droneStore() { return profile.droneStore ||= []; }
-function droneOwned(type) { return [...drones(), ...droneStore()].filter(d => d.type === type).length; }
+function droneSzef(type) { return profile.szef?.['dr:' + type]?.n || 0; } // a széfben lévő is a tiéd: az ára és a darabkorlát nem kerülhető meg vele
+function droneOwned(type) { return [...drones(), ...droneStore()].filter(d => d.type === type).length + droneSzef(type); }
 function droneFits(type, except = -1) { // felkerülhet-e a hajó mellé (except: ennek a helyére)
   const list = drones().filter((d, i) => i !== except); if (list.length >= maxDrones) return false;
   if (type === 'dongo' || type === 'mennyko') return !list.some(d => d.type === type);
   return list.filter(d => d.type === 'pille' || d.type === 'lampas').length < 8;
 }
-function lampasPrice() { return 7500 + 2500 * [...drones(), ...droneStore()].filter(d => d.type === 'lampas').length; }
-function canAddDrone(type) { if (type === 'dongo' || type === 'mennyko') return droneFits(type) && !droneStore().some(d => d.type === type); return droneOwned(type) < maxPerDroneType; }
+function lampasPrice() { return 7500 + 2500 * droneOwned('lampas'); }
+function canAddDrone(type) { if (type === 'dongo' || type === 'mennyko') return droneFits(type) && !droneStore().some(d => d.type === type) && !droneSzef(type); return droneOwned(type) < maxPerDroneType; }
 function addDrone(type) { (droneFits(type) ? drones() : droneStore()).push({type, xp:0, items:[], skin:''}); }
 function droneGear(kind) { const out = []; for (const d of drones()) for (const key of d.items) { const item = equipByKey[key]; if (item && (kind === 'laser' ? item.kind === 'laser' : kind === 'shield' ? item.shield : item.speed)) out.push([item, droneBonus(d)]); } return out; }
 function droneXp(amount) { for (const d of drones()) { const before = droneLevel(d); d.xp = (d.xp || 0) + amount; if (droneLevel(d) > before) notify(droneTypes[d.type].name + ' drón · ' + droneLevel(d) + '. szint'); } }

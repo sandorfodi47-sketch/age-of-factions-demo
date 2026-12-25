@@ -215,8 +215,8 @@ function aiShop(p) {
     if (p.mod < 6 && p.plates[0]) { const g = armorModPrice[p.mod]; if (p.g > g * 6) { p.g -= g; p.mod++; aiDirty(p); continue; } }
     // amire belátható időn belül össze tud gyűjteni, az is számít: inkább spórol a jobbra, mint hogy elaprózza
     const reach = opts.filter(o => o.g <= Math.max(20000, p.g * 5) && o.c <= Math.max(3000, p.c * 5)), best = reach.sort((a, b) => b.rate - a.rate)[0];
-    if (!best) { p.want = ''; return; }
-    p.want = best.name;
+    if (!best) { p.want = ''; p.wantG = 0; return; }
+    p.want = best.name; p.wantG = best.g;
     const keepG = 1500, keepC = saving ? 2500 : 0;
     const pick = reach.find(o => o.g <= p.g - keepG && o.c <= Math.max(0, p.c - keepC) && o.rate >= best.rate * .45);
     if (!pick) return;
@@ -288,6 +288,7 @@ function aiLevelFit(p, s) {
   return 1 / (1 + (over / 8) ** 2) / (1 + under / 20);
 }
 function aiDecide(p) {
+  if (p.sector !== sector && SZF.otthon(p)) SZF.aiSzef(p); // otthon a konténerhajónál rendezi a holmiját; a képen lévő oda is repül (aiThink)
   aiShop(p); aiSupply(p);
   const crowd = aiCrowd(), k = aiKit(p), style = aiStyles[aiStyle(p)], bm = maps.findIndex(m => m.bossMap); let best = null;
   crowd[p.goal ?? p.sector][p.faction]--;
@@ -465,13 +466,13 @@ function aiWorldStep(dt) {
   const bySector = maps.map(() => []); for (const p of aiRoster) if (!p.dead && !(p.dock > 0)) bySector[p.sector].push(p);
   for (const p of aiRoster) {
     const c = aiC(p); if ((c.acc += dt) < 1) continue; const step = c.acc; c.acc = 0; // pilótánként másodpercenként egyszer
-    if (p.bossRest > 0) p.bossRest -= step;
+    if (p.bossRest > 0) p.bossRest -= step; if (c.szefIn > 0) c.szefIn -= step;
     if (p.dead > 0) { p.dead -= step; if (p.dead <= 0) aiRevive(p); continue; }
     if (csapatTag(p)) continue; // a csapattársat a csapatOra viszi
     if (p.dock > 0) { p.dock -= step; if (p.dock <= 0) { p.dock = 0; p.respawned = true; aiDecide(p); } continue; }
     if (p.pet?.fuel > 0) { p.pet.fuel -= (.5 + p.pet.level * .08) * step; if (p.pet.fuel <= 0) { p.pet.fuel = 0; aiDirty(p); } }
     if (p.sector !== sector) aiOff(p, step, bySector);
-    else if ((c.shop = (c.shop ?? Math.random() * 40) - step) <= 0) { c.shop = 40; if (aiLoad(p) > 20) aiSell(p); aiShop(p); aiSupply(p); }
+    else if ((c.shop = (c.shop ?? Math.random() * 40) - step) <= 0) { c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
   }
   if (sector !== bm && bm >= 0 && (aiWorldStep.b = (aiWorldStep.b || 0) + dt) >= 1) { aiBossSim(aiWorldStep.b, bm); aiWorldStep.b = 0; }
   if (drops.length > 260) { let extra = drops.filter(aiPlainOre).length - 90; if (extra > 0) drops = drops.filter(d => !(extra > 0 && aiPlainOre(d) && extra--)); } // a legrégebbi elszórt érc eltűnik
@@ -543,6 +544,7 @@ function aiThink(unit, p) {
     if (w > .42 - style.temper * .15) { unit.combatTarget = by; unit.loot = null; } else { unit.run = elapsed + 5; unit.loot = null; unit.combatTarget = null; }
   }
   if (unit.combatTarget || unit.run > elapsed || p.goal !== null) return;
+  if (own && !unit.loot && SZF.aiMegy(unit, p)) return;
   if (unit.loot && drops.includes(unit.loot)) return;
   unit.loot = null;
   // mi éri meg a legjobban? jutalom / idő, a saját erejéhez mérve

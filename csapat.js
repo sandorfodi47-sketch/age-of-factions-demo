@@ -48,7 +48,7 @@ function csapatOra(dt) {
   for (const p of csapatTagok()) {
     const c = aiC(p); p.stay = 9e9; if (p.dead > 0) { csapat.szolt['halt' + p.id] = 1; continue; }
     if (csapat.szolt['halt' + p.id]) { delete csapat.szolt['halt' + p.id]; csapatSzol(p, ['Megjavították a hajómat, indulok utánad!', 'Újra bevethető vagyok, megyek!'], 'vissza'); }
-    if ((c.shop = (c.shop ?? 5) - dt) <= 0) { c.shop = 40; if (aiLoad(p) > 20) aiSell(p); aiShop(p); aiSupply(p); }
+    if ((c.shop = (c.shop ?? 5) - dt) <= 0) { c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
     csapatFinom(p); if (c.xeno) csapatXenoLep(p, dt); else if (p.sector !== sector) csapatUt(p, dt);
   }
   csapatGyogyit(dt); csapatPanel();
