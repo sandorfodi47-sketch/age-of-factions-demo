@@ -71,6 +71,35 @@ body.p-open #p{display:flex;animation:p-in .22s ease-out}
 #p .card .pic{width:120px;height:72px}
 #p .card .pic svg,#p .pic svg{width:100%;height:100%;filter:drop-shadow(0 0 6px var(--tc))}
 #p .pic.big{width:180px;height:110px;align-self:center}
+#p .hero .pic.huge{width:230px}
+#p .sb.hb{min-height:22px}
+#p .sb.hb em{line-height:1}
+#p .hero .sb.hb{grid-template-columns:74px 1fr 50px 62px 74px;font-size:14px;margin:6px 0}
+#p .detail .sb.hb{grid-template-columns:62px 1fr 38px 46px 54px;gap:5px}
+#p .sb.hb i{min-width:40px}
+#p .sb.hb q{quotes:none;color:#fff;font-weight:700;text-align:right;white-space:nowrap}
+#p .sb.hb em{color:#19ff5a;font-weight:800;font-size:1.12em;white-space:nowrap}
+#p .hbn strong{color:#19ff5a}
+#p .sb.hb small{color:#8fdca6;white-space:nowrap;font:700 13px system-ui;letter-spacing:normal;text-align:right}
+#p .sb.hb small.mn{color:#ff7a7a}
+#p .hbn{margin:2px 0 8px;font-size:13px;color:#a9bacb}
+#p .hbn b{color:#8fdca6}
+#p .pform{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px;margin-top:10px}
+#p .pfc{display:flex;flex-direction:column;padding:12px;border:2px solid #ffc53d;border-top-width:5px;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 14%,#0c1726),#0a1220)}
+#p .pfc>img{width:100%;display:block}
+#p .pfh{display:flex;align-items:center;gap:8px;margin:12px 0 4px;min-height:56px}
+#p .pfh svg{width:42px;height:42px;flex:none;background:#0b1422;border:1px solid var(--c)}
+#p .pfh h3{margin:0;font-size:16px;color:var(--c);letter-spacing:normal;text-transform:none;display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px}
+#p .pfh .pbdg{font-size:9px;letter-spacing:0;padding:3px 4px}
+#p .pfh small{color:#a9bccb;font-size:13px;letter-spacing:normal}
+#p .pbdg{font:800 10px system-ui;font-style:normal;letter-spacing:1px;color:#08101c;background:#ffc53d;padding:3px 6px}
+#p .pfc ul{list-style:none;margin:10px 0 0;padding:0;flex:1}
+#p .pfc li{padding:7px 0;border-top:1px solid #1c2e40;font-weight:700;font-size:14px}
+#p .pfc button{margin-top:10px;padding:10px;border:0;background:#ffc53d;color:#08101c;font:800 17px system-ui;cursor:pointer}
+#p .pfc button.meg{background:#1c3a2a;color:#7dffa8;cursor:default}
+#p .fcard.prem5{border-color:#ffc53d;border-top-color:#ffc53d}
+#p .fcard.prem5 b{color:var(--c)}
+#p .fcard.prem5 .pbdg{align-self:flex-start}
 #p .pic.huge{width:300px;height:180px;flex:none}
 #p .tag{font:700 11px system-ui;padding:2px 8px;border-radius:10px;border:1px solid var(--bd);color:#b8cde0}
 #p .tag.fly{border-color:#4fd27a;color:#4fd27a}

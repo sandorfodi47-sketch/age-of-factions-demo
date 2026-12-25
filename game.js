@@ -675,6 +675,14 @@ function hullReach(unit, side = 1) {
 // ennyivel kerül lejjebb a név és a csík, hogy ne lógjon a hajóra (kis hajónál 0, marad a megszokott helyén)
 // a név és a csíkok a hajó és a legtávolabbi drón alá kerülnek, hogy egyik se takarja a másikat (Sanyi 2026-12-25)
 const plateDrop = unit => Math.max(0, hullReach(unit) + 4 - 22, performance.now() - (unit.dronAt || -1e9) < 500 ? unit.dronReach - 22 : 0);
+// a hajó valódi körvonala (designnal együtt) a saját rendszerében: 48 irányban meddig ér, és hol a közepe; a drónok ehhez igazodnak
+function hullShape(unit) {
+  const look = shipLooks[unit.type], sp = look && window.ship3d && hudSettings.ships3d !== false && window.ship3d.sprite(shipFile(unit), ''); if (!look) return null;
+  if (!sp) { const k = models[unit.type].size || 1, q = lookHull(look); return {h:Array.from({length:48}, (_, i) => Math.max(...q.map(([x, y]) => x * Math.cos(i * Math.PI / 24) + y * Math.sin(i * Math.PI / 24))) * k), cx:0}; } // amíg a 3D kép nincs kész: a 2D rajz
+  if (unit.hullOf === sp && unit.hullType === unit.type) return unit.hullIs;
+  const k = models[unit.type].size || 1, [x0, x1] = lookEnds(look), len = (x1 - x0) * designFit(unit, sp) * k, h = window.ship3d.outline(sp).map(r => r * len);
+  unit.hullOf = sp; unit.hullType = unit.type; return unit.hullIs = {h, cx:(x0 + x1) / 2 * k};
+}
 // a fúvókák helye a hajó saját rendszerében (3D hajónál a modell valódi hajtóműveiből)
 function enginePoints(unit) {
   const look = shipLooks[unit.type]; let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
@@ -869,7 +877,7 @@ function update(dt) {
       if (transit && shot.attacker?.hp > 0) shot.attacker.attacker = true;
       if (models[hull].admin) shot.damage = 0; // az admin hajó sebezhetetlen
       if (formation().evade && Math.random() < formation().evade) { shot.damage = 0; burst(p.x, p.y, '#bfe8ff', 4); } // alakzat: kitérés
-      shot.damage *= 1 - armorReduce(); // páncélmodul: %-os sebzéscsökkentés, amíg van páncél
+      shot.damage *= (1 - armorReduce()) * formation().taken; // alakzat: kevesebb kapott sebzés; páncélmodul: %-os sebzéscsökkentés, amíg van páncél
       // Pajzsszívó cella vagy sorozat gépi pilótától: a pajzsodat szívja át magához
       if ((shot.drain || shot.leech) && p.shield > 0 && shot.damage > 0) { const taken = Math.min(p.shield, shot.leech || shot.damage); p.shield -= taken; if (shot.attacker) drainTo(shot.attacker, taken); if (shot.drain) shot.damage = 0; }
       const absorbed = Math.min(p.shield, shot.damage * shieldAbsorb());

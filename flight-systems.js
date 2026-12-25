@@ -1577,7 +1577,7 @@ function drawDroneBody(g, type, level, c) {
 function drawDrones(unit, surface) {
   const list = drones(); if (!list.length) return;
   const size = models[hull]?.size || 1;
-  const spread = Math.max(.05, Math.min(.6, profile.droneSpread || .6)); // csúszkával állítható távolság (Sanyi: 5–60%)
+  const spread = Math.max(.4, Math.min(.6, profile.droneSpread || .6)); // 0,4 alatt a drónok egymásra és a hajóra kerülnének; csúszkával állítható távolság (Sanyi: 5–60%, 2026-12-25 óta 40–60%)
   const places = dronePlaces(), count = places.every(p => p < list.length) ? list.length : maxDrones; // ha kihagyott helyet, a tízhelyes alakzatban ott marad a rés
   drawDroneSwarm(unit, surface, list, now => { const spots = formationSpots(profile.formation || 'alap', count, (30 * size + 16) * spread, now); return places.map(p => spots[p]); }, droneTurn, false, 1 + (hudSettings.droneFar || 0) / 100);
 }
@@ -1603,7 +1603,7 @@ function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false, 
   droneTurn.s += (squeeze - droneTurn.s) * Math.min(1, dt * (squeeze < droneTurn.s ? 9 : 3)); // gyorsan összemegy, lassan nyílik szét
   const turn = droneTurn.a, ss = droneTurn.s * far;
   const half = Math.max(...list.map(d => 34 * (droneSize3d[d.type]?.[(d.level || droneLevel(d)) - 1] || .6) / 2));
-  const spots = clearFlame(unit, spotsAt(now), half).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
+  const shape = hullShape(unit), spots = evenEnds(unit === player ? profile.formation : unit.gear?.formation, clearFlame(unit, clearHull(unit, spotsAt(now), half), half), shape ? shape.cx + (shape.h[0] - shape.h[24]) / 2 : 0).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   // meddig érnek a drónok (ez alá kerül a név és a csík); a hullámzó alakzatnál se ugráljon, ezért kis eltérésre nem mozdul
   const reach = Math.max(...spots.map(([x, y]) => Math.hypot(x, y))) / Math.max(.1, ss) * far + half * .8; if (!(unit.dronReach >= reach && unit.dronReach < reach + 10)) unit.dronReach = reach; unit.dronAt = performance.now();
   list.forEach((d, i) => {
@@ -2171,7 +2171,7 @@ function radiationStep(dt) {
   if (!node) { node = document.createElement('div'); node.id = 'radiation'; document.body.append(node); }
   const level = Math.min(1, out / outerLimit);
   // másodpercenként a teljes (pajzs + HP) 4%-a a határon, legkijjebb 40%-a
-  let dmg = (maxHp() + shieldCapacity()) * (.04 + level * .36) * dt;
+  let dmg = (maxHp() + shieldCapacity()) * (.04 + level * .36) * dt * formation().taken;
   const fromShield = Math.min(p.shield, dmg); p.shield -= fromShield; dmg -= fromShield;
   if (dmg > 0) dmg = armorHit(dmg); // pajzs → páncél → élet
   if (dmg > 0) { p.hp = Math.max(0, p.hp - dmg); p.lastHitBy = 'radiation'; }
@@ -2440,7 +2440,14 @@ const droneFormations = {
   pillango:{name:'Pillangó', text:'Sanyi vázlata: +10% páncél, +5% tapasztalat, −5% lézer', crystals:75000, mult:{hp:1.1, xp:1.05, laser:.95}},
   sarkany:{name:'Sárkány', text:'Sanyi vázlata: +15% rakétasebzés, +5% sebesség, −10% pajzs', crystals:75000, mult:{rocket:1.15, speed:1.05, shield:.9}},
   harang:{name:'Harang', text:'Sanyi vázlata: +15% pajzs, +5% pajzselnyelés, −10% lézer', crystals:75000, mult:{shield:1.15, absorb:.05, laser:.9}},
-  hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}}
+  hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}},
+  // Sanyi 2026-12-25: 5 prémium alakzat (Ft), mind egyforma erős. pts: [előre, oldalra] a hajó sugarában, oldalra tükrözve; ezek
+  // szélesebbek (legfeljebb 1,95), ezért a compactSpots nem húzza össze őket. Vázlat: docs/gui-vazlatok/premium-alakzatok.html
+  skorpio:{name:'Skorpió', text:'+15% sebzés szörnyek ellen, +15% rakétasebzés, +15% páncél', premium:true, mult:{monster:1.15, rocket:1.15, armor:1.15}, pts:[[1.75, 0.55], [1.55, 1.05], [0.85, 1.25], [-0.2, 1.0], [-1.2, 0], [-1.8, 0]]},
+  haromtor:{name:'Háromtőr', text:'+10% lézer, +15% tapasztalat, +15% becsület', premium:true, mult:{laser:1.1, xp:1.15, honor:1.15}, pts:[[1.9, 0], [1.35, 0.32], [-0.95, 1.62], [-0.37, 1.29], [-0.93, 0.97], [-1.1, 0]]},
+  raja:{name:'Rája', text:'+15% pajzs, +10% lézer, −8% kapott sebzés', premium:true, mult:{shield:1.15, laser:1.1, taken:.92}, pts:[[1.1, 0.3], [0.6, 0.9], [0.05, 1.4], [-0.5, 1.8], [-1.2, 0], [-1.8, 0]]},
+  farkasfej:{name:'Farkasfej', text:'+10% lézer, +20% rakétasebzés, +7% sebesség', premium:true, mult:{laser:1.1, rocket:1.2, speed:1.07}, pts:[[1.6, 1.0], [1.02, 0.5], [0.45, 1.4], [-0.5, 1.05], [-1.5, 0.3]]},
+  kristalyvirag:{name:'Kristályvirág', text:'+10% sebesség, +15% páncél, +15% pajzs', premium:true, mult:{speed:1.1, armor:1.15, shield:1.15}, pts:[[1.56, 0.9], [0.52, 0.9], [0, 1.8], [-0.52, 0.9], [-1.56, 0.9]]}
 };
 let formationReady = 0; // alakzatváltás bárhol, 3 mp-enként
 // A drón designok bónusza (a Szerelődokk Design panelje szerint): 6 fajta, drónonként +1%, esemény designnál +1,1%
@@ -2465,8 +2472,8 @@ function designBonus(m) {
   if (b.kind === 5) m.evade += .03;
 }
 function skillCoolMult() { return (1 - launcherBonus('acool')) * formation().skillCool; }
-function formation() { const f = drones().length ? droneFormations[profile.formation] : null; const m = {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, armor:1, monster:1, crit:0, skillCool:1, ...(f?.mult || {})}; designBonus(m); window.ECHO?.apply(m); return m; }
-function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key]; }
+function formation() { const f = drones().length ? droneFormations[profile.formation] : null; const m = {laser:1, shield:1, rocket:1, mine:1, hp:1, regen:0, speed:1, absorb:0, npc:1, pvp:1, xp:1, honor:1, rocketCool:1, evade:0, armor:1, monster:1, crit:0, skillCool:1, taken:1, ...(f?.mult || {})}; designBonus(m); window.ECHO?.apply(m); return m; }
+function ownsFormation(key) { return key === 'alap' || !!profile.formations?.[key] || !!(profile.formTest && droneFormations[key]?.premium); } // formTest: a Teszt lapon kipróbálható
 // helyek a hajóhoz képest (előre = +x), r: a hajó méretéhez igazított sugár
 // a rajzolt (10 pontos) alakzatoknál kevesebb drónnal is az egész forma látszik:
 // a 10 pontból tükrös párokban, egyenletesen szétszórva választunk
@@ -2526,7 +2533,38 @@ function compactSpots(p, r) {
   }
   return q;
 }
-function formationSpots(key, n, r, time = 0) { return compactSpots(formationSpotsMirror(key, n, r, time), r); }
+// Sanyi 2026-12-25: a hajót körbevevő alakzatoknál a hajó középen legyen, elöl és hátul ugyanakkora hellyel (a rövidebb oldal nyúlik ki)
+const roundForms = new Set(['pajzsgyuru', 'kristalyracs', 'eletkor', 'csillag', 'vedoburok', 'forgokerek', 'beke', 'palya', 'pillango', 'harang', 'skorpio', 'farkasfej', 'kristalyvirag']);
+function evenEnds(key, p, mid = 0) {
+  if (!roundForms.has(key) || p.length < 4) return p;
+  const F = Math.max(...p.map(q => q[0])) - mid, B = mid - Math.min(...p.map(q => q[0])), T = Math.max(F, B);
+  return F > 0 && B > 0 ? p.map(([x, y]) => [mid + (x - mid) * T / (x > mid ? F : B), y]) : p;
+}
+// Sanyi 2026-12-25: „akármekkora a hajó, igazodjon ehhez, akár design”: egy drón se lógjon a hajó valódi körvonalába.
+// Aki belelógna, arra az oldalra tolódik, amerre rövidebb az út (többnyire oldalra); a két fél együtt mozdul, így a forma és a drónok köze megmarad.
+const hullDirs = Array.from({length:48}, (_, i) => [Math.cos(i * Math.PI / 24), Math.sin(i * Math.PI / 24)]);
+function clearHull(unit, p, half) {
+  const s = hullShape(unit); if (!s) return p;
+  const old = unit.hullFit; if (old && old.p === p && old.s === s && old.half === half) return old.out; // álló alakzatnál (gépi pilóták) elég egyszer kiszámolni
+  const out = clearHullNow(s, p, half); unit.hullFit = {p, s, half, out}; return out;
+}
+function clearHullNow(s, p, half) {
+  const need = half * .8 + 5, W = s.h[12], push = {side:0, front:0, back:0};
+  const way = (x, y, ax) => { let best = Infinity; for (let i = 0; i < 48; i++) { const c = hullDirs[i][0], d = hullDirs[i][1], v = ax === 'side' ? d : ax === 'front' ? c : -c; if (v > .05) best = Math.min(best, (s.h[i] + need - x * c - y * d) / v); } return Math.max(0, best); };
+  const at = p.map(([x, y]) => [x - s.cx, Math.abs(y)]), ramp = y => Math.min(1, y / (W * .5));
+  at.forEach(([x, y]) => { const end = x >= 0 ? 'front' : 'back', a = way(x, y, 'side'), b = way(x, y, end); if (!a || !b) return;
+    if (y > W * .2 && a / ramp(y) <= b) push.side = Math.max(push.side, a / ramp(y)); else push[end] = Math.max(push[end], b); });
+  if (!push.side && !push.front && !push.back) return p;
+  return p.map(([x, y], i) => {
+    const [u, v] = at[i], e = Math.min(1, Math.abs(u) / (s.h[0] * .8));
+    let a = u + (u >= 0 ? push.front : -push.back) * e, b = v < .01 ? 0 : v + push.side * ramp(v);
+    // ami a közös tolás után is közel maradt, az külön lép kijjebb (a tükörpárja ugyanígy)
+    const end = u >= 0 ? 'front' : 'back', w = way(a, b, 'side'), l = way(a, b, end);
+    if (w > .01 && l > .01) { if (b > .01 && w <= l) b += w; else a += u >= 0 ? l : -l; }
+    return [a + s.cx, (y < 0 ? -1 : 1) * b];
+  });
+}
+function formationSpots(key, n, r, time = 0) { const p = formationSpotsMirror(key, n, r, time); return evenEnds(key, droneFormations[key]?.pts ? p : compactSpots(p, r)); }
 function formationSpotsMirror(key, n, r, time = 0) {
   const p = formationSpotsRaw(key, n, r, time);
   if (n % 2 === 0 || mirrorOk(time ? formationSpotsRaw(key, n, r, 0) : p, n, r)) return p; // mozgó alakzatnál az álló helyzet dönt
@@ -2539,6 +2577,8 @@ function formationSpotsMirror(key, n, r, time = 0) {
   return [...even, [x, 0]];
 }
 function formationSpotsRaw(key, n, r, time = 0) {
+  const pts = droneFormations[key]?.pts;
+  if (pts) { const all = pts.flatMap(([x, y]) => y ? [[x * r, y * r], [x * r, -y * r]] : [[x * r, 0]]); return n < 10 ? balancedSpots(all, n) : all; }
   if (fixedFormations.includes(key) && n < 10) return balancedSpots(formationSpotsRaw(key, 10, r, time), n);
   const out = [];
   for (let i = 0; i < n; i++) {
@@ -2738,7 +2778,7 @@ function buildDroneBay(content, text, refit, redraw) {
     const row = document.createElement('label'); row.className = 'drone-spread';
     const cap = document.createElement('span'), slider = document.createElement('input'), val = document.createElement('b');
     cap.textContent = 'Drónok távolsága a hajótól:';
-    slider.type = 'range'; slider.min = '5'; slider.max = '60'; slider.step = '5'; slider.value = String(Math.round(Math.max(.05, Math.min(.6, profile.droneSpread || .6)) * 100));
+    slider.type = 'range'; slider.min = '40'; slider.max = '60'; slider.step = '5'; slider.value = String(Math.round(Math.max(.4, Math.min(.6, profile.droneSpread || .6)) * 100));
     const show = () => { val.textContent = slider.value + '%'; };
     slider.addEventListener('input', () => { profile.droneSpread = +slider.value / 100; show(); });
     slider.addEventListener('change', () => saveProfile());
@@ -4534,6 +4574,8 @@ function buildSystems() {
         if ((profile.testPacks||0)>=100 || profile.credits<1) return;
         profile.credits+=10000000-1; profile.crystals+=10000000; profile.testPacks=(profile.testPacks||0)+1; saveProfile(); hud(); notify('Tesztcsomag · +10 000 000 G és +10 000 000 '+crystalName); show(tab);
       },left<=0 || profile.credits<1);
+      // az 5 prémium alakzat kipróbálása, amíg a fizetés nincs bekötve (nem kerül a tulajdonodba, eladni sem lehet)
+      button(profile.formTest ? 'Prémium alakzatok próbája: BE (kattintásra kikapcsol)' : 'Prémium alakzatok próbája: KI (kattintásra bekapcsol)',()=>{ profile.formTest=!profile.formTest; if (!ownsFormation(profile.formation||'alap')) profile.formation='alap'; saveProfile(); notify(profile.formTest?'Az 5 prémium alakzat kipróbálható: Hangár → Drónok → Alakzat':'A prémium alakzatok próbája kikapcsolva'); show(tab); });
       // pilótaszint ingyen fel/le (Sanyi: teszteléshez), a tapasztalat a szint elejére áll
       { const MAXLV=98, lv=pilotLevel(), set=n=>{ n=Math.max(1,Math.min(MAXLV,n)); profile.experience=levelExperience(n); saveProfile(); hud(); notify('Pilótaszint: '+n+'.'); show(tab); };
         text(content,'h3','Pilótaszint: '+lv+'. / '+MAXLV+' (ingyen)');
@@ -4618,7 +4660,7 @@ function buildSystems() {
       }
       text(content,'h3','Drónalakzatok');
       grid=cardGrid(content);
-      for (const [key,f] of Object.entries(droneFormations)) { if (key==='alap') continue; const owned=ownsFormation(key), price=f.price||0, crystals=f.crystals||0;
+      for (const [key,f] of Object.entries(droneFormations)) { if (key==='alap'||f.premium) continue; const owned=ownsFormation(key), price=f.price||0, crystals=f.crystals||0;
         itemCard(grid,{single:true,icon:'form_'+key,name:f.name,have:owned?'megvan':f.assembly?'a Műhelyben rakható össze':'',price:f.assembly?undefined:price,crystals:f.assembly?undefined:crystals,info:[['Hatás',f.text],['Használat','a Felszerelés lapon választható, egyszerre egy'],...(f.assembly?[['Honnan','összeszerelés (Műhely)']]:[])],
           disabled:owned||f.assembly||profile.credits<price||profile.crystals<crystals,buy:f.assembly?undefined:()=>{ if (owned||profile.credits<price||profile.crystals<crystals) return; profile.credits-=price; profile.crystals-=crystals; profile.formations={...profile.formations,[key]:true}; saveProfile(); notify(f.name+' alakzat megvéve'); redraw(); }});
       }

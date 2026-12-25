@@ -19,6 +19,17 @@ window.PD = (() => {
   }
   const MAX = {};
   function max() { const L = ships(); for (const f of ['hp', 'sh', 'sp', 'dm']) MAX[f] = Math.max(...L.map(x => x[f])); return MAX; }
+  // A hajó tényleges értékei most (Sanyi 2026-12-25): „a”: a hajó magában, „v”: a felszerelt modulokkal, drónokkal, alakzattal és képzéssel együtt.
+  // Ugyanazokkal a képletekkel számol, mint a játék; a nem használt saját hajónál a mentett felszerelés másolatával.
+  function stat(k) {
+    const m = models[k], a = {hp:m.hp, ar:0, ca:Math.max(100, Math.round(m.hp * 2 / 50) * 50), sh:Math.round(m.shield * .3), sp:Math.round(m.speed * shipPace), dm:m.damage * .3};
+    if (!owns(k)) return {a, v:{...a}, own:false};
+    const old = hull, set = activeLoadout().ships, had = set[k]; let v;
+    if (k !== old && had) set[k] = JSON.parse(JSON.stringify(had));
+    try { hull = k; v = {hp:maxHp(), ar:armorPoints(k), ca:cargoCap(), sh:shieldCapacity(), sp:Math.round(shipSpeed()), dm:laserDamage()}; }
+    finally { hull = old; if (k !== old) { if (had) set[k] = had; else delete set[k]; } }
+    return {a, v, own:true};
+  }
   function slotText(k) { const [l, g] = shipSlots(k); return l + ' lézer · ' + g + ' pajzs · ' + driveSlots(k) + ' hajtómű · ' + cpuSlots(k) + ' processzor'; }
   function shipAct(a, x) {
     const m = models[x.k];
@@ -175,7 +186,7 @@ window.PD = (() => {
   // '' = megvan, különben hogy honnan szerezhető meg
   function formLack(key) {
     if (ownsFormation(key)) return '';
-    const f = droneFormations[key]; return f?.price ? 'Bolt · ' + fmt(f.price) + ' G' : f?.crystals ? 'Bolt · ' + fmt(f.crystals) + ' ' + crystalName : 'Műhelyben rakható össze';
+    const f = droneFormations[key]; return f?.premium ? 'Bolt · Prémium (Ft)' : f?.price ? 'Bolt · ' + fmt(f.price) + ' G' : f?.crystals ? 'Bolt · ' + fmt(f.crystals) + ' ' + crystalName : 'Műhelyben rakható össze';
   }
   function setForm(key) {
     if (!ownsFormation(key)) return 'Ez az alakzat még nincs meg · ' + formLack(key);
@@ -432,5 +443,5 @@ window.PD = (() => {
     return name + (m ? ' a drónjaidon' : ' a hajódon');
   }
   function money() { return [profile.credits, profile.crystals, profile.wisp || 0]; }
-  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
+  return {design, setDesign, shipSize:k => models[k]?.size || 1, ships, max, stat, slotText, shipAct, owns, dock, fit, unfit, cfgLabel, pickCfg, money, refitOk, quickBuy, mk, refundExtra, spares, dstore, dmount, dswap, dmove, dplace, moveFit, dcarry, droneList, dfit, dunfit, formLack, setForm, form:() => profile.formation || 'alap', droneWhy, dronePrice, droneAfford, buyDrone, harvest, formSvg, raktar, runCard, recipes, mats, mbuild, upPieces, upgrade, level:() => pilotLevel(), fly:() => hull, cfg:() => Math.max(0, cfgNo() - 1), switchConfigNow, faction:() => profile.faction | 0};
 })();
