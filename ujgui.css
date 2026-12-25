@@ -474,11 +474,20 @@ body.ujgui .quickbar :is(#skill,#weapon-slots) .cd{inset:4%!important;clip-path:
 #chat form{display:flex;border-top:1px solid #6cbcff40}#chat input{flex:1;min-width:0;padding:8px;border:0;background:#0a1322;color:#fff;font:inherit}#chat .emo{padding:0 10px;font-size:19px}#chat [type=submit]{padding:0 12px;background:#17304d;font-weight:700}
 #chat :focus-visible{outline:2px solid #ffd23c;outline-offset:-2px}
 @media(max-width:1500px){#chat{bottom:120px;width:290px}}@media(max-height:560px){#chat .log{height:80px}}
+/* csapat (Sanyi 2026-12-25): kis lista bal oldalt felül, a cset stílusában */
+#chat nav button{padding:7px 3px;font-size:14px}
+#csapat{position:absolute;z-index:5;left:128px;top:96px;width:216px;padding:8px 10px 10px;border:1px solid #6cbcff66;border-radius:4px;background:#0b1626d9;color:#e4ebf3;font:14px/1.35 "Segoe UI",system-ui,sans-serif}#csapat[hidden]{display:none}
+#csapat button{min-width:0;margin:0;font:inherit;color:inherit;cursor:pointer;border:0;background:none}#csapat h3{margin:0 0 6px;font-size:14px;font-weight:700;letter-spacing:0;color:#fff}
+#csapat .tag{display:flex;align-items:stretch;margin-bottom:6px;border-radius:4px}#csapat .tag.kijelolt{background:#21446c80}#csapat .nev{flex:1;padding:0 2px;text-align:left}#csapat .nev b{display:block;color:#7dff9a}#csapat .nev small{display:block;font-size:12px;color:#a9bdd0}
+#csapat .nev i{display:block;height:4px;margin-top:3px;background:linear-gradient(var(--c),var(--c)) 0/calc(var(--v,1)*100%) 100% no-repeat #262b33}#csapat .pajzs{--c:#5aa8ff}#csapat .elet{--c:#5dff8a}
+#csapat .ki{flex:0 0 26px;font-size:18px;color:#a9bdd0}#csapat .ki:hover{color:#ff8a80}
+#csapat .parancs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:8px}#csapat .parancs button,#csapat .hiv{padding:5px 2px;border:1px solid #6cbcff59;border-radius:4px;background:#17304d;font-size:13px;font-weight:600}#csapat .parancs button:hover,#csapat .hiv:hover{background:#21446c}#csapat .parancs button.on{border-color:#ffd23c;color:#ffe9a0}
+#csapat .hiv{width:100%;color:#7dff9a}#csapat .parancs+.hiv{margin-top:8px}#csapat :focus-visible{outline:2px solid #ffd23c;outline-offset:1px}
 /* kezdőlap (Sanyi 2026-12-24): a menü a méhsejteké, a régi gombsorból csak a Frakció és a Történet marad; nyitott ablak alatt nincs átlátszó felirat */
 body.ujgui .lobby-menu [data-system],body.ujgui #overlay .lobby-menu #open-hangar{display:none}body.ujgui .lobby-menu{grid-template-columns:1fr 1fr}
 @media(min-width:761px){body.ujgui #overlay{padding-left:150px}}
 body.ug-open #overlay .lobby{visibility:hidden}
-body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibility:hidden}
+body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#csapat,#scanner,#ug-vitals){visibility:hidden}
 #plb img.jobb{transform:rotate(90deg)}
 
 /* Beállítások az új stílusban + „Mindent elölről” (2026-12-24) */

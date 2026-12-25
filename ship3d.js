@@ -189,13 +189,14 @@ const gltfs = {};
 const shells = {};
 function shellReady(file, hide) {
   if (!hide.includes('acel')) return true;
-  if (shells[file] === undefined) { shells[file] = 0; loader.load('ships3d/acel/' + file + '.glb', g => { shells[file] = g.scene; }, undefined, () => { shells[file] = null; }); }
+  if (shells[file] === undefined) { shells[file] = 0; loader.load('ships3d/acel/' + file.split('/').pop() + '.glb', g => { shells[file] = g.scene; }, undefined, () => { shells[file] = null; }); }
   return shells[file] !== 0;
 }
 function addShell(root, file, hide) {
   const sh = hide.includes('acel') && shells[file]; if (!sh) return;
   const c = sh.clone(true), body = root.getObjectByName('body') || root;
   root.add(c); root.updateMatrixWorld(true); body.attach(c);
+  for (const o of [...c.children]) if (o.name.startsWith('at_')) root.getObjectByName(o.name.slice(3))?.add(o); // a mozgó rész lapjai a résszel mozognak (docs/Szornyek/pancel_heja.py)
 }
 function sprite(file, hide = '') {
   if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
@@ -219,6 +220,8 @@ function liveSetup(file, hide) {
   const root = copyOf(gltf); root.updateMatrixWorld(true); equip(root, file);
   root.traverse(o => { if (o.userData.kind && hide.includes(o.userData.kind)) o.visible = false; });
   addShell(root, file, hide);
+  // Sanyi 2026-12-25 (kevés FPS a tömegben): a közös anyagokat és a kétoldalas üveget a three.js képkockánként újra beállította, ez vitte az idő harmadát. Saját másolat és egy menet kell.
+  { const own = new Map(), copy = m => { if (!m) return m; if (!own.has(m)) { const n = m.clone(); n.forceSinglePass = true; own.set(m, n); } return own.get(m); }; root.traverse(o => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(copy) : copy(o.material); }); }
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   const half = Math.max(sz.x, sz.z, sz.y * 1.6) / 2 * 1.06;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4); cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
@@ -231,7 +234,7 @@ function liveSetup(file, hide) {
   const camT = new THREE.OrthographicCamera(-far, far, far, -far, -1e4, 1e4); camT.position.copy(cam.position); camT.up.copy(cam.up); camT.lookAt(c);
   const nodes = {}; if (gltf.beast) root.traverse(o => { if (o.name) nodes[o.name] = o; });
   const mixer = new THREE.AnimationMixer(root), clip = gltf.animations[0]; if (clip) mixer.clipAction(clip).play();
-  return {file, scene, cam, camT, tip, yaw, pivot, mixer, nodes:gltf.beast ? nodes : null, dur:clip ? clip.duration : 4, span:half * 2 / sz.x, spanT:far * 2 / sz.x};
+  return {file, scene, cam, camT, tip, yaw, pivot, mixer, nodes:gltf.beast ? nodes : null, dur:clip ? clip.duration : 4, span:half * 2 / sz.x, spanT:far * 2 / sz.x, long:sz.x, wide:sz.z};
 }
 // a modell beállítása egy képhez; view: {tilt: a nézet dőlése, yaw: a hajó iránya} (radián), felülnézetben nincs
 function pose(L, rollDeg, t, view) {
@@ -270,6 +273,20 @@ function tiltSprite(file, hide, view, hostile) { // {img, span, sx, sy, s} vagy 
   if (!S.state[i]) { S.state[i] = 1; sheetJobs.push([S, i]); }
   return S.state[i] === 2 ? {img:S.img, span:L.spanT, sx:(i % 8) * SHEET, sy:Math.floor(i / 8) * SHEET, s:SHEET} : null;
 }
+// A drónok döntve (Sanyi 2026-12-25): ugyanúgy 48 irányból egy-egy kis kép a valódi modellről. tint: a design vagy a burkolat színe {color, filter}.
+// Amíg egy irány készül, a legközelebbi kész irány látszik; null, amíg egy sincs. wide: a modell szélessége a képhez mérve
+const DCELL = 144, droneSheets = {};
+function droneTilt(file, view, tint) {
+  if (gltfs[file] === undefined) { if (!loading[file]) { loading[file] = true; loader.load('ships3d/' + file + '.glb', g => { g.file = file; gltfs[file] = g; }, undefined, () => { gltfs[file] = null; }); } return null; }
+  const L = liveOf(file, ''); if (!L) return null;
+  const key = file + '|' + view.tilt.toFixed(3) + '|' + (tint ? tint.color + (tint.filter || '') : ''); let S = droneSheets[key];
+  if (!S) { S = droneSheets[key] = {L, tilt:view.tilt, tint, cell:DCELL, state:[], img:document.createElement('canvas')}; S.img.width = DCELL * 8; S.img.height = DCELL * 6; S.ctx = S.img.getContext('2d');
+    const old = Object.keys(droneSheets).sort((a, b) => (droneSheets[a].used || 0) - (droneSheets[b].used || 0)); while (old.length > 32) { const k = old.shift(); if (k !== key) delete droneSheets[k]; } }
+  S.used = atlas.frame; let i = ((Math.round(view.yaw / (Math.PI * 2) * DIRS) % DIRS) + DIRS) % DIRS;
+  if (!S.state[i]) { S.state[i] = 1; sheetJobs.push([S, i]); }
+  if (S.state[i] !== 2) { let k = 1; while (k <= DIRS / 2 && S.state[(i + k) % DIRS] !== 2 && S.state[(i - k + DIRS) % DIRS] !== 2) k++; if (k > DIRS / 2) return null; i = S.state[(i + k) % DIRS] === 2 ? (i + k) % DIRS : (i - k + DIRS) % DIRS; }
+  return {img:S.img, wide:L.wide / (L.spanT * L.long), sx:(i % 8) * DCELL, sy:Math.floor(i / 8) * DCELL, s:DCELL};
+}
 function liveOf(file, hide) { // a hajó élő színtere, ha a rajzoló már elkészült hozzá
   if (!gltfs[file]) return null;
   const key = file + '|' + hide; let L = lives[key];
@@ -282,7 +299,7 @@ function liveCell(unit, file, hide, rollDeg, t, hostile, view) { // {img, span, 
   if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
   const L = liveOf(file, hide), key = file + '|' + hide; if (!L) return null;
   let c = atlas.cells.get(unit);
-  if (!c) { if (!atlas.free.length) return null; c = {i:atlas.free.shift(), done:''}; atlas.cells.set(unit, c); }
+  if (!c) { if (!atlas.free.length) return null; c = {i:atlas.free.shift(), done:'', me:unit === player}; atlas.cells.set(unit, c); }
   const look = key + (hostile ? '!' : '') + (view ? '^' : ''); Object.assign(c, {L, look, rollDeg, t, hostile, view, used:atlas.frame});
   if (c.done !== look) return null;
   return {img:atlas.out, span:view ? L.spanT : L.span, sx:(c.i % AT) * RES, sy:Math.floor(c.i / AT) * RES, s:RES};
@@ -297,14 +314,17 @@ function liveFlush() { // a képkocka végén: a kért hajók egyetlen közös k
   for (const [unit, c] of atlas.cells) { if (c.used !== atlas.frame) { atlas.cells.delete(unit); atlas.free.push(c.i); atlas.free.sort((a, b) => a - b); } else { list.push(c); rows = Math.max(rows, Math.floor(c.i / AT) + 1); } }
   const H = RES * AT;
   if (job) { // egy irány képe annak, aki nem fér az élők közé
-    const [S, i] = job, p = H - RES, x = (i % 8) * SHEET, y = Math.floor(i / 8) * SHEET;
+    const [S, i] = job, C = S.cell || SHEET, p = H - RES, x = (i % 8) * C, y = Math.floor(i / 8) * C;
     atlas.r.setViewport(p, 0, RES, RES); atlas.r.setScissor(p, 0, RES, RES); atlas.r.render(S.L.scene, pose(S.L, 0, 0, {tilt:S.tilt, yaw:i / DIRS * Math.PI * 2}));
-    S.ctx.save(); S.ctx.beginPath(); S.ctx.rect(x, y, SHEET, SHEET); S.ctx.clip(); S.ctx.clearRect(x, y, SHEET, SHEET); S.ctx.drawImage(atlas.r.domElement, p, p, RES, RES, x, y, SHEET, SHEET);
+    S.ctx.save(); S.ctx.beginPath(); S.ctx.rect(x, y, C, C); S.ctx.clip(); S.ctx.clearRect(x, y, C, C); if (S.tint?.filter) S.ctx.filter = S.tint.filter; S.ctx.drawImage(atlas.r.domElement, p, p, RES, RES, x, y, C, C);
+    if (S.tint && !S.tint.filter) { S.ctx.globalCompositeOperation = 'color'; S.ctx.fillStyle = S.tint.color; S.ctx.fillRect(x, y, C, C); S.ctx.globalCompositeOperation = 'destination-in'; S.ctx.drawImage(atlas.r.domElement, p, p, RES, RES, x, y, C, C); }
     if (S.hostile) { S.ctx.globalCompositeOperation = 'source-atop'; S.ctx.fillStyle = 'rgba(255,50,70,.28)'; S.ctx.fillRect(x, y, SHEET, SHEET); }
     S.ctx.restore(); S.state[i] = 2;
   }
   atlas.frame++; if (!list.length) return;
+  const crowd = list.length > 8; // tömegben a többiek képe minden második képkockában frissül, felváltva (a sajátod mindig)
   for (const c of list) {
+    if (crowd && c.done === c.look && !c.me && (c.i + atlas.frame) % 2) continue;
     const x = (c.i % AT) * RES, y = Math.floor(c.i / AT) * RES, L = c.L;
     atlas.r.setViewport(x, H - y - RES, RES, RES); atlas.r.setScissor(x, H - y - RES, RES, RES);
     atlas.r.render(L.scene, pose(L, c.rollDeg, c.t, c.view)); c.done = c.look;
@@ -465,4 +485,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, sprite, tiltSprite, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, sprite, tiltSprite, droneTilt, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};

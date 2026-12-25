@@ -713,6 +713,15 @@ function enginePoints(unit) {
   return pts;
 }
 const flameLen = 4.6, flameWide = 1.8; // Sanyi 2026-12-24: „icipicit kisebb láng” (előtte 6.8 és 2.3)
+// a lángnyelv kész képe színenként (2026-12-25: sok hajónál a külön színátmenet lassú volt), jobbra mutat
+const flameArts = {};
+function flameArt(accent) {
+  if (flameArts[accent]) return flameArts[accent];
+  const cv = new OffscreenCanvas(96, 48), c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 96, 0);
+  g.addColorStop(0, '#ffffffee'); g.addColorStop(.35, accent + 'cc'); g.addColorStop(1, accent + '00'); c.fillStyle = g;
+  c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(43, 2.4, 96, 24); c.quadraticCurveTo(43, 45.6, 0, 48); c.closePath(); c.fill();
+  return flameArts[accent] = cv.transferToImageBitmap();
+}
 function exhaust(unit, accent, level, k, hostile) {
   // a képen kívüli hajók nem gyártanak szikrát (különben elfogy a keret, és a saját hajód lángja nem fér be)
   const cs = camera.scale || 1, cx = camera.centerX ?? player.x, cy = camera.centerY ?? player.y;
@@ -730,14 +739,8 @@ function exhaust(unit, accent, level, k, hostile) {
     }
     // kerek izzás helyett kis, hegyes lángnyelv fúvókánként (Sanyi mintája, 2026-12-19): a kerek foltok egy nagy felhővé olvadtak
     const seen = Math.hypot(c, s * ky), fl = flameLen * k * (.85 + Math.random() * .3) * seen, fw = flameWide * k, bx = -c / seen, by = -s * ky / seen;
-    ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createLinearGradient(nx, ny, nx + bx * fl, ny + by * fl);
-    g.addColorStop(0, '#ffffffee'); g.addColorStop(.35, accent + 'cc'); g.addColorStop(1, accent + '00');
-    ctx.fillStyle = g; ctx.beginPath();
-    ctx.moveTo(nx - by * fw, ny + bx * fw);
-    ctx.quadraticCurveTo(nx + bx * fl * .45 - by * fw * .9, ny + by * fl * .45 + bx * fw * .9, nx + bx * fl, ny + by * fl);
-    ctx.quadraticCurveTo(nx + bx * fl * .45 + by * fw * .9, ny + by * fl * .45 - bx * fw * .9, nx + by * fw, ny - bx * fw);
-    ctx.closePath(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(nx, ny); ctx.transform(bx, by, -by, bx, 0, 0);
+    ctx.drawImage(flameArt(accent), 0, -fw, fl, fw * 2); ctx.restore();
   }
 }
 

@@ -1,8 +1,9 @@
 // Cset és emojik (Sanyi 2026-12-24). A csatorna dönti el, ki látja:
+// Csapat: a melletted repülő társaknak (csapat.js); amit kérsz, azt meg is értik és megcsinálják (cset-esz.js)
 // Környék: a térben, a hajó fölötti buborékban jelenik meg, és csak az látja, aki a közelben van; Frakció: csak a csetablakban, a saját frakciónak; Flotta: ha lesz flotta (klán).
 // Valódi többi játékos még nincs (szerver kell hozzá): addig a gépi pilóták felelnek, kész mondatokból.
 const chatRange = 760, chatMax = 60, chatLength = 120;
-const chatChannels = {kornyek:['Környék', 'Üzenet a közelieknek…'], frakcio:['Frakció', 'Üzenet a frakciódnak…'], flotta:['Flotta', '']};
+const chatChannels = {kornyek:['Környék', 'Üzenet a közelieknek…'], frakcio:['Frakció', 'Üzenet a frakciódnak…'], csapat:['Csapat', 'Üzenet a csapatnak…'], flotta:['Flotta', '']};
 const chatEmojis = ['👋', '👍', '👎', '😀', '😂', '😎', '😡', '😭', '😱', '🤔', '❤️', '🔥', '💀', '💥', '⚔️', '🛡️', '🚀', '🎯', '💰', '💎', '🎁', '🏆', '🆘', '🎄'];
 const chatLines = {
   szia:['Szia!', 'Helló!', 'Üdv, pilóta!', 'Hali!'], koszi:['Nincs mit!', 'Szívesen!', 'Bármikor.'], segit:['Tarts ki!', 'Menj közelebb az anyahajóhoz!', 'Kapcsold a pajzsra a cellát!'],
@@ -12,7 +13,7 @@ const chatLines = {
   frakcio:['A(z) {hely} szektorban vagyok, ha kell társ.', 'Valaki jön szörnyekre? {hely}.', 'Ma jól megy a gyűjtés.', 'Új lézerre gyűjtök.', 'Boss előtt töltsetek pajzsot!', 'Aki kezdő: a fényládák ingyen vannak.', '{hely}: itt most nyugalom van.']
 };
 const chatEmojiBack = {'👋':['👋', '😀'], '❤️':['❤️', '😀'], '😡':['😎', '😂'], '😂':['😂', '😀'], '🆘':['🛡️', '😱'], '🎄':['🎄', '🎁'], '👍':['👍'], '🏆':['👍', '🔥'], '😭':['❤️', '👍'], '💀':['😱', '😎'], '⚔️':['⚔️', '💥']};
-const chat = {log:{kornyek:[], frakcio:[], flotta:[]}, on:'kornyek', fresh:{}, bubbles:[], sent:0, level:0, jobs:[]};
+const chat = {log:{kornyek:[], frakcio:[], csapat:[], flotta:[]}, on:'kornyek', fresh:{}, bubbles:[], sent:0, level:0, jobs:[]};
 const chatPick = list => list[Math.floor(Math.random() * list.length)];
 const chatOnlyEmoji = text => /^(?:\p{Extended_Pictographic}|\p{Emoji_Modifier}|\uFE0F|\u200D|\s){1,14}$/u.test(text);
 const chatNear = () => (targets || []).filter(u => u.aiId !== undefined && u.hp > 0 && distance(u, player) < chatRange);
@@ -44,7 +45,7 @@ function chatReply(text, friend) {
   return chatPick(chatLines.egyeb);
 }
 function chatAnswer(channel, text) {
-  if (hudSettings.botChat === false) return;
+  if (eszValasz(channel, text) || hudSettings.botChat === false) return;
   if (channel === 'kornyek') { const near = chatNear().sort((a, b) => distance(a, player) - distance(b, player)).slice(0, 3); near.forEach((u, i) => { if (!i || Math.random() < .4) chatLater(() => chatSay(channel, u, null, chatReply(text, u.faction === profile.faction)), 1 + i, 2.6 + i); }); }
   else { const mates = (aiRoster || []).filter(p => p.faction === profile.faction); if (mates.length && Math.random() < .8) chatLater(() => chatSay(channel, null, chatPick(mates), chatReply(text, true)), 1.5, 5); }
 }
@@ -96,7 +97,7 @@ function chatPaint(all) {
   n.querySelector('.open i').hidden = !Object.keys(chat.fresh).length; if (!open) return;
   const input = n.querySelector('input'), fleet = chat.on === 'flotta'; input.placeholder = chatChannels[chat.on][1]; n.querySelector('form').hidden = fleet; if (fleet) n.querySelector('.tray').hidden = true;
   const stick = all || log.scrollHeight - log.scrollTop - log.clientHeight < 40; log.replaceChildren();
-  if (!list.length) { const p = document.createElement('p'); p.className = 'none'; p.textContent = fleet ? 'Még nincs flottád. Ha lesz flottarendszer, itt csak a flottatársaid látják, amit írsz.' : chat.on === 'kornyek' ? 'Amit ide írsz, a hajód fölött jelenik meg, és a közelben lévők látják.' : 'Ezt csak a frakciód látja.'; log.append(p); }
+  if (!list.length) { const p = document.createElement('p'); p.className = 'none'; p.textContent = fleet ? 'Még nincs flottád. Ha lesz flottarendszer, itt csak a flottatársaid látják, amit írsz.' : chat.on === 'kornyek' ? 'Amit ide írsz, a hajód fölött jelenik meg, és a közelben lévők látják. Kérhetsz is: „gyere a csapatba”, „segíts”, „támadd”, „kövess”.' : chat.on === 'csapat' ? 'Még nincs csapatod. Írd a Környék vagy a Frakció csatornára: „gyere a csapatba”. Itt parancsolhatsz nekik: „támadd”, „védj”, „kövess”, „gyűjts”, „várj”, „gyógyíts”.' : 'Ezt csak a frakciód látja.'; log.append(p); }
   for (const m of list) { const p = document.createElement('p'), t = document.createElement('time'), b = document.createElement('b'); t.textContent = m.time; b.textContent = m.name; b.style.color = factions[m.faction]?.color || '#fff'; if (m.me) p.className = 'me'; if (chatOnlyEmoji(m.text)) p.classList.add('emoji'); const s = document.createElement('span'); s.textContent = m.text; p.append(t, b, s); log.append(p); }
   if (stick) log.scrollTop = log.scrollHeight;
 }
