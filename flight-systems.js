@@ -456,7 +456,7 @@ const crystalMarket = [
 // Ölésenkénti jutalom: [G, Csillagszív] (a tört Csillagszív esélyt jelent)
 // A DarkOrbit-jutalmak fele (Streuner, Lordakia, Saimon, Mordon, Devolarium, Sibelon, Kristallin, Cubikon, kalózok…)
 const killRewards = {...Object.fromEntries(['tok','jeg','tojas','nap','arny','sziv','sakura','mely','denever','fenyo','csillag','skarabeusz'].flatMap(g => [[`ev_${g}1`,[3000,3]],[`ev_${g}2`,[12000,8]],[`ev_${g}3`,[60000,20]],[`ev_${g}4`,[400000,60]]])), ollos:[500,1], villa:[900,2], porolyfej:[20000,12], erod:[80000,24], gyurus:[400000,48], korona:[800000,80], ikermotor:[700,1.5], jegpenge:[1200,2], teherhordo:[4000,2], hamupok:[3200,4], leviathanSpawn:[3000,3], gnat:[200,.5], needle:[200,.5], ember:[400,1], wraith:[400,1], lance:[400,1], scrap:[800,2], ram:[600,1], hive:[12800,16], ravager:[51200,16],
-  slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
+  slime:[400,1], blot:[800,2], swampbeast:[3200,4], leech:[25600,8], whalet:[6400,6], capa:[6400,6], spacewhale:[51200,16], slimequeen:[102400,32],
   crystalspider:[6400,8], crystalmother:[204800,64], hivewarden:[6400,8], cubehive:[819200,512],
   marauder:[12500,10], raider:[45000,12], plunderer:[62500,22], annihilator:[125000,32], warlord:[580000,58]};
 function killReward(target, enemyPilot) {
@@ -1386,15 +1386,18 @@ function drawPetName(g, m, lvl, name, color) {
 // közös rajzoló: a te M.I.R.A.-d és a gépi pilótáké
 function drawPetBody(g, pet, lvl, look, show, maxShield, maxHp, bars = true) {
   const scale = 1.15 + lvl * .05;
-  g.save(); g.translate(pet.x, pet.y); g.rotate(pet.angle);
+  const tilt = g === ctx ? viewTilt() : 0;
+  g.save(); g.translate(pet.x, pet.y); if (tilt) g.scale(1, Math.cos(tilt)); g.rotate(pet.angle);
   const thrust = Math.min(1, (pet.v || 0) / 120); // csak mozgás közben ég a láng, a sebességgel arányosan
   if (thrust > .05) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#7dffd0'; g.globalAlpha = (.45 + Math.random() * .3) * thrust;
     g.beginPath(); g.moveTo(-8 * scale, -2); g.lineTo(-8 * scale - (6 + Math.random() * 6) * scale * thrust, 0); g.lineTo(-8 * scale, 2); g.fill(); }
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
   // 3D M.I.R.A. (Codex modellek): a 2D rajz hosszára méretezve; amíg nem töltődött be, marad a régi rajz
   const sp3 = window.ship3d?.mira && hudSettings.ships3d !== false && window.ship3d.mira(Math.max(1, lvl), look, show);
-  if (sp3) { const len = (26 + (Math.max(1, lvl) - 1) * 1.1) * scale, w = sp3.span * len; g.drawImage(sp3.img, -w / 2, -w / 2, w, w);
-    if (pet.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, pet.flash * 3); g.drawImage(sp3.img, -w / 2, -w / 2, w, w); } }
+  if (sp3) { const len = (26 + (Math.max(1, lvl) - 1) * 1.1) * scale, p = tilt && window.ship3d.miraTilt(sp3, {tilt, yaw:pet.angle}), w = (p || sp3).span * len;
+    if (p) { g.restore(); g.save(); g.translate(pet.x, pet.y); } // döntve a modell fordul el, nem a kép
+    const pic = () => p ? g.drawImage(p.img, p.sx, p.sy, p.s, p.s, -w / 2, -w / 2, w, w) : g.drawImage(sp3.img, -w / 2, -w / 2, w, w); pic();
+    if (pet.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.min(1, pet.flash * 3); pic(); } }
   else petShape(g, lvl, pet.flash > 0 ? '#ffffff' : '#7dffd0', scale);
   g.restore();
   if (pet.shield > 0 && pet.flash > 0) { g.strokeStyle = 'rgba(120,180,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.arc(pet.x, pet.y, 24, 0, Math.PI * 2); g.stroke(); }
@@ -1605,14 +1608,15 @@ function drawDroneSwarm(unit, surface, list, spotsAt, droneTurn, plain = false, 
   const half = Math.max(...list.map(d => 34 * (droneSize3d[d.type]?.[(d.level || droneLevel(d)) - 1] || .6) / 2));
   const shape = hullShape(unit), spots = evenEnds(unit === player ? profile.formation : unit.gear?.formation, clearFlame(unit, clearHull(unit, spotsAt(now), half), half), shape ? shape.cx + (shape.h[0] - shape.h[24]) / 2 : 0).map(([x, y]) => [x * ss, y * ss]), ca = Math.cos(turn), sa = Math.sin(turn);
   // meddig érnek a drónok (ez alá kerül a név és a csík); a hullámzó alakzatnál se ugráljon, ezért kis eltérésre nem mozdul
-  const reach = Math.max(...spots.map(([x, y]) => Math.hypot(x, y))) / Math.max(.1, ss) * far + half * .8; if (!(unit.dronReach >= reach && unit.dronReach < reach + 10)) unit.dronReach = reach; unit.dronAt = performance.now();
+  const ky = surface === ctx ? Math.cos(viewTilt()) : 1; // döntött nézetben a raj síkja is dől
+  const reach = (Math.max(...spots.map(([x, y]) => Math.hypot(x, y))) / Math.max(.1, ss) * far + half * .8) * ky; if (!(unit.dronReach >= reach && unit.dronReach < reach + 10)) unit.dronReach = reach; unit.dronAt = performance.now();
   list.forEach((d, i) => {
-    const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + fx * sa + fy * ca + Math.sin(now * 2 + i) * 1.5;
+    const [fx, fy] = spots[i], x = unit.x + fx * ca - fy * sa, y = unit.y + (fx * sa + fy * ca) * ky + Math.sin(now * 2 + i) * 1.5;
     const level = d.level || droneLevel(d), c = droneSkins[d.skin]?.color || droneTypes[d.type].color, k = droneScale(level);
     const des = !plain && hudSettings.icons3d !== false && droneSize3d[d.type] ? droneDesign(level) : null;
     const im = (des && droneDesignImg(des, d.type, level)) || droneImg(d.type, level, d.skin, plain);
-    if (im) { const sz = 34 * droneSize3d[d.type][level - 1] * (des?.scale || 1); surface.save(); surface.translate(x, y); surface.rotate(turn + Math.PI / 2); surface.drawImage(im, -sz / 2, -sz / 2, sz, sz); surface.restore(); return; }
-    surface.save(); surface.translate(x, y); surface.rotate(turn); surface.scale(k, k);
+    if (im) { const sz = 34 * droneSize3d[d.type][level - 1] * (des?.scale || 1); surface.save(); surface.translate(x, y); surface.scale(1, ky); surface.rotate(turn + Math.PI / 2); surface.drawImage(im, -sz / 2, -sz / 2, sz, sz); surface.restore(); return; }
+    surface.save(); surface.translate(x, y); surface.scale(1, ky); surface.rotate(turn); surface.scale(k, k);
     surface.globalCompositeOperation = 'lighter'; surface.fillStyle = '#ffb56633'; surface.beginPath(); surface.ellipse(-12, 0, 4.5, 1.6, 0, 0, Math.PI * 2); surface.fill(); surface.globalCompositeOperation = 'source-over';
     drawDroneBody(surface, d.type, level, c);
     surface.restore();

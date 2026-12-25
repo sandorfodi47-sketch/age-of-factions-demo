@@ -158,6 +158,7 @@ const models = {
   blot: {name:'Páncélpaca', role:'Kemény héjú paca', color:'#ffb84d', creature:'blob', pace:.7, tough:3, reward:1, size:1.05},
   swampbeast: {name:'Mocsárdög', role:'Nehéz, lassú dög', color:'#8fae4a', creature:'beast', heavy:true, pace:.55, tough:6, reward:1, size:1.35},
   leech: {name:'Szívóka', role:'Pajzsszívó óriáspaca', color:'#c06bff', creature:'blob', heavy:true, pace:.6, tough:9, reward:1, size:1.45},
+  capa: {name:'Páncélcápa', role:'Páncélozott űrragadozó', color:'#ff8a2a', creature:'beast', pace:1.15, tough:4, reward:1, size:1.3},
   whalet: {name:'Bálnafióka', role:'Az űrbálna kicsinye', color:'#6bc8ff', creature:'beast', pace:.9, tough:4, reward:1, size:1},
   spacewhale: {name:'Űrbálna', role:'Hatalmas vándordög', color:'#4f9dff', creature:'beast', heavy:true, boss:true, pace:.45, tough:14, reward:1, size:2.1},
   slimequeen: {name:'Nyálkakirálynő', role:'A nyálkák anyja', color:'#4dff88', creature:'blob', heavy:true, boss:true, pace:.4, tough:18, reward:1, size:2.2},
@@ -498,7 +499,7 @@ for (const [k, m] of Object.entries(models)) if ((m.uj || m.eventShip) && !shipL
 if (hull === 'szikra' && profile.hull && models[profile.hull] && profile.ships.includes(profile.hull)) hull = profile.hull;
 const enemyRoster = [
   [['needle',5,1],['gnat',4,1],['slime',4,1],['ram',2,2],['blot',2,3],['scrap',1,4],['swampbeast',1,6],['hive',1,5],['slimequeen',1,10],['teherhordo',2,1],['ollos',2,3],['hamupok',3,1]],
-  [['needle',3,1],['lance',3,1],['slime',2,1],['blot',3,1],['crystalspider',3,2],['whalet',2,3],['scrap',2,2],['ram',2,2],['marauder',2,4],['swampbeast',1,5],
+  [['needle',3,1],['lance',3,1],['slime',2,1],['blot',3,1],['crystalspider',3,2],['whalet',2,3],['capa',2,1],['scrap',2,2],['ram',2,2],['marauder',2,4],['swampbeast',1,5],
    ['hive',1,5],['spacewhale',1,10],['crystalmother',1,15],['teherhordo',2,1],['ollos',3,1],['villa',2,2],['ikermotor',2,2],['porolyfej',1,5],['hamupok',3,1]],
   [['lance',3,1],['ember',4,1],['wraith',2,1],['marauder',3,1],['raider',2,3],['leech',2,4],['swampbeast',2,2],['hivewarden',2,6],['plunderer',1,6],['annihilator',1,9],
    ['ravager',1,5],['slimequeen',1,10],['warlord',1,15],['cubehive',1,20],['teherhordo',1,1],['villa',3,1],['jegpenge',2,1],['ikermotor',2,1],['porolyfej',2,3],['erod',1,6],['gyurus',1,15],['hamupok',3,1]],
@@ -650,6 +651,17 @@ function armorShown(unit) {
   if (unit === player) return typeof shipArmor === 'function' && (shipArmor(unit.type).mod > 0 || armorPoints(unit.type) > 0);
   return unit.armor > 0;
 }
+// Sanyi 2026-12-25: döntött nézet (Beállítások › Nézet). A pálya síkja és a kattintás nem változik, csak a hajók és szörnyek képe dől a fix kamera felé.
+const viewAngles = [0, 18, 31, 41]; // felülről, enyhén, közepesen és erősen döntve; alapból a legerősebb
+function viewTilt() { return hudSettings.ships3d === false || !window.ship3d?.tiltSprite ? 0 : (viewAngles.includes(hudSettings.nezet) ? hudSettings.nezet : 41) * Math.PI / 180; }
+// döntött kép kirajzolása: élő cella, a 48 irány egyike, vagy amíg egyik sincs kész, a felülnézeti kép összenyomva. dx: a kép közepe a hajó tengelyén
+function drawTilted(unit, file, hide, hostile, tilt, va, len, dx, roll, t, sp) {
+  const view = {tilt, yaw:va}, ky = Math.cos(tilt), p = liveUnits.has(unit) && window.ship3d.liveCell(unit, file, hide, roll, t, hostile, view) || window.ship3d.tiltSprite(file, hide, view, hostile);
+  ctx.save(); ctx.translate(unit.x, unit.y);
+  if (p) { const w = p.span * len; ctx.drawImage(p.img, p.sx, p.sy, p.s, p.s, Math.cos(va) * dx - w / 2, Math.sin(va) * dx * ky - w / 2, w, w); }
+  else { const w = sp.span * len; ctx.scale(1, ky); ctx.rotate(va); ctx.drawImage(hostile ? sp.hostile : sp.img, dx - w / 2, -w / 2, w, w); }
+  ctx.restore();
+}
 function shipFile(unit) {
   if (unit.type === 'admin') return 'admin_' + ((typeof profile !== 'undefined' && adminLooks[profile.adminLook]) ? profile.adminLook : 'patko');
   const id = unit === player && typeof profile !== 'undefined' && profile.design?.ship; if (!id) return unit.type;
@@ -668,7 +680,7 @@ function hullReach(unit, side = 1) {
   const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, k = (model.size || 1) * variant, va = unit.viewAngle ?? unit.angle;
   const [x0, x1] = lookEnds(look), dir = Math.atan2(side * Math.cos(va), side * Math.sin(va));
   const at = ((dir / tau * 48) % 48 + 48) % 48, i = Math.floor(at), pts = window.ship3d.outline(sp), reach = pts[i] + (pts[(i + 1) % 48] - pts[i]) * (at - i);
-  const goal = (reach * (x1 - x0) * designFit(unit, sp) + side * Math.sin(va) * (x0 + x1) / 2) * k, key = side > 0 ? 'reachDown' : 'reachUp';
+  const tilt = viewTilt(), goal = ((reach * (x1 - x0) * designFit(unit, sp) + side * Math.sin(va) * (x0 + x1) / 2) * Math.cos(tilt) + (sp.tall || 0) * (x1 - x0) * designFit(unit, sp) / 2 * Math.sin(tilt)) * k, key = side > 0 ? 'reachDown' : 'reachUp';
   const now = performance.now(), dt = Math.min(.1, (now - (unit[key + 'At'] ?? 0)) / 1000); unit[key + 'At'] = now;
   return unit[key] = unit[key] === undefined || dt >= .1 ? goal : unit[key] + (goal - unit[key]) * (1 - Math.exp(-dt * 7));
 }
@@ -688,7 +700,7 @@ function enginePoints(unit) {
   const look = shipLooks[unit.type]; let pts = look ? lookEngines(look) : [[-15, -8], [-15, 8]];
   if (look && window.ship3d && hudSettings.ships3d !== false) {
     const sp = window.ship3d.sprite(shipFile(unit), '');
-    if (sp?.engines?.length) { const [x0, x1] = lookEnds(look), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b]) => [(x0 + x1) / 2 + a * len, b * len]); }
+    if (sp?.engines?.length) { const [x0, x1] = lookEnds(look), len = (x1 - x0) * designFit(unit, sp); pts = sp.engines.map(([a, b, h = 0]) => [(x0 + x1) / 2 + a * len, b * len, h * len]); }
   }
   return pts;
 }
@@ -698,18 +710,18 @@ function exhaust(unit, accent, level, k, hostile) {
   const cs = camera.scale || 1, cx = camera.centerX ?? player.x, cy = camera.centerY ?? player.y;
   if (unit !== player && (Math.abs(unit.x - cx) > innerWidth / cs * .6 + 120 || Math.abs(unit.y - cy) > innerHeight / cs * .6 + 120)) return;
   // a láng a rajzolt (finoman forduló) irányt követi, nem az azonnalit: kanyarban így nem szakad le a fúvókáról
-  const va = unit.viewAngle ?? unit.angle, c = Math.cos(va), s = Math.sin(va), pts = enginePoints(unit);
+  const va = unit.viewAngle ?? unit.angle, c = Math.cos(va), s = Math.sin(va), pts = enginePoints(unit), tilt = viewTilt(), ky = Math.cos(tilt), kz = Math.sin(tilt);
   // Sanyi 2026-12-20: mindenkinek ugyanekkora (kicsi) lángja van, a sebességtől függetlenül (a teljes gáz lángja túl nagy volt)
   level = .4;
   // Sanyi (2026-12-19): ugyanez a láng, csak kicsiben: rövid szikracsóva
-  for (const [ex, ey] of pts) {
-    const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + s * ex * k + c * ey * k;
+  for (const [ex, ey, ez = 0] of pts) {
+    const nx = unit.x + c * ex * k - s * ey * k, ny = unit.y + (s * ex * k + c * ey * k) * ky - ez * k * kz;
     for (let n = Math.random() < .25 + level * 1.2 ? 1 + (level > .5) : 0; n > 0; n--) {
       const sp = random(60, 140) * (.5 + level) * .25, d = va + Math.PI + random(-.18, .18);
-      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level) * .22, random(1.6, 3.4) * k * .42, 3, unit === player);
+      glowSpark(nx, ny, Math.cos(d) * sp + (unit.x - (unit.prevX ?? unit.x)) * 20, Math.sin(d) * sp * ky + (unit.y - (unit.prevY ?? unit.y)) * 20, Math.random() < .3 ? '#ffffff' : accent, random(.18, .42) * (.6 + level) * .22, random(1.6, 3.4) * k * .42, 3, unit === player);
     }
     // kerek izzás helyett kis, hegyes lángnyelv fúvókánként (Sanyi mintája, 2026-12-19): a kerek foltok egy nagy felhővé olvadtak
-    const fl = flameLen * k * (.85 + Math.random() * .3), fw = flameWide * k, bx = -c, by = -s;
+    const seen = Math.hypot(c, s * ky), fl = flameLen * k * (.85 + Math.random() * .3) * seen, fw = flameWide * k, bx = -c / seen, by = -s * ky / seen;
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     const g = ctx.createLinearGradient(nx, ny, nx + bx * fl, ny + by * fl);
     g.addColorStop(0, '#ffffffee'); g.addColorStop(.35, accent + 'cc'); g.addColorStop(1, accent + '00');
@@ -1022,7 +1034,7 @@ function creature(unit, model, surface = ctx) {
 }
 
 // Codex NPC-32 3D (V4): a 32 szörny/kalóz/NPC felülnézetből, a régi 2D rajz hosszára méretezve (a hossz a régi rajzról mérve)
-const npcLen3d = {"needle":36,"ram":45,"lance":53,"slime":31,"blot":35,"swampbeast":59,"leech":49,"whalet":43,"spacewhale":91,"slimequeen":75,"crystalspider":36,"crystalmother":82,"hivewarden":29,"cubehive":75,"marauder":47,"raider":61,"plunderer":68,"annihilator":84,"warlord":116,"hamupok":82,"gnat":25,"scrap":53,"hive":71,"ember":47,"wraith":51,"ravager":100,"leviathanSpawn":31,"leviathan":365,"ironcolossus":193,"ashbringer":192,"stareater":186,"guard":43};
+const npcLen3d = {"needle":36,"ram":45,"lance":53,"slime":31,"blot":35,"swampbeast":59,"leech":49,"whalet":43,"capa":74,"spacewhale":91,"slimequeen":75,"crystalspider":36,"crystalmother":82,"hivewarden":29,"cubehive":75,"marauder":47,"raider":61,"plunderer":68,"annihilator":84,"warlord":116,"hamupok":82,"gnat":25,"scrap":53,"hive":71,"ember":47,"wraith":51,"ravager":100,"leviathanSpawn":31,"leviathan":365,"ironcolossus":193,"ashbringer":192,"stareater":186,"guard":43};
 Object.assign(npcLen3d,{"ev_tok1": 31, "ev_tok2": 58, "ev_tok3": 87, "ev_tok4": 134, "ev_jeg1": 31, "ev_jeg2": 58, "ev_jeg3": 87, "ev_jeg4": 134, "ev_tojas1": 31, "ev_tojas2": 58, "ev_tojas3": 87, "ev_tojas4": 134, "ev_nap1": 31, "ev_nap2": 58, "ev_nap3": 87, "ev_nap4": 134, "ev_arny1": 31, "ev_arny2": 58, "ev_arny3": 87, "ev_arny4": 134, "ev_sziv1": 31, "ev_sziv2": 58, "ev_sziv3": 87, "ev_sziv4": 134, "ev_sakura1": 31, "ev_sakura2": 58, "ev_sakura3": 87, "ev_sakura4": 134, "ev_mely1": 31, "ev_mely2": 58, "ev_mely3": 87, "ev_mely4": 134, "ev_denever1": 31, "ev_denever2": 58, "ev_denever3": 87, "ev_denever4": 134, "ev_fenyo1": 31, "ev_fenyo2": 58, "ev_fenyo3": 87, "ev_fenyo4": 134, "ev_csillag1": 31, "ev_csillag2": 58, "ev_csillag3": 87, "ev_csillag4": 134, "ev_skarabeusz1": 31, "ev_skarabeusz2": 58, "ev_skarabeusz3": 87, "ev_skarabeusz4": 134});
 function npc3d(unit, model, surface) {
   if (!npcLen3d[unit.type] || !window.ship3d || hudSettings.ships3d === false) return false;
@@ -1030,7 +1042,8 @@ function npc3d(unit, model, surface) {
   let va = unit.angle;
   if (surface === ctx) { if (unit.viewAngle === undefined) unit.viewAngle = unit.angle; let dv = unit.angle - unit.viewAngle; dv = Math.atan2(Math.sin(dv), Math.cos(dv)); unit.viewAngle += dv * .2; va = unit.viewAngle;
     let d = unit.prevAngle === undefined ? 0 : va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); unit.prevAngle = va; unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2)); }
-  const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, len = npcLen3d[unit.type] * variant;
+  const variant = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, len = npcLen3d[unit.type] * variant, tilt = surface === ctx ? viewTilt() : 0;
+  if (tilt) { drawTilted(unit, file, '', false, tilt, va, len, 0, (unit.bank || 0) * 26, elapsed + (unit.phase || 0) * 1.7, sp); return true; }
   surface.save(); surface.translate(unit.x, unit.y); surface.rotate(va);
   const t = elapsed + (unit.phase || 0) * 1.7, lv = surface === ctx && liveUnits.has(unit) && window.ship3d.liveCell(unit, file, '', (unit.bank || 0) * 26, t, false);
   const img = lv ? lv.img : sp.img, w = (lv ? lv.span : sp.span) * len;
@@ -1080,7 +1093,8 @@ function ship(unit, hostile, surface = ctx) {
       if (unit.prevAngle !== undefined) { d = va - unit.prevAngle; d = Math.atan2(Math.sin(d), Math.cos(d)); }
       unit.prevAngle = va;
       unit.bank = Math.max(-1, Math.min(1, (unit.bank || 0) * .94 + d * 2.2));
-      const t = elapsed + (unit.phase || 0) * 1.7;
+      const t = elapsed + (unit.phase || 0) * 1.7, tilt = surface === ctx ? viewTilt() : 0;
+      if (tilt) { surface.restore(); const k = (model.size || 1) * variant; drawTilted(unit, shipFile(unit), hide, hostile, tilt, va, len * k, (x0 + x1) / 2 * k, unit.bank * 26, t, sp); return; }
       // élőben, a Codex saját lebegő animációjával (mint a Hajótárban); ha túl sok hajó van a képen, a többi a kész képet kapja
       const lv = surface === ctx && liveUnits.has(unit) && window.ship3d.liveCell(unit, shipFile(unit), hide, unit.bank * 26, t, hostile);
       if (lv) { const w = lv.span * len; surface.drawImage(lv.img, lv.sx, lv.sy, lv.s, lv.s, (x0 + x1) / 2 - w / 2, -w / 2, w, w); surface.restore(); return; }
@@ -1591,6 +1605,10 @@ $('skill').addEventListener('click', () => useSkill());
 $('menu-hangar').addEventListener('click', () => $('open-hangar').click());
 $('settings-btn').addEventListener('click', () => { $('settings-panel').hidden = !$('settings-panel').hidden; });
 $('settings-close').addEventListener('click', () => { $('settings-panel').hidden = true; });
+{ // a hajók és szörnyek nézete (Sanyi 2026-12-25)
+  const pick = $('set-nezet'); pick.value = viewAngles.includes(hudSettings.nezet) ? hudSettings.nezet : 41;
+  pick.addEventListener('change', () => { hudSettings.nezet = +pick.value; saveHudSettings(); });
+}
 // drónok távolsága (Sanyi 2026-12-24): bal szélen az eredeti hely, jobbra húzva legfeljebb kétszer olyan messze
 {
   const bar = $('set-dronefar'), show = () => { $('set-dronefar-text').textContent = +bar.value ? '+' + bar.value + '%' : 'eredeti'; };

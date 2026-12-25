@@ -125,6 +125,22 @@ function outline(sp) {
   for (let y = 0; y < size; y += step) for (let x = 0; x < size; x += step) if (d[(y * size + x) * 4 + 3] > 100) { const u = (x / size - .5) * sp.span, v = (y / size - .5) * sp.span; for (let i = 0; i < 48; i++) { const r = u * cs[i][0] + v * cs[i][1]; if (r > out[i]) out[i] = r; } }
   return sp.reach = out;
 }
+// Az új, csuklós szörnyek (docs/Szornyek): a modell orra −X felé néz, a mozgásuk a ships3d/szornyek.json-ból jön [rész, tengely, kitérés, fázis, sebesség]
+let beasts = {}; fetch('ships3d/szornyek.json').then(r => r.json()).then(r => { beasts = r; }).catch(() => {});
+function beastFit(gltf) {
+  if (!gltf.file.startsWith('npc_') || !gltf.scene.getObjectByProperty('isMesh', true)) return;
+  let own = false; gltf.scene.traverse(o => { if (o.material?.name === 'csuklo' || o.material?.name === 'illeszto') own = true; }); if (!own) return;
+  const done = new Set(); gltf.scene.traverse(o => { const m = o.material; if (!m || done.has(m)) return; done.add(m); m.metalness = 0; if (m.name.startsWith('feny')) m.color.multiplyScalar(.12); else m.color.multiplyScalar(1.9); });
+  const g = new THREE.Group(); gltf.scene.rotation.y = Math.PI; g.add(gltf.scene); gltf.scene = g; gltf.beast = true;
+}
+const AXES = {x:['x', 1], y:['z', -1], z:['y', 1]}; // Blender → glTF
+function beastMove(L, t) {
+  t *= 1.5;
+  for (const [n, ax, a, ph, sp] of beasts[L.file] || []) { const o = L.nodes[n]; if (!o) continue;
+    if (ax === 's') o.scale.setScalar(1 + a * Math.sin(t * sp + ph));
+    else if (ax.length === 2) { const [q, j] = AXES[ax[1]]; o.rotation[q] = j * t * sp * a; }
+    else { const [q, j] = AXES[ax]; o.rotation[q] = j * a * Math.sin(t * sp + ph); } }
+}
 const rollJobs = [];
 function render(gltf, hide = '') {
   const scene = new THREE.Scene();
@@ -138,7 +154,7 @@ function render(gltf, hide = '') {
   const half = Math.max(s.x, s.z, s.y * 1.6) / 2 * 1.06;
   // a hajtóművek (Codex engine_ pontjai) helye a felülnézeti képen, a modell hosszához mérve: a láng csak innen jön
   const engines = []; root.updateMatrixWorld(true);
-  root.traverse(o => { if (/^engine_/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); engines.push([(v.x - c.x) / s.x, (v.z - c.z) / s.x]); } });
+  root.traverse(o => { if (/^engine_/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); engines.push([(v.x - c.x) / s.x, (v.z - c.z) / s.x, (v.y - c.y) / s.x]); } });
   if (!engines.length) engines.push(...findEngines(root).map(([x, z]) => [(x - c.x) / s.x, (z - c.z) / s.x]));
   // felülről nézünk le: képernyő jobbra = +X (orr), lefelé = +Z (jobb szárny)
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4);
@@ -159,7 +175,7 @@ function render(gltf, hide = '') {
   const plain = frames[mid], foe = red[mid];
   ROLLS.forEach((_, i) => { if (i !== mid) { frames[i] = plain; red[i] = foe; rollJobs.push(() => shoot(i)); } });
   // a kép oldalhossza a modell hosszához képest (a game.js a 2D rajz hosszához igazítja)
-  return {img:plain, hostile:foe, frames, red, span:half * 2 / s.x, engines};
+  return {img:plain, hostile:foe, frames, red, span:half * 2 / s.x, tall:s.y / s.x, engines};
 }
 const ROLLS = [-28, -22, -17, -13, -10, -8, -6, -4.5, -3, -1.5, 0, 1.5, 3, 4.5, 6, 8, 10, 13, 17, 22, 28];
 // hide: a rejtett részek nevei (pl. 'laser,pod'); minden változat külön képként tárolódik
@@ -181,7 +197,7 @@ function sprite(file, hide = '') {
   const key = file + '|' + hide;
   if (sprites[key] !== undefined) return sprites[key];
   if (gltfs[file]) { try { sprites[key] = render(gltfs[file], hide); } catch (e) { sprites[key] = null; } return sprites[key]; }
-  if (!loading[file]) { loading[file] = true; partsReady.then(() => loader.load('ships3d/' + file + '.glb', gltf => { gltf.file = file; gltfs[file] = gltf; }, undefined, () => { sprites[key] = null; gltfs[file] = null; })); }
+  if (!loading[file]) { loading[file] = true; partsReady.then(() => loader.load('ships3d/' + file + '.glb', gltf => { gltf.file = file; beastFit(gltf); gltfs[file] = gltf; }, undefined, () => { sprites[key] = null; gltfs[file] = null; })); }
   if (gltfs[file] === null) sprites[key] = null;
   return null;
 }
@@ -201,9 +217,22 @@ function liveSetup(file, hide) {
   const box = new THREE.Box3().setFromObject(root), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
   const half = Math.max(sz.x, sz.z, sz.y * 1.6) / 2 * 1.06;
   const cam = new THREE.OrthographicCamera(-half, half, half, -half, -1e4, 1e4); cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
-  const pivot = new THREE.Group(); pivot.position.copy(c); scene.add(pivot); root.position.sub(c); pivot.add(root);
+  // tip: a nézet dőlése, yaw: a hajó iránya, pivot: a bedőlés (felülnézetben az első kettő 0)
+  const tip = new THREE.Group(), yaw = new THREE.Group(), pivot = new THREE.Group(); tip.position.copy(c); scene.add(tip); tip.add(yaw); yaw.add(pivot); root.position.sub(c); pivot.add(root);
+  // döntve bármerre fordulhat, ezért a kép akkora, hogy a legtávolabbi pontja is beleférjen
+  let far = 0; tip.updateMatrixWorld(true); const v = new THREE.Vector3();
+  root.traverse(o => { if (!o.isMesh || !o.visible) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) far = Math.max(far, v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).distanceTo(c)); });
+  far = (far || half) * 1.08;
+  const camT = new THREE.OrthographicCamera(-far, far, far, -far, -1e4, 1e4); camT.position.copy(cam.position); camT.up.copy(cam.up); camT.lookAt(c);
+  const nodes = {}; if (gltf.beast) root.traverse(o => { if (o.name) nodes[o.name] = o; });
   const mixer = new THREE.AnimationMixer(root), clip = gltf.animations[0]; if (clip) mixer.clipAction(clip).play();
-  return {scene, cam, pivot, mixer, dur:clip ? clip.duration : 4, span:half * 2 / sz.x};
+  return {file, scene, cam, camT, tip, yaw, pivot, mixer, nodes:gltf.beast ? nodes : null, dur:clip ? clip.duration : 4, span:half * 2 / sz.x, spanT:far * 2 / sz.x};
+}
+// a modell beállítása egy képhez; view: {tilt: a nézet dőlése, yaw: a hajó iránya} (radián), felülnézetben nincs
+function pose(L, rollDeg, t, view) {
+  if (L.nodes) beastMove(L, t); else L.mixer.setTime(((t % L.dur) + L.dur) % L.dur);
+  L.tip.rotation.x = view ? -view.tilt : 0; L.yaw.rotation.y = view ? -view.yaw : 0; L.pivot.rotation.x = rollDeg * Math.PI / 180; L.tip.updateMatrixWorld(true);
+  return view ? L.camT : L.cam;
 }
 function live(file, hide, rollDeg, t, hostile, frame) {
   if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
@@ -213,9 +242,7 @@ function live(file, hide, rollDeg, t, hostile, frame) {
   if (L === undefined) { try { L = lives[key] = liveSetup(file, hide); } catch (e) { L = lives[key] = null; } }
   if (!L) return null;
   liveCount++;
-  L.mixer.setTime(((t % L.dur) + L.dur) % L.dur);
-  L.pivot.rotation.x = rollDeg * Math.PI / 180; L.pivot.updateMatrixWorld(true);
-  renderer.render(L.scene, L.cam);
+  renderer.render(L.scene, pose(L, rollDeg, t));
   if (!hostile) return {img:canvas, span:L.span};
   tintCtx.globalCompositeOperation = 'copy'; tintCtx.drawImage(canvas, 0, 0);
   tintCtx.globalCompositeOperation = 'source-atop'; tintCtx.fillStyle = 'rgba(255,50,70,.28)'; tintCtx.fillRect(0, 0, RES, RES);
@@ -223,37 +250,59 @@ function live(file, hide, rollDeg, t, hostile, frame) {
 }
 // Közös kép az élő hajóknak (2026-12-25): eddig hajónként külön másolódott át a WebGL-kép, 14 hajónál ez képkockánként 12 ms volt.
 // Most mind egy rácsba készül, és egyszer másolódik. A kért állás a következő képkockában látszik (a lebegésen ez nem vehető észre).
-const AT = 4, atlas = {r:null, cells:new Map(), free:[...Array(AT * AT).keys()], frame:0};
+const AT = 4, atlas = {r:null, cells:new Map(), free:[...Array(AT * AT - 1).keys()], frame:0};
 atlas.out = document.createElement('canvas'); atlas.out.width = atlas.out.height = RES * AT; atlas.ctx = atlas.out.getContext('2d');
-function liveCell(unit, file, hide, rollDeg, t, hostile) { // {img, span, sx, sy, s} vagy null, amíg nincs kész
+// Sanyi 2026-12-25: döntött nézet. Amelyik hajó nem fér az élők közé, annak 48 irányból készül kis képe, mindig csak az, ami kell (képkockánként egy, a rács utolsó cellájában).
+const DIRS = 48, SHEET = 192, sheets = {}, sheetJobs = [];
+function tiltSprite(file, hide, view, hostile) { // {img, span, sx, sy, s} vagy null, amíg az az irány nincs kész
   if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
+  const L = liveOf(file, hide); if (!L) return null;
+  const key = file + '|' + hide + '|' + view.tilt.toFixed(3) + (hostile ? '!' : ''); let S = sheets[key];
+  if (!S) { S = sheets[key] = {L, tilt:view.tilt, hostile, used:atlas.frame, state:[], img:document.createElement('canvas')}; S.img.width = SHEET * 8; S.img.height = SHEET * 6; S.ctx = S.img.getContext('2d');
+    const old = Object.keys(sheets).sort((a, b) => sheets[a].used - sheets[b].used); while (old.length > 16) { const k = old.shift(); if (k !== key) delete sheets[k]; } } // legfeljebb 16 fajta képe marad a memóriában
+  S.used = atlas.frame;
+  const i = ((Math.round(view.yaw / (Math.PI * 2) * DIRS) % DIRS) + DIRS) % DIRS;
+  if (!S.state[i]) { S.state[i] = 1; sheetJobs.push([S, i]); }
+  return S.state[i] === 2 ? {img:S.img, span:L.spanT, sx:(i % 8) * SHEET, sy:Math.floor(i / 8) * SHEET, s:SHEET} : null;
+}
+function liveOf(file, hide) { // a hajó élő színtere, ha a rajzoló már elkészült hozzá
   if (!gltfs[file]) return null;
   const key = file + '|' + hide; let L = lives[key];
   if (L === undefined) { try { L = lives[key] = liveSetup(file, hide); } catch (e) { L = lives[key] = null; } }
   if (!L) return null;
   if (!L.asked) { L.asked = true; atlasReady(); atlas.r.compileAsync(L.scene, L.cam).then(() => { L.ready = true; }, () => { L.ready = true; }); } // a rajzoló előkészítése a háttérben, addig a kész kép látszik
-  if (!L.ready) return null;
+  return L.ready ? L : null;
+}
+function liveCell(unit, file, hide, rollDeg, t, hostile, view) { // {img, span, sx, sy, s} vagy null, amíg nincs kész
+  if (!shellReady(file, hide)) hide = hide.replace(/,?acel/, '');
+  const L = liveOf(file, hide), key = file + '|' + hide; if (!L) return null;
   let c = atlas.cells.get(unit);
   if (!c) { if (!atlas.free.length) return null; c = {i:atlas.free.shift(), done:''}; atlas.cells.set(unit, c); }
-  const look = key + (hostile ? '!' : ''); Object.assign(c, {L, look, rollDeg, t, hostile, used:atlas.frame});
+  const look = key + (hostile ? '!' : '') + (view ? '^' : ''); Object.assign(c, {L, look, rollDeg, t, hostile, view, used:atlas.frame});
   if (c.done !== look) return null;
-  return {img:atlas.out, span:L.span, sx:(c.i % AT) * RES, sy:Math.floor(c.i / AT) * RES, s:RES};
+  return {img:atlas.out, span:view ? L.spanT : L.span, sx:(c.i % AT) * RES, sy:Math.floor(c.i / AT) * RES, s:RES};
 }
 function atlasReady() {
   if (atlas.r) return; atlas.r = new THREE.WebGLRenderer({alpha:true, antialias:true, preserveDrawingBuffer:true}); atlas.r.debug.checkShaderErrors = false;
   atlas.r.setClearColor(0x000000, 0); atlas.r.outputColorSpace = THREE.SRGBColorSpace; atlas.r.setSize(RES * AT, RES * AT, false); atlas.r.setScissorTest(true);
 }
 function liveFlush() { // a képkocka végén: a kért hajók egyetlen közös képre
-  if (rollJobs.length) rollJobs.shift()();
+  const job = sheetJobs.shift(); if (!job && rollJobs.length) rollJobs.shift()();
   let rows = 0; const list = [];
   for (const [unit, c] of atlas.cells) { if (c.used !== atlas.frame) { atlas.cells.delete(unit); atlas.free.push(c.i); atlas.free.sort((a, b) => a - b); } else { list.push(c); rows = Math.max(rows, Math.floor(c.i / AT) + 1); } }
-  atlas.frame++; if (!list.length) return;
   const H = RES * AT;
+  if (job) { // egy irány képe annak, aki nem fér az élők közé
+    const [S, i] = job, p = H - RES, x = (i % 8) * SHEET, y = Math.floor(i / 8) * SHEET;
+    atlas.r.setViewport(p, 0, RES, RES); atlas.r.setScissor(p, 0, RES, RES); atlas.r.render(S.L.scene, pose(S.L, 0, 0, {tilt:S.tilt, yaw:i / DIRS * Math.PI * 2}));
+    S.ctx.save(); S.ctx.beginPath(); S.ctx.rect(x, y, SHEET, SHEET); S.ctx.clip(); S.ctx.clearRect(x, y, SHEET, SHEET); S.ctx.drawImage(atlas.r.domElement, p, p, RES, RES, x, y, SHEET, SHEET);
+    if (S.hostile) { S.ctx.globalCompositeOperation = 'source-atop'; S.ctx.fillStyle = 'rgba(255,50,70,.28)'; S.ctx.fillRect(x, y, SHEET, SHEET); }
+    S.ctx.restore(); S.state[i] = 2;
+  }
+  atlas.frame++; if (!list.length) return;
   for (const c of list) {
     const x = (c.i % AT) * RES, y = Math.floor(c.i / AT) * RES, L = c.L;
     atlas.r.setViewport(x, H - y - RES, RES, RES); atlas.r.setScissor(x, H - y - RES, RES, RES);
-    L.mixer.setTime(((c.t % L.dur) + L.dur) % L.dur); L.pivot.rotation.x = c.rollDeg * Math.PI / 180; L.pivot.updateMatrixWorld(true);
-    atlas.r.render(L.scene, L.cam); c.done = c.look;
+    atlas.r.render(L.scene, pose(L, c.rollDeg, c.t, c.view)); c.done = c.look;
   }
   const g = atlas.ctx, h = rows * RES; g.globalCompositeOperation = 'copy'; g.drawImage(atlas.r.domElement, 0, 0, H, h, 0, 0, H, h);
   g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(255,50,70,.28)';
@@ -302,8 +351,27 @@ function miraSprite(level, look = '', show = {}) {
     cam.position.set(c.x, c.y + 1000, c.z); cam.up.set(0, 0, -1); cam.lookAt(c);
     renderer.render(scene, cam);
     const out = document.createElement('canvas'); out.width = out.height = RES; out.getContext('2d').drawImage(canvas, 0, 0);
-    return mira.spr[key] = {img:out, span:half * 2 / s.x};
+    return mira.spr[key] = {img:out, span:half * 2 / s.x, scene, root, c, s};
   } catch (e) { return mira.spr[key] = null; }
+}
+
+// M.I.R.A. döntve: 48 irányból egy-egy kis kép, mindegyik akkor készül, amikor először kell
+let miraJob = -1;
+function miraTilt(sp, view) {
+  const S = sp.sheet ||= {}, tk = view.tilt.toFixed(3); let M = S[tk];
+  if (!M) {
+    const pivot = new THREE.Group(), tip = new THREE.Group(); tip.position.copy(sp.c); tip.rotation.order = 'XYZ'; sp.scene.add(tip); tip.add(pivot); sp.root.position.set(0, 0, 0).sub(sp.c); pivot.add(sp.root);
+    const far = sp.s.length() / 2 * 1.04, cam = new THREE.OrthographicCamera(-far, far, far, -far, -1e4, 1e4); cam.position.set(sp.c.x, sp.c.y + 1000, sp.c.z); cam.up.set(0, 0, -1); cam.lookAt(sp.c);
+    M = S[tk] = {pivot, tip, cam, span:far * 2 / sp.s.x, state:[], img:document.createElement('canvas')}; M.img.width = SHEET * 8; M.img.height = SHEET * 6; M.ctx = M.img.getContext('2d');
+  }
+  const i = ((Math.round(view.yaw / (Math.PI * 2) * DIRS) % DIRS) + DIRS) % DIRS, x = (i % 8) * SHEET, y = Math.floor(i / 8) * SHEET;
+  if (!M.state[i]) {
+    if (miraJob === atlas.frame) return M.last === undefined ? null : {img:M.img, span:M.span, sx:(M.last % 8) * SHEET, sy:Math.floor(M.last / 8) * SHEET, s:SHEET};
+    miraJob = atlas.frame; if (sp.root.parent !== M.pivot) M.pivot.add(sp.root);
+    M.tip.rotation.x = -view.tilt; M.pivot.rotation.y = -i / DIRS * Math.PI * 2; M.tip.updateMatrixWorld(true);
+    renderer.render(sp.scene, M.cam); M.ctx.drawImage(canvas, 0, 0, RES, RES, x, y, SHEET, SHEET); M.state[i] = 1;
+  }
+  M.last = i; return {img:M.img, span:M.span, sx:x, sy:y, s:SHEET};
 }
 
 // ===== Anyahajók 3D-ben (Codex, ships3d/anyahajo; Sanyi 2026-12-20: a mintaképe szerint erősen megdöntve, látszik az oldala és a magassága) =====
@@ -392,4 +460,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, sprite, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, sprite, tiltSprite, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
