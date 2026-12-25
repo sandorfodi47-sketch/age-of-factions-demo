@@ -398,7 +398,7 @@ const DEVN=()=>DPLAIN.length+Object.keys(DLOOK).length,DBI=i=>i<DPLAIN.length?i:
 // a prémium hajó designok bónusza sorban körbejár; akinek Sanyi mást kért, az itt van név szerint (sorszám a DBON-ban)
 const SBK={'Csillagbálna':1,'Holdolló':3}
 const SBI=i=>{if(i<SHIPLOOKS.length)return i%6;const j=i-SHIPLOOKS.length,n=PREM.filter(p=>p[2].some(y=>y[2]==='small'))[j]?.[0];return SBK[n]??j%6},SBP=i=>i<SHIPLOOKS.length?3:5
-let KS=0,KSEL=[0,0,0],KON=[-1,-1,-1]
+let KS=0,KSEL=[-1,-1,-1],KON=[-1,-1,-1]
 const KIMG=f=>window.EMB&&EMB['dl/'+f]||ROOT+'items/drones/'+f+'.png'
 const MIMG={};function miraImg(c,big){const k=c+big;if(MIMG[k])return MIMG[k];const cv=document.createElement('canvas');cv.width=cv.height=big?240:120;const x=cv.getContext('2d');x.translate(cv.width/2,cv.height/2);x.rotate(-Math.PI/2);petShape(x,15,c,cv.width/58);return MIMG[k]=cv.toDataURL()}
 // itt csak a megszerzett designok látszanak (a Boltban veszed meg őket), itt csak aktiválod vagy deaktiválod; a vázlatban mind megvan
@@ -433,7 +433,7 @@ function kinezet(){const L=kItems(),b=KBASE(),a=L[KON[KS]],s=L[KSEL[KS]],on=KON[
  <div class="kbody"><div class="kprev">
   <div class="kbox"><small>${b.t}</small><div class="kbig">${v3('kb'+KS,b.g,b.pic,'big')}</div><b>${b.n}</b></div>
   <div class="kbox" style="--kc:${a?a.c:'#3c5068'}"><small>Aktív design</small>${a?`<div class="kbig">${v3('ka'+KS,a.g,a.big||a.pic,'big')}</div><b>${a.n}</b>`:`<div class="kslot"><em>+</em></div><b class="dim">nincs aktiválva</b>`}</div>
-  ${s?`<div class="ksel">Kijelölve: <b>${s.n}</b></div><button class="kbtn ${on?'off':''}" data-kon="1">${on?'Deaktiválás':'Aktiválás'}</button>`:'<div class="ksel">Kattints egy designra jobb oldalt.</div>'}
+  ${s?`<div class="ksel">Kijelölve: <b>${s.n}</b></div><button class="kbtn ${on?'off':''}" data-kon="1">${on?'Deaktiválás':'Aktiválás'}</button>`:`<div class="ksel">Kattints egy designra jobb oldalt.</div>${a?`<button class="kbtn off" data-koff="${KS}">Deaktiválás</button>`:''}`}
   <p class="have">Csak külső: a többiek is ezt látják, az erőn nem változtat. Designt a Boltban szerzel, itt csak aktiválod.</p></div>
  <div class="kgrid">${L.map((x,i)=>(i===0&&!x.prem?'<h3 class="kh">Sima designok</h3>':'')+(x.prem&&!L[i-1]?.prem?'<h3 class="kh">Prémium designok</h3>':'')+`<button class="kcard ${i===KSEL[KS]?'sel':''}" data-ki="${i}" style="--kc:${x.c}"><div class="kpic">${v3('kc'+KS+'-'+i,x.g,x.pic)}</div><b>${x.n}</b><small>${x.e}</small>${i===KON[KS]?'<i>Aktív</i>':''}</button>`).join('')}</div></div></div>`}
 function dokk(){flat=[];
@@ -737,12 +737,12 @@ document.addEventListener('click',e=>{if(Date.now()-(window.dragJustEnded||0)<35
  if(t.closest('[data-kact]')){const [m,i]=t.closest('[data-kact]').dataset.kact.split('.').map(Number);if(window.PD)pdDesign(m,i);KON[m]=i;return render()}
  if(t.closest('[data-koff]')){const m=+t.closest('[data-koff]').dataset.koff;if(window.PD)pdDesign(m,-1);KON[m]=-1;return render()}
  if(t.closest('[data-ks]')){KS=+t.closest('[data-ks]').dataset.ks;return render()}
- if(t.closest('[data-ki]')){KSEL[KS]=+t.closest('[data-ki]').dataset.ki;return render()}
+ {const z=t.closest('[data-ki]');if(z){KSEL[KS]=KSEL[KS]===+z.dataset.ki?-1:+z.dataset.ki;return render()}} // még egy kattintás: a kijelölés megszűnik
  if(t.closest('[data-kon]')){if(window.PD)pdDesign(KS,KON[KS]===KSEL[KS]?-1:KSEL[KS]);KON[KS]=KON[KS]===KSEL[KS]?-1:KSEL[KS];return render()}
 if(f){setFac(+f.dataset.fac);return}}
  {const g=t.closest('[data-bgm]');if(g){const D=document.documentElement.style,V=g.dataset.bgm==='1'?['#262a30','#2d3239','#353b43','#414852','#5c646e','#858d97']:['#0b0e13','#0f1319','#141a22','#18202a','#4a525c','#6a737e'];['--n0','--n1','--n2','--n3','--nb','--nb2'].forEach((n,i)=>D.setProperty(n,V[i]));document.querySelectorAll('[data-bgm]').forEach(b=>b.classList.toggle('on',b===g));if(cur)render();return}}
  {const k=t.closest('[data-k]');if(k){document.documentElement.style.setProperty('--k',k.dataset.k);document.documentElement.style.setProperty('--kb',k.dataset.k==='1'?1:0);document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',b===k));if(cur)render();return}}
- const m=t.closest('#menu .mh');if(m){cur=cur===m.dataset.f?null:m.dataset.f;sel=-1;sub=0;pick=choice=null;zoom=null;filt='Mind';return render()}
+ const m=t.closest('#menu .mh');if(m){cur=cur===m.dataset.f?null:m.dataset.f;sel=-1;sub=0;pick=choice=null;zoom=null;filt='Mind';BM='v';KSEL=[-1,-1,-1];return render()}
  const ib=t.closest('[data-ib]');if(ib){const x=flat[+ib.dataset.ib];const [n,ic,tt,have,pp,k,d]=x;document.getElementById('plb').innerHTML=`<div class="lbx" style="--tc:var(--t${x.col||tt})"><button class="x lbc" title="Bezárás (Esc)" aria-label="Bezárás">✕</button><div class="slot huge">${x.img?`<img class="iimg${V3UP.test(x.img)?" jobb":""}" src="${x.img}" alt="">`:x.svg||`<svg viewBox="0 0 40 40">${ico[ic]}</svg>`}</div><span class="tier" style="position:static">${x.nt?"":T[tt-1]+". fokozat · "}${k}</span><h3>${n}</h3><p class="have">Van: <b>${fmt(have)}</b></p>${LBROWS(d)}</div>`;document.getElementById('plb').classList.add('on');return}
  if(t.closest('#plb')){if(!t.closest('.lbc')&&t.closest('.lbx'))return;document.getElementById('plb').classList.remove('on');return}
  if(t.dataset.go){cur=t.dataset.go;sub=0;pick=choice=null;return render()}
@@ -802,6 +802,7 @@ if(f){setFac(+f.dataset.fac);return}}
   {const z=t.closest('[data-bm]');if(z){BM=z.dataset.bm;filt='Mind';sel=-1;return render()}}
   {const z=t.closest('[data-bf]');if(z){filt=z.dataset.bf;sel=-1;return render()}}
  const c=t.closest('.card');if(c){sel=+c.dataset.i;render();if(c.classList.contains('ship')){const h=document.querySelector('#p .hero');if(h&&getComputedStyle(h).position!=='sticky')setTimeout(()=>document.querySelector('#p .hero')?.scrollIntoView({block:'start'}),60)}return}
+ if(KSEL[KS]>=0&&document.querySelector('.kn')&&!t.closest('.kprev')){KSEL[KS]=-1;render()} // máshova kattintva megszűnik a design kijelölése
  if(sel>=0&&!(cur==='hangar'&&sub===0)&&!t.closest('.detail,.hero,.hinfo')){sel=-1;render()}})
 addEventListener('keydown',e=>{const lb=document.getElementById('plb');if(e.key==='Escape'&&lb.classList.contains('on')){lb.classList.remove('on');return}if(e.key==='Escape'&&cur){cur=null;render()}})
 const h=location.hash.slice(1);if(MENU.some(x=>x[0]===h)){cur=h;render()}
@@ -809,5 +810,5 @@ addEventListener('resize',()=>{if(cur==='dokk'&&sub===1){window.BAYA=0;render()}
 
 document.addEventListener('change',e=>{const t=e.target;if(!t.dataset||!t.dataset.chg)return;if(t.dataset.chg==='mlv')MLV=+t.value;render()})
 document.addEventListener('click',e=>{const t=e.target.closest('[data-clk]');if(!t)return;if(t.dataset.clk==='mopg')MOPG++;if(t.dataset.clk==='mopl')MOPL++;render()},true)
-window.proto={open(f,s=0){PDinit=0;if(typeof profile!=='undefined')setFac(profile.faction|0);cur=f;sel=-1;sub=s;pick=choice=null;zoom=null;filt='Mind';render()},close(){cur=null;render()},get cur(){return cur},render}
+window.proto={open(f,s=0){PDinit=0;if(typeof profile!=='undefined')setFac(profile.faction|0);cur=f;sel=-1;sub=s;pick=choice=null;zoom=null;filt='Mind';BM='v';KSEL=[-1,-1,-1];render()},close(){cur=null;render()},get cur(){return cur},render}
 })();
