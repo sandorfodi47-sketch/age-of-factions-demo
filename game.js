@@ -254,10 +254,15 @@ function reset() {
 }
 
 // A felső pénzkijelző. A saveProfile is hívja, így minden vásárlás után azonnal csökken, nyitott ablaknál is
+// csak akkor nyúl a laphoz, ha tényleg változott az érték: a feleslegesen újraírt feliratok képkockánként 2-3 ms-ba kerültek (2026-12-25)
+let hudIdo = -999;
+function ir(el, t) { t = String(t); if (el.textContent !== t) el.textContent = t; }
+function allit(el, k, v) { if (el['_v_' + k] !== v) { el['_v_' + k] = v; el[k] = v; } }
+function stil(el, k, v) { if (el['_s_' + k] !== v) { el['_s_' + k] = v; el.style[k] = v; } }
 function moneyHud() {
-  $('hud-credits').textContent = fmt(profile.credits);
-  $('hud-crystals').textContent = fmt(profile.crystals || 0);
-  $('hud-wisp').textContent = fmt(profile.wisp || 0);
+  ir($('hud-credits'), fmt(profile.credits));
+  ir($('hud-crystals'), fmt(profile.crystals || 0));
+  ir($('hud-wisp'), fmt(profile.wisp || 0));
   window.ugMoney?.(); // a nyitott ablak fejléce is
 }
 // a galaxistérkép (galaxis.html, beágyazva) innen tudja, hol vagy; a boss-pálya a saját anyaszektorodhoz számít (onnan nyílik)
@@ -267,7 +272,7 @@ window.galaxisHol = () => ({szektor:mapSector(sector).kod, palya:maps[sector].na
 window.galaxisUgras = {mehet:i => !!maps[i] && i !== sector && !maps[i].bossMap && !maps[i].kint, modul:() => jumperOn(), palack:() => profile.xvial || 0, ugrik:i => { if (!xenoJump(i)) return false; $('systems')?.close?.(); return true; }};
 function hud() {
   configButtons();
-  $('sector').textContent = maps[sector].name;
+  ir($('sector'), maps[sector].name);
   // Hol vagy: terület › szektor (szint) › bolygó
   { const w = $('hud-where'), m = maps[sector], z = mapSector(sector), t = m.name + '|' + m.szek; if (w && w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = '<span class="wa-top"></span><span class="wa-map"><i>📍</i><b></b></span>';
     const top = w.querySelector('.wa-top'); if (m.bonus) top.textContent = 'Bónuszkapu'; else if (m.bossMap) top.textContent = 'Boss-pálya'; else { top.append(GALAXIS.teruletek[z.ter].nev); if (z.ter < 4) { const e = document.createElement('em'); e.textContent = '›'; top.append(e, z.nev + ' · ' + z.lv + '. szint'); } }
@@ -275,22 +280,22 @@ function hud() {
   const rank = rankInfo(), level = pilotLevel();
   const pilotLine = playerCallsign + ' · ' + rank.name;
   if ($('pilot-name').textContent !== pilotLine) {
-    $('pilot-name').textContent = pilotLine;
+    ir($('pilot-name'), pilotLine);
     $('hud-rank').innerHTML = rankBadge(rank.index); $('hud-rank').title = rank.name;
   }
   const faction = factions[profile.faction], badge = $('hud-faction');
   if (badge.textContent !== faction.letter) { badge.textContent = faction.letter; badge.style.color = faction.color; badge.style.borderColor = faction.color; badge.title = faction.name; }
   const low = levelExperience(level), high = levelExperience(level + 1);
-  $('xp-fill').style.width = Math.max(0, Math.min(100, (profile.experience - low) / (high - low) * 100)) + '%';
+  stil($('xp-fill'), 'width', Math.max(0, Math.min(100, (profile.experience - low) / (high - low) * 100)) + '%');
   const xpText = level + '. szint · ' + fmt(profile.experience - low) + ' / ' + fmt(high - low) + ' TP';
-  if ($('xp-text').textContent !== xpText) $('xp-text').textContent = xpText;
-  $('honor').textContent = fmt(profile.honor);
+  if ($('xp-text').textContent !== xpText) ir($('xp-text'), xpText);
+  ir($('honor'), fmt(profile.honor));
   moneyHud();
-  $('hp').max = maxHp();
-  $('shield').max = shieldCapacity();
+  allit($('hp'), 'max', maxHp());
+  allit($('shield'), 'max', shieldCapacity());
   for (const name of ['hp', 'shield']) {
-    $(name).value = player[name];
-    $(name + 'Value').textContent = Math.ceil(player[name]) + ' / ' + Math.round($(name).max);
+    allit($(name), 'value', player[name]);
+    ir($(name + 'Value'), Math.ceil(player[name]) + ' / ' + Math.round($(name).max));
   }
   hudFrame();
 }
@@ -311,12 +316,12 @@ function drawMiraPortrait(surface, m) {
 }
 function hudFrame() {
   if (!player) return;
-  if (portraitHull !== hull) { portraitHull = hull; drawPortrait(shipPortrait, {type:hull}, false); $('ship-name').textContent = models[hull].name; }
+  if (portraitHull !== hull) { portraitHull = hull; drawPortrait(shipPortrait, {type:hull}, false); ir($('ship-name'), models[hull].name); }
   const speed = Math.round(shipSpeed() * skillSpeed() * (player.boost > 4.35 ? boostMult() : 1));
-  $('speed-value').textContent = speed + ' seb.';
+  ir($('speed-value'), speed + ' seb.');
   const b = player.boost;
-  const load = cargoLoad(), cap = cargoCap(); $('cargo-state').textContent = 'Raktér ' + load + '/' + cap; $('cargo-state').className = load >= cap ? 'full' : '';
-  $('boost-state').textContent = b > 4.35 ? 'Hajtómű: AKTÍV' : b > 0 ? 'Hajtómű: ' + Math.ceil(b) + ' mp' : 'Hajtómű: kész';
+  const load = cargoLoad(), cap = cargoCap(); ir($('cargo-state'), 'Raktér ' + load + '/' + cap); allit($('cargo-state'), 'className', load >= cap ? 'full' : '');
+  ir($('boost-state'), b > 4.35 ? 'Hajtómű: AKTÍV' : b > 0 ? 'Hajtómű: ' + Math.ceil(b) + ' mp' : 'Hajtómű: kész');
   const t = selected?.hp > 0 ? selected : null, panel = $('target-panel');
   panel.hidden = !t || mode !== 'play';
   if (!panel.hidden) {
@@ -326,17 +331,17 @@ function hudFrame() {
     const pilot = t.faction !== undefined, model = models[t.type];
     if (t.isMira) drawMiraPortrait(targetPortrait, t); else drawPortrait(targetPortrait, t, !pilot);
     const ally = pilot && isAlly(t);
-    $('target-name').textContent = pilot ? t.name : (t.title || model.name);
-    $('target-name').style.color = ally ? '#8dffb0' : '#ffb09a';
-    $('target-sub').textContent = (pilot ? factions[t.faction].name + (t.isMira ? ' · ' + (t.owner.title || t.owner.name) + ' M.I.R.A.-ja, ' + t.level + '. szint' : ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m' + aiGearText(t);
+    ir($('target-name'), pilot ? t.name : (t.title || model.name));
+    stil($('target-name'), 'color', ally ? '#8dffb0' : '#ffb09a');
+    ir($('target-sub'), (pilot ? factions[t.faction].name + (t.isMira ? ' · ' + (t.owner.title || t.owner.name) + ' M.I.R.A.-ja, ' + t.level + '. szint' : ally ? ' · szövetséges' : ' · ellenséges pilóta') : (model.role || '') + (model.boss ? ' · főellenség' : '')) + ' · ' + Math.round(distance(player, t)) + ' m' + aiGearText(t));
     const maxHp = t.maxHp || t.hp, maxShield = t.maxShield || 0;
-    $('target-hp').style.width = (t.hp / maxHp * 100) + '%'; $('target-hp').style.background = hpColor(t.hp / maxHp);
+    stil($('target-hp'), 'width', (t.hp / maxHp * 100) + '%'); stil($('target-hp'), 'background', hpColor(t.hp / maxHp));
     const k = t.scale || 1, num = v => k > 1 ? fmt(Math.round(v * k)) : Math.ceil(v); // világboss: milliós kijelzés
-    $('target-hp-text').textContent = num(t.hp) + ' / ' + num(maxHp);
+    ir($('target-hp-text'), num(t.hp) + ' / ' + num(maxHp));
     $('target-shield-bar').hidden = !maxShield;
     $('target-armor-bar').hidden = !t.armorMax;
-    if (t.armorMax) { $('target-armor').style.width = (t.armor / t.armorMax * 100) + '%'; $('target-armor-text').textContent = Math.ceil(t.armor) + ' / ' + t.armorMax; }
-    if (maxShield) { $('target-shield').style.width = ((t.shield || 0) / maxShield * 100) + '%'; $('target-shield-text').textContent = num(t.shield || 0) + ' / ' + num(maxShield); }
+    if (t.armorMax) { stil($('target-armor'), 'width', (t.armor / t.armorMax * 100) + '%'); ir($('target-armor-text'), Math.ceil(t.armor) + ' / ' + t.armorMax); }
+    if (maxShield) { stil($('target-shield'), 'width', ((t.shield || 0) / maxShield * 100) + '%'); ir($('target-shield-text'), num(t.shield || 0) + ' / ' + num(maxShield)); }
   }
   slotCooldowns();
   const hol = u => 'X ' + Math.round(u.x / 10) + ' · Y ' + Math.round(u.y / 10), cel = terkepJelMost(), rc = $('radar-coords'), sor = hol(player) + (cel ? '>' + hol(cel) + cel.ok : '');
@@ -635,9 +640,14 @@ function laserImage(color, w, blur, len, k) {
 // Kimaxolt Pajzstechnika jele (Sanyi 2026-12-25, a képe alapján): áttetsző pajzsgömb hatszögű üveglapkákból.
 // A lapkák foltokban tűnnek fel és halványulnak el, a gömb széle felé erősebbek; a perem is csak foltokban fénylik
 let gombLapok = null;
+// a gömb színei Sanyi képe szerint (2026-12-25): középen kék, a szélén türkiz, lent lilás-rózsaszín; lapkánként kicsit más
+function pajzsSzin(x, y, n = .5) {
+  const kev = (a, b, k) => a.map((v, j) => v + (b[j] - v) * k), le = Math.max(0, Math.min(1, (y - .1 + (n - .5) * .35) / .75)), szel = Math.min(1, Math.hypot(x, y)) ** 4;
+  return kev(kev([60, 105, 255], [50, 215, 255], Math.min(1, szel * .85 + n * .3)), n > .6 ? [255, 175, 245] : [185, 120, 255], le).map(Math.round).join(',');
+}
 function pajzsLapok() { // hatszögrács egységnyi gömbre feszítve: a széle felé sűrűsödik, ettől gömbölyű
   if (gombLapok) return gombLapok;
-  const h = .2, w = h * Math.sqrt(3), max = Math.PI / 2, szin = ['150,215,255', '205,238,255', '120,185,255', '255,226,196', '175,235,240'];
+  const h = .2, w = h * Math.sqrt(3), max = Math.PI / 2;
   const pont = (x, y) => { const d = Math.hypot(x, y), k = d ? Math.sin(Math.min(d, max)) / d : 1; return [x * k, y * k]; };
   gombLapok = [];
   for (let row = -7; row <= 7; row++) for (let col = -7; col <= 7; col++) {
@@ -646,7 +656,7 @@ function pajzsLapok() { // hatszögrács egységnyi gömbre feszítve: a széle 
     const path = new Path2D(), n = Math.abs(Math.sin(row * 12.9 + col * 78.2) * 43758.5) % 1;
     for (let k = 0; k < 6; k++) path[k ? 'lineTo' : 'moveTo'](...pont(cx + hexCos[k] * h * .97, cy + hexSin[k] * h * .97));
     path.closePath();
-    const [x, y] = pont(cx, cy); gombLapok.push({path, x, y, n, szel:Math.min(1, d / max) ** 3, szin:szin[Math.floor(n * 5)]});
+    const [x, y] = pont(cx, cy); gombLapok.push({path, x, y, n, szel:Math.min(1, d / max) ** 3, szin:pajzsSzin(x, y, n)});
   }
   return gombLapok;
 }
@@ -655,48 +665,62 @@ function pajzsFolt(x, y, t) {
   const v = Math.sin(x * 3.6 + t * 2.3) + Math.sin(y * 4.1 - t * 1.9 + 1.7) + Math.sin((x + y) * 3 + t * 1.5 + 4) + Math.sin((x - y) * 4.4 - t * 1.3);
   const k = Math.max(0, Math.min(1, (v + .1) / 2.3)); return k * k * (3 - 2 * k);
 }
+const peremSzin = [];
 function pajzsGomb(unit) {
   const r = shieldRadius(unit) * (1.04 + Math.max(0, (models[unit.type]?.size || 1) - 1.8) * .32), t = elapsed;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(unit.x, unit.y); ctx.scale(r, r);
   for (const l of pajzsLapok()) {
-    const a = pajzsFolt(l.x, l.y, t) * (.07 + l.n * .08 + l.szel * .24) * (.8 + Math.sin(t * 3 + l.n * 40) * .2);
+    const a = pajzsFolt(l.x, l.y, t) * (.11 + l.n * .12 + l.szel * .32) * (.8 + Math.sin(t * 3 + l.n * 40) * .2);
     if (a > .006) { ctx.fillStyle = `rgba(${l.szin},${a.toFixed(3)})`; ctx.fill(l.path); }
   }
   // perem: nincs végig látszó kör, csak lágy fény a foltoknál (széles halvány + vékony erősebb ív)
   for (let k = 0; k < 48; k++) {
-    const q = (k + .5) / 48 * tau, a = pajzsFolt(Math.cos(q), Math.sin(q), t); if (a < .03) continue;
+    const q = (k + .5) / 48 * tau, a = pajzsFolt(Math.cos(q), Math.sin(q), t); if (a < .03) continue; const szin = peremSzin[k] ||= pajzsSzin(Math.cos(q), Math.sin(q));
     ctx.beginPath(); ctx.arc(0, 0, .97, k / 48 * tau, (k + 1) / 48 * tau);
-    ctx.lineWidth = .06; ctx.strokeStyle = `rgba(170,225,255,${(a * .13).toFixed(3)})`; ctx.stroke();
+    ctx.lineWidth = .06; ctx.strokeStyle = `rgba(${szin},${(a * .17).toFixed(3)})`; ctx.stroke();
     ctx.beginPath(); ctx.arc(0, 0, 1, k / 48 * tau, (k + 1) / 48 * tau);
-    ctx.lineWidth = .8 / r; ctx.strokeStyle = `rgba(205,240,255,${(a * .32).toFixed(3)})`; ctx.stroke();
+    ctx.lineWidth = .8 / r; ctx.strokeStyle = `rgba(${szin},${(a * .42).toFixed(3)})`; ctx.stroke();
   }
   ctx.restore();
 }
+// a találat színe a megmaradt pajzsból (Sanyi 2026-12-25): tele pajzsnál halvány lilás-zöldes-kék lapkák, ahogy fogy: sárgás, narancsos, a végén piros
+const talalatSzinek = [[0, [255,70,60]], [.2, [255,105,60]], [.45, [255,165,70]], [.7, [255,220,120]], [1, [165,225,255]]];
+const talalatLapok = [[160,235,255], [200,150,255], [130,255,190]]; // tele pajzsnál lapkánként más
+function talalatSzin(q) { let i = 1; while (i < 4 && q > talalatSzinek[i][0]) i++; const [a, A] = talalatSzinek[i - 1], [b, B] = talalatSzinek[i], k = Math.max(0, Math.min(1, (q - a) / (b - a))); return A.map((v, j) => Math.round(v + (B[j] - v) * k)); }
+// a gömb hatszögrácsának élei (1 sugarú gömbre), hogy a repedés vonalai a szélükön elágazva halványuljanak el
+let talalatElek = null;
+function talalatRacs() {
+  if (talalatElek) return talalatElek; talalatElek = [];
+  const h = .23, w = h * Math.sqrt(3), volt = new Set(), pont = (x, y) => { const d = Math.hypot(x, y), k = d ? Math.sin(Math.min(d, Math.PI / 2)) / d : 1; return [x * k, y * k]; };
+  for (let row = -6; row <= 6; row++) for (let col = -6; col <= 6; col++) {
+    const cx = col * w + (row & 1) * w / 2, cy = row * h * 1.5; if (Math.hypot(cx, cy) > 1.75) continue;
+    for (let k = 0; k < 6; k++) {
+      const a = [cx + hexCos[k] * h, cy + hexSin[k] * h], b = [cx + hexCos[(k + 1) % 6] * h, cy + hexSin[(k + 1) % 6] * h], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, id = Math.round(mx * 50) + ',' + Math.round(my * 50);
+      if (volt.has(id)) continue; volt.add(id);
+      // az élek félbevágva, így a vonal közben is tud halványulni
+      for (const [u, v] of [[a, [mx, my]], [[mx, my], b]]) { const A = pont(...u), B = pont(...v); talalatElek.push([...A, ...B, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, volt.size % 3]); }
+    }
+  }
+  return talalatElek;
+}
+// találat a pajzson (Sanyi képe, 2026-12-25): izzó hatszögvonalak a gömb felületén, középen világosabb, kifelé vörösebb
 function hexShield(unit) {
   if (!onScreen(unit, 200)) return;
   const age = elapsed - (unit.shieldHitAt ?? -9); if (age > .5) return;
-  const r = shieldRadius(unit), fade = 1 - age / .5, spot = r * 1.05;
-  const hx = unit.x + Math.cos(unit.shieldAngle) * r, hy = unit.y + Math.sin(unit.shieldAngle) * r;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter';
-  ctx.beginPath(); ctx.arc(unit.x, unit.y, r, 0, tau); ctx.clip();
-  // kör alakú burok, de csak a becsapódás környékén látszik
-  const g = ctx.createRadialGradient(hx, hy, 0, hx, hy, spot);
-  g.addColorStop(0, `rgba(170,240,255,${.45 * fade})`); g.addColorStop(.5, `rgba(60,200,255,${.18 * fade})`); g.addColorStop(1, 'rgba(60,200,255,0)');
-  ctx.fillStyle = g; ctx.fillRect(hx - spot, hy - spot, spot * 2, spot * 2);
-  const h = Math.max(4.5, r / 6), w = h * Math.sqrt(3), steps = [];
-  ctx.lineWidth = 1.2;
-  for (let row = -Math.ceil(r / (h * 1.5)) - 1; row <= r / (h * 1.5) + 1; row++) for (let col = -Math.ceil(r / w) - 1; col <= r / w + 1; col++) {
-    const cx = unit.x + col * w + (row & 1) * w / 2, cy = unit.y + row * h * 1.5, near = Math.hypot(cx - hx, cy - hy);
-    const alpha = fade * (1 - near / spot); if (alpha < .04) continue;
-    const path = steps[Math.round(alpha * 12)] ||= new Path2D(); // az egyforma fényűek egyszerre rajzolódnak
-    for (let k = 0; k < 6; k++) path[k ? 'lineTo' : 'moveTo'](cx + hexCos[k] * h * .92, cy + hexSin[k] * h * .92);
-    path.closePath();
+  const r = shieldRadius(unit), fade = 1 - age / .5, hx = Math.cos(unit.shieldAngle) * .6, hy = Math.sin(unit.shieldAngle) * .6, spot = .62, utak = [];
+  const max = unit === player ? shieldCapacity() : unit.maxShield || 0, q = max > 0 ? Math.max(0, Math.min(1, (unit.shield || 0) / max)) : 0, tele = Math.max(0, (q - .7) / .3);
+  for (const [ax, ay, bx, by, mx, my, n] of talalatRacs()) {
+    const k = 1 - Math.hypot(mx - hx, my - hy) / spot; if (k <= .04) continue;
+    const ut = utak[Math.ceil(k * 6) * 3 + (tele ? n : 0)] ||= new Path2D(); ut.moveTo(ax, ay); ut.lineTo(bx, by);
   }
-  steps.forEach((path, i) => { ctx.strokeStyle = `rgba(160,240,255,${i / 12})`; ctx.stroke(path); });
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(unit.x, unit.y); ctx.scale(r, r); ctx.lineCap = 'round';
+  const vastag = Math.max(1.1, r / 34) / r;
+  utak.forEach((ut, i) => {
+    const k = Math.floor(i / 3) / 6, alap = talalatSzin(tele ? q : Math.max(0, Math.min(.72, q - .12 + k * .4))), c = talalatLapok[i % 3].map((v, j) => Math.round(alap[j] + (v - alap[j]) * tele)).join(','), a = Math.min(1, k * 1.5) * fade;
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = `rgba(${c},${(a * .2).toFixed(3)})`; ctx.lineWidth = vastag * 4; ctx.stroke(ut);
+    ctx.globalCompositeOperation = 'source-over'; ctx.strokeStyle = `rgba(${c},${(a * .8).toFixed(3)})`; ctx.lineWidth = vastag; ctx.stroke(ut); // világos hajón se fehéredjen ki
+  });
   ctx.restore();
-  // a burok pereme is csak a becsapódásnál izzik fel
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineWidth = 2; ctx.strokeStyle = `rgba(150,235,255,${.7 * fade})`;
-  ctx.beginPath(); ctx.arc(unit.x, unit.y, r, unit.shieldAngle - .7, unit.shieldAngle + .7); ctx.stroke(); ctx.restore();
 }
 // hajtóműcsóva: a fúvókáknál izzó mag, mögötte szétszálló, fakuló kék szikrák
 // A rajzolt 3D modell fájlja: a saját hajódon az aktív hajó design (Szerelődokk › Design), másnál a hajó saját modellje
@@ -1005,7 +1029,7 @@ function update(dt) {
     if (transit.left <= .000001) finishJump();
   }
   updateGatePanel();
-  hud();
+  { const most = performance.now(); if (most - hudIdo >= 30 || !p.hp) { hudIdo = most; hud(); } } // a feliratoknak másodpercenként 30 is elég
   if (!p.hp) { if (gateRun) setMode('over'); else openDefeat(); } // vereség: kis panel a játékon belül, javítással
 }
 

@@ -36,7 +36,25 @@ function equip(scene, file) {
         poly = out; }
       for (const p of poly) low = Math.min(low, p.y); }
     cache.set(key, low); return low; }
-  function hit(x, z, s) { const ray = new T.Raycaster(body.localToWorld(new T.Vector3(x, 80 * s, z)), new T.Vector3(0, -s, 0)); const p = ray.intersectObjects(surface, false)[0]; if (!p) return; return {x, z, y:body.worldToLocal(p.point).y, m:p.object.material.name}; }
+  function sugar(x, z, s) { const ray = new T.Raycaster(body.localToWorld(new T.Vector3(x, 80 * s, z)), new T.Vector3(0, -s, 0)); const p = ray.intersectObjects(surface, false)[0]; if (!p) return; return {x, z, y:body.worldToLocal(p.point).y, m:p.object.material.name}; }
+  // Magasságtérkép: minden lapot egyszer vetít a rácsra, így a pontokhoz nem kell egyenként sugarat lőni (hajófajtánként 150–220 ms-os akadás volt, 2026-12-25)
+  const RX = -35, RW = 74, RH = 33, terkep = {};
+  for (const s of [1, -1]) terkep[s] = {y:new Float64Array(RW * RH).fill(-s * Infinity), m:new Array(RW * RH), el:new Float64Array(RW * RH).fill(-s * Infinity)}; // el: lap pontos szélére eső találat, ott a sugár dönt
+  { const inv = body.matrixWorld.clone().invert(), P = [0, 1, 2].map(() => new T.Vector3());
+    for (const q of surface) { const pos = q.geometry.attributes.position, idx = q.geometry.index, mat = inv.clone().multiply(q.matrixWorld), tukor = mat.determinant() < 0 ? -1 : 1, side = q.material.side, name = q.material.name;
+      for (let t = 0, n = idx ? idx.count : pos.count; t < n; t += 3) {
+        const [a, b, c] = P; P.forEach((v, k) => v.fromBufferAttribute(pos, idx ? idx.getX(t + k) : t + k).applyMatrix4(mat));
+        const D = (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z); if (Math.abs(D) < 1e-12) continue;
+        const felfele = -D * tukor > 0; // a lap felfelé néz-e
+        const x0 = Math.max(RX, Math.ceil(Math.min(a.x, b.x, c.x) - 1e-7)), x1 = Math.min(RX + RW - 1, Math.floor(Math.max(a.x, b.x, c.x) + 1e-7)), z0 = Math.max(0, Math.ceil(Math.min(a.z, b.z, c.z) - 1e-7)), z1 = Math.min(RH - 1, Math.floor(Math.max(a.z, b.z, c.z) + 1e-7));
+        for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+          const u = ((x - a.x) * (c.z - a.z) - (c.x - a.x) * (z - a.z)) / D, v = ((b.x - a.x) * (z - a.z) - (x - a.x) * (b.z - a.z)) / D; if (u < -1e-6 || v < -1e-6 || u + v > 1 + 1e-6) continue; const szel = u < 1e-6 || v < 1e-6 || u + v > 1 - 1e-6;
+          const y = a.y + u * (b.y - a.y) + v * (c.y - a.y), i = (x - RX) * RH + z;
+          for (const s of [1, -1]) if ((side === T.DoubleSide || (side === T.BackSide) !== (felfele === (s > 0))) ) { if (szel) { if ((y - terkep[s].el[i]) * s > 0) terkep[s].el[i] = y; } else if ((y - terkep[s].y[i]) * s > 0) { terkep[s].y[i] = y; terkep[s].m[i] = name; } }
+        } } } }
+  function hit(x, z, s) {
+    if (file === 'ev_tok_b' || !Number.isInteger(x) || !Number.isInteger(z) || x < RX || x >= RX + RW || z < 0 || z >= RH) return sugar(x, z, s);
+    const i = (x - RX) * RH + z, y = terkep[s].y[i]; if (Number.isFinite(terkep[s].el[i]) && (terkep[s].el[i] - y) * s > -1e-4) return terkep[s].k?.[i] !== undefined ? terkep[s].k[i] || undefined : ((terkep[s].k ||= [])[i] = sugar(x, z, s) || null) || undefined; return Number.isFinite(y) ? {x, z, y, m:terkep[s].m[i]} : undefined; }
   let used = [];
   for (const s of [1, -1]) {
     const points = [];

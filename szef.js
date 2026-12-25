@@ -38,6 +38,7 @@ const SZF = window.SZF = (() => {
 
   // ----- panel -----
   const FULEK = ['Mind', 'Felszerelések', 'Lőszer és rakéták', 'Ércek', 'Anyagok', 'Egyebek'];
+  const KI = ['Érceket', 'Felszerelést', 'Lőszert', 'Érceket', 'Anyagokat', 'Egyebeket']; // a kivevő gomb a fülhöz igazodik (Sanyi 2026-12-25)
   const fule = a => a.t === 'or' ? 3 : a.t === 'st' ? 2 : a.t === 'ke' || ['Kinézet', 'Hajó'].includes(a.cat) || ['dr', 'fo'].includes(a.t) ? 5 : a.cat === 'Felszerelés' ? 1 : 4;
   const S = {o:'h', id:'', db:1, piac:false, p:'g', ar:1}; let lap = 0, allapot = '';
   const biztos = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'}[c]));
@@ -69,7 +70,7 @@ const SZF = window.SZF = (() => {
     if (!latszik) { if (N[0]) valaszt('h', N[0].id); else if (B[0]) valaszt('s', B[0].id); else S.id = ''; }
     const cap = cargoCap(), load = cargoLoad();
     return `<div class="szk"><div class="szd"><div class="szf"><h3>Hajó és Raktár</h3><div class="szr">Hajó raktere: <b>${fmt(load)} / ${fmt(cap)}</b><u><i style="width:${Math.min(100, load / cap * 100)}%"></i></u></div><button class="szb" data-sz="mindbe" title="Minden, ami ezen a fülön szabad; hajót, drónt, processzort, robotot, alakzatot és kinézetet csak egyenként">Mindent be ▸</button></div>${racs(N, 'h')}</div>`
-      + `<div class="szd"><div class="szf"><h3>Széf</h3><div class="szr"><span class="vg">∞ végtelen hely</span> · ${fmt(Object.keys(tar()).length)} féle dolog</div><button class="szb" data-sz="ercki" title="Annyi érc, amennyi a hajó rakterébe befér">◂ Érceket ki</button></div>${racs(B, 's')}</div><div class="szd sza" style="${S.id ? szin(T.adat(S.id)) : ''}">${also()}</div></div>`;
+      + `<div class="szd"><div class="szf"><h3>Széf</h3><div class="szr"><span class="vg">∞ végtelen hely</span> · ${fmt(Object.keys(tar()).length)} féle dolog</div><button class="szb" data-sz="mindki" title="${lap && lap !== 3 ? 'Minden, ami a széfben ezen a fülön van; hajót, drónt, processzort, robotot, alakzatot és kinézetet csak egyenként' : 'Annyi érc, amennyi a hajó rakterébe befér'}">◂ ${KI[lap]} ki</button></div>${racs(B, 's')}</div><div class="szd sza" style="${S.id ? szin(T.adat(S.id)) : ''}">${also()}</div></div>`;
   }
   const cim = () => factions[profile.faction].name + ' · Konténerhajó';
   function rajzol() {
@@ -92,7 +93,10 @@ const SZF = window.SZF = (() => {
     else if (mit === 'be') { const d = berak(id, n); kesz(d ? 'A széfbe került: ' + nevdb(id, d) : 'Ebből nincs szabad darabod'); if (d) S.db = tomeg(id) ? Math.max(1, legtobb()) : 1; }
     else if (mit === 'ki') { const d = kirak(id, n); if (typeof d === 'string') notify(d); else { kesz('Kivetted: ' + nevdb(id, d) + (d < n ? ' · több nem fér a hajó rakterébe' : '')); S.db = tomeg(id) ? Math.max(1, legtobb()) : 1; } }
     else if (mit === 'mindbe') { let f = 0; for (const x of nalam()) { const b = T.adat(x.id); if (!b.egy && b.t !== 'dr' && berak(x.id, x.n)) f++; } kesz(f ? f + ' féle dolog a széfbe került' : 'Ezen a fülön nincs mit berakni'); }
-    else if (mit === 'ercki') { let d = 0; for (const k of [2, 1, 0]) { const v = van('or:' + k) ? kirak('or:' + k, van('or:' + k)) : 0; if (v > 0) d += v; } kesz(d ? 'Kivettél ' + fmt(d) + ' ércet' : ferhet('or:0') ? 'Nincs érc a széfben' : 'Tele van a hajó raktere'); }
+    else if (mit === 'mindki') {
+      if (lap && lap !== 3) { let f = 0, tele = false; for (const x of benne()) { const b = T.adat(x.id); if (b.egy || b.t === 'dr') continue; const v = kirak(x.id, x.n); if (v > 0) f++; else if (raktert(x.id)) tele = true; } kesz(f ? f + ' féle dolgot vettél ki' : tele ? 'Tele van a hajó raktere' : 'Ezen a fülön nincs mit kivenni'); }
+      else { let d = 0; for (const k of [2, 1, 0]) { const v = van('or:' + k) ? kirak('or:' + k, van('or:' + k)) : 0; if (v > 0) d += v; } kesz(d ? 'Kivettél ' + fmt(d) + ' ércet' : ferhet('or:0') ? 'Nincs érc a széfben' : 'Tele van a hajó raktere'); }
+    }
     else if (mit === 'elad') { const b = boltAr(id), d = Math.min(n, van(id)); if (S.o !== 's' || !b || !(d >= 1)) return; ki(id, d, true); const v = Math.floor((b[0] || b[1]) * d + 1e-6); profile[b[1] ? 'crystals' : 'credits'] += v; kesz('Eladva: ' + nevdb(id, d) + ' · +' + fmt(v) + ' ' + (b[1] ? crystalName : 'Napérme')); }
     else if (mit === 'piac') { if (S.o === 's' && !T.adat(id).kotott) { S.piac = true; alapAr(); } }
     else if (mit === 'felteszem') { if (S.o !== 's' || !S.piac || T.adat(id).kotott || van(id) < n) return; T.felrak('me', id, n, S.p, S.ar, true); S.piac = false; kesz('Feltetted a Feketepiacra 10 percre: ' + nevdb(id, n)); }

@@ -28,7 +28,7 @@ let last = performance.now();
 
 fetch('items/items.json').then(r => r.json()).then(list => { for (const it of list) info[it.id] = it; }).catch(() => {});
 const loader = new GLTFLoader();
-for (const [id, file] of Object.entries(files)) loader.load('items/glb/' + file + '.glb', gltf => { models[id] = gltf; }, undefined, () => {});
+for (const [id, file] of Object.entries(files)) loader.load('items/glb/' + file + '.glb', gltf => { models[id] = gltf; renderer.compileAsync(gltf.scene, cam, scene).catch(() => {}); }, undefined, () => {});
 
 function instance(drop, id) {
   let inst = instances.get(drop);
@@ -45,9 +45,9 @@ function instance(drop, id) {
 function draw(ctx, list, view) {
   const now = performance.now(), dt = Math.min(.05, (now - last) / 1000); last = now;
   const done = new Set(), todo = list.filter(e => models[e.id]);
-  if (!todo.length) return done;
   const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(view.pw * dpr), h = Math.round(view.ph * dpr);
-  if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+  if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false); // már üres pályán elkészül, így az első zsákmány nem akaszt meg
+  if (!todo.length) return done;
   cam.left = view.x; cam.right = view.x + view.w; cam.top = -view.y; cam.bottom = -(view.y + view.h); cam.updateProjectionMatrix();
   for (const child of [...scene.children]) if (child.isGroup) scene.remove(child);
   for (const e of todo) {
@@ -70,7 +70,11 @@ function draw(ctx, list, view) {
   }
   ctx.restore();
   renderer.render(scene, cam);
-  ctx.drawImage(canvas, view.x, view.y, view.w, view.h);
+  // csak a tárgyak körüli részt másolja át, nem az egész képernyőt
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const e of todo) { const r = e.size * 1.6 + 4; x0 = Math.min(x0, e.x - r); y0 = Math.min(y0, e.y - r); x1 = Math.max(x1, e.x + r); y1 = Math.max(y1, e.y + r); }
+  const kx = w / view.w, ky = h / view.h, sx = Math.max(0, Math.floor((x0 - view.x) * kx)), sy = Math.max(0, Math.floor((y0 - view.y) * ky)), sw = Math.min(w, Math.ceil((x1 - view.x) * kx)) - sx, sh = Math.min(h, Math.ceil((y1 - view.y) * ky)) - sy;
+  if (sw > 0 && sh > 0) ctx.drawImage(canvas, sx, sy, sw, sh, view.x + sx / kx, view.y + sy / ky, sw / kx, sh / ky);
   return done;
 }
 // Kis 3D képek (rakéták repülés közben, javítórobot): egyszer kirajzolja a modellt egy saját vászonra, képkockánként (animációval)
@@ -81,6 +85,12 @@ const sScene = new THREE.Scene(); sScene.add(new THREE.AmbientLight(0xffffff, 1.
 const sSun = new THREE.DirectionalLight(0xffffff, 2.4); sSun.position.set(-.5, 1, .7); sScene.add(sSun);
 const sRim = new THREE.DirectionalLight(0x9fd4ff, 1); sRim.position.set(.6, .5, -.8); sScene.add(sRim);
 const sGltf = {}, sLoading = {}, sCache = {};
+// Kész képek (items/sprite): az első rakétánál a modell betöltése és kirajzolása ~0,2 mp-re megállította a játékot (Sanyi 2026-12-25: „leesik az FPS”).
+// Ugyanezzel a rajzolóval készültek a modellekből; ha egy modell változik, a képét újra kell készíteni. Ami nincs itt, azt továbbra is a modellből rajzolja.
+fetch('items/sprite/adat.json').then(r => r.json()).then(lap => { for (const [file, [n, len]] of Object.entries(lap)) {
+  const im = new Image(); im.src = 'items/sprite/' + file.split('/').pop() + '.png';
+  im.decode().then(async () => { for (let i = 0; i < n; i++) { const b = await createImageBitmap(im, i * SR, 0, SR, SR); b.len = len[i]; sCache[file + '|' + i] ||= b; } }).catch(() => {});
+} }).catch(() => {});
 function sprite(file, frame = 0, frames = 1) {
   const key = file + '|' + frame; if (sCache[key]) return sCache[key];
   const g = sGltf[file];

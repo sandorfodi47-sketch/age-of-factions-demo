@@ -2447,8 +2447,13 @@ function gainMerit(experience, honor) {
   else if (pilotLevel()>level) { profile.crystals += 100; snd('szint'); notify('Szintlépés · '+pilotLevel()+'. szint · +100 '+crystalName); }
 }
 let saveLock = false; // nullázás közben semmi nem írhatja vissza a régi mentést
+// Harc közben (minden lövésnél, rakétánál, bombánál) nem ment azonnal: 1 mp-en belül egyszer, egyben; az oldal elhagyásakor rögtön.
+// A teljes profil kiírása lövésenként megakasztotta a képet (Sanyi 2026-12-25)
+let mentesVar = 0;
+function mentesHamar() { refreshSlots(); window.moneyHud?.(); if (!mentesVar && !saveLock) mentesVar = setTimeout(saveProfile, 1000); }
+for (const e of ['pagehide', 'visibilitychange']) addEventListener(e, () => { if (mentesVar && (e === 'pagehide' || document.hidden)) saveProfile(); }, true);
 function saveProfile() {
-  if (saveLock) return;
+  clearTimeout(mentesVar); mentesVar = 0; if (saveLock) return;
   try { localStorage.setItem(profileKey, JSON.stringify(profile)); } catch {}
   refreshSlots(); window.moneyHud?.();
 }
@@ -2965,7 +2970,7 @@ function konfUj() { // a mostani felszerelés másolata az első szabad számra,
 }
 function konfTorol(i) { if (cfgNo() === i + 1) return; loadouts()[i] = {ships:{}}; saveProfile(); }
 // a gyorssáv végén a hatszög: az aktív konfig jele vagy száma és egy nyíl; lenyitva a meglévő konfigok
-function configButtons() { const b = document.getElementById('config-current'), jel = cfgNo() && loadouts()[cfgNo() - 1].jel; if (!b) return; b.title = configName(cfgNo()) + ' · konfiguráció választása'; if (jel && window.konfJel) b.innerHTML = window.konfJel(jel) + '<i>▾</i>'; else b.textContent = (cfgNo() || '–') + ' ▾'; }
+function configButtons() { const b = document.getElementById('config-current'), jel = cfgNo() && loadouts()[cfgNo() - 1].jel; if (!b) return; b.title = configName(cfgNo()) + ' · konfiguráció választása'; const h = jel && window.konfJel ? window.konfJel(jel) + '<i>▾</i>' : (cfgNo() || '–') + ' ▾'; if (b._h !== h) { b._h = h; b.innerHTML = h; } }
 function closeConfigMenu() { document.getElementById('config-menu')?.remove(); document.getElementById('config-current')?.setAttribute('aria-expanded', 'false'); }
 function openConfigMenu() {
   if (document.getElementById('config-menu')) { closeConfigMenu(); return; }
@@ -3248,8 +3253,8 @@ function refreshSlots() {
       const key = action + ':' + shown;
       if (button.dataset.shown !== key) { button.dataset.shown = key; button.querySelector('i').innerHTML = svgIcon(shown); }
       button.dataset.action = action;
-      button.querySelector('strong').textContent = action === 'ammoPick' ? (item?.name ?? 'Lőszer') + ' ▴' : action === 'rocketPick' ? (item?.name ?? 'Rakéta') + ' ▴' : fixedSlots[action];
-      button.querySelector('small').textContent = amount;
+      ir(button.querySelector('strong'), action === 'ammoPick' ? (item?.name ?? 'Lőszer') + ' ▴' : action === 'rocketPick' ? (item?.name ?? 'Rakéta') + ' ▴' : fixedSlots[action]);
+      ir(button.querySelector('small'), amount);
       button.classList.remove('empty'); button.classList.toggle('out', amount === 0);
       button.dataset.tag = ammoTags[shown] || ''; button.dataset.mark = window.slotMark?.(shown) || '';
       button.classList.toggle('armed', action === 'fire' && autoFire);
@@ -3264,8 +3269,8 @@ function refreshSlots() {
     const item = gear.find(entry=>entry.action===action);
     const amount = item && profile.stock[item.action];
     if (button.dataset.action !== action || button.querySelector('i').innerHTML === '') { button.dataset.action = action; button.querySelector('i').innerHTML = item ? svgIcon(item.action) : ''; }
-    button.querySelector('strong').textContent = item?.name ?? 'Üres';
-    button.querySelector('small').textContent = amount ?? (item?.action==='laser' ? '∞' : '');
+    ir(button.querySelector('strong'), item?.name ?? 'Üres');
+    ir(button.querySelector('small'), amount ?? (item?.action==='laser' ? '∞' : ''));
     button.classList.toggle('empty', !item);
     button.classList.toggle('out', amount === 0);
     button.dataset.tag = ammoTags[action] || ''; button.dataset.mark = window.slotMark?.(action) || '';
@@ -3284,12 +3289,13 @@ function sharedDelayItem(action) { return !['homejump', 'rangechip', 'cpucloak',
 function slotCooldowns() {
   slotNodes.forEach(button => {
     let action = button.dataset.action; button.classList.toggle('inuse', slotInUse(action));
-    if (action === 'fire' || action === 'stop') { button.style.setProperty('--cd', '0'); return; }
+    const cd = v => { if (button._cd !== v) { button._cd = v; button.style.setProperty('--cd', v); } };
+    if (action === 'fire' || action === 'stop') { cd('0'); return; }
     if (action === 'ammoPick') action = laserMode;
     if (action === 'rocketPick') action = selectedRocket();
     const own = actionCooldown(action);
     const frac = own !== null ? own : action === 'boost' ? (player?.boost || 0) / 5 : !action ? 0 : laserAmmo.includes(action) ? (action === laserMode && laserReload > 0 ? laserReload / laserReloadTime : 0) : (rocketTypes[action] || salvoTypes[action]) ? rocketDelay / rocketDelayMax : sharedDelayItem(action) ? weaponDelay / weaponDelayMax : 0;
-    button.style.setProperty('--cd', Math.max(0, Math.min(1, frac)).toFixed(3));
+    cd(Math.max(0, Math.min(1, frac)).toFixed(3));
   });
 }
 let slotPicker = null;
@@ -3365,7 +3371,7 @@ function weaponAction(action) {
   if (action==='boost') { if (!player.boost) { player.boost=5; snd('hajtomu'); } return; }
   if (action==='instaShield') { useInstaShield(); return; }
   if (!profile.stock[action]) { notify('Elfogyott a felszerelés'); return; }
-  if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refillRockets(action); refreshSlots(); saveProfile(); } return; }
+  if (rocketTypes[action] || salvoTypes[action]) { if (fireRocket(action)) { profile.lastRocket = action; refillRockets(action); mentesHamar(); } return; }
   if (action==='homejump') { if (homeJump()) { profile.stock.homejump--; saveProfile(); refreshSlots(); } return; }
   if (action==='rangechip') { profile.stock.rangechip--; rangeChipUntil = Math.max(rangeChipUntil, elapsed) + rangeChipTime; notify('Hatótáv-chip bekapcsolva · ' + Math.ceil(rangeChipUntil - elapsed) + ' mp'); saveProfile(); refreshSlots(); return; }
   if (action==='cpucloak') { if (playerCloak) { notify('Már álcázva vagy'); return; } profile.stock.cpucloak--; setCloak(true); saveProfile(); refreshSlots(); return; }
@@ -3381,7 +3387,7 @@ function weaponAction(action) {
   if (mineTypes[action]) { snd('akna'); mines.push({x:player.x,y:player.y,life:18,kind:action}); weaponDelay=weaponDelayMax=.65*mineCoolMult(); }
   if (fireworkTypes[action]) launchFirework(fireworkTypes[action].size);
   if (action==='emp') { snd('impulzus'); const hit = targets.filter(unit => unit.hp>0 && !isAlly(unit) && distance(unit,player)<empRange); for (const unit of hit) { unit.combatTarget=null; unit.nextDecision=3; } for (const shot of shots) if (shot.hostile && shot.target===player) shot.life=0; startWave(player, empRange, empColor, 1.15, hit); burst(player.x,player.y,'#6fb8ff',40); notify('Zavaró impulzus · ' + (hit.length ? hit.length + ' ellenfél elveszítette a célzást' : 'nincs ellenfél a közelben')); }
-  saveProfile();
+  mentesHamar();
 }
 // Különleges hajók képessége (Q): időtartam, újratöltés
 let skill = {time:0, cool:0, kind:null, charge:false};
@@ -3457,7 +3463,7 @@ function laserShot(target) {
   }
   if (laserMode === 'heal') { healShot(target); return; }
   const ammo = laserMode;
-  if (ammo!=='laser') { profile.stock[ammo]--; refillAmmo(ammo); saveProfile(); }
+  if (ammo!=='laser') { profile.stock[ammo]--; refillAmmo(ammo); mentesHamar(); }
   setCloak(false);
   const pilot = target.faction!==undefined;
   let damage = laserDamage(target) * laserMagBoost() * (ammo==='xa' && pilot ? 2 : ammo==='pvp' && pilot ? 5 : ammoMult[ammo]);

@@ -309,12 +309,13 @@
     let layoutAt = -999; addEventListener('resize', () => { layoutAt = -999; });
     const put = (el, prop, v) => { if (el['_' + prop] !== v) { el['_' + prop] = v; el.style[prop] = v; } }, say = (el, v) => { if (el._txt !== v) { el._txt = v; el.textContent = v; } };
     const infoB = info.querySelector('b'), infoS = info.querySelector('span');
+    let arnyekok = [], helyek = []; // a gyorssáv gombjai: elég tízszer másodpercenként megkeresni
     function frame() {
       requestAnimationFrame(frame);
       const stamp = performance.now(), gateOpen = !$id('gate-panel')?.hidden, layout = gateOpen || stamp - layoutAt > 100; // a kapupanelt minden képkockában igazítjuk, hogy ne ugráljon
-      if (layout) layoutAt = stamp;
+      if (layout) { layoutAt = stamp; arnyekok = document.querySelectorAll('#weapon-slots .cd,#skill .cd'); helyek = document.querySelectorAll('#weapon-slots button'); }
       // töltés nélkül a körbefutó árnyék ne hagyjon vékony fekete vonalat a hatszög tetején
-      for (const c of document.querySelectorAll('#weapon-slots .cd,#skill .cd')) {
+      for (const c of arnyekok) {
         const v = parseFloat(c.parentElement.style.getPropertyValue('--cd')) || 0, vis = v > .06 ? '' : 'hidden';
         if (c.style.visibility !== vis) c.style.visibility = vis;
       }
@@ -339,7 +340,7 @@
       if (stamp - (rows.speed.at || 0) > 90) { rows.speed.at = stamp; set(rows.speed, p.vnow || 0, p.vmax || shipSpeed()); } // tízszer másodpercenként, hogy olvasható legyen
       try { set(rows.cargo, cargoLoad(), cargoCap()); } catch (e) {}
       // gyorssáv-infó: amelyik gomb épp tölteni kezdett, vagy amire rányomtál
-      document.querySelectorAll('#weapon-slots button').forEach(b => {
+      helyek.forEach(b => {
         const cd = parseFloat(b.style.getPropertyValue('--cd')) || 0, prev = lastCd.get(b) || 0;
         if (cd > prev + .2 && !(shown !== b && performance.now() - shownAt < 400)) { shown = b; shownAt = performance.now(); } // a közös újratöltésnél az marad kiírva, amit megnyomtál
         lastCd.set(b, cd);
