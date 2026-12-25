@@ -341,6 +341,7 @@ function miraGlb(f) {
   if (mira.glb[f] === undefined) { mira.glb[f] = 0; loader.load('ships3d/mira/' + f, g => { mira.glb[f] = g; }, undefined, () => { mira.glb[f] = null; }); }
   return mira.glb[f];
 }
+function miraGear(root, L, show) { const cfg = mira.cfg; if (cfg) for (const part of [...(cfg.weaponMounts[L] || []), ...(cfg.equipmentMounts[L] || [])]) { const m = root.getObjectByName(part.node); if (m) m.visible = !!show[part.kind || 'laser']; } }
 function miraSprite(level, look = '', show = {}) {
   const cfg = mira.cfg; if (!cfg) return null;
   const L = Math.max(1, Math.min(15, level | 0)), d = look && cfg.designs[look];
@@ -356,7 +357,7 @@ function miraSprite(level, look = '', show = {}) {
     const rim = new THREE.DirectionalLight(0x9fd4ff, 1); rim.position.set(.6, .5, .8); scene.add(rim);
     const root = full && deco ? new THREE.Group().add(deco.scene.clone(true)) : base.scene.clone(true); scene.add(root);
     // minta-felszerelés: csak az látszik, ami a M.I.R.A.-n tényleg rajta van
-    for (const part of [...(cfg.weaponMounts[L] || []), ...(cfg.equipmentMounts[L] || [])]) { const m = root.getObjectByName(part.node); if (m) m.visible = !!show[part.kind || 'laser']; }
+    miraGear(root, L, show);
     if (d && !full) {
       // dísz a foglalatba, a saját helyi elhelyezésével; színek az azonos nevű anyagok saját másolatára
       if (deco) for (const [part, socket] of Object.entries(d.mounts || {})) { const src = deco.scene.getObjectByName(part), to = root.getObjectByName(socket); if (src && to) { const q = src.clone(true); q.scale.multiplyScalar(d.scale || 1); to.add(q); } }
@@ -500,4 +501,4 @@ function mothership(kind) {
   if (!msStarted) { msStarted = true; buildMotherships().catch(e => console.warn('anyahajó 3D', e)); }
   return MS[kind] || null;
 }
-window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, miraView, sprite, tiltSprite, droneTilt, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
+window.ship3d = {mothership, msProj, mira:miraSprite, miraTilt, miraView, miraGear, sprite, tiltSprite, droneTilt, outline, live, liveCell, liveFlush, ROLLS, reset() { for (const k in sprites) delete sprites[k]; for (const k in loading) delete loading[k]; }};
