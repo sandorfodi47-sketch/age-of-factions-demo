@@ -159,7 +159,7 @@ function iconPngFor(name) {
   return iconPng[name] ? [iconPng[name], 0] : null;
 }
 // A tárgyképek változata: új képeknél emeld, különben a böngésző a régit mutatja
-const iconVer = '20261225v';
+const iconVer = '20261225w';
 function svgIcon(name) {
   const p = typeof hudSettings !== 'undefined' && hudSettings.icons3d === false ? null : iconPngFor(name);
   if (p) return '<svg viewBox="0 0 24 24" aria-hidden="true"><image href="items/icons/' + p[0] + '.png?v=' + iconVer + '" x="0" y="0" width="24" height="24"/>' + (p[1] ? '<circle cx="20.5" cy="3.5" r="2.6" fill="' + qualityColors[p[1] - 1] + '" stroke="#0a1220" stroke-width=".8"/>' : '') + '</svg>';
