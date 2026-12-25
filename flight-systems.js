@@ -894,7 +894,7 @@ function drawMiraBot(g, m, n) {
   const a = elapsed * 1.9 + n, r = 30 * (.4 + .6 * m.javit), x = m.x + Math.cos(a) * r, y = m.y + Math.sin(a) * r * .8, d = Math.atan2(m.y - y, m.x - x), tx = x + Math.cos(d) * 8, ty = y + Math.sin(d) * 8;
   g.save(); g.globalAlpha = m.javit; g.strokeStyle = 'rgba(125,255,208,.4)'; g.lineWidth = 1; g.beginPath(); g.moveTo(tx, ty); g.lineTo(m.x, m.y); g.stroke();
   if (Math.random() < .4) glowSpark(tx, ty, (Math.random() - .5) * 80, (Math.random() - .5) * 80, '#9dffe0', .3, 1.3, .3);
-  const rb = window.loot3d?.sprite(miraBotFile(n), Math.floor(elapsed * 8) % 12, 12); if (rb) { const w = 17 / rb.len; g.drawImage(rb, x - w / 2, y - w / 2, w, w); }
+  const rb = window.loot3d?.sprite(miraBotFile(n), Math.floor(elapsed * 8) % 12, 12); if (rb) { const w = 17 / rb.len; g.translate(x, y); g.rotate(Math.atan2(m.y - y, m.x - x) - Math.PI / 2); g.drawImage(rb, -w / 2, -w / 2, w, w); } // a karjai a M.I.R.A. felé
   g.restore();
 }
 function botNow() { const k = profile.botOn; return k && profile.bots?.[k] ? repairBots.find(b => b?.prem === k) : profile.cpuOff?.repair ? null : repairBots[profile.cpu?.repair || 0]; }
@@ -1059,7 +1059,8 @@ function drawRepairDrone(g) {
     // Sanyi: a javítórobot is 3D (Codex javítórobot I–IV, a saját mozgó animációjával); a régi rajz csak amíg töltődik
     const bn = botNow(), rlv = Math.max(1, Math.min(4, profile.cpu?.repair || 1)), rfr = Math.floor(elapsed * 8) % 12;
     const rb = window.loot3d && hudSettings.loot3d !== false && window.loot3d.sprite(bn?.prem ? '../../proto/m3/premium/' + bn.prem : 'javitorobot-' + ['i', 'ii', 'iii', 'iv'][rlv - 1], rfr, 12);
-    if (rb) { g.rotate(-toShip); const w = 20 / rb.len; g.drawImage(rb, -w / 2, -w / 2, w, w); } else {
+    if (rb) { g.rotate(bn?.prem ? -Math.PI : -Math.PI / 2); const w = 20 / rb.len; // a karjai a hajó felé (a képen az I–IV. karja lefelé, a prémiumoké balra áll)
+      g.drawImage(rb, -w / 2, -w / 2, w, w); } else {
     // két robotkar: váll, könyök, csipesz; ritmusra mozognak, mintha szerelne
     for (const side of [-1, 1]) {
       const swing = Math.sin(elapsed * 9 + (side > 0 ? 0 : 2.2)) * .45, sx = 2, sy = side * 3.2;
