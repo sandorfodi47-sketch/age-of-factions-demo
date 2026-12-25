@@ -2551,10 +2551,10 @@ const droneFormations = {
   kupola:{name:'Kupola', text:'+30% pajzs, pajzs töltődik (0,5%/mp), −25% rakéta-újratöltési idő, −50% lézer, −50% sebesség', crystals:75000, mult:{shield:1.3, regen:.005, rocketCool:.75, laser:.5, speed:.5}},
   forgokerek:{name:'Forgókerék', text:'+5% sebesség, −20% lézer, a pajzs lassan fogy (−1%/mp); a drónok körbeforognak', crystals:75000, mult:{speed:1.05, laser:.8, regen:-.01}},
   beke:{name:'Békekereszt', text:'pilótákat nem sebzel és nem kapsz becsületet; +5% lézer szörnyek ellen, +5% tapasztalat, +8% páncél', crystals:75000, mult:{pvp:0, honor:0, npc:1.05, xp:1.05, hp:1.08}},
-  palya:{name:'Pályagyűrű', text:'Sanyi vázlata: +5% lézer, +5% pajzs, −5% sebesség', crystals:75000, mult:{laser:1.05, shield:1.05, speed:.95}},
-  pillango:{name:'Pillangó', text:'Sanyi vázlata: +10% páncél, +5% tapasztalat, −5% lézer', crystals:75000, mult:{hp:1.1, xp:1.05, laser:.95}},
-  sarkany:{name:'Sárkány', text:'Sanyi vázlata: +15% rakétasebzés, +5% sebesség, −10% pajzs', crystals:75000, mult:{rocket:1.15, speed:1.05, shield:.9}},
-  harang:{name:'Harang', text:'Sanyi vázlata: +15% pajzs, +5% pajzselnyelés, −10% lézer', crystals:75000, mult:{shield:1.15, absorb:.05, laser:.9}},
+  palya:{name:'Pályagyűrű', text:'+5% lézer, +5% pajzs, −5% sebesség', crystals:75000, mult:{laser:1.05, shield:1.05, speed:.95}},
+  pillango:{name:'Pillangó', text:'+10% páncél, +5% tapasztalat, −5% lézer', crystals:75000, mult:{hp:1.1, xp:1.05, laser:.95}},
+  sarkany:{name:'Sárkány', text:'+15% rakétasebzés, +5% sebesség, −10% pajzs', crystals:75000, mult:{rocket:1.15, speed:1.05, shield:.9}},
+  harang:{name:'Harang', text:'+15% pajzs, +5% pajzselnyelés, −10% lézer', crystals:75000, mult:{shield:1.15, absorb:.05, laser:.9}},
   hullam:{name:'Hullám', text:'csak látvány: a drónok hullámzanak, se előny, se hátrány', price:2475000, mult:{}},
   // Sanyi 2026-12-25: 5 prémium alakzat (Ft), mind egyforma erős. pts: [előre, oldalra] a hajó sugarában, oldalra tükrözve; ezek
   // szélesebbek (legfeljebb 1,95), ezért a compactSpots nem húzza össze őket. Vázlat: docs/gui-vazlatok/premium-alakzatok.html

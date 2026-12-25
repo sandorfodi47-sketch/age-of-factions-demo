@@ -641,6 +641,8 @@ body.p-open #p{display:flex}
 #p .kj{display:inline-block;flex:none;width:18px;height:18px;vertical-align:-4px;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 #p .kn{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border:1px solid var(--bd2);font:800 12px system-ui;color:#cfd8e0;pointer-events:none}
 #p .cfgs .cfgb button[data-s]{display:flex;align-items:center;gap:8px}
+#p .cfgs,#p .kfsw{min-height:34px;box-sizing:border-box}
+#p .cfgs>.shnev:first-child{margin-left:0}
 #p .kfsw{display:flex;align-items:center;gap:6px;margin-bottom:12px}
 #p .kfsw button{padding:7px 18px;border:1px solid var(--bd);background:var(--n2);color:#c3cad2;font:700 13.5px system-ui;cursor:pointer}
 #p .kfsw button b{color:var(--fc2)}
