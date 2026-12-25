@@ -22,15 +22,15 @@ function aiNew(id, faction, name) {
     plates:[0, 0], mod:0, stock, h:1, s:1, sector:factionHome(faction), from:null, goal:null, stay:0, dead:0, dock:Math.random() * 480}; // nem egyszerre szállnak fel
 }
 // Sanyi 2026-12-25: a pilóták még ne induljanak el: mind a saját anyahajója körül áll és vár. Indításhoz: false (a fejlődésük, pénzük, felszerelésük megmarad)
-const aiVar = true;
+let aiVar = true;
 function aiParkSpot(p) { // két kör az anyahajó körül, a védett zónában
-  const b = maps[factionHome(p.faction)].base, i = p.id < 60 ? p.id % 20 : 20 + (p.id - 60) % 30, out = i >= 22, n = out ? 28 : 22, a = ((out ? i - 22 : i) + (out ? .5 : 0)) / n * Math.PI * 2 - Math.PI / 2, r = out ? 690 : 560;
+  const b = maps[factionHome(p.faction)].base, i = p.id >= 150 ? p.id - 150 : p.id < 60 ? p.id % 20 : 20 + (p.id - 60) % 30, out = i >= 22, n = out ? 28 : 22, a = ((out ? i - 22 : i) + (out ? .5 : 0)) / n * Math.PI * 2 - Math.PI / 2, r = out ? 690 : 560;
   return {x:b.x + Math.cos(a) * r, y:b.y + Math.sin(a) * r, angle:a};
 }
 function aiParkAll() { for (const p of aiRoster) { Object.assign(p, {sector:factionHome(p.faction), from:null, goal:null, war:null, dock:0, dead:0, stay:0, h:1, s:1, back:null, respawned:false}); aiC(p).heal = false; aiC(p).trip = null; } }
 function aiInit() {
   if (aiRoster) return;
-  try { const s = JSON.parse(localStorage.getItem(aiStoreKey()) || 'null'); if (s?.v === 2 && s.list?.length === 150) { aiRoster = s.list; aiBoss = s.boss || null; } } catch {}
+  try { const s = JSON.parse(localStorage.getItem(aiStoreKey()) || 'null'); if (s?.v === 2 && (s.list?.length === 150 || s.list?.length === 200)) { aiRoster = s.list; aiBoss = s.boss || null; } } catch {}
   if (aiRoster) for (const p of aiRoster) { // régi mentés: ami már nincs a térképen, onnan haza
     const jo = i => maps[i] && !maps[i].kint; if (!jo(p.sector)) { p.sector = factionHome(p.faction); p.from = null; }
     if (p.goal != null && !jo(p.goal)) p.goal = null; if (p.war && !jo(p.war.to)) p.war = null; if (p.from != null && !jo(p.from)) p.from = null;
@@ -40,6 +40,8 @@ function aiInit() {
     for (let f = 0; f < 3; f++) for (let i = 0; i < 20; i++) aiRoster.push(aiNew(f * 20 + i, f, pilotNames[f][i]));
     for (let f = 0; f < 3; f++) for (let i = 0; i < 30; i++) aiRoster.push(aiNew(60 + f * 30 + i, f, pilotNames2[f][i]));
   }
+  // 4. frakció (Obszidián Rend, 50 pilóta): régi mentéshez is hozzáadódik, a többiek megmaradnak
+  if (aiRoster.length === 150) for (let i = 0; i < 50; i++) aiRoster.push(aiNew(150 + i, 3, i < 20 ? pilotNames[3][i] : pilotNames2[3][i - 20]));
   if (aiVar) aiParkAll();
   aiMarks();
 }
@@ -59,10 +61,10 @@ let aiMyPlace = 0;
 function aiMarks() {
   const mine = isTraitor() ? -1 : rankPoints(); aiMyPlace = 0;
   const pts = new Map(aiRoster.map(p => [p, aiRankPoints(p)])); // egyszer számoljuk, nem minden összehasonlításnál
-  for (let f = 0; f < 3; f++) aiRoster.filter(p => p.faction === f).sort((a, b) => pts.get(b) - pts.get(a))
+  for (let f = 0; f < factions.length; f++) aiRoster.filter(p => p.faction === f).sort((a, b) => pts.get(b) - pts.get(a))
     .forEach((p, i) => { aiC(p).mark = pts.get(p) < 150 ? 0 : i === 0 ? 3 : i < 3 ? 2 : i < 8 ? 1 : 0; });
   for (const p of aiRoster) aiC(p).place = 0;
-  for (let f = 0; f < 3; f++) {
+  for (let f = 0; f < factions.length; f++) {
     const list = aiRoster.filter(p => p.faction === f && p.honor > traitorHonor).map(p => ({p, n:pts.get(p)})); if (f === profile.faction) list.push({n:mine});
     list.filter(e => e.n >= 150).sort((a, b) => b.n - a.n).slice(0, 3).forEach((e, i) => { if (e.p) aiC(e.p).place = i + 1; else aiMyPlace = i + 1; });
   }
@@ -252,7 +254,7 @@ function aiWarp(p) {
   else return false;
   return aiHop(p, p.goal);
 }
-function aiCrowd() { const n = maps.map(() => [0, 0, 0]); for (const p of aiRoster) if (!p.dead && !(p.dock > 0)) n[p.goal ?? p.sector][p.faction]++; return n; }
+function aiCrowd() { const n = maps.map(() => factions.map(() => 0)); for (const p of aiRoster) if (!p.dead && !(p.dock > 0)) n[p.goal ?? p.sector][p.faction]++; return n; }
 function aiFarmScore(p, s, crowd) {
   const k = aiKit(p), i = aiSector(s), fight = i.hp / k.dps, hurt = i.hit / 1.8 * .5 * fight, hold = k.shield * .8 + (k.hp + k.armor) * .35;
   const here = crowd[s].reduce((a, b) => a + b, 0), foes = here - crowd[s][p.faction], foreign = maps[s].base && maps[s].faction !== p.faction ? .6 : 1;
@@ -616,7 +618,7 @@ function buildWar(content, text, button, redraw) {
   const head = document.createElement('section'); head.className = 'skill-head';
   text(head, 'p', 'Hívd ki egy ellenséges frakció három legjobb pilótáját: vagy ők jönnek hozzánk, vagy a mi legjobbjaink indulnak hozzájuk, és a védőik hazasietnek. 4 percenként egyszer.').className = 'skill-tip';
   content.append(head);
-  for (let f = 0; f < 3; f++) {
+  for (let f = 0; f < factions.length; f++) {
     text(content, 'h3', factions[f].name + (f === profile.faction ? ' (mi)' : ''));
     for (const p of warSquad(f)) text(content, 'p', (aiC(p).place ? aiC(p).place + '. ' : '') + p.name + ' · ' + aiLevel(p) + '. szint · ' + models[p.hull].name + ' · ' + (p.dead > 0 ? 'javítás ' + Math.ceil(p.dead) + ' mp' : p.dock > 0 ? 'a dokkban' : maps[p.sector].name) + (p.war ? ' · úton: ' + maps[p.war.to].name : ''));
     if (f !== profile.faction) {
@@ -634,10 +636,10 @@ function buildLadder(content, text, redraw) {
   { const row = document.createElement('div'); row.className = 'skill-actions'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '⟳ Frissítés';
     b.title = 'A rangsor újraszámolása a mostani pontokkal'; b.disabled = !redraw; b.addEventListener('click', () => { const top = content.scrollTop; redraw(); content.scrollTop = top; notify('Rangsor frissítve'); });
     row.append(b); content.append(row); }
-  text(content, 'p', 'Te és a három frakció ' + aiRoster.length + ' pilótája egy listában. Mindenki nulláról indult, ugyanazokkal a szabályokkal és árakkal, mint te.').className = 'skill-tip';
+  text(content, 'p', 'Te és a négy frakció ' + aiRoster.length + ' pilótája egy listában. Mindenki nulláról indult, ugyanazokkal a szabályokkal és árakkal, mint te.').className = 'skill-tip';
   const line = (box, e, tail, value) => { const li = document.createElement('li'); if (value) li.value = value; li.textContent = e.name + ' (' + factions[e.faction].letter + ') · ' + tail; li.insertAdjacentHTML('afterbegin', '<span class="rank-badge" title="' + (e.index < 0 ? 'Áruló' : ranks[e.index][0]) + '">' + rankBadge(e.index) + '</span>' + (e.place ? '<span class="rank-badge" title="A frakciója ' + e.place + '. helyezettje">' + placeBadge(e.place) + '</span>' : '')); li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); };
   { text(content, 'h3', 'A frakciók elsői'); const box = document.createElement('ol'); box.className = 'ladder';
-    [0, 1, 2].map(f => all.filter(e => e.faction === f).sort((a, b) => b.rank - a.rank)[0]).filter(Boolean).sort((a, b) => b.rank - a.rank).forEach(e => line(box, e, fmt(e.rank) + ' rangpont · ' + e.level + '. szint · ' + e.ship));
+    factions.map((_, f) => all.filter(e => e.faction === f).sort((a, b) => b.rank - a.rank)[0]).filter(Boolean).sort((a, b) => b.rank - a.rank).forEach(e => line(box, e, fmt(e.rank) + ' rangpont · ' + e.level + '. szint · ' + e.ship));
     content.append(box); }
   const lists = [['rank', 'Rangpont', e => fmt(e.rank) + ' rangpont · ' + rankNameOf(e.rank) + ' · ' + e.level + '. szint'], ['wealth', 'Vagyon', e => fmt(e.g) + ' G · ' + fmt(e.c) + ' ' + crystalName + ' · ' + e.ship], ['battle', 'Csatapont', e => fmt(e.battle) + ' csatapont'], ['exp', 'Tapasztalat', e => fmt(e.exp) + ' TP · ' + e.level + '. szint']];
   for (const e of all) e.wealth = e.g + e.c * aiCsValue;
@@ -652,7 +654,7 @@ function buildLadder(content, text, redraw) {
   text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), a frakció három legjobb gépi pilótája 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
 }
 
-// ----- a galaxistérkép élő adatai (galaxis.html, beágyazva): pályánként érc, lények, kapuk, és a 150 gépi pilóta valódi helye és dolga -----
+// ----- a galaxistérkép élő adatai (galaxis.html, beágyazva): pályánként érc, lények, kapuk, és a 200 gépi pilóta valódi helye és dolga -----
 function aiDolga(p) {
   if (p.dead > 0) return ['javul', 'roncsa javítás alatt'];
   if (aiVar) return ['var', 'indulásra vár'];

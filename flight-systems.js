@@ -9,7 +9,11 @@ const factions = [
     speech:'Gyere közelebb, pilóta. A háborút nem a fegyverek nyerik meg, hanem azok, akik tovább bírják. Mi bányászunk, kereskedünk és növekszünk, és minden ércből, amit hozol, mindannyian erősebbek leszünk. Velünk soha nem leszel üres zsebű. Csak ne felejtsd el, kinek a gyökerei tartanak meg.'},
   {name:'Karmazsin Kollektíva', letter:'K', color:'#ff746e', home:'Parázs',
     leader:'Vorax', title:'a Hamukirály', motto:'Minden a miénk lesz.',
-    speech:'Hallod, ahogy zúg a hamu? Az Egység hazugság volt, amit a gyengék találtak ki, hogy megvédjék magukat az erősektől. Mi nem kérünk. Mi elvesszük: minden szektort, minden szilánkot, minden érmét. Ha van benned tűz, köztünk a helyed. Ha nincs, állj félre.'}
+    speech:'Hallod, ahogy zúg a hamu? Az Egység hazugság volt, amit a gyengék találtak ki, hogy megvédjék magukat az erősektől. Mi nem kérünk. Mi elvesszük: minden szektort, minden szilánkot, minden érmét. Ha van benned tűz, köztünk a helyed. Ha nincs, állj félre.'},
+  // Obszidián Rend (Sanyi 2026-12-25): a vezető, a beszéd, a kép, az anyahajó és a pilótanevek IDEIGLENESEK, a véglegest a Codex készíti (docs/CODEX_4_FRAKCIO_PROMPT.md)
+  {name:'Obszidián Rend', letter:'O', color:'#c9a2ff', home:'Visszhang',
+    leader:'A Nagymester', title:'a Rend feje', motto:'A csend is válasz.',
+    speech:'Azt hitted, az Ametisztmély lakatlan? Mindenki ezt hitte. Mi hallgattunk és figyeltünk, amíg a többiek egymást emésztették. A Rend most előlép. Ha tudsz hallgatni, és ki mersz tartani ott, ahová más be sem merészkedik, közöttünk a helyed. A többit majd odabent.'}
 ];
 // Helyőrző vezetőportrék (a végleges képeket a Codex rajzolja)
 function leaderPortrait(index) {
@@ -17,7 +21,8 @@ function leaderPortrait(index) {
   const parts = [
     `<path d="M60 150 Q60 105 100 100 Q140 105 140 150Z" fill="#1d2c44"/><ellipse cx="100" cy="68" rx="30" ry="36" fill="#2a3a55"/><rect x="74" y="60" width="52" height="9" rx="4" fill="${c}"/><path d="M70 82 L130 82" stroke="#5b7090" stroke-width="3"/><circle cx="80" cy="120" r="5" fill="${c}"/><circle cx="120" cy="120" r="5" fill="${c}"/>`,
     `<path d="M62 150 Q66 104 100 100 Q134 104 138 150Z" fill="#1f3a2a"/><ellipse cx="100" cy="70" rx="26" ry="36" fill="#3a5a3a"/><path d="M76 44 Q60 20 70 10 M88 38 Q84 14 96 6 M112 38 Q118 14 106 6 M124 44 Q142 22 132 10" stroke="#6fbf6a" stroke-width="4" fill="none"/><path d="M100 50 L100 100 M100 70 L86 84 M100 70 L114 84" stroke="${c}" stroke-width="2"/><circle cx="90" cy="66" r="3" fill="${c}"/><circle cx="110" cy="66" r="3" fill="${c}"/>`,
-    `<path d="M50 150 Q54 100 100 96 Q146 100 150 150Z" fill="#2a1414"/><ellipse cx="100" cy="68" rx="34" ry="34" fill="#1a1414"/><path d="M70 46 Q52 20 56 6 Q72 30 82 40 M130 46 Q148 20 144 6 Q128 30 118 40" fill="#3a2a2a"/><path d="M84 80 L96 92 L90 104 M118 58 L108 72 L116 84" stroke="${c}" stroke-width="2.5" fill="none"/><circle cx="88" cy="66" r="4.5" fill="#ffb347"/><circle cx="112" cy="66" r="4.5" fill="#ffb347"/>`
+    `<path d="M50 150 Q54 100 100 96 Q146 100 150 150Z" fill="#2a1414"/><ellipse cx="100" cy="68" rx="34" ry="34" fill="#1a1414"/><path d="M70 46 Q52 20 56 6 Q72 30 82 40 M130 46 Q148 20 144 6 Q128 30 118 40" fill="#3a2a2a"/><path d="M84 80 L96 92 L90 104 M118 58 L108 72 L116 84" stroke="${c}" stroke-width="2.5" fill="none"/><circle cx="88" cy="66" r="4.5" fill="#ffb347"/><circle cx="112" cy="66" r="4.5" fill="#ffb347"/>`,
+    `<path d="M46 150 Q52 60 100 26 Q148 60 154 150Z" fill="#1a1230"/><path d="M66 150 Q70 76 100 48 Q130 76 134 150Z" fill="#0b0716"/><path d="M100 26 Q52 60 46 150 M100 26 Q148 60 154 150" stroke="${c}" stroke-width="2.5" fill="none"/><path d="M84 84 L96 88 M116 84 L104 88" stroke="${c}" stroke-width="4" stroke-linecap="round"/><path d="M100 112 L110 124 L100 140 L90 124Z" fill="${c}" opacity=".8"/>`
   ];
   return `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><radialGradient id="lp${index}" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="${c}" stop-opacity=".45"/><stop offset="1" stop-color="#05080f"/></radialGradient></defs><rect width="200" height="150" fill="url(#lp${index})"/>${parts[index]}</svg>`;
 }
@@ -3418,7 +3423,7 @@ function eliteStep(dt, state) {
   state.eliteTimer = (state.eliteTimer ?? 150 + Math.random() * 150) - dt;
   if (state.eliteTimer > 0) return;
   state.eliteTimer = 240 + Math.random() * 240;
-  const foe = [0, 1, 2].filter(f => f !== profile.faction)[Math.floor(Math.random() * 2)], a = Math.random() * Math.PI * 2;
+  const foe = factions.map((_, f) => f).filter(f => f !== profile.faction)[Math.floor(Math.random() * (factions.length - 1))], a = Math.random() * Math.PI * 2;
   const x = base.x + Math.cos(a) * 1150, y = base.y + Math.sin(a) * 1000, ship = models.colossus, k = 2 + danger() * .3;
   const hp = Math.round(ship.hp * k), sh = Math.round(ship.shield * k);
   const name = ['Vasrém', 'Feketeszárny', 'Zúzó', 'Vörös Kaszás', 'Árnyvihar'][Math.floor(Math.random() * 5)];
@@ -3430,11 +3435,13 @@ function eliteStep(dt, state) {
 // ===== Állandó AI-pilóták: nevek és érkezési hely. Az életük, pénzük és döntéseik: ai-elet.js =====
 const pilotNames=[['Kova','Vektor','Rigó','Acél','Zord','Villám','Kardos','Holló','Orkán','Bástya','Csillag','Penge-7','Tárnok','Vasfog','Kormos','Sólyomszem','Dörej','Ezüst','Hajnal','Rém'],
   ['Harmat','Írisz','Moha','Fűz','Liget','Szirom','Berek','Nádas','Tölgy','Gyopár','Vadrózsa','Zsálya','Kankalin','Bükk','Szellő','Patak','Mohar','Tüske','Rügy','Boróka'],
-  ['Szikra','Penge','Hamu','Parázs','Tövis','Vér','Karom','Üszök','Korom','Láng','Salak','Bíbor','Kaszás','Rozsda','Vihar','Agyar','Fekete','Tűzfog','Hamvas','Skarlát']];
+  ['Szikra','Penge','Hamu','Parázs','Tövis','Vér','Karom','Üszök','Korom','Láng','Salak','Bíbor','Kaszás','Rozsda','Vihar','Agyar','Fekete','Tűzfog','Hamvas','Skarlát'],
+  ['Ametiszt','Obszidián','Éjfél','Csendes','Mélység','Ónix','Lidérc','Suttogó','Rúna','Kripta','Fátyol','Révész','Ében','Néma','Sötétszem','Baglyos','Indigó','Denevér','Alkony','Csonttorony']]; // a 4. sor ideiglenes (Obszidián Rend)
 // frakciónként még 30 pilóta (összesen 50), hogy élettel teljenek a térképek
 const pilotNames2=[['Ion','Kobalt','Nyíl','Szárnyas','Tengely','Radar','Kvarc','Pulzár','Iránytű','Rotor','Neon','Halogén','Prizma','Titán-3','Rakéta','Kristály','Fénysáv','Szonda','Orbit','Platina','Zenit','Horgony','Járőr','Kompasz','Lézer-9','Szikla','Aszter','Gyémánt','Vasmadár','Égőr'],
   ['Páfrány','Lóhere','Mákvirág','Fenyő','Csalán','Kökény','Rozmaring','Mohos','Gyökér','Hárs','Nyír','Iszalag','Levendula','Bodza','Akác','Szeder','Kamilla','Galagonya','Lápi','Venyige','Ciprus','Juhar','Ibolya','Tavirózsa','Kakukkfű','Erdész','Rét','Csermely','Mohaszív','Fűzfa'],
-  ['Hamuvér','Izzó','Vasmarok','Füst','Kénkő','Lávakő','Pörkölt','Szurok','Árnyék','Sárkány','Pokol','Vasrozsda','Tüzes','Csontos','Lángnyelv','Égetés','Kráter','Vulkán','Rézfog','Karmos','Vérhold','Dúló','Zsarátnok','Kohó','Bosszú','Rémisztő','Szénfekete','Pusztító','Hamuszárny','Vörösszem']];
+  ['Hamuvér','Izzó','Vasmarok','Füst','Kénkő','Lávakő','Pörkölt','Szurok','Árnyék','Sárkány','Pokol','Vasrozsda','Tüzes','Csontos','Lángnyelv','Égetés','Kráter','Vulkán','Rézfog','Karmos','Vérhold','Dúló','Zsarátnok','Kohó','Bosszú','Rémisztő','Szénfekete','Pusztító','Hamuszárny','Vörösszem'],
+  ['Éjszirom','Szellem','Kámea','Holdtalan','Ködjáró','Varjú','Ciklámen','Jóslat','Árnyfog','Tükörszem','Kvazár','Ereklye','Hollószárny','Lunáris','Mélykút','Pecsétes','Vándor','Örvény','Zafír','Bagolyszem','Remete','Lepel','Koponya','Tintahal','Éjjeli','Fekete-7','Ibolyántúl','Üvegszív','Csillagtalan','Obeliszk']];
 function factionHome(faction) { const i = maps.findIndex(map => map.base && map.faction === faction); return i >= 0 ? i : 0; }
 function aiArrivalPoint(p, from) {
   const map = maps[sector];
@@ -4417,7 +4424,7 @@ function openFactionPicker() {
     const card = document.createElement('button');
     card.type = 'button'; card.className = 'fp-card'; card.style.setProperty('--fc', f.color);
     card.innerHTML = '<span class="fp-pic">' + leaderPortrait(index) + '</span>';
-    { // festett vezetőkép (dist/leaders/orion|mirra|vorax .webp/.jpg/.png), ha megvan; különben a rajzolt helyőrző marad
+    if (index < 3) { // festett vezetőkép (dist/leaders/orion|mirra|vorax .webp/.jpg/.png), ha megvan; különben a rajzolt helyőrző marad
       const pic = card.firstChild, img = new Image(), base = 'leaders/' + ['orion', 'mirra', 'vorax'][index], exts = ['.webp', '.jpg', '.png']; let i = 0;
       img.alt = ''; img.className = 'fp-photo'; img.onload = () => { pic.append(img); leaderFx(pic, index); leaderVideo(pic, base); }; img.onerror = () => { if (++i < exts.length) img.src = base + exts[i]; }; img.src = base + exts[0]; }
     const name = document.createElement('b'); name.textContent = f.leader;

@@ -636,7 +636,7 @@ function uUp(i){if(window.PD){toast(PD.upgrade(PCS[i],IT[PCS[i].n][0]));return}c
 function mBuild(i){if(window.PD){toast(PD.mbuild(RCP[i]));return}const r=RCP[i];if(!rOk(r))return toast(rNo(r)||'Még hiányzik valami: '+Object.entries(r[3]).filter(([k,n])=>MHAVE[k]<n).map(([k,n])=>MAT[k][0]+' '+(n-MHAVE[k])).join(', '));for(const [k,n] of Object.entries(r[3]))MHAVE[k]-=n
  if(r[6]){DRONES.push({t:r[6],lv:1,s:Array(DSLOT[r[6]]).fill(null),n:DT[r[6]][0],uj:1});return toast(r[1]+' elkészült · a Szerelődokk → Drónok fülön szereled fel')}toast(r[1]+' elkészült · a Raktárba került')}
 function toast(t){const e=document.getElementById('ptoast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),Math.max(1800,t.length*65))}
-const FAC=[{n:'Astra Flotta',l:'A',c:'#71baff'},{n:'Verdán Szövetség',l:'V',c:'#80e9a1'},{n:'Karmazsin Kollektíva',l:'K',c:'#ff746e'}];let fi=0
+const FAC=[{n:'Astra Flotta',l:'A',c:'#71baff'},{n:'Verdán Szövetség',l:'V',c:'#80e9a1'},{n:'Karmazsin Kollektíva',l:'K',c:'#ff746e'},{n:'Obszidián Rend',l:'O',c:'#c9a2ff'}];let fi=0
 function setFac(i){fi=i;P.style.setProperty('--fc',FAC[i].c)}
 document.addEventListener('click',e=>{if(Date.now()-(window.dragJustEnded||0)<350)return;const t=e.target;if(!t.closest('#p,#plb'))return
  {const z=t.closest('[data-echo]');if(z&&window.ECHO){const [a,id]=z.dataset.echo.split('.'),y=P.querySelector('.content')?.scrollTop||0;toast(ECHO[a](id));render();const c=P.querySelector('.content');if(c)c.scrollTop=y;return}}

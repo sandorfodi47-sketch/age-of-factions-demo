@@ -12,7 +12,7 @@ const keys = new Set();
 const portraitPhone = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
 const jumpRadius = 108;
 // Minden pálya egy bolygó a galaxison (galaxis-adat.js). Egy kapcsolat = egy ugrókapu mindkét oldalon, abban az irányban, amerre a térképen a szomszéd van.
-// ter: 0 Viharperem, 1 Zöldsodrás, 2 Parázsív, 3 Ametisztmély (Obszidián Rend, még nem játszható frakció, ezért nincs faction-je), 4 Csillagszív
+// ter: 0 Viharperem, 1 Zöldsodrás, 2 Parázsív, 3 Ametisztmély (Obszidián Rend), 4 Csillagszív
 const maps = atlas.map(e => ({name:e.name, bossMap:!!e.boss, kint:!!e.kint, tint:e.color + '40', danger:e.danger, mineral:e.danger <= 1 ? 0 : e.danger <= 3 ? 1 : 2, look:e.look, faction:e.faction,
   ter:e.quad, szek:e.sz, lv:e.lv, hot:e.quad === 2, gates:(e.kapuk || []).map(([to, x, y]) => ({x, y, to})),
   base:e.home ? {x:width / 2, y:height / 2, faction:e.faction, aims:[], cool:0} : null}));
@@ -1602,7 +1602,7 @@ document.querySelector('#settings-panel .set-grid').addEventListener('click', ev
     saveLock = true; keys().forEach((k, i) => put(k, next[i])); sessionStorage.removeItem('elo-vissza'); location.reload();
   };
   $('set-undo').hidden = !localStorage.getItem(profileKey + old);
-  $('set-reset').addEventListener('click', () => ask('Mindent elölről?', 'Te és mind a 150 gépi pilóta nulláról indultok: pénz, szint, hajók, felszerelés, rang és ranglista is. A mostani játékod félrekerül, és itt a Beállításokban visszahozhatod.', 'Igen, elölről', true, () => swap(() => [null, null])));
+  $('set-reset').addEventListener('click', () => ask('Mindent elölről?', 'Te és mind a 200 gépi pilóta nulláról indultok: pénz, szint, hajók, felszerelés, rang és ranglista is. A mostani játékod félrekerül, és itt a Beállításokban visszahozhatod.', 'Igen, elölről', true, () => swap(() => [null, null])));
   $('set-undo').addEventListener('click', () => ask('Visszahozod az előző játékot?', 'Az előző játékod jön vissza a gépi pilótákkal együtt. A mostani kerül félre a helyére, így később vissza is válthatsz.', 'Igen, hozd vissza', false, () => swap(() => keys().map(k => localStorage.getItem(k + old)))));
   // mentés fájlba és vissza (Sanyi 2026-12-24): másik gépre vagy böngészőbe is átvihető
   $('set-export').addEventListener('click', () => {
@@ -1750,7 +1750,7 @@ function baseStep(dt) {
   base.cool = .6;
   const foes = targets.filter(unit => unit.hp > 0 && !unit.worldBoss && unit.faction !== base.faction && distance(unit, base) < baseZone); // a világbosst nem lövik
   const color = factions[base.faction].color;
-  const m3 = window.ship3d?.mothership?.(base.faction % 3);
+  const m3 = window.ship3d?.mothership?.(base.faction);
   baseTurrets(base).forEach((turret, k) => {
     if (m3) { const [ox, oy] = mothershipTurretOffset(base, k, turret, m3); turret = {x:base.x + ox, y:base.y + oy}; } // a lövés a 3D képen látszó toronyból indul
     const foe = foes[k % Math.max(1, foes.length)];
@@ -1835,7 +1835,7 @@ function drawMothership(base) {
   // 0: Astra – Nyílhajó, 1: Verdán – Gyűrűhajó, 2: Karmazsin – Villahajó
   const kind = base.faction % 3;
   // 3D modell (Codex, ships3d/anyahajo): ha már kész a képe, azt rajzoljuk; addig a régi rajz
-  const m3 = window.ship3d?.mothership?.(kind);
+  const m3 = window.ship3d?.mothership?.(base.faction);
   if (m3) { drawMothership3d(base, m3, color); return; }
   const plate = (pts, top, bottom, edge, width = 3) => {
     const ys = pts.map(p => p[1]), g = ctx.createLinearGradient(0, Math.min(...ys), 0, Math.max(...ys));
