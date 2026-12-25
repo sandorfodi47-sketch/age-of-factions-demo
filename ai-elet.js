@@ -101,7 +101,7 @@ function aiBuild(hullKey, items, droneList, petState, plates, mod, form = 'alap'
   return {type:hullKey, form, hp:m.hp, shield, absorb:clamp(F.absorb + (sum ? gens.reduce((t, e) => t + e.absorb * e.shield, 0) / gens.reduce((t, e) => t + e.shield, 0) : .5), .1, .95), armor, armorMax:plateSlots(hullKey) * plateTiers[plates[1]].v, cut:mod && armor ? armorModPct[mod - 1] : 0,
     shotA:m.damage * fa * boost, shotP:m.damage * fp * boost, dps:m.damage * fa / m.cadence + (petGun ? petHit * vsA(petGun) * 2 : 0), dpsP:m.damage * fp / m.cadence + (petGun ? petHit * vsP(petGun) * 2 : 0),
     petA:petGun ? petHit * vsA(petGun) : 0, petP:petGun ? petHit * vsP(petGun) : 0, cadence:m.cadence, ehp:m.hp + shield + armor,
-    speed:shipPace * m.speed * F.speed * (1 + drives.reduce((t, e) => t + e.speed, 0) / 300), cargo:Math.max(100, Math.round(base.hp * 2 / 50) * 50)};
+    speed:(shipPace * m.speed + drives.reduce((t, e) => t + e.speed, 0)) * F.speed, cargo:Math.max(100, Math.round(base.hp * 2 / 50) * 50)};
 }
 function aiKit(p) { const c = aiC(p); if (!c.kit) c.kit = aiBuild(p.hull, p.items, p.drones, p.pet, p.plates, p.mod, p.form); return c.kit; }
 function aiDirty(p) { const c = aiC(p); c.kit = null; c.fresh = true; }

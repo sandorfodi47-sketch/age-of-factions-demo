@@ -1821,7 +1821,7 @@ function itemStats(key) {
   if (e) return e.kind === 'laser'
     ? [['Fajta', 'lézerágyú'], ['Erősség', String(e.power)], ...egyDarab(key), ...(e.pvp ? [['Pilóták ellen', String(e.pvp)]] : []), ...(e.alien ? [['Szörnyek ellen', '+' + Math.round((e.alien - 1) * 100) + '%']] : []), ['Lövésidő', sec(cad) + ' (a hajód üteme)'], ['Van', String(profile.items[key] || 0)]]
     : e.shield ? [['Fajta', 'pajzsgenerátor'], ['Erősség', fmt(e.shield)], ...egyDarab(key), ['Elnyelés', Math.round(e.absorb * 100) + '% (ennyit fog fel a találatból)'], ['Visszatöltés', 'ha 3,3 mp-ig nem ér találat'], ['Van', String(profile.items[key] || 0)]]
-    : [['Fajta', 'hajtómű'], ['Erősség', String(e.speed)], ...egyDarab(key), ['Van', String(profile.items[key] || 0)]];
+    : [['Fajta', 'hajtómű'], ['Sebesség', '+' + e.speed + ' (drónban +' + String(e.speed / 2).replace('.', ',') + ')'], ...egyDarab(key), ['Van', String(profile.items[key] || 0)]];
   const fixed = {
     bomb:[['Fajta', 'bomba'], ['Sebzés', '4 minden közeli ellenfélnek'], ['Sugár', '135']],
     ...Object.fromEntries(Object.entries(fixItems).map(([k, f]) => [k, [['Fajta', f.what === 'hp' ? 'élettöltő' : 'pajzstöltő'], ['Hatás', fixText(k) + ', azonnal'], ...(f.cool ? [['Újratöltés', f.cool + ' mp (a II. és a III. közös)']] : [])]])),
@@ -2391,9 +2391,11 @@ const slotTable = {...{"szikra": [1, 1], "uj_smaragdsiklo": [7, 7], "uj_hangyale
 function shipSlots(type) { return slotTable[type] || [15,15]; }
 // Sanyi 2026-12-20 (Szerelődokk, fő prototípus): a hajtóműnek külön helye van (nem a pajzsgenerátorok közt),
 // és a processzoroknak is. Csak a beszerelt processzor működik.
-function driveSlots(type) { return type === 'mindenseg' ? 4 : 2; }
-// processzorhely (Sanyi 2026-12-24: „a 2 kevés”): kis hajó 4, közepes 6, nagy 8, Mindenség 10 (mind elfér); a helyek rajza: worker/proto_dokk.py
-function cpuSlots(type) { const n = shipSlots(type)[0]; return type === 'mindenseg' ? 10 : n <= 6 ? 4 : n <= 12 ? 6 : 8; }
+// Hajtómű- és processzorhely a hajó szintje szerint (Sanyi 2026-12-25: a kicsin kevés, a nagyon bőven; a 98-as hajó 100-nak számít):
+// hajtómű 2, 20 szintenként +1 (legfeljebb 7) · processzor 6, 15 szintenként +1 (legfeljebb 12). A helyek rajza: worker/proto_dokk.py
+function hullLevel(type) { const l = models[type]?.level || 0; return l >= 98 ? 100 : l; }
+function driveSlots(type) { return 2 + Math.floor(hullLevel(type) / 20); }
+function cpuSlots(type) { return 6 + Math.floor(hullLevel(type) / 15); }
 function isDrive(key) { const e = equipByKey[key]; return !!e && e.kind === 'gen' && !e.shield && !!e.speed; }
 function gearList(gear, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? gear.lasers : isDrive(key) ? gear.drives : gear.gens; }
 function slotsFor(type, key) { const e = equipByKey[key]; return e?.kind === 'laser' ? shipSlots(type)[0] : isDrive(key) ? driveSlots(type) : shipSlots(type)[1]; }
@@ -2755,7 +2757,8 @@ function shieldFactor() { const sum = shieldGens().reduce((t, g) => t + g.shield
 function shieldAbsorb() { const g = shieldGens(), sum = g.reduce((t, x) => t + x.shield, 0); return Math.max(.1, Math.min(.95, (sum ? g.reduce((t, x) => t + x.absorb * x.shield, 0) / sum : .5) + formation().absorb)); }
 // Sanyi 2026-12-16: minden hajó egyformán 35%-kal lassabb (játékos, pilóták, kalózok, szörnyek), mert túl gyorsan suhantak
 const shipPace = .65, foePace = .65;
-function shipSpeed() { return shipPace * (models[hull].speed * (1 + (gearOf(hull).drives.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0)) / 300)) * formation().speed * (modOn(8) ? 1.02 : 1); }
+// a hajtómű a ráírt sebességet adja minden hajón, drónban a felét (Sanyi 2026-12-25; előtte a hajó alapsebességének 1/300-a volt pontonként)
+function shipSpeed() { return (shipPace * models[hull].speed + gearOf(hull).drives.reduce((t, key) => t + (equipByKey[key].speed || 0), 0) + droneGear('speed').reduce((t, [g, k]) => t + g.speed * k, 0) / 2) * formation().speed * (modOn(8) ? 1.02 : 1); }
 function canRefit() {
   if (mode !== 'play' && mode !== 'pause') return true;
   const base = maps[sector]?.base;
