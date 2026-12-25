@@ -2,13 +2,14 @@
 // Az eredeti gömb és a találat (game.js: pajzsGomb, hexShield) változatlan; minden jel külön kikapcsolható, akkor a régi rajz marad.
 const pajzsJelek = {
   elet:{nev:'Hajó javul', szin:'zold', mozgas:true, info:'Zöld vízcseppek, amikor javul a hajó élete'},
-  tolt:{nev:'Pajzs tölt', szin:'arany', mozgas:true, info:'Arany vízcseppek, amikor a pajzs visszatölt'},
+  tolt:{nev:'Pajzs tölt', szin:'jeg', mozgas:true, info:'Jégkék vízcseppek, amikor a pajzs visszatölt'},
+  lok:{nev:'Töltő hulláma', ketszin:true, feny:75, info:'Bentről kifelé, amikor javítót (zöld) vagy pajzstöltőt (kék) használsz; a színe a fenti kettőé'},
   tores:{nev:'Pajzstörés', szin:'narancs', info:'Repedések, ha a pajzs 20% alá esik'},
   zavar:{nev:'Zavarva', szin:'lila', info:'Akit eltalált a Zavaró impulzus'},
   hullam:{nev:'Impulzus hulláma', szin:'kek', info:'Hatszögletű hullám a Zavaró impulzusnál'}
 };
-const pajzsJelSzin = {zold:['Zöld', [95,235,150]], arany:['Arany', [255,205,90]], kek:['Kék', [120,170,255]], turkiz:['Türkiz', [70,240,220]], narancs:['Narancs', [255,120,60]], piros:['Piros', [255,80,80]], lila:['Lila', [165,140,255]], feher:['Fehér', [225,240,255]]};
-function pajzsJelBeall(id) { const m = hudSettings.pajzsjel?.[id] || {}; return {be:m.be !== false, szin:pajzsJelSzin[m.szin] ? m.szin : pajzsJelek[id].szin, feny:m.feny ?? 38, seb:m.seb ?? 70, szort:!!m.szort}; }
+const pajzsJelSzin = {zold:['Zöld', [95,235,150]], arany:['Arany', [255,205,90]], jeg:['Jégkék', [95,215,255]], kek:['Kék', [120,170,255]], turkiz:['Türkiz', [70,240,220]], narancs:['Narancs', [255,120,60]], piros:['Piros', [255,80,80]], lila:['Lila', [165,140,255]], feher:['Fehér', [225,240,255]]};
+function pajzsJelBeall(id) { const m = hudSettings.pajzsjel?.[id] || {}; return {be:m.be !== false, szin:pajzsJelSzin[m.szin] ? m.szin : pajzsJelek[id].szin || 'zold', feny:m.feny ?? pajzsJelek[id].feny ?? 38, seb:m.seb ?? 70, szort:!!m.szort}; }
 const jelCfg = {}; // kész beállítások, hogy ne képkockánként számoljuk
 function pajzsJelFrissit() { for (const id in pajzsJelek) { const b = pajzsJelBeall(id); jelCfg[id] = {...b, rgb:pajzsJelSzin[b.szin][1].join(','), ero:b.feny / 100, v:b.seb / 100}; } }
 pajzsJelFrissit();
@@ -75,7 +76,7 @@ function jelRajz(c, r, t0, id, a, q = .1, alap = true) { // c: a gömb közepén
     else if (id === 'zavar') { const z = jelCseppek[0]; e = Math.max(jelHarang(Math.hypot(l.x - z.x, l.y - z.y), .26), jelHarang(Math.hypot(l.x - z.x2, l.y - z.y2), .2)) * (jelVel(z.b * 3 + l.n * 50) > .3 ? 1 : .2) * (1 - z.p * .75); }
     else e = b.szort ? szort(t * .34 - l.n * 7.3) : jelCsepp(l);
     let k = b, er = ero, el = eleje;
-    if (ketto) { // élet és pajzs egyszerre (Sanyi: „ne egy helyen, mert nem látszik mind a kettő”): az arany a zölddel szemközti oldalon, egy lapon csak az egyik szín
+    if (ketto) { // élet és pajzs egyszerre (Sanyi: „ne egy helyen, mert nem látszik mind a kettő”): a pajzsé a zölddel szemközti oldalon, egy lapon csak az egyik szín
       const g = jelCfg.tolt, e2 = b.szort ? szort(t * .34 - l.n * 7.3 + .5) : jelCsepp(l, -1); if (e2 > e) { e = e2; k = g; er = g.ero * a; el = Math.min(1, g.ero * 1.15) * a; }
     }
     if (e < .03) continue;
@@ -84,6 +85,26 @@ function jelRajz(c, r, t0, id, a, q = .1, alap = true) { // c: a gömb közepén
   if (id === 'tores') for (let k = 0; k < hany; k++) { const p = jelTort(t * .38 + k / 7); jelVonal(c, G.rep[k], p * 2, b.rgb, Math.min(1, (1 - p) * 2.2) * Math.min(1, b.ero * 1.8) * a, elek); }
   if (id === 'zavar') { const z = jelCseppek[0]; for (let k = 0; k < 3; k++) jelVonal(c, jelSeta(z.b * 11 + k * 5, false, 6), 1, b.rgb, (1 - z.p) * Math.min(1, b.ero * 2.2) * a, elek); }
   c.restore();
+}
+// Töltő hulláma (Sanyi 2026-12-26: „ha rányomok a hp vagy pajzs töltőre, jöhetne bentről kifelé”; a régi ki-be hullám vázlatból, csak kifelé, erősebben)
+function jelLokRajz(c, r, p, id, a) { // p: 0–1, hol tart a hullám
+  const b = jelCfg.lok, ero = Math.min(1, b.ero) * a, rgb = jelCfg[id].rgb, ki = 1 - Math.max(0, p - .6) / .4; c.save(); c.globalCompositeOperation = 'lighter'; c.lineJoin = 'round'; c.scale(r, r); c.lineWidth = 1.7 / r;
+  for (const l of pajzsLapok()) {
+    const d = Math.hypot(l.x, l.y) + (l.n - .5) * .07, h = d - p * 1.65, e = Math.min(1, Math.max(jelHarang(h, h > 0 ? .17 : .3), .5 * jelHarang(h + .5, .16)) * ki); if (e < .03) continue;
+    c.fillStyle = `rgba(${rgb},${(e * ero * (.42 + l.n * .16 + l.szel * .12)).toFixed(3)})`; c.fill(l.path); c.strokeStyle = `rgba(${rgb},${(e * Math.min(1, ero * 1.3)).toFixed(3)})`; c.stroke(l.path);
+  }
+  const g = Math.max(0, 1 - Math.abs(p - .62) / .3) * ero; if (g > .02) { c.beginPath(); c.arc(0, 0, 1, 0, tau); c.strokeStyle = `rgba(${rgb},${g.toFixed(3)})`; c.lineWidth = 2.4 / r; c.stroke(); } // amikor eléri a peremet, az is felfénylik
+  c.restore();
+}
+const jelLokok = new Map(); // hajó → futó hullámok; ha kettő jön egyszerre, a második fél másodperccel később indul
+function jelLok(unit, what) {
+  const s = jelAllapot.get(unit); if (s) { s.hp = unit.hp; s.sh = unit.shield || 0; } if (!jelCfg.lok.be) return; // a gombnyomás ugrását nem jelzi külön a vízcsepp
+  const L = (jelLokok.get(unit) || []).filter(q => q.t <= elapsed + 1 && elapsed - q.t < 3), id = what === 'hp' ? 'elet' : 'tolt', mas = L.filter(q => q.id !== id).at(-1); L.push({id, t:mas ? Math.max(elapsed, mas.t + .5) : elapsed}); jelLokok.set(unit, L);
+}
+function jelLokStep(unit, r) {
+  const L = jelLokok.get(unit); if (!L) return; const ido = .85 * .7 / jelCfg.lok.v; let fut = false;
+  for (const q of L) { const p = (elapsed - q.t) / ido; if (p < 1 && p > -2) fut = true; if (p > 0 && p < 1) jelLokRajz(ctx, r, p, q.id, 1); }
+  if (!fut) jelLokok.delete(unit);
 }
 // melyik jel látszik egy hajón: sorrend: zavarva, pajzstörés, majd javítás és pajzstöltés (a kettő együtt is mehet, de a gömb két oldalán)
 const jelAllapot = new WeakMap();
@@ -97,10 +118,10 @@ function pajzsJel(unit) {
   const javul = elapsed - s.elet < 1.1, tolt = elapsed - s.tolt < .7, B = jelCfg;
   const id = zavart ? 'zavar' : B.tores.be && q > 0 && q <= .2 && !(tolt && elapsed - s.le > 1.5) ? 'tores' : B.elet.be && javul ? (B.tolt.be && tolt ? 'ketto' : 'elet') : B.tolt.be && tolt ? 'tolt' : '';
   if (s.id !== id && s.a > 0) s.a = Math.max(0, s.a - dt * 3.5); else { s.id = id; s.a = id ? Math.min(1, s.a + dt * 3) : 0; } // lágyan vált egyikről a másikra
-  if (!s.id || s.a < .02 || !onScreen(unit, 200)) return;
+  if ((!s.id || s.a < .02) && !jelLokok.has(unit) || !onScreen(unit, 200)) return;
   const nagy = Math.max(0, (models[unit.type]?.size || 1) - 1.8) * .32, r = shieldRadius(unit) * (1.04 + nagy);
   ctx.save(); ctx.translate(unit.x, unit.y); if (unit === player && playerCloak) ctx.globalAlpha = .35;
-  jelRajz(ctx, r, elapsed, s.id, s.a, q, !(unit === player && skillMaxed('shieldTech') && player.shield > 0)); ctx.restore();
+  if (s.id && s.a >= .02) jelRajz(ctx, r, elapsed, s.id, s.a, q, !(unit === player && skillMaxed('shieldTech') && player.shield > 0)); jelLokStep(unit, r); ctx.restore();
 }
 // a Zavaró impulzus hulláma hatszögben (az empDraw hívja); a hatósugár ugyanaz, mint a régi köré
 function jelHullam(c, n, sugar, fade) {
@@ -126,8 +147,8 @@ addEventListener('load', () => {
     const nyitva = hely.querySelector('details[open]')?.dataset.id; hely.replaceChildren();
     for (const [id, j] of Object.entries(pajzsJelek)) {
       const b = pajzsJelBeall(id), d = document.createElement('details'); d.dataset.id = id; d.open = id === nyitva;
-      d.innerHTML = `<summary><i style="background:rgb(${pajzsJelSzin[b.szin][1]})"></i><span>${j.nev}</span><input type="checkbox" aria-label="${j.nev} be" ${b.be ? 'checked' : ''}></summary><div><canvas width="120" height="120" aria-hidden="true"></canvas><p>${j.info}</p></div>`
-        + `<label><span>Szín</span><select data-k="szin">${Object.entries(pajzsJelSzin).map(([k, s]) => `<option value="${k}"${k === b.szin ? ' selected' : ''}>${s[0]}</option>`).join('')}</select></label>`
+      d.innerHTML = `<summary><i style="background:${j.ketszin ? 'linear-gradient(90deg,rgb(95,235,150) 50%,rgb(95,215,255) 50%)' : `rgb(${pajzsJelSzin[b.szin][1]})`}"></i><span>${j.nev}</span><input type="checkbox" aria-label="${j.nev} be" ${b.be ? 'checked' : ''}></summary><div><canvas width="120" height="120" aria-hidden="true"></canvas><p>${j.info}</p></div>`
+        + `${j.ketszin ? '' : `<label><span>Szín</span><select data-k="szin">${Object.entries(pajzsJelSzin).map(([k, s]) => `<option value="${k}"${k === b.szin ? ' selected' : ''}>${s[0]}</option>`).join('')}</select></label>`}`
         + (j.mozgas ? `<label><span>Mozgás</span><select data-k="szort"><option value="">Vízcsepp</option><option value="1"${b.szort ? ' selected' : ''}>Szórt</option></select></label>` : '')
         + `<label><span>Fényerő</span><input type="range" data-k="feny" min="15" max="100" value="${b.feny}"></label>` + (id === 'hullam' ? '' : `<label><span>Sebesség</span><input type="range" data-k="seb" min="40" max="180" value="${b.seb}"></label>`);
       const be = d.querySelector('summary input'); be.addEventListener('click', e => e.stopPropagation()); be.addEventListener('change', () => ment(id, 'be', be.checked));
@@ -142,6 +163,7 @@ addEventListener('load', () => {
     const d = hely.querySelector('details[open]'), cv = d?.querySelector('canvas'); if (!cv || !cv.offsetParent) { fut = false; return; }
     const c = cv.getContext('2d'), id = d.dataset.id; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 120, 120); c.translate(60, 60);
     if (id === 'hullam') { const t = jelTort(now / 2200), h = {x:0, y:0}, k = camera.scale; c.scale(.09, .09); camera.scale = .09; try { jelHullam(c, h, 60 + 520 * (1 - (1 - t) ** 2), 1 - t * .8); } finally { camera.scale = k; } }
+    else if (id === 'lok') { c.drawImage(jelAlapKep().kep, -57, -57, 114, 114); const t = now / 1000 * jelCfg.lok.v / .7 / 1.5; if (jelTort(t) < .57) jelLokRajz(c, 54, jelTort(t) / .57, Math.floor(t) % 2 ? 'tolt' : 'elet', 1); }
     else jelRajz(c, 54, now / 1000, id, 1, .05);
     requestAnimationFrame(kep); }; requestAnimationFrame(kep); };
   epit(); document.getElementById('settings-btn')?.addEventListener('click', () => setTimeout(elo, 50));

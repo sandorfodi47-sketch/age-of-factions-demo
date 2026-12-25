@@ -77,7 +77,7 @@ window.PD = (() => {
 
   // ---------- Szerelődokk ----------
   // a vázlat fajtái → a játék tárolói. Név = a tárgy játékbeli neve; IT[név] = [fajta, fokozat], ITF[név] = ikonfájl
-  const CPUT = {rocketTurbo:4, autoRocket:5, ammoBuy:3, mine1:4, mine2:6, cargo2:3, rocketBuy:3, instaShield:5, petRepair:4, jumper:6, autopilot:5, napvihar_cpu:6, orbastya_cpu:6, sarkifeny_cpu:6};
+  const CPUT = {rocketTurbo:4, autoRocket:5, autoFix:5, ammoBuy:3, mine1:4, mine2:6, cargo2:3, rocketBuy:3, instaShield:5, petRepair:4, jumper:6, autopilot:5, napvihar_cpu:6, orbastya_cpu:6, sarkifeny_cpu:6};
   const lName = (lv, f) => launcherName(lv, f);
   const PF = id => '../../proto/premium/' + id, glbOf = f => f.replace(/^\.\.\/\.\.\/proto\/premium\//, '../../proto/m3/premium/');
   const lIcon = (lv, f) => launchers[lv].prem ? PF(launchers[lv].prem) : ['raketaveto-i', 'raketaveto-ii', 'sarkanyveto', 'harmas-orveny'][lv - 1] + '-' + (f || 1);

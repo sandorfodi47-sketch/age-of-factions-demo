@@ -155,7 +155,7 @@ const tierMult = [1, 1.1, 1.2, 1.3, 1.45, 1.6], tierPrice = [1, 2, 3.5, 6, 10, 1
 // A fokozatos lézereknél a kép sarkában színes pont jelzi a fokozatot; a vetőknél a Codex mind a 6 színt megcsinálta.
 const iconPng = {"repair2": "javito-ii", "repair3": "javito-iii", "shieldup1": "pajzstolto", "shieldup2": "pajzstolto-ii", "shieldup3": "pajzstolto-iii", "xenit": "xyrium", "crystals": "csillagsziv", "dust": "lumenpor", "logbook": "fedelzeti-naplo", "gatePart": "kapudarab", "key": "kalozkulcs", "alloy": "ferrolit", "glowstone": "pyronit", "hardAlloy": "nexalit", "starSteel": "solarium", "gel": "nyalkagel", "prism": "prizmako", "plasma": "plazmaszal", "scrapIron": "roncsvas", "cube": "kockakristaly", "gold": "kalozarany", "cable": "fenykabel", "nanocase": "nanohaz", "socket": "prizmafoglalat", "condenser": "nanosurito", "hybrid": "hibrid-processzor", "transistor": "mikrotranzisztor", "laser": "alapcella", "pulse": "kettos-cella", "x3": "harmas-cella", "x4": "negyes-cella", "x6": "viharcella", "ion": "pajzsszivo", "xa": "szornyolo", "pvp": "vadaszcella", "heal": "javito-toltet", "rocket": "raketa-i", "rocket2": "raketa-ii", "rocket3": "raketa-iii", "rocket4": "raketa-iv", "rslow": "lassito-raketa", "rblind": "vakito-raketa", "rfreeze": "fagyaszto-raketa", "rpierce": "panceltoro-raketa", "eco": "sorozatraketa", "hstrm": "jegeso", "ubr": "szornyirto", "sar1": "pajzsszivo-sorozat-i", "sar2": "pajzsszivo-sorozat-ii", "bomb": "bomba", "mine": "akna", "mpierce": "panceltoro-akna", "mshield": "pajzsbonto-akna", "mslow": "lassito-akna", "mreveal": "felfedo-akna", "emp": "zavaro-impulzus", "homejump": "hazaugro", "cpucloak": "alcazas", "rangechip": "hatotav-chip", "fws": "kis-tuzijatek", "fwm": "kozepes-tuzijatek", "fwl": "nagy-tuzijatek", "repair": "javito", "boost": "hajtomu-lila", "eq_laser1": "szikra-i", "eq_needle": "tuske", "eq_hunt1": "vadaszsugar-i", "eq_laser2": "szikra-ii", "eq_hunt2": "vadaszsugar-ii", "eq_medlaser": "javito-lezer", "eq_laser3": "szikra-iii", "eq_engine1": "hajtomu-i", "eq_engine2": "hajtomu-ii", "eq_engine3": "hajtomu-iii", "eq_engine4": "hajtomu-iv", "eq_engine5": "hajtomu-v", "eq_engine6": "hajtomu-vi", "eq_shield1": "pajzsgenerator-i", "eq_shield2": "pajzsgenerator-ii", "eq_shield3": "pajzsgenerator-iii", "eq_shield4": "pajzsgenerator-iv", "eq_shield5": "pajzsgenerator-v", "eq_shield6": "pajzsgenerator-vi", "instaShield": "villampajzs", "ore0": "ferron", "ore1": "nebulit", "ore2": "pyrion", "wisp": "lidercfeny", "credits": "galaktikus-erme-g", "xp": "tapasztalat-tp", "obr": "pilotavadasz", "cbr": "viharszivo", "mbot1": "mira-szerelo-i", "mbot2": "mira-szerelo-ii", "mbot3": "mira-szerelo-iii", "mbot4": "mira-szerelo-iv", "repbot1": "javitorobot-i", "repbot2": "javitorobot-ii", "repbot3": "javitorobot-iii", "repbot4": "javitorobot-iv", "cpu_rocketTurbo": "raketagyorsito", "cpu_autoRocket": "automata-raketa", "cpu_ammoBuy": "loszerpotlo", "cpu_mine1": "turboakna-i", "cpu_mine2": "turboakna-ii", "cpu_cargo2": "raktarsurito", "cpu_rocketBuy": "raketapotlo", "cpu_instaShield": "villampajzs", "cpu_petRepair": "szarnyseged-javito"};
 // Xenorit-csomag (Codex Xenorit-3D, 2026-12-20): szilánk, palack, 1–6 palackos rekesz, Ugrómodul (a műszerfali dokk)
-Object.assign(iconPng, {xshard:'xenorit-szilank', xvial:'xenorit-palack', cpu_jumper:'ugromodul', cpu_autopilot:'robotpilota-processzor', xpack1:'xenorit-rekesz-1', xpack2:'xenorit-rekesz-2', xpack3:'xenorit-rekesz-3', xpack4:'xenorit-rekesz-4', xpack5:'xenorit-rekesz-5', xpack6:'xenorit-rekesz-6'});
+Object.assign(iconPng, {xshard:'xenorit-szilank', xvial:'xenorit-palack', cpu_jumper:'ugromodul', cpu_autopilot:'robotpilota-processzor', cpu_autoFix:'automata-javito', xpack1:'xenorit-rekesz-1', xpack2:'xenorit-rekesz-2', xpack3:'xenorit-rekesz-3', xpack4:'xenorit-rekesz-4', xpack5:'xenorit-rekesz-5', xpack6:'xenorit-rekesz-6'});
 function iconPngFor(name) {
   let m = /^(eq_.+)_f([2-6])$/.exec(name); if (m && iconPng[m[1]]) return [iconPng[m[1]], +m[2]];
   m = /^launcher([5-7])(?:_f\d)?$/.exec(name); if (m) return ['../../proto/premium/' + ['napvihar', 'orbastya', 'sarkifeny'][m[1] - 5] + '_pod', 0];
@@ -663,8 +663,28 @@ function useFix(action) { // igaz, ha elhasználta
   snd('javit');
   if (hp) { repairNote(player.hp - was); if (skillMaxed('repair')) burst(player.x, player.y, '#6fb8ff', 22); }
   else { burst(player.x, player.y, '#4fd8ff', 24); repairFx.floats.push({dx:0, dy:-16, age:0, text:'+' + Math.round(player.shield - was), big:true, color:'#7fe4ff'}); }
+  jelLok(player, f.what); // hatszögletű hullám bentről kifelé (pajzsjel.js)
   return true;
 }
+// Automata javító processzor (Sanyi 2026-12-26: „akkor nem kellene nyomkodnom”): a beállított határ alatt magától elhasznál egyet a készletből,
+// a legerősebbel kezdi, betartja a várakozást; az I. csak akkor megy, ha a II. és a III. elfogyott. Az anyahajónál nem pazarol, ott úgyis töltődsz
+const autoFix = {var:0, szolt:{hp:false, shield:false}};
+function autoFixHatar(what) { return hudSettings.autofix?.[what] ?? (what === 'hp' ? 50 : 40); }
+function autoFixStep(dt) {
+  autoFix.var = Math.max(0, autoFix.var - dt); if (autoFix.var > 0 || !(player.hp > 0) || !cpuOn('autoFix') || canRefit()) return;
+  for (const what of ['hp', 'shield']) {
+    const max = what === 'hp' ? maxHp() : shieldCapacity(); if (!(max > 0) || player[what] >= max * autoFixHatar(what) / 100) continue;
+    const list = (what === 'hp' ? ['repair3', 'repair2', 'repair'] : ['shieldup3', 'shieldup2', 'shieldup1']).filter(a => profile.stock[a] > 0);
+    if (!list.length) { if (!autoFix.szolt[what]) { autoFix.szolt[what] = true; notify(what === 'hp' ? 'Automata javító: elfogyott a javítód' : 'Automata javító: elfogyott a pajzstöltőd'); } continue; }
+    autoFix.szolt[what] = false; const a = list.find(x => fixItems[x].cool && !fixWait(x)) || (fixItems[list[0]].cool ? null : list[0]);
+    if (!a || !useFix(a)) continue;
+    profile.stock[a]--; autoFix.var = .7; if (!fixItems[a].cool) autoFix.var = 1.5; refreshSlots(); mentesHamar(); return;
+  }
+}
+addEventListener('load', () => { // Beállítások → Automata javító
+  for (const what of ['hp', 'shield']) { const r = $('set-fix-' + what), t = $('set-fix-' + what + '-text'), ir = () => { t.textContent = +r.value ? r.value + '% alatt' : 'kikapcsolva'; };
+    r.value = autoFixHatar(what); ir(); r.addEventListener('input', () => { (hudSettings.autofix ||= {})[what] = +r.value; saveHudSettings(); ir(); }); }
+});
 function actionCooldown(action) {
   if (fixItems[action]?.cool) { const w = typeof elapsed === 'number' ? fixWait(action) : 0; if (w > 0) return w / fixReady[fixItems[action].what].cool; return weaponDelay > 0 ? weaponDelay / weaponDelayMax : 0; }
   const now = typeof elapsed === 'number' ? elapsed : 0;
@@ -881,6 +901,7 @@ function botNow() { const k = profile.botOn; return k && profile.bots?.[k] ? rep
 const cpuList = [
   {key:'rocketTurbo', name:'Rakétagyorsító', text:'a rakéták és a rakétavető fele annyi idő alatt tölt', crystals:5000},
   {key:'autoRocket', name:'Automata rakéta', text:'a lézerrel együtt magától lövi az utoljára használt rakétát', crystals:12500},
+  {key:'autoFix', name:'Automata javító', text:'magától használja a javítót, ha az élet, és a pajzstöltőt, ha a pajzs a beállított határ alá esik; mindig a legerősebbel kezdi (a határok: Beállítások → Automata javító)', crystals:12500},
   {key:'ammoBuy', name:'Lőszerpótló', text:'ha a használt lőszer 100 alá fogy, magától vesz 1000-et (Csillagszívért)', crystals:7500},
   {key:'mine1', name:'Turbóakna I', text:'aknák töltése −25%', price:2500000},
   {key:'mine2', name:'Turbóakna II', text:'aknák töltése −50%', crystals:12500},
@@ -981,6 +1002,7 @@ const rocketSym = '<path d="M9 15l5-5m-3-1l4-2-2 4M9.3 12.7l2 2M8 16l1-1" />';
 icons.cpu_rocketTurbo = cpuIcon('#ff9a3a', rocketSym + '<path d="M7 9.5h2.5M7 11.5h1.8"/>');
 icons.cpu_autopilot = cpuIcon('#4dff88', '<rect x="7.5" y="8.5" width="9" height="6.5" rx="1.5"/><path d="M12 8.5V6M10 11.5h.1M14 11.5h.1"/>');
 icons.cpu_autoRocket = cpuIcon('#ff5a4a', '<circle cx="12" cy="11" r="4"/><path d="M12 5.8v2M12 14v2M6.8 11h2M15 11h2"/><circle cx="12" cy="11" r=".6" fill="#ff5a4a"/>');
+icons.cpu_autoFix = cpuIcon('#2ee6c0', '<path d="M12 6.5l4.5 1.7v3.3c0 2.6-2 4.4-4.5 5.4-2.5-1-4.5-2.8-4.5-5.4V8.2z"/><path d="M12 9v5M9.5 11.5h5"/>');
 icons.cpu_ammoBuy = cpuIcon('#4ad8ff', '<rect x="9.5" y="7.5" width="3" height="7" rx="1"/><path d="M15.5 8.5a4 4 0 1 1-1-1.8M15.6 6.4v2.2h-2.2"/>');
 icons.cpu_rocketBuy = cpuIcon('#ffb566', '<path d="M8.5 14.5l3.5-3.5m-2-.8l3-1.6-1.5 3"/><path d="M16 9a4.3 4.3 0 1 1-1.2-2M15.2 5v2.3H13"/>');
 icons.cpu_mine1 = cpuIcon('#ffbc64', '<circle cx="10.5" cy="12" r="3"/><path d="M10.5 7.8v1.2M10.5 15v1.2M6.3 12h1.2M13.5 12h1.2"/><path d="M16.5 6.5l-1.5 3h2l-1.5 3"/>');
@@ -1001,6 +1023,7 @@ function cpuStep(dt) {
     if (player.hp >= maxHp()) { // kész a javítás: a prémium robotok ráadása
       if (bot.shield) player.shield = Math.min(shieldCapacity(), player.shield + shieldCapacity() * bot.shield);
       if (bot.armor) { const s = shipArmor(); s.wear = Math.max(0, s.wear - platePoints() * bot.armor); armorDirty = true; } } }
+  autoFixStep(dt);
   window.ECHO?.step(dt);
   repairStep(dt);
 }
