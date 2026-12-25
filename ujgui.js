@@ -231,6 +231,7 @@
       const hw = $id('hud-where'); if (hw) wrap.append(hw); // hol vagy: a radar alatt
       const mini = make('div', {className: 'ug-mini'}, wrap);
       const nagyito = $id('zoom-bar'); if (nagyito) sc.append(nagyito); // a kamera csúszkája a radar gombjai mellett (Krisztián ötlete, 2026-12-25)
+      window.radarKeret?.();
     }
 
     // ---------- a pilótaengedélybe (szünet és profil) a térkép, a tapasztalat és a becsület is bekerül ----------

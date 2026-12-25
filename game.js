@@ -271,7 +271,7 @@ function hud() {
   // Hol vagy: terület › szektor (szint) › bolygó
   { const w = $('hud-where'), m = maps[sector], z = mapSector(sector), t = m.name + '|' + m.szek; if (w && w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = '<span class="wa-top"></span><span class="wa-map"><i>📍</i><b></b></span>';
     const top = w.querySelector('.wa-top'); if (m.bonus) top.textContent = 'Bónuszkapu'; else if (m.bossMap) top.textContent = 'Boss-pálya'; else { top.append(GALAXIS.teruletek[z.ter].nev); if (z.ter < 4) { const e = document.createElement('em'); e.textContent = '›'; top.append(e, z.nev + ' · ' + z.lv + '. szint'); } }
-    w.querySelector('b').textContent = m.name; } }
+    w.querySelector('b').textContent = m.name; w.classList.toggle('hosszu', top.textContent.length > 34); } }
   const rank = rankInfo(), level = pilotLevel();
   const pilotLine = playerCallsign + ' · ' + rank.name;
   if ($('pilot-name').textContent !== pilotLine) {

@@ -2375,7 +2375,7 @@ function buildGates(content, text, button, redraw) {
 // Sanyi 2026-12-20: közelebb is lehessen menni (0,4 = 2,5× közelebb az eddigi legközelebbinél)
 function setZoom(value) {
   hudSettings.zoom = Math.min(5, Math.max(.4, Math.round(value * 10) / 10)); saveHudSettings();
-  const slider = document.getElementById('zoom-slider'); if (slider) slider.value = hudSettings.zoom;
+  const slider = document.getElementById('zoom-slider'); if (slider) slider.value = hudSettings.zoom; window.radarNagyito?.();
 }
 (function buildZoomBar() {
   const bar = document.createElement('div'); bar.id = 'zoom-bar';
