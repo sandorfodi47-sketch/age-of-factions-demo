@@ -553,3 +553,4 @@ body:has(#overlay:not([hidden])) :is(#zoom-bar,#chat,#scanner,#ug-vitals){visibi
 #p .price.cbuy>i{pointer-events:none}
 /* „Pajzsszívó · kész”: a felirat és a csík olyan színű, mint a cella lézere (Sanyi 2026-12-24) */
 body.ujgui #ug-slotinfo b{color:var(--szin,#7dff9a)!important;text-shadow:0 0 3px #000,0 0 8px var(--szin,#7dff9a)!important}body.ujgui #ug-slotinfo span{background:var(--szin,#7dff9a)!important}
+.rb-ter{margin:6px 0;border:1px solid #2a4c63;border-radius:8px;padding:0 10px}.rb-ter[open]{padding-bottom:10px}.rb-ter summary{cursor:pointer;padding:9px 0;font-weight:700;color:var(--c)}.rb-szek{display:block;margin:10px 0 5px;color:#cfe2f2;font-size:13px}

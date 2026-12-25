@@ -11,6 +11,7 @@ function robotGold(level = pilotLevel()) {
   const [a, x] = t[i - 1], [b, y] = t[i]; return Math.round((x + (y - x) * (level - a) / (b - a)) / 1e5) * 1e5;
 }
 // Pótlásnál a robot órája a kimaradt időben jár, nem a mostaniban (így éjfélkor ott is új nap kezdődik)
+const robotOpen = {};
 let robotCatch = null, robotBoot = profile.robot?.beat || 0;
 const robotNow = () => robotCatch ? robotCatch.at : robotBoot || Date.now();
 function robotDaily(s) { const d = new Date(robotNow()), day = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); if (!(s.day >= day)) { s.day = day; s.free = robotFreeTime; s.goldDay = 0; s.flown = 0; } return s; }
@@ -172,7 +173,7 @@ function robotThink(c) {
     if (R.sellOff) notify('A rakteret ' + rareOre + ' tölti meg, azt a robot nem adja el');
   }
   // 3. a kijelölt térképre megy
-  const allowed = c.maps.filter(i => maps[i] && !maps[i].bossMap && !maps[i].bonus); if (!allowed.length) allowed.push(R.start);
+  const allowed = c.maps.filter(i => maps[i] && !maps[i].bossMap && !maps[i].bonus && !maps[i].kint); if (!allowed.length) allowed.push(R.start);
   if (!allowed.includes(R.goal)) { R.goal = allowed.includes(sector) ? sector : allowed[0]; R.stay = 0; }
   if (allowed.length > 1 && sector === R.goal && (R.stay > c.stay * 60 || R.idle > 60)) { R.goal = allowed[(allowed.indexOf(R.goal) + 1) % allowed.length]; R.stay = R.idle = 0; }
   if (sector !== R.goal) { robotHold(); R.foe = R.drop = null; R.say = 'Úton: ' + maps[R.goal].name; if (robotTravel(R.goal)) return; R.goal = R.start = sector; }
@@ -409,10 +410,18 @@ function buildRobot(content, text, redraw) {
     const more = make('div', 'rb-grid', foe); tick(more, c.rocket, c.ammo === 'auto' ? 'Lőjön rakétát és sorozatot is' : 'Lőjön rakétát is (a kiválasztottat)', () => { c.rocket = !c.rocket; }); tick(more, c.skill, 'Használja a hajó képességét (Q)', () => { c.skill = !c.skill; });
   }
   // térképek
-  const where = part('Hova mehet?', c.maps.length ? '' : 'Még egyet sem jelöltél ki: ott marad, ahol elindítod.'), list = make('div', 'rb-grid maps', where);
-  const every = maps.map((m, i) => i).filter(i => !maps[i].bossMap && !maps[i].bonus), mine = every.filter(i => maps[i].faction === profile.faction), same = l => l.length === c.maps.length && l.every(i => c.maps.includes(i));
+  const where = part('Hova mehet?', c.maps.length ? '' : 'Még egyet sem jelöltél ki: ott marad, ahol elindítod.');
+  const every = maps.map((m, i) => i).filter(i => !maps[i].bossMap && !maps[i].bonus && !maps[i].kint), mine = every.filter(i => maps[i].faction === profile.faction), same = l => l.length === c.maps.length && l.every(i => c.maps.includes(i));
   quickAll(where, same(every), !c.maps.length, v => { c.maps = v ? [...every] : []; }, [['Csak a saját frakcióm', () => { c.maps = [...mine]; }, same(mine)]]);
-  maps.forEach((m, i) => { if (m.bossMap || m.bonus) return; tick(list, c.maps.includes(i), m.name + '<small>' + (m.base ? factions[m.faction].name + ' bázisa' : m.faction === undefined ? 'senki földje' : factions[m.faction].name) + ' · veszély: ' + (m.danger || 'nincs') + '</small>', () => { c.maps = c.maps.includes(i) ? c.maps.filter(x => x !== i) : [...c.maps, i]; }).style.setProperty('--c', m.faction === undefined ? '#c98bff' : factions[m.faction].color); });
+  GALAXIS.teruletek.forEach((ter, q) => { // területenként lenyitható, szektoronként csoportosítva
+    const box = make('details', 'rb-ter', where), sum = make('summary', '', box), ids = GALAXIS.szektorok.filter(s => s.ter === q).flatMap(s => s.palyak), on = ids.filter(i => c.maps.includes(i)).length;
+    box.open = robotOpen[q] ??= on > 0 || factions[profile.faction] && q === profile.faction; box.addEventListener('toggle', () => { robotOpen[q] = box.open; });
+    sum.style.setProperty('--c', ter.szin); sum.textContent = (ter.faj ? ter.faj + ' · ' : '') + ter.nev + (on ? ' · ' + on + ' bolygó' : '');
+    for (const s of GALAXIS.szektorok) { if (s.ter !== q) continue;
+      make('b', 'rb-szek', box).textContent = (s.n ? s.n + '. ' : '') + s.nev + ' · ' + s.lv + '. szint'; const grid = make('div', 'rb-grid maps', box);
+      for (const i of s.palyak) tick(grid, c.maps.includes(i), maps[i].name + '<small>' + (maps[i].base ? 'anyabolygó · ' : '') + 'veszély: ' + (maps[i].danger || 'nincs') + '</small>', () => { c.maps = c.maps.includes(i) ? c.maps.filter(x => x !== i) : [...c.maps, i]; }).style.setProperty('--c', ter.szin);
+    }
+  });
   if (c.maps.length > 1) { const l = make('div', 'rb-line', where); make('span', '', l).textContent = 'Ennyi ideig marad egy térképen'; pick(l, [5, 10, 20, 30, 60].map(n => [n, n + ' perc']), c.stay, v => { c.stay = +v; }); }
   // élet
   const hp = part('Élet és javítás'), healKeys = Object.keys(robotHeals);

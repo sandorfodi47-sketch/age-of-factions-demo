@@ -181,6 +181,29 @@
   SECTORS[18].planets = []; delete SECTORS[18].blackHole;
   SECTORS[5].planets = []; SECTORS[7].planets = SECTORS[7].planets.slice(0, 1);
 
+  // Az új galaxis többi bolygója (2026-12-25): a szektor hátterében maga a bolygó látszik, a fajtája szerint; a köd a terület színeiből, a látványelem a kész készletből
+  const PLANETS = {'óceán':[0, '#0e3a6e', '#3f7d4c', '#c2a978', '#76c8ff'], 'jég':[2, '#4a6a86', '#dff2ff', '#8ac8e8', '#bfe9ff'], 'sivatag':[2, '#7a5a2a', '#d8b878', '#8a5a2a', '#e8c890'], 'láva':[2, '#2a0a06', '#6a1a0a', '#ff9a30', '#ff8a5a'],
+    'gázóriás':[1, '#c79a6b', '#6d4a7e', '#efdcb8', '#d7a8ff'], 'erdő':[0, '#1e4a2a', '#4a8a3a', '#9ac878', '#8affb0'], 'kristály':[2, '#1a5a6a', '#7ae8e0', '#d8fff8', '#8ffff0'], 'szikla':[2, '#4a443c', '#a9a39a', '#5a544c', '#c8c0b0'],
+    'mocsár':[0, '#2a3a1a', '#6a7a2a', '#a8b85a', '#c8e88a'], 'roncs':[2, '#2a2c34', '#7a7e8a', '#c87a3a', '#8b98b0'], 'hold':[2, '#5f5a56', '#c8c4bc', '#000000', '#b8c8d8'], 'szentély':[2, '#5a4210', '#e8c868', '#fff0b0', '#ffe9a8']};
+  const LANDS = [
+    {neb:[['#1b5c8c', '#2a6f9e', '#2c8f8a'], ['#243f8a', '#3a5ab8', '#5a4aa8'], ['#1f4f9a', '#4a8ad8', '#8ac8ff']], tint:'#9fd8ff', rock:'#7d8796', fx:[0, 6, 7, 9]},
+    {neb:[['#1f6a4a', '#2f7a3a', '#3a8f6a'], ['#3a6a1f', '#6a8a2a', '#2a8f6a'], ['#0f5a5a', '#1f8a6a', '#8ac85a']], tint:'#b8ffd0', rock:'#7d8f80', fx:[3, 11, 12, 13]},
+    {neb:[['#8a1f2f', '#a33a2a', '#5a1f3a'], ['#8a2a1f', '#b8501f', '#5a1f1f'], ['#a83a1a', '#d8682a', '#e8a840']], tint:'#ffc2a8', rock:'#8e7670', fx:[2, 14, 15, 16, 17]},
+    {neb:[['#4a2a8f', '#6d3fa8', '#8f3fb0'], ['#3a1f5a', '#5a2a8a', '#2a3a8a'], ['#5a1f7a', '#9a4ac8', '#c87ae8']], tint:'#dcc0ff', rock:'#857a94', fx:[1, 5, 7]},
+    {neb:[['#8a6a1f', '#c8902a', '#5a3a7a']], tint:'#fff0c0', rock:'#a89868', fx:[9, 17, 5]}];
+  (window.GALAXIS?.palyak || []).forEach((m, i) => {
+    if (i < 19) return;
+    let r = (i * 7919 + 13) % 2147483647; const rnd = () => (r = r * 48271 % 2147483647) / 2147483647; rnd(); rnd();
+    const L = LANDS[m.quad], side = i % 2 ? 1 : -1, up = rnd() < .5 ? 1 : -1, P = PLANETS[m.kind], big = .15 + rnd() * .13, planets = [];
+    if (P) { const p = {type:P[0], x:side * (.24 + rnd() * .12), y:up * (.2 + rnd() * .1), r:big, p:.10, tilt:rnd() * .7 - .35, speed:.018 + rnd() * .014, a:P[1], b:P[2], c:P[3], atmo:P[4], seed:1 + rnd() * 8.5};
+      if (P[0] === 1) p.ring = {inner:1.35, outer:2.2, n:normalize([.18 + rnd() * .1, .92, .33]), col:'#d9c7b2'}; planets.push(p); }
+    if (rnd() < .45) planets.push({type:2, x:-side * (.3 + rnd() * .1), y:-up * (.22 + rnd() * .1), r:.04 + rnd() * .02, p:.14, tilt:.1, speed:.04, a:'#5f5a56', b:'#b2aca4', c:'#000000', atmo:'#9fb3c8', seed:1 + rnd() * 8});
+    const fx = (FX[L.fx[i % L.fx.length]] || []).slice(0, 1).map(f => ({...f, x:-side * (.05 + rnd() * .18), y:-up * (.04 + rnd() * .14), rot:(f.rot || 0) + rnd() * 1.4 - .7, seed:1 + rnd() * 8, size:f.size * (.85 + rnd() * .3)}));
+    if (m.quad === 3) fx.forEach(f => { f.c1 = '#8a4aff'; f.c2 = '#ffd0ff'; }); if (m.quad === 4) fx.forEach(f => { f.c1 = '#ffb83a'; f.c2 = '#fff6d0'; });
+    if (m.kind === 'trón') { fx.length = 0; fx.push({type:1, x:0, y:-.04, size:.75, rot:.2, tilt:.6, c1:'#ffb83a', c2:'#fffbe0', p:.02, seed:4.2}); }
+    SECTORS[i] = {seed:rnd() * 10, neb:L.neb[Math.floor(rnd() * L.neb.length)], tint:L.tint, rock:L.rock, planets, fx};
+  });
+
   function normalize(v) { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
   function rgb(hex) { const n = parseInt(hex.slice(1, 7), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
 

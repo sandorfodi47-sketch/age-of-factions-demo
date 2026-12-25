@@ -24,6 +24,10 @@ function aiNew(id, faction, name) {
 function aiInit() {
   if (aiRoster) return;
   try { const s = JSON.parse(localStorage.getItem(aiStoreKey()) || 'null'); if (s?.v === 2 && s.list?.length === 150) { aiRoster = s.list; aiBoss = s.boss || null; } } catch {}
+  if (aiRoster) for (const p of aiRoster) { // régi mentés: ami már nincs a térképen, onnan haza
+    const jo = i => maps[i] && !maps[i].kint; if (!jo(p.sector)) { p.sector = factionHome(p.faction); p.from = null; }
+    if (p.goal != null && !jo(p.goal)) p.goal = null; if (p.war && !jo(p.war.to)) p.war = null; if (p.from != null && !jo(p.from)) p.from = null;
+  }
   if (!aiRoster) {
     aiRoster = [];
     for (let f = 0; f < 3; f++) for (let i = 0; i < 20; i++) aiRoster.push(aiNew(f * 20 + i, f, pilotNames[f][i]));
@@ -228,7 +232,18 @@ function aiSector(s) { // a szektor átlagos szörnye és jutalma, ugyanabból a
   return aiSectorInfo[s] ||= aiIn(s, () => { let hp = 0, hit = 0, pay = 0; const n = 60; for (let i = 0; i < n; i++) { const m = aiSpawn(); const [g, c] = killReward(m, false); hp += m.hp + m.shield; hit += m.hit; pay += g + c * aiCsValue + (m.heavy ? 250 : 100) * aiXpValue; } return {hp:hp / n, hit:hit / n, pay:pay / n}; });
 }
 function aiSpawn() { const pool = sectorPool().filter(([t]) => !models[t].trader); let roll = Math.random() * pool.reduce((t, [, w]) => t + w, 0), type = pool[0][0]; for (const [t, w] of pool) if ((roll -= w) <= 0) { type = t; break; } return makeMonster(type, 0, 0, sectorLevel()); }
-function aiHops(from, to) { let n = 0; while (from !== to && n < 12) { from = aiNextHop(from, to); n++; } return n; }
+function aiHops(from, to) { // hány kapuugrás; a gépi pilóták sokszor kérdezik, ezért pályánként egyszer számoljuk ki mindenhová
+  const row = (aiHops.memo ||= {})[from] ||= (() => { const d = {[from]:0}, q = [from]; while (q.length) { const s = q.shift(); if (maps[s].bossMap && s !== from) continue; for (const g of maps[s].gates) if (!(g.to in d)) { d[g.to] = d[s] + 1; q.push(g.to); } } return d; })();
+  return row[to] ?? 99;
+}
+// messziről haza Hazaugróval, háborúba Xenorit-palackkal, ugyanazon az áron, mint a játékos (7500 G, illetve 300 Csillagszív; az Ugrómodul 10 000)
+function aiWarp(p) {
+  if (p.goal == null || p.goal === p.sector || maps[p.goal].bossMap || aiHops(p.sector, p.goal) < 4) return false;
+  if (aiC(p).heal && p.goal === factionHome(p.faction)) { if (p.g < 7500) return false; p.g -= 7500; }
+  else if (p.war) { const ar = 300 + (p.jump ? 0 : 10000); if (p.c < ar) return false; p.c -= ar; p.jump = 1; }
+  else return false;
+  return aiHop(p, p.goal);
+}
 function aiCrowd() { const n = maps.map(() => [0, 0, 0]); for (const p of aiRoster) if (!p.dead && !(p.dock > 0)) n[p.goal ?? p.sector][p.faction]++; return n; }
 function aiFarmScore(p, s, crowd) {
   const k = aiKit(p), i = aiSector(s), fight = i.hp / k.dps, hurt = i.hit / 1.8 * .5 * fight, hold = k.shield * .8 + (k.hp + k.armor) * .35;
@@ -243,14 +258,19 @@ function aiBossScore(p, bm, crowd) {
   const live = Math.min(700, 1 / (.0129 * Math.min(1, 3 / n)) * 1.2), share = Math.min(.9, k.dps * live / aiBossPool(k.dps * n));
   return (share * (pot.credits + pot.crystals * aiCsValue + pot.xp * aiXpValue) - (p.keys.bossKey ? 0 : 2500 * aiCsValue)) / (live + 180) * aiStyles[aiStyle(p)].boss / (1 + Math.max(0, n - 12) / 6);
 }
+// a szektorok szintje (1–9 … 90–98): a szintje fölé csak kicsit merészkedik (a harcias jobban), a nagyon alacsony már nem érdekli
+function aiLevelFit(p, s) {
+  const [lo, hi = lo] = String(maps[s].lv || '1').split('–').map(Number), l = aiLevel(p), over = Math.max(0, lo - l - (aiStyles[aiStyle(p)].hunt ? 16 : 8)), under = Math.max(0, l - hi - 5);
+  return 1 / (1 + (over / 8) ** 2) / (1 + under / 20);
+}
 function aiDecide(p) {
   aiShop(p); aiSupply(p);
   const crowd = aiCrowd(), k = aiKit(p), style = aiStyles[aiStyle(p)], bm = maps.findIndex(m => m.bossMap); let best = null;
   crowd[p.goal ?? p.sector][p.faction]--;
   const foesIn = style.hunt ? maps.map(() => []) : null; if (foesIn) for (const o of aiRoster) if (o.faction !== p.faction && !o.dead && !(o.dock > 0)) foesIn[o.sector].push(o);
   for (let s = 0; s < maps.length; s++) {
-    if (maps[s].bonus || maps[s].bossMap) continue;
-    let v = aiFarmScore(p, s, crowd); const hops = aiHops(p.sector, s);
+    if (maps[s].bonus || maps[s].bossMap || maps[s].kint) continue;
+    let v = aiFarmScore(p, s, crowd) * aiLevelFit(p, s); const hops = aiHops(p.sector, s);
     if (style.hunt) { // vadászat: a más frakciósok lelövése ugyanazt a jutalmat adja, mint a játékosnak
       const good = foesIn[s].map(o => aiOdds(k, 1, aiKit(o), o.h)).filter(w => w > aiDare(p));
       if (good.length) v += 1700 / 70 * Math.min(1, good.length / 4) * style.hunt * (good.reduce((a, b) => a + b, 0) / good.length);
@@ -331,6 +351,7 @@ function aiOff(p, dt, bySector) {
     else if (c.heal) p.goal = home;
   }
   if (p.goal !== null && p.goal !== p.sector) { // repülés a következő kapuig, aztán 3 mp ugrás
+    if (aiWarp(p)) return;
     if (c.trip == null) {
       const to = aiNextHop(p.sector, p.goal), gate = maps[p.sector].gates.find(g => g.to === to), a = maps[p.sector].gates.find(g => g.to === p.from) || maps[p.sector].base || {x:width / 2, y:height / 2};
       if (!gate) { p.goal = null; return; }
@@ -576,7 +597,7 @@ function declareWar(foe, comeHere) {
   const target = comeHere ? factionHome(profile.faction) : factionHome(foe), go = p => { p.war = {to:target}; p.goal = target; p.dock = 0; p.stay = 150; };
   (comeHere ? warSquad(foe) : [...warSquad(profile.faction), ...warSquad(foe)]).forEach(go); // ha hozzájuk megyünk, a legjobbjaik hazasietnek védekezni
   warCooldown = elapsed + 240;
-  return comeHere ? factions[foe].name + ' elfogadta a kihívást: a három legjobb pilótájuk úton van ide, ' + maps[target].name + ' szektorba!'
+  return comeHere ? factions[foe].name + ' elfogadta a kihívást: a három legjobb pilótájuk úton van ide, ' + maps[target].name + ' bolygóra! Az út több perc.'
     : 'Háború! A ' + factions[profile.faction].name + ' három legjobbja indul ' + maps[target].name + ' felé, a ' + factions[foe].name + ' védőivel csapnak össze. Gyere velük!';
 }
 function buildWar(content, text, button, redraw) {
@@ -634,7 +655,7 @@ function aiDolga(p) {
 }
 const galaxisPalyak = () => maps.map((m, i) => aiIn(i, () => {
   const nev = list => [...new Set(list.map(t => models[t].name))];
-  return {nev:m.name, szerep:atlas[i].role, frakcio:m.faction ?? null, veszely:m.danger, erc:m.mineral, ercNev:oreNames[m.mineral], xenorit:!!m.bossMap,
+  return {nev:m.name, szerep:atlas[i]?.role, kint:m.kint, lv:m.lv, frakcio:m.faction ?? null, veszely:m.danger, erc:m.mineral, ercNev:oreNames[m.mineral], xenorit:!!m.bossMap,
     lenyek:m.bossMap ? ['A Leviatán hívei'] : nev([...sectorPool()].sort((a, b) => b[1] - a[1]).map(([t]) => t)), foellenseg:m.bossMap ? [models.leviathan.name] : nev(sectorBosses()), kapuk:m.gates.map(g => g.to)};
 }));
 window.galaxisAdat = () => {

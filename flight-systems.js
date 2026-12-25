@@ -3981,60 +3981,8 @@ function pilotLabel(unit) {
   ctx.restore();
 }
 
-// A teljes tervezett szektorháló (név szerint, kódok nélkül). Ami a maps-ben is szerepel, az már játszható.
-const atlas = [
-  {name:'Hajnal', faction:0, role:'kezdőterület', x:10, y:84, color:'#1b5c8c'},
-  {name:'Azúr-öböl', faction:0, role:'könnyű', x:10, y:52, color:'#1d4f7a'},
-  {name:'Fellegvár', faction:0, role:'középhaladó', x:14, y:18, color:'#243f73'},
-  {name:'Őrláng', faction:0, role:'veszélyes', x:31, y:36, color:'#2b3c6e'},
-  {name:'Harmatkapu', faction:1, role:'kezdőterület', x:90, y:12, color:'#1f6a4a'},
-  {name:'Érctelep', faction:1, role:'könnyű', x:90, y:38, color:'#2a6a3a'},
-  {name:'Gyökérmély', faction:1, role:'középhaladó', x:74, y:14, color:'#2f5e34'},
-  {name:'Zöld Perem', faction:1, role:'veszélyes', x:66, y:34, color:'#3a5a2a'},
-  {name:'Parázsöv', faction:2, role:'kezdőterület', x:90, y:88, color:'#7a2a1f'},
-  {name:'Hamuföld', faction:2, role:'könnyű', x:90, y:62, color:'#6a2a26'},
-  {name:'Vérhold', faction:2, role:'középhaladó', x:74, y:86, color:'#6e1f30'},
-  {name:'Vörös Határ', faction:2, role:'veszélyes', x:66, y:66, color:'#8a1f2f'},
-  {name:'Törmeléköv', role:'központi harc', x:46, y:52, color:'#6a2a8f', big:true},
-  {name:'Csillagcitadella', faction:0, role:'felső terület', x:28, y:66, color:'#1f3f8a'},
-  {name:'Smaragdkorona', faction:1, role:'felső terület', x:58, y:20, color:'#1f6a3a'},
-  {name:'Lángtrón', faction:2, role:'felső terület', x:60, y:84, color:'#8a2a1f'},
-  {name:'Kalózfészek', role:'kalózok', x:38, y:10, color:'#4a3a2a'},
-  {name:'Ősköd', role:'legfelső terület', x:38, y:92, color:'#3a1f5a'},
-  {name:'Leviatán-mélység', role:'boss-térkép', x:47, y:75, color:'#0f4a6a'}
-];
-// A csillagtérkép kártyáinak képe: a szektor saját festett hátteréből, egyszer elkészítve
-const starmapThumbs = {};
-let starmapPainter;
-function starmapThumb(index) {
-  if (index in starmapThumbs) return starmapThumbs[index];
-  try {
-    if (starmapPainter === undefined) { const c = document.createElement('canvas'); c.width = 240; c.height = 140; const r = window.SpaceBackdrop?.init(c); starmapPainter = r ? {c, r} : null; }
-    if (!starmapPainter) return starmapThumbs[index] = null;
-    const map = maps[index], shift = ((index * 977) % 600) - 300;
-    starmapPainter.r.render({w:240, h:140, camX:width / 2 + shift, camY:height / 2 + shift * .4, worldW:width, worldH:height, scale:.32, sector:map.look, coarse:true});
-    return starmapThumbs[index] = starmapPainter.c.toDataURL('image/jpeg', .8);
-  } catch { return starmapThumbs[index] = null; }
-}
-const starmapCrown = color => '<svg viewBox="0 0 24 18" aria-hidden="true"><path d="M2 15L1 4l6 5 5-8 5 8 6-5-1 11z" fill="' + color + '" stroke="#0008" stroke-width="1"/><rect x="2" y="15" width="20" height="2.4" rx="1" fill="' + color + '"/><circle cx="12" cy="9" r="1.6" fill="#fff8"/></svg>';
-// A csillagtérkép rajzának helyei (rács, hogy áttekinthető legyen; a játékbeli kapuk iránya az atlaszból jön)
-const atlasView = {
-  'Fellegvár':[10,12], 'Kalózfészek':[30,12], 'Gyökérmély':[50,12], 'Érctelep':[70,12], 'Harmatkapu':[90,12],
-  'Őrláng':[30,31], 'Zöld Perem':[50,31], 'Smaragdkorona':[70,31],
-  'Azúr-öböl':[10,50], 'Csillagcitadella':[30,50], 'Törmeléköv':[50,50], 'Vörös Határ':[70,50], 'Vérhold':[90,50],
-  'Ősköd':[30,69], 'Lángtrón':[50,69], 'Hamuföld':[90,69],
-  'Hajnal':[10,88], 'Leviatán-mélység':[70,88], 'Parázsöv':[90,88]
-};
-const atlasLinks = [
-  ['Hajnal','Azúr-öböl'],['Azúr-öböl','Fellegvár'],['Fellegvár','Őrláng'],['Őrláng','Törmeléköv'],
-  ['Harmatkapu','Érctelep'],['Érctelep','Gyökérmély'],['Gyökérmély','Zöld Perem'],['Zöld Perem','Törmeléköv'],
-  ['Parázsöv','Hamuföld'],['Hamuföld','Vérhold'],['Vérhold','Vörös Határ'],['Vörös Határ','Törmeléköv'],
-  ['Törmeléköv','Csillagcitadella'],['Törmeléköv','Smaragdkorona'],['Törmeléköv','Lángtrón'],
-  ['Kalózfészek','Törmeléköv'],['Ősköd','Törmeléköv'],
-  // a boss-térképre a három frakció főhadiszállásáról visz egy-egy kapu, Bosskulccsal
-  ['Hajnal','Leviatán-mélység'],['Harmatkapu','Leviatán-mélység'],['Parázsöv','Leviatán-mélység']
-];
-
+// A galaxis pályái (Sanyi 2026-12-25): galaxis-adat.js, amit a docs/terkep/uj_galaxis.py készít. A régi 19 pálya az első 19 helyen maradt, hogy a mentések érvényesek legyenek.
+const atlas = window.GALAXIS.palyak;
 // Finomítási útmutató: a teljes lánc ábraként, a saját készlettel
 // ===== Xenorit (Sanyi 2026-12-20) =====
 // Szilánk: a Leviatán-mélységben szabadon lebeg, és ládákban is akad. A Telep Xenorit-finomítója (Térkohó) palackot csinál belőle:
@@ -4082,6 +4030,7 @@ function xenoJump(index) {
   if (transit) { notify('Ugrás közben nem lehet'); return false; }
   if (index === sector) return false;
   if (maps[index].bossMap) { notify('A boss-pályára csak kapun át lehet'); return false; }
+  if (maps[index].kint) return false;
   if (!((profile.xvial || 0) > 0)) { notify('Nincs ' + xvialName + ' (Telep › Xenorit-finomító, vagy Bolt)'); return false; }
   const previous = sector;
   sectorStates[previous] = {targets, drops, wave, nextWave, mines};
@@ -4225,13 +4174,14 @@ function buildStation(content, text, button, rerender) {
   saveProfile();
 }
 
+const oreWhere = ['1–2. szektorok', '3–6. szektorok', '7–10. szektorok és a Csillagszív'];
 function buildRefineGuide(container) {
   const box=document.createElement('details');
   box.className='refine-guide';
   box.open=!profile.alloy && !profile.glowstone;
   const head=document.createElement('summary'); head.textContent='Finomítási útmutató'; box.append(head);
   const rows=[
-    ['Alapércek',[['Ferron','ore0','Hajnal'],['Nebulit','ore1','Törmeléköv'],['Pyrion','ore2','Vörös Határ']],'ore'],
+    ['Alapércek',[['Ferron','ore0',oreWhere[0]],['Nebulit','ore1',oreWhere[1]],['Pyrion','ore2',oreWhere[2]]],'ore'],
     ['Finomított',[['Ferrolit','alloy','4 Ferron + 2 Nebulit'],['Pyronit','glowstone','4 Pyrion + 2 Nebulit']],'refined'],
     ['Különleges',[[rareOre,'xenit','nehézhajók, ládák'],[dustName,'dust','főellenségek, ládák'],[crystalName,'crystals','pilóták, szintlépés']],'special'],
     ['Fejlett',[['Nexalit','hardAlloy','2 Ferrolit + 2 Pyronit + 1 Xyrium']],'advanced'],
@@ -4280,102 +4230,6 @@ function buildSectorMap(container, text) {
   const galaxyBtn = document.createElement('button'); galaxyBtn.type = 'button'; galaxyBtn.className = 'galaxy-full'; galaxyBtn.textContent = '⛶ Teljes képernyő'; galaxyBtn.onclick = openGalaxy;
   const galaxyBar = document.createElement('div'); galaxyBar.className = 'galaxy-bar'; galaxyBar.innerHTML = '<b>Galaxistérkép</b><small>4 kvadráns · 40 szektor · Csillagszív</small>'; galaxyBar.append(galaxyBtn);
   galaxy.append(galaxyFrame); panel.append(galaxyBar, galaxy);
-  // a Viharfal szektor 19 pályája kártyákon (a korábbi térkép), lenyitható
-  const cards = document.createElement('details'); cards.className = 'galaxy-cards';
-  const cardsTitle = document.createElement('summary'); cardsTitle.textContent = 'Viharfal szektor · a 19 pálya kártyákon'; cards.append(cardsTitle); panel.append(cards);
-  // Csillagtérkép: minden szektor egy kártya, a vonalak mutatják, melyik kapu hova visz.
-  // Folytonos vonal = meglévő ugrókapu, szaggatott = tervezett. A még meg nem épült szektorok halványak.
-  const route = document.createElement('div');
-  route.className = 'starmap-atlas';
-  route.setAttribute('aria-label', 'Csillagtérkép');
-  cards.append(route);
-  const links = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  links.setAttribute('viewBox', '0 0 100 100'); links.setAttribute('preserveAspectRatio', 'none');
-  links.setAttribute('aria-hidden', 'true');
-  route.append(links);
-  const byName = name => { const e = atlas.find(entry => entry.name === name); return e && {...e, x:atlasView[name]?.[0] ?? e.x, y:atlasView[name]?.[1] ?? e.y}; };
-  const built = new Set();
-  maps.forEach((map, from) => map.gates.forEach(gate => built.add([map.name, maps[gate.to].name].sort().join('|'))));
-  const drawn = new Set();
-  for (const [a, b] of [...atlasLinks, ...[...built].map(key => key.split('|'))]) {
-    const key = [a, b].sort().join('|');
-    if (drawn.has(key)) continue; drawn.add(key);
-    const p = byName(a), q = byName(b);
-    if (!p || !q) continue;
-    // derékszögben törő összekötő: vízszintesen félútig, függőlegesen, majd tovább
-    const line = document.createElementNS('http://www.w3.org/2000/svg', 'path'), mx = (p.x + q.x) / 2;
-    line.setAttribute('d', p.y === q.y || p.x === q.x ? `M${p.x} ${p.y}L${q.x} ${q.y}` : `M${p.x} ${p.y}H${mx}V${q.y}H${q.x}`);
-    line.setAttribute('fill', 'none');
-    line.setAttribute('class', (built.has(key) ? 'link-built' : 'link-planned') + (p.role === 'boss-térkép' || q.role === 'boss-térkép' ? ' link-boss' : ''));
-    line.setAttribute('vector-effect', 'non-scaling-stroke');
-    links.append(line);
-  }
-  const detail = document.createElement('section');
-  detail.className = 'starmap-detail';
-  cards.append(detail);
-
-  function marker(plot, className, x, y, label) {
-    const point = document.createElement('span');
-    point.className = 'starmap-marker ' + className;
-    point.style.left = (x / width * 100) + '%';
-    point.style.top = (y / height * 100) + '%';
-    text(point, 'span', label);
-    plot.append(point);
-  }
-
-  function showSector(index) {
-    buttons.forEach((button, i) => button?.setAttribute('aria-pressed', String(i === index)));
-    detail.replaceChildren();
-    const map = maps[index];
-    const current = index === sector;
-    text(detail, 'h3', map.name + (current ? ' · Itt vagy' : ''));
-    const plot = document.createElement('div');
-    plot.className = 'starmap-plot';
-    plot.setAttribute('aria-label', map.name + ' szektortérképe');
-    detail.append(plot);
-    for (const gate of map.gates) marker(plot, 'starmap-gate', gate.x, gate.y, maps[gate.to].name);
-    if (current) marker(plot, 'starmap-pilot', player.x, player.y, 'Te');
-    text(detail, 'p', 'Kapuk: ' + map.gates.map(gate => maps[gate.to].name).join(' · '));
-    if (!current) { // Ugrómodul: közvetlen ugrás ide 1 Xenorit-palackért
-      const jb = document.createElement('button'); jb.type = 'button'; jb.className = 'jump-here';
-      const v = profile.xvial || 0;
-      jb.textContent = !profile.cpu?.jumper ? 'Ugrás ide · Ugrómodul kell (Bolt)' : map.bossMap ? 'Ide csak kapun át lehet' : 'Ugrás ide · 1 ' + xvialName + ' (' + v + ' van)';
-      jb.disabled = !cpuOn('jumper') || !v || !!map.bossMap;
-      jb.onclick = () => { if (xenoJump(index)) $('systems').close(); };
-      detail.append(jb);
-    }
-  }
-
-  const buttons = [];
-  for (const entry of atlas) {
-    const index = maps.findIndex(map => map.name === entry.name);
-    const tile = document.createElement(index >= 0 ? 'button' : 'div');
-    tile.className = 'starmap-tile' + (index >= 0 ? '' : ' planned') + (entry.big || entry.role === 'boss-térkép' ? ' big' : '') + (index === sector ? ' current-sector' : '');
-    tile.style.left = (atlasView[entry.name]?.[0] ?? entry.x) + '%'; tile.style.top = (atlasView[entry.name]?.[1] ?? entry.y) + '%';
-    tile.style.setProperty('--tile', entry.color);
-    tile.style.setProperty('--edge', entry.faction === undefined ? '#9fb3c8' : factions[entry.faction].color);
-    { const thumb = index >= 0 && starmapThumb(index); if (thumb) tile.style.setProperty('--thumb', 'url(' + thumb + ')'); }
-    // birtoklás: bal lent a név, mellette korona a tulajdonos frakció színében, a kártya kerete is ebben a színben izzik
-    const own = entry.faction !== undefined ? factions[entry.faction] : null;
-    if (own) { tile.classList.add('owned'); tile.style.setProperty('--own', own.color); tile.title = entry.name + ' · ' + own.name + ' területe'; }
-    else tile.title = entry.name + ' · semleges terület';
-    const nameLine = text(tile, 'b', entry.name);
-    if (own) { const crown = document.createElement('i'); crown.className = 'sm-crown'; crown.innerHTML = starmapCrown(own.color); nameLine.append(crown); }
-    text(tile, 'small', index === sector ? 'Itt vagy' : index >= 0 ? entry.role : 'tervben');
-    if (index >= 0) {
-      if (index === sector) tile.setAttribute('aria-current', 'location');
-      tile.addEventListener('click', () => showSector(index));
-      buttons[index] = tile;
-    }
-    route.append(tile);
-  }
-  // színmagyarázat: kié melyik terület
-  const legend = document.createElement('div'); legend.className = 'starmap-legend';
-  for (const f of factions) { const item = document.createElement('span'); item.style.setProperty('--own', f.color); item.innerHTML = '<i class="sm-crown">' + starmapCrown(f.color) + '</i>'; text(item, 'b', f.name); legend.append(item); }
-  { const item = document.createElement('span'); item.className = 'neutral'; item.innerHTML = '<i class="sm-dot"></i>'; text(item, 'b', 'semleges terület'); legend.append(item); }
-  { const item = document.createElement('span'); item.className = 'boss'; item.innerHTML = '<i class="sm-dash"></i>'; text(item, 'b', 'Bosskulcsos kapu'); legend.append(item); }
-  route.after(legend);
-  showSector(sector);
 }
 
 // ── Bevezető: a Széthullás krónikája 6 jelenetben (első indításkor, és a kezdőképernyő „Történet” gombjával) ──
@@ -4805,7 +4659,7 @@ function buildSystems() {
       let grid=cardGrid(content);
       profile.minerals.forEach((amount,index)=>{
         const unit=orePrice(index);
-        itemCard(grid,{icon:'ore'+index,name:oreNames[index],have:amount,price:Math.round(amount*unit),info:[['Fajta','érc'],['Lelőhely',maps[index].name],['Ár darabonként',unit.toFixed(1).replace('.',',')+' G'],['Legfeljebb',orePrices[index]*2+' G (a becsülettel nő)'],['Raktérben',amount+' db']],action:'Eladás',disabled:!amount,buy:()=>{
+        itemCard(grid,{icon:'ore'+index,name:oreNames[index],have:amount,price:Math.round(amount*unit),info:[['Fajta','érc'],['Lelőhely',oreWhere[index]],['Ár darabonként',unit.toFixed(1).replace('.',',')+' G'],['Legfeljebb',orePrices[index]*2+' G (a becsülettel nő)'],['Raktérben',amount+' db']],action:'Eladás',disabled:!amount,buy:()=>{
           profile.credits+=Math.round(profile.minerals[index]*orePrice(index));profile.minerals[index]=0;saveProfile();hud();show(tab);
         }});
       });

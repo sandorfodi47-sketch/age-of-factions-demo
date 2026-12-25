@@ -11,23 +11,11 @@ const height = 4600;
 const keys = new Set();
 const portraitPhone = matchMedia('(orientation: portrait) and (any-pointer: coarse)');
 const jumpRadius = 108;
-// Az összes szektor a csillagatlaszból épül: minden kapcsolat egy ugrókapu mindkét oldalon,
-// a kapu a térkép szélén abban az irányban áll, amerre a szomszéd szektor van az atlaszon.
-const dangerByRole = {'kezdőterület':0, 'könnyű':1, 'középhaladó':2, 'veszélyes':3, 'központi harc':4, 'felső terület':5, 'kalózok':5, 'legfelső terület':6, 'boss-térkép':5};
-const maps = atlas.map(entry => {
-  const danger = dangerByRole[entry.role] ?? 2;
-  // minden szektornak saját naprendszere van (space-backdrop.js SECTORS)
-  const look = {'Hajnal':0, 'Törmeléköv':1, 'Vörös Határ':2, 'Harmatkapu':3, 'Kalózfészek':4, 'Ősköd':5, 'Azúr-öböl':6, 'Fellegvár':7, 'Őrláng':8, 'Csillagcitadella':9,
-    'Érctelep':10, 'Gyökérmély':11, 'Zöld Perem':12, 'Smaragdkorona':13, 'Hamuföld':14, 'Vérhold':15, 'Parázsöv':16, 'Lángtrón':17, 'Leviatán-mélység':18}[entry.name] ?? [0, 3, 2][entry.faction] ?? 1;
-  const home = entry.role === 'kezdőterület';
-  return {name:entry.name, bossMap:entry.role === 'boss-térkép', tint:entry.color + '40', danger, mineral: danger <= 1 ? 0 : danger <= 3 ? 1 : 2, look, faction:entry.faction, gates:[],
-    base: home ? {x:width / 2, y:height / 2, faction:entry.faction, aims:[], cool:0} : null};
-});
-for (const [a, b] of atlasLinks) for (const [from, to] of [[a, b], [b, a]]) {
-  const A = atlas.find(entry => entry.name === from), B = atlas.find(entry => entry.name === to);
-  const dx = B.x - A.x, dy = B.y - A.y, length = Math.hypot(dx, dy) || 1;
-  maps[atlas.indexOf(A)].gates.push({x:Math.round(width / 2 + dx / length * width * .41), y:Math.round(height / 2 + dy / length * height * .39), to:atlas.indexOf(B)});
-}
+// Minden pálya egy bolygó a galaxison (galaxis-adat.js). Egy kapcsolat = egy ugrókapu mindkét oldalon, abban az irányban, amerre a térképen a szomszéd van.
+// ter: 0 Viharperem, 1 Zöldsodrás, 2 Parázsív, 3 Ametisztmély (Obszidián Rend, még nem játszható frakció, ezért nincs faction-je), 4 Csillagszív
+const maps = atlas.map(e => ({name:e.name, bossMap:!!e.boss, kint:!!e.kint, tint:e.color + '40', danger:e.danger, mineral:e.danger <= 1 ? 0 : e.danger <= 3 ? 1 : 2, look:e.look, faction:e.faction,
+  ter:e.quad, szek:e.sz, lv:e.lv, hot:e.quad === 2, gates:(e.kapuk || []).map(([to, x, y]) => ({x, y, to})),
+  base:e.home ? {x:width / 2, y:height / 2, faction:e.faction, aims:[], cool:0} : null}));
 function danger() { return maps[sector]?.danger ?? 0; }
 function homeSector() { const index = maps.findIndex(map => map.base && map.faction === profile.faction); return index >= 0 ? index : 0; }
 const models = {
@@ -249,7 +237,7 @@ function reset() {
   // Sanyi: minden maradjon meg. Ahol abbahagytad (szektor, hely, élet), ott folytatod; vereség után az anyahajónál
   // másik frakció anyabázisán soha nem folytatod (frakcióváltás után a saját bázisodnál kezdesz)
   const rsMap = profile.resume && maps[profile.resume.sector];
-  const rs = rsMap && !rsMap.bossMap && !(rsMap.base && rsMap.faction !== profile.faction) ? profile.resume : null;
+  const rs = rsMap && !rsMap.bossMap && !rsMap.kint && !(rsMap.base && rsMap.faction !== profile.faction) ? profile.resume : null;
   sector = rs ? rs.sector : homeSector(); sectorStates = []; transit = null; guardCooldown = 0; pet.on = false;
   skill = {time:0, cool:0, kind:null, charge:false};
   player = {type:hull, x: width / 2, y: height / 2 + (maps[sector].base ? 340 : 0), angle: -0.5, hp: maxHp(), shield: models[hull].shield, delay: 0, cooldown: 0, boost: 0, flash: 0, destination: null};
@@ -269,13 +257,18 @@ function moneyHud() {
   $('hud-wisp').textContent = fmt(profile.wisp || 0);
   window.ugMoney?.(); // a nyitott ablak fejléce is
 }
-// a galaxistérkép (galaxis.html, beágyazva) innen tudja, hol vagy; ma minden pálya a Viharfal (A) szektorban van
-window.galaxisHol = () => ({szektor:'A', palya:maps[sector].name});
+// a galaxistérkép (galaxis.html, beágyazva) innen tudja, hol vagy; a boss-pálya a saját anyaszektorodhoz számít (onnan nyílik)
+const mapSector = i => GALAXIS.szektorok[maps[i]?.szek ?? maps[homeSector()].szek];
+window.galaxisHol = () => ({szektor:mapSector(sector).kod, palya:maps[sector].name});
+// ugrás a térképablakból: Ugrómodul + 1 Xenorit-palack
+window.galaxisUgras = {mehet:i => !!maps[i] && i !== sector && !maps[i].bossMap && !maps[i].kint, modul:() => !!cpuOn('jumper'), palack:() => profile.xvial || 0, ugrik:i => { if (!xenoJump(i)) return false; $('systems')?.close?.(); return true; }};
 function hud() {
   configButtons();
   $('sector').textContent = maps[sector].name;
-  // Hol vagy: kvadráns › szektor › pálya (minden mostani pálya a Viharperem kvadráns Viharfal szektorában van)
-  { const w = $('hud-where'), t = 'I. Viharperem|Viharfal|' + maps[sector].name; if (w && w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = '<span class="wa-top">I. Viharperem<em>›</em>Viharfal</span><span class="wa-map"><i>📍</i><b></b></span>'; w.querySelector('b').textContent = maps[sector].name; } }
+  // Hol vagy: terület › szektor (szint) › bolygó
+  { const w = $('hud-where'), m = maps[sector], z = mapSector(sector), t = m.name + '|' + m.szek; if (w && w.dataset.t !== t) { w.dataset.t = t; w.innerHTML = '<span class="wa-top"></span><span class="wa-map"><i>📍</i><b></b></span>';
+    const top = w.querySelector('.wa-top'); if (m.bonus) top.textContent = 'Bónuszkapu'; else if (m.bossMap) top.textContent = 'Boss-pálya'; else { top.append(GALAXIS.teruletek[z.ter].nev); if (z.ter < 4) { const e = document.createElement('em'); e.textContent = '›'; top.append(e, z.nev + ' · ' + z.lv + '. szint'); } }
+    w.querySelector('b').textContent = m.name; } }
   const rank = rankInfo(), level = pilotLevel();
   const pilotLine = playerCallsign + ' · ' + rank.name;
   if ($('pilot-name').textContent !== pilotLine) {
@@ -511,8 +504,7 @@ const enemyRoster = [
   // Kalózfészek: szinte csak kalózok
   [['marauder',5,1],['raider',4,1],['plunderer',2,3],['annihilator',1,6],['ember',2,2],['warlord',1,10],['ollos',4,1],['villa',3,1],['porolyfej',2,3],['erod',1,6],['korona',1,20],['gyurus',1,12]]
 ];
-const hotSectors = ['Parázsöv', 'Lángtrón', 'Hamuföld'];
-function hotOk(type) { return !models[type]?.hot || hotSectors.includes(maps[sector]?.name); }
+function hotOk(type) { return !models[type]?.hot || !!maps[sector]?.hot; } // tüzes lények: a Parázsív pályáin
 function rosterIndex() { const map = maps[sector]; return map.name === 'Kalózfészek' ? 3 : map.danger <= 1 ? 0 : map.danger <= 3 ? 1 : 2; }
 function pickEnemy(i) {
   if (i === 0 && wave >= 5 && wave % 5 === 0) {
@@ -1106,7 +1098,7 @@ function ship(unit, hostile, surface = ctx) {
 // Ugrókapu (Sanyi 2026-12-25): a tervezett arany gyűrűkapu (docs/Ugrokapu) két kész képből: álló gyűrű és forgó örvény. Az örvény színe a célpálya frakciója.
 const gateArt = {};
 function gateImage(name) { return gateArt[name] ??= Object.assign(new Image(), {src:'icons/kapu/' + name + '.webp'}); }
-function gateTint(gate) { const to = maps[gate.to]; if (to.bossMap) return 'lila'; const f = to.base?.faction ?? to.faction; return ['kek', 'zold', 'piros'][f] || 'turkiz'; }
+function gateTint(gate) { const to = maps[gate.to]; if (to.bossMap) return 'lila'; const f = to.base?.faction ?? to.faction; return ['kek', 'zold', 'piros', 'lila'][f ?? to.ter] || 'turkiz'; }
 // az ugrás 3 másodperce: körbefutó ív (a kapu körül neked, a hajó körül a többieknek)
 function jumpArc(x, y, r, part, color = '#ffffff', wide = 5) {
   ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = wide; ctx.strokeStyle = '#0a1a2499'; ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.stroke();
