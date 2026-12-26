@@ -26,15 +26,23 @@ function aiNew(id, faction, name) {
     plates:[0, 0], mod:0, stock, h:1, s:1, sector:factionHome(faction), from:null, goal:null, stay:0, dead:0, dock:Math.random() * 480}; // nem egyszerre szállnak fel
 }
 // Sanyi 2026-12-25: a pilóták még ne induljanak el: mind a saját anyahajója körül áll és vár. Indításhoz: false (a fejlődésük, pénzük, felszerelésük megmarad)
-let aiVar = true;
+// 2026-12-26: „el akarom mindet, csak hogy kezdjen mindenki 0-val”: mind elindult, nulláról (aiNullarol)
+let aiVar = false;
 function aiParkSpot(p) { // két kör az anyahajó körül, a védett zónában
   const b = maps[factionHome(p.faction)].base, i = p.id >= 150 ? p.id - 150 : p.id < 60 ? p.id % 20 : 20 + (p.id - 60) % 30, out = i >= 22, n = out ? 28 : 22, a = ((out ? i - 22 : i) + (out ? .5 : 0)) / n * Math.PI * 2 - Math.PI / 2, r = out ? 690 : 560;
   return {x:b.x + Math.cos(a) * r, y:b.y + Math.sin(a) * r, angle:a};
 }
 function aiParkAll() { for (const p of aiRoster) { Object.assign(p, {sector:factionHome(p.faction), from:null, goal:null, war:null, dock:0, dead:0, stay:0, h:1, s:1, back:null, respawned:false}); aiC(p).heal = false; aiC(p).trip = null; } }
+// egyszer, az induláskor: a régi mentésben lévő pilóták is nulláról kezdenek; az addigi állásuk félre van téve (…-ai-elott). A te mentésedhez nem nyúl
+function aiNullarol() {
+  const kor = profileKey + '-ai-kor'; if (localStorage.getItem(kor)) return;
+  try { localStorage.setItem(profileKey + '-ai-elott', localStorage.getItem(aiStoreKey())); localStorage.setItem(kor, '1'); } catch { try { localStorage.removeItem(profileKey + '-ai-elott'); } catch {} return; } // ha nem fér el a mentés, nem nullázunk
+  aiRoster = null; aiBoss = null;
+}
 function aiInit() {
   if (aiRoster) return;
   try { const s = JSON.parse(localStorage.getItem(aiStoreKey()) || 'null'); if (s?.v === 2 && (s.list?.length === 150 || s.list?.length === 200)) { aiRoster = s.list; aiBoss = s.boss || null; } } catch {}
+  if (aiRoster) aiNullarol(); else try { localStorage.setItem(profileKey + '-ai-kor', '1'); } catch {}
   if (aiRoster) for (const p of aiRoster) { // régi mentés: ami már nincs a térképen, onnan haza
     const jo = i => maps[i] && !maps[i].kint; if (!jo(p.sector)) { p.sector = factionHome(p.faction); p.from = null; }
     if (p.goal != null && !jo(p.goal)) p.goal = null; if (p.war && !jo(p.war.to)) p.war = null; if (p.from != null && !jo(p.from)) p.from = null;
