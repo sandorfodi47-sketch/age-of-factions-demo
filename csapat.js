@@ -48,7 +48,9 @@ function csapatOra(dt) {
   for (const p of csapatTagok()) {
     const c = aiC(p); p.stay = 9e9; if (p.dead > 0) { csapat.szolt['halt' + p.id] = 1; continue; }
     if (csapat.szolt['halt' + p.id]) { delete csapat.szolt['halt' + p.id]; csapatSzol(p, ['Megjavították a hajómat, indulok utánad!', 'Újra bevethető vagyok, megyek!'], 'vissza'); }
-    if ((c.shop = (c.shop ?? 5) - dt) <= 0) { c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
+    if (p.pet?.fuel > 0 && !p.pet.dead) { p.pet.fuel -= (.5 + p.pet.level * .08) * dt; if (p.pet.fuel <= 0) { p.pet.fuel = 0; aiDirty(p); } } // a M.I.R.A.-ja üzemanyaga nálad is fogy
+    if ((c.shop = (c.shop ?? 5) - dt) <= 0) if (aiHarcban(p)) c.shop = 2; else { // harc közben nem vásárol, ahhoz pótló processzor kell
+      c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
     csapatFinom(p); if (c.xeno) csapatXenoLep(p, dt); else if (p.sector !== sector) csapatUt(p, dt);
   }
   csapatGyogyit(dt); csapatPanel();
@@ -126,7 +128,9 @@ function csapatGond(unit, p) { // fél másodpercenként dönt: kire lőjön, mi
 function csapatHely(unit, p) { // hol álljon: félkörben mögötted
   if (!csapatTag(p) || csapat.hely[p.id] || aiC(p).xeno || csapatMod(p) === 'var' || csapatMod(p) === 'javit') return false;
   const kapu = csapatMod(p) === 'kapu' && csapat.kapu[p.id]; if (kapu && kapu.sector === sector) { const w = unit.phase + csapatIds().indexOf(p.id) * 1.6; unit.home = {x:clamp(kapu.x + Math.cos(w) * 130, 30, width - 30), y:clamp(kapu.y + Math.sin(w) * 130, 30, height - 30)}; return true; }
-  const i = csapatIds().indexOf(p.id), a = csapat.szog + [2.35, -2.35, 1.5, -1.5][i], r = 165; unit.home = {x:clamp(player.x + Math.cos(a) * r, 30, width - 30), y:clamp(player.y + Math.sin(a) * r, 30, height - 30)};
+  const i = csapatIds().indexOf(p.id), a = csapat.szog + [2.35, -2.35, 1.5, -1.5][i], r = 165; const kint = outsideDistance(player) > 0, ki = kint && aiKimehet(unit) ? outerLimit : -30; // a sugárzásba is követ, amíg bírja
+  if (kint) csapatSzol(p, ki > 0 ? ['Éget a sugárzás, forduljunk vissza!', 'Itt kint megsülünk, menjünk vissza!'] : ['Nem bírom tovább a sugárzást, bent várlak!', 'Szétéget a sugárzás, a határnál megvárlak!'], ki > 0 ? 'sugar' : 'sugarbent', 25);
+  unit.home = {x:clamp(player.x + Math.cos(a) * r, -ki, width + ki), y:clamp(player.y + Math.sin(a) * r, -ki, height + ki)};
   return true;
 }
 // Sanyi 2026-12-25: mindenki a saját, felszerelésből számolt sebességével repül (régen a társ megkapta a tiédet); aki lemarad, szól

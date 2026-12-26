@@ -404,7 +404,7 @@ function aiOff(p, dt, bySector) {
     if (Math.random() < .3 * style.loot) { aiCollect(p, activeEvent() && Math.random() < .12 ? {event:1} : Math.random() < .7 ? {bonus:1} : {box:1, amount:2}); c.next = gap; return; }
     const m = aiSpawn(), use = aiOffCell(p, m, k), fight = m.fight = use.fight;
     if (m.hit / 1.8 * .5 * fight > (p.s * k.shield + p.h * k.hp + k.armor) * .8) { c.next = 2; return; } // túl erős, kikerüli
-    if (use.n) p.stock[use.cell] -= use.n;
+    if (use.n) { p.stock[use.cell] -= use.n; aiPotlo(p, use.cell); }
     c.job = m; c.next = gap + fight;
   });
 }
@@ -462,7 +462,7 @@ function aiWorldStep(dt) {
   if (sector === bm && sectorStates[bm]?.round) (aiBoss ||= {ph:'wait', t:6}).round = sectorStates[bm].round;
   if ((aiMarkTimer -= dt) <= 0) { aiMarkTimer = 10; aiMarks(); }
   csapatOra(dt);
-  if (aiVar) { for (const p of aiRoster) if (p.dead > 0 && (p.dead -= dt) <= 0) Object.assign(p, {dead:0, h:1, s:1, sector:factionHome(p.faction)}); aiReconcile(false); if (csapatIds().length && (aiSaveTimer -= dt) <= 0) { aiSaveTimer = 10; aiSaveJob = {roster:aiRoster, at:0, parts:[]}; } aiSaveStep(); return; }
+  if (aiVar) { for (const p of aiRoster) if (p.dead > 0 && (p.dead -= dt) <= 0) { if (csapatTag(p)) aiRevive(p); else Object.assign(p, {dead:0, back:null, sector:factionHome(p.faction)}); } /* annyi élettel, amennyit a kifizetett javítás ad */ aiReconcile(false); if (csapatIds().length && (aiSaveTimer -= dt) <= 0) { aiSaveTimer = 10; aiSaveJob = {roster:aiRoster, at:0, parts:[]}; } aiSaveStep(); return; }
   const bySector = maps.map(() => []); for (const p of aiRoster) if (!p.dead && !(p.dock > 0)) bySector[p.sector].push(p);
   for (const p of aiRoster) {
     const c = aiC(p); if ((c.acc += dt) < 1) continue; const step = c.acc; c.acc = 0; // pilótánként másodpercenként egyszer
@@ -472,7 +472,8 @@ function aiWorldStep(dt) {
     if (p.dock > 0) { p.dock -= step; if (p.dock <= 0) { p.dock = 0; p.respawned = true; aiDecide(p); } continue; }
     if (p.pet?.fuel > 0) { p.pet.fuel -= (.5 + p.pet.level * .08) * step; if (p.pet.fuel <= 0) { p.pet.fuel = 0; aiDirty(p); } }
     if (p.sector !== sector) aiOff(p, step, bySector);
-    else if ((c.shop = (c.shop ?? Math.random() * 40) - step) <= 0) { c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
+    else if ((c.shop = (c.shop ?? Math.random() * 40) - step) <= 0) if (aiHarcban(p)) c.shop = 2; else { // harc közben nem vásárol, ahhoz pótló processzor kell
+      c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
   }
   if (sector !== bm && bm >= 0 && (aiWorldStep.b = (aiWorldStep.b || 0) + dt) >= 1) { aiBossSim(aiWorldStep.b, bm); aiWorldStep.b = 0; }
   if (drops.length > 260) { let extra = drops.filter(aiPlainOre).length - 90; if (extra > 0) drops = drops.filter(d => !(extra > 0 && aiPlainOre(d) && extra--)); } // a legrégebbi elszórt érc eltűnik
@@ -494,6 +495,7 @@ function aiRefit(unit, p, k = aiKit(p), level = aiLevel(p)) { // vásárlás vag
   unit.gear = {drones:p.drones.map(d => ({type:d.type, level:droneLevel(d)})), formation:p.form || 'alap', mira:p.pet?.fuel > 0 ? Math.max(1, p.pet.level) : 0, plates:p.plates[0], slots:plateSlots(k.type), tier:p.plates[1], mod:p.mod, shield:1};
   if (!unit.gear.mira) unit.mira = null;
   else { const hp = Math.round(k.hp * .6), sh = Math.round(k.shield * .4); unit.mira ||= {x:unit.x - 60, y:unit.y + 40, angle:0, hp, shield:sh, cool:1, flash:0, hitAt:-99, v:0, down:0}; Object.assign(unit.mira, {level:unit.gear.mira, maxHp:hp, maxShield:sh, armorMax:miraArmor(hp, p.mod), armor:Math.min(unit.mira.armor ?? Infinity, miraArmor(hp, p.mod)), hp:Math.min(unit.mira.hp, hp), shield:Math.min(unit.mira.shield, sh), show:{laser:k.petA > 0, shield:p.pet.level >= 3, drive:p.pet.level >= 5, armor:p.mod > 0}}); }
+  if (p.pet?.dead && unit.mira && !(unit.mira.down > 0)) { unit.mira.down = 5; unit.mira.hp = 0; } // lelőve maradt, amíg ki nem fizeti a javítását
   aiC(p).fresh = false; unit.level = level;
 }
 function aiReconcile(scattered, list) { // list: képkockánként csak az itt lévőket nézi végig
@@ -593,9 +595,19 @@ function csapatKerul(unit, base, target, goal, move, speed, dt) {
   if (d < 6) return [move, 0];
   return [Math.atan2(y - unit.y, x - unit.x), Math.min(v, 20 + d * 2, d / Math.max(dt, .001))];
 }
+// Sugárzás a térképen kívül (Sanyi 2026-12-26): a gépi pilótát ugyanúgy égeti, mint téged (radiationStep); igaz, ha belehalt
+function aiSugar(unit, p, dt) {
+  const out = outsideDistance(unit); if (!out || !(unit.hp > 0)) return false;
+  let dmg = (unit.maxHp + unit.maxShield) * (.04 + Math.min(1, out / outerLimit) * .36) * dt; const sh = Math.min(unit.shield, dmg); unit.shield -= sh; dmg = aiArmorHit(unit, dmg - sh);
+  unit.hp = Math.max(0, unit.hp - dmg); unit.hitAt = elapsed; unit.hurtBy = null; if (unit.hp > 0) return false;
+  burst(unit.x, unit.y, '#ffb378', 19); snd('robban', unit); unit.x = clamp(unit.x, 60, width - 60); unit.y = clamp(unit.y, 60, height - 60); aiPilotKilled(unit); return true;
+}
+// kimegy-e a határon túlra: csak érted vagy a célpontjáért, és fél élet alatt már nem (80%-nál mer ki újra)
+function aiKimehet(unit) { const h = unit.hp / unit.maxHp; if (h < .5) unit.sugarFel = true; else if (h > .8) unit.sugarFel = false; return !unit.sugarFel; }
 function aiBrain(unit, dt) {
   const p = aiRoster[unit.aiId], c = aiC(p); let k = unit.kit;
   if (aiVar && !csapatEl(p)) { const at = aiParkSpot(p); unit.combatTarget = unit.loot = null; unit.x = at.x; unit.y = at.y; unit.home = at; unit.angle = at.angle; unit.hp = Math.min(unit.maxHp, unit.hp + 12 * dt); unit.shield = Math.min(unit.maxShield, unit.shield + 45 * dt); aiOrseg(unit, p, dt); aiWriteBack(unit, p); return; }
+  if (aiSugar(unit, p, dt)) return;
   if (unit.slowed > 0) unit.slowed -= dt; if (unit.blind > 0) unit.blind -= dt;
   unit.rcool -= dt; unit.cooldown -= dt; if (unit.reload > 0 && (unit.reload -= dt) <= 0) unit.mag = laserMagSize;
   unit.boost = Math.max(0, (unit.boost || 0) - dt); unit.fixIn = (unit.fixIn || 0) - dt; if (p.goal === null) p.stay -= dt;
@@ -622,7 +634,9 @@ function aiBrain(unit, dt) {
   const base = maps[sector].base; if (base && base.faction !== unit.faction && csapatEl(p)) [move, speed] = csapatKerul(unit, base, target, goal, move, speed, dt);
   else if (base && base.faction !== unit.faction && distance(unit, base) < (unit.style === 'harcias' && target && unit.hp > unit.maxHp * .4 ? 620 : 800)) move = bearing(base, unit) + .5; // idegen lövegek elől kifordul
   unit.angle = kovet && d < 40 ? csapat.szog : aim; // melletted veled egy irányba néz
-  unit.x = clamp(unit.x + Math.cos(move) * speed * dt, 18, width - 18); unit.y = clamp(unit.y + Math.sin(move) * speed * dt, 18, height - 18);
+  const cel = target || (unit.loot && !gate ? unit.loot : kovet ? unit.home : null), kint = cel && outsideDistance(cel) > 0; if (kint && !aiKimehet(unit)) { if (target) unit.combatTarget = null; else if (unit.loot) unit.loot = null; }
+  const ki = kint && aiKimehet(unit) ? outerLimit : -18; // különben beljebb jöhet, kijjebb nem
+  unit.x = clamp(unit.x + Math.cos(move) * speed * dt, Math.min(-ki, unit.x), Math.max(width + ki, unit.x)); unit.y = clamp(unit.y + Math.sin(move) * speed * dt, Math.min(-ki, unit.y), Math.max(height + ki, unit.y));
   if (!target || d > weaponRange) return;
   if (transit && target === player) unit.attacker = true;
   aiSalvo(unit, p, target, aim); if (unit.rcool <= 0) aiRocket(unit, p, target, aim);
@@ -634,14 +648,14 @@ function aiBrain(unit, dt) {
 const aiAmmoColor = {ion:'#5ff6f0', laser:'#ff3b3b', pulse:'#4aa8ff', x3:'#4dff5a', x4:'#fff0c0', x6:'#ffa726', xa:'#ffd23c', pvp:'#ff3b6b'};
 function aiFire(unit, aim, target, p) {
   const k = unit.kit, ammo = aiFireCell(unit, p, target), pilot = target === player || target.faction !== undefined, hostile = target === player;
-  if (ammo !== 'laser') p.stock[ammo]--;
+  if (ammo !== 'laser') { p.stock[ammo]--; aiPotlo(p, ammo); }
   fire(unit, aim, hostile, target, (pilot ? k.shotP : k.shotA) * (ammo === 'xa' && pilot ? 2 : ammo === 'pvp' && pilot ? 5 : ammo === 'ion' && !(fightShield(target) > 0) ? 1 : ammoMult[ammo]), aiAmmoColor[ammo], sndAmmo[ammo]?.[0]);
   const shot = shots[shots.length - 1]; shot.ammo = ammo; shot.drain = ammo === 'ion' && fightShield(target) > 0; shot.aimed = true; shot.life = 1; shot.vx = Math.cos(aim) * 780; shot.vy = Math.sin(aim) * 780;
 }
 function aiRocket(unit, p, target, aim) {
   const [spend, hit] = aiFight(unit, p, target), kind = fightPick(fightRockets(target, spend, hit), p.stock);
   if (kind === 'laser') { unit.rcool = 1; return; }
-  p.stock[kind]--; fire(unit, aim, target === player, target, rocketTypes[kind].dmg, rocketTypes[kind].color, 'raketa');
+  p.stock[kind]--; aiPotlo(p, kind); fire(unit, aim, target === player, target, rocketTypes[kind].dmg, rocketTypes[kind].color, 'raketa');
   const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = kind; rocketLaunch(shot, (unit.rocketSide = -(unit.rocketSide || 1)), 0);
   if (--unit.rmag <= 0) { unit.rmag = rocketMagSize; unit.rcool = rocketReloadTime; } else unit.rcool = .65;
 }

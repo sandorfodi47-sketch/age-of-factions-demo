@@ -63,7 +63,7 @@ function aiSalvo(unit, p, target, aim) { // sorozatrakéta: csak annak, aki vett
   const [spend, hit] = aiFight(unit, p, target), key = fightPick(fightSalvos(target, spend, hit, unit.salvoTurn || 0), p.stock);
   if (key === 'laser') { unit.scool = elapsed + 1; return false; }
   const v = salvoTypes[key], n = Math.min(l.size, Math.floor(p.stock[key])), pilot = fightKind(target) === 'pilota', dmg = v.alien && !pilot ? v.alien : v.pvp && pilot ? v.pvp : v.dmg || v.drain;
-  p.stock[key] -= n; unit.salvoTurn = (unit.salvoTurn || 0) + 1; unit.scool = elapsed + salvoCool * (p.launcher >= 2 ? .8 : 1);
+  p.stock[key] -= n; aiPotlo(p, key); unit.salvoTurn = (unit.salvoTurn || 0) + 1; unit.scool = elapsed + salvoCool * (p.launcher >= 2 ? .8 : 1);
   for (let i = 0; i < n; i++) {
     fire(unit, aim + (i - (n - 1) / 2) * .22, target === player, target, v.hit && Math.random() > v.hit ? 0 : dmg, v.color, 'raketa');
     const shot = shots[shots.length - 1]; shot.rocket = true; shot.kind = 'salvo'; shot.model = key; shot.drain = !!v.drain && fightShield(target) > 0; if (v.leech) shot.leech = v.leech; rocketLaunch(shot, i % 2 ? 1 : -1, i);
@@ -79,10 +79,20 @@ function aiOffCell(p, m, k) {
 }
 function aiDuelPower(p) { // párbajban a legjobb megmaradt cella erejével lő
   const [cell, mult] = [['x6', 6], ['pvp', 5], ['x4', 4], ['x3', 3], ['pulse', 2]].find(([a]) => p.stock[a] >= 60) || [];
-  if (!cell) return 1; p.stock[cell] -= 60; return mult;
+  if (!cell) return 1; p.stock[cell] -= 60; aiPotlo(p, cell); return mult;
 }
 // utánpótlás: mindenki a saját vagyonához mérve vesz; aki gyűjtöget, kevesebbet, de annak is telik rá
+// Lőszerpótló és Rakétapótló a gépi pilótáknak is (Sanyi 2026-12-26: ugyanúgy meg kell venniük, mint neked): 100 alatt magától vesz, a bolti áron.
+// Akinek nincs, az csak harcon kívül tud vásárolni. Aki kifogyna a pénzből, annál kikapcsolva marad.
+function aiPotlo(p, key) {
+  if (key === 'laser' || p.stock[key] >= 100) return; const cella = !!ammoMult[key]; if (!p.cpu?.[cella ? 'ammoBuy' : 'rocketBuy']) return;
+  const g = !cella && market.find(e => e[0] === key), e = g || crystalMarket.find(e => e[0] === key); if (!e) return;
+  const n = cella ? e[1] * 10 : 500, ar = e[2] * n / e[1], cur = g ? 'g' : 'c'; if (p[cur] < ar * 3 || !g && p.saveKey && !p.keys.bossKey && p.c < ar + 3500) return;
+  p[cur] -= ar; p.stock[key] = (p.stock[key] || 0) + n;
+}
+function aiHarcban(p) { return p.sector === sector && targets.some(u => u.aiId === p.id && u.hp > 0 && u.combatTarget?.hp > 0); }
 function aiArms(p, buy) {
+  for (const [k, kell] of [['ammoBuy', 18000], ['rocketBuy', 30000]]) if (!p.cpu?.[k] && p.c > kell && !(p.saveKey && !p.keys.bossKey)) { p.c -= cpuList.find(c => c.key === k).crystals; p.cpu = {...p.cpu, [k]:1}; }
   const spend = aiSpend(p), rich = p.c > 20000 ? 10 : p.c > 5000 ? 4 : p.c > 1500 ? 2 : 1, saving = p.saveKey && !p.keys.bossKey && p.c < 3500;
   if (!p.launcher && p.g > 600000) { p.g -= launchers[1].price; p.launcher = 1; }
   if ((p.launcher || 0) < 2 && p.c > 40000 && !saving) { p.c -= Math.round(launchers[2].crystals * tierPrice[2]); p.launcher = 2; } // Rakétavető III, ugyanannyiért, mint neked

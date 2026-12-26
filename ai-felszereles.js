@@ -59,7 +59,7 @@ function aiGearStep(unit, dt) {
     unit.armor = Math.min(unit.armorMax, unit.armor + unit.armorMax * .05 * dt);
   }
   const m = unit.mira; if (!m) return; miraCel(unit, m); if (m.frozen > 0) { m.frozen -= dt; return; }
-  if (m.down > 0) { m.down -= dt; if (m.down <= 0 && !unit.combatTarget) { m.down = 0; m.hp = m.maxHp; m.shield = m.maxShield; m.armor = m.armorMax; m.x = unit.x; m.y = unit.y; } else m.down = Math.max(.01, m.down); return; }
+  if (m.down > 0) { m.down -= dt; const P = aiRoster?.[unit.aiId], ar = P?.pet ? 1000 + P.pet.level * 1500 : 0; if (m.down <= 0 && !unit.combatTarget && (P?.g ?? 0) >= ar) { if (P?.pet) { P.g -= ar; delete P.pet.dead; } m.down = 0; /* a javítás ára ugyanaz, mint neked (petRepairCost) */ m.hp = m.maxHp; m.shield = m.maxShield; m.armor = m.armorMax; m.x = unit.x; m.y = unit.y; } else m.down = Math.max(.01, m.down); return; }
   const foe = unit.combatTarget?.hp > 0 && !(unit.combatTarget === player && playerCloak) ? unit.combatTarget : null;
   const cel = foe && miraCelpont(m, foe);
   const grab = !foe && unit.loot && drops.includes(unit.loot) && distance(m, unit.loot) < 260 ? unit.loot : null;
@@ -104,7 +104,7 @@ function miraSeb(m, damage, enyem, kitol, atut) {
   else if (kitol?.aiId !== undefined && kitol !== unit) { piacBun(kitol, unit); if (unit.aiId !== undefined) unit.hurtBy = kitol; }
   const dmg = damage * (1 - unit.armorCut), took = atut ? 0 : Math.min(m.shield, dmg * .5); m.shield -= took; m.hp = Math.max(0, m.hp - miraArmorHit(m, dmg - took));
   if (m.hp) return;
-  m.down = 30; burst(m.x, m.y, '#ffb378', 26); snd('robban', m); if (enyem) notify('Lelőtted ' + (unit.title || unit.name) + ' M.I.R.A.-ját');
+  m.down = 30; if (aiRoster?.[unit.aiId]?.pet) aiRoster[unit.aiId].pet.dead = 1; burst(m.x, m.y, '#ffb378', 26); snd('robban', m); if (enyem) notify('Lelőtted ' + (unit.title || unit.name) + ' M.I.R.A.-ját');
   miraKijelolt();
 }
 // a páncél a pajzs után fog; visszaadja, mennyi sebzés megy tovább az életre
