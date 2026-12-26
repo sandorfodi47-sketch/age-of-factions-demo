@@ -737,7 +737,7 @@ function viewTilt() { return hudSettings.ships3d === false || !window.ship3d?.ti
 function drawTilted(unit, file, hide, hostile, tilt, va, len, dx, roll, t, sp) {
   const view = {tilt, yaw:va}, ky = Math.cos(tilt), p = liveUnits.has(unit) && window.ship3d.liveCell(unit, file, hide, roll, t, hostile, view) || window.ship3d.tiltSprite(file, hide, view, hostile);
   ctx.save(); ctx.translate(unit.x, unit.y);
-  if (p) { const w = p.span * len; ctx.drawImage(p.img, p.sx, p.sy, p.s, p.s, Math.cos(va) * dx - w / 2, Math.sin(va) * dx * ky - w / 2, w, w); }
+  if (p) { const w = p.span * len; if (unit.faction === undefined) unit.celKep = {p, w, at:performance.now()}; ctx.drawImage(p.img, p.sx, p.sy, p.s, p.s, Math.cos(va) * dx - w / 2, Math.sin(va) * dx * ky - w / 2, w, w); }
   else { const w = sp.span * len; ctx.scale(1, ky); ctx.rotate(va); ctx.drawImage(hostile ? sp.hostile : sp.img, dx - w / 2, -w / 2, w, w); }
   ctx.restore();
 }
@@ -1703,7 +1703,16 @@ function celMaszk(type) {
   const n = 96, cv = new OffscreenCanvas(n, n), c = cv.getContext('2d', {willReadFrequently:true}); c.drawImage(sp.img, 0, 0, n, n); const d = c.getImageData(0, 0, n, n).data, bit = new Uint8Array(n * n);
   for (let i = 0; i < n * n; i++) bit[i] = d[i * 4 + 3] > 40 ? 1 : 0; return celMaszkok[type] = {n, bit, span:sp.span};
 }
+// amit éppen a képernyőn látsz belőle (a teste mozog, kígyózik): a kirajzolt képéből, legfeljebb negyed másodpercenként újraolvasva
+const celOlvas = new OffscreenCanvas(96, 96).getContext('2d', {willReadFrequently:false});
+function celElo(u) {
+  const K = u.celKep, most = performance.now(); if (!K || most - K.at > 200) return null; if (u.celBit && most - u.celBit.at < 250) return u.celBit;
+  const n = 96; celOlvas.clearRect(0, 0, n, n); celOlvas.drawImage(K.p.img, K.p.sx, K.p.sy, K.p.s, K.p.s, 0, 0, n, n); const d = celOlvas.getImageData(0, 0, n, n).data, bit = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) bit[i] = d[i * 4 + 3] > 40 ? 1 : 0; return u.celBit = {n, bit, w:K.w, at:most};
+}
 function celTesten(u, dx, dy, tur) { // tur: ennyivel mellé is jó
+  const E = celElo(u);
+  if (E) { for (let i = 0; i < 9; i++) { const q = i * Math.PI / 4, x = Math.floor(((dx + (i < 8 ? Math.cos(q) * tur : 0)) / E.w + .5) * E.n), y = Math.floor(((dy + (i < 8 ? Math.sin(q) * tur : 0)) / E.w + .5) * E.n); if (x >= 0 && y >= 0 && x < E.n && y < E.n && E.bit[y * E.n + x]) return true; } return false; }
   const m = celMaszk(u.type); if (!m) return Math.hypot(dx, dy) < celMeret(u) * .6; // amíg a képe tölt
   const w = m.span * npcLen3d[u.type] * (u.rank === 8 ? 1.5 : u.rank === 4 ? 1.25 : 1), a = u.viewAngle ?? u.angle, C = Math.cos(a), S = Math.sin(a), ky = Math.cos(viewTilt());
   for (let i = 0; i < 9; i++) { const q = i * Math.PI / 4, X = dx + (i < 8 ? Math.cos(q) * tur : 0), Y = (dy + (i < 8 ? Math.sin(q) * tur : 0)) / ky, x = Math.floor(((X * C + Y * S) / w + .5) * m.n), y = Math.floor(((Y * C - X * S) / w + .5) * m.n); if (x >= 0 && y >= 0 && x < m.n && y < m.n && m.bit[y * m.n + x]) return true; }
