@@ -22,7 +22,7 @@ function csapatMiertNem(p) { // miért nem jöhet; üres, ha jöhet
 }
 function csapatFel(p) {
   if (csapatMiertNem(p)) return false;
-  csapat.haza.delete(p.id); csapatIds().push(p.id); csapat.mod[p.id] = 'kovet'; csapatTiszta(p); Object.assign(p, {goal:null, war:null, dock:0, stay:9e9}); aiC(p).trip = null; aiC(p).heal = false;
+  csapat.haza.delete(p.id); csapatIds().push(p.id); csapat.mod[p.id] = 'kovet'; csapatTiszta(p); Object.assign(p, {goal:null, war:null, dock:0, pihen:0, stay:9e9}); aiC(p).trip = null; aiC(p).heal = false;
   const u = csapatHajo(p); if (u) { u.loot = null; u.combatTarget = null; }
   snd?.('kapu'); saveProfile(); csapatPanel(true); return true;
 }

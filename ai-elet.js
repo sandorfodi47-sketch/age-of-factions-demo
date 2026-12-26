@@ -376,8 +376,18 @@ function aiDuel(a, b) {
   const t = {faction:y.faction, heavy:aiLevel(y) >= 10, aiId:y.id};
   aiReward(x, t); aiCollect(x, {hunter:true}); aiDie(y); aiC(x).next = 15 + Math.random() * 20;
 }
+// Pihenő (Sanyi 2026-12-26): az ember sem játszik megállás nélkül. 15–25 perc repülés után hazamegy, és ugyanennyit dokkol; az élpilóta csak 5–8 percet
+const aiPihenIdo = p => aiElit(p) ? 300 + Math.random() * 180 : 900 + Math.random() * 600;
+function aiFarad(p, step) {
+  if (p.fly === undefined) { // első alkalommal mindenki a saját körének más pontján tart, így mindig nagyjából ugyanannyian pihennek
+    const r = aiPihenIdo(p); p.fly = Math.random() * 1200; if (Math.random() < r / (1200 + r)) { p.pihen = 1; p.maradt = Math.random() * r; return; }
+  }
+  if ((p.fly -= step) <= 0 && !p.war) p.pihen = 1;
+}
+function aiDokkol(p) { p.pihen = 0; p.fly = 900 + Math.random() * 600; p.dock = p.maradt || aiPihenIdo(p); p.maradt = 0; p.goal = null; p.stay = 0; p.h = p.s = 1; const c = aiC(p); c.trip = c.job = null; c.heal = false; }
 function aiOff(p, dt, bySector) {
   const c = aiC(p), k = aiKit(p), home = factionHome(p.faction);
+  if (p.pihen) { if (p.sector === home) { aiDokkol(p); return; } p.goal = home; }
   c.fixhp = (c.fixhp || 0) - dt; c.fixshield = (c.fixshield || 0) - dt;
   c.quiet = (c.quiet ?? 9) + dt; if (c.quiet > 3.3) p.s = Math.min(1, p.s + 13 * dt / Math.max(1, k.shield));
   if (maps[p.sector].bossMap && p.goal === null) return; // ezt az aiBossSim viszi
@@ -483,7 +493,7 @@ function aiWorldStep(dt) {
     if (csapatTag(p)) continue; // a csapattársat a csapatOra viszi
     if (p.dock > 0) { p.dock -= step; if (p.dock <= 0) { p.dock = 0; p.respawned = true; aiDecide(p); } continue; }
     if (p.pet?.fuel > 0) { p.pet.fuel -= (.5 + p.pet.level * .08) * step; if (p.pet.fuel <= 0) { p.pet.fuel = 0; aiDirty(p); } }
-    if (p.sector !== sector) aiOff(p, step, bySector);
+    aiFarad(p, step); if (p.sector !== sector) aiOff(p, step, bySector);
     else if ((c.shop = (c.shop ?? Math.random() * 40) - step) <= 0) if (aiHarcban(p)) c.shop = 2; else { // harc közben nem vásárol, ahhoz pótló processzor kell
       c.shop = 40; if (aiLoad(p) > 20 && !(SZF.otthon(p) && SZF.gyujto(p))) aiSell(p); aiShop(p); aiSupply(p); }
   }
@@ -539,6 +549,10 @@ function aiThink(unit, p) {
   if (h < style.flee || h < .95 && c.heal) {
     if (!boss) { c.heal = true; unit.loot = null; unit.combatTarget = null; if (own) unit.home = {x:base.x + Math.cos(unit.phase) * 420, y:base.y + Math.sin(unit.phase) * 330}; else p.goal = factionHome(p.faction); return; }
   } else c.heal = false;
+  if (p.pihen && !hot) { // hazarepül, az anyahajónál dokkol
+    unit.loot = unit.combatTarget = null; if (!own) { p.goal = factionHome(p.faction); return; }
+    p.goal = null; unit.home = {x:base.x + Math.cos(unit.phase) * 180, y:base.y + Math.sin(unit.phase) * 140}; if (distance(unit, base) < 320) { aiDokkol(p); unit.left = true; } return;
+  }
   if (boss && p.goal === null) {
     const foes = targets.filter(o => o !== unit && o.hp > 0 && !isMate(unit, o));
     const near = (list, r) => list.filter(o => distance(unit, o) < r).sort((a, b) => distance(unit, a) - distance(unit, b))[0];
@@ -725,7 +739,7 @@ function warSquad(faction) { aiInit(); return aiRoster.filter(p => p.faction ===
 function declareWar(foe, comeHere) {
   if (aiVar) return 'A pilóták még az anyahajójuknál várnak az indulásra';
   if (warCooldown > elapsed) return 'A következő háborúig várni kell még ' + Math.ceil(warCooldown - elapsed) + ' mp-et';
-  const target = comeHere ? factionHome(profile.faction) : factionHome(foe), go = p => { p.war = {to:target}; p.goal = target; p.dock = 0; p.stay = 150; };
+  const target = comeHere ? factionHome(profile.faction) : factionHome(foe), go = p => { p.war = {to:target}; p.goal = target; p.dock = 0; p.pihen = 0; p.stay = 150; };
   (comeHere ? warSquad(foe) : [...warSquad(profile.faction), ...warSquad(foe)]).forEach(go); // ha hozzájuk megyünk, a legjobbjaik hazasietnek védekezni
   warCooldown = elapsed + 240;
   return comeHere ? factions[foe].name + ' elfogadta a kihívást: a három legjobb pilótájuk úton van ide, ' + maps[target].name + ' bolygóra! Az út több perc.'
@@ -782,7 +796,7 @@ function aiDolga(p) {
   if (p.dead > 0) return ['javul', 'roncsa javítás alatt'];
   if (csapatTag(p)) return ['vadaszik', 'a te csapatodban repül'];
   if (aiVar) return ['var', 'indulásra vár'];
-  if (p.dock > 0) return ['javul', 'a dokkban'];
+  if (p.dock > 0) return ['javul', 'pihen a dokkban'];
   if (p.goal !== null && p.goal !== undefined && p.goal !== p.sector) return ['uton', 'úton: ' + maps[p.goal].name];
   const c = aiC(p); if (c.heal) return ['javul', 'javíttatja a hajóját'];
   if (maps[p.sector].bossMap) return ['harcol', 'a Leviatánra vadászik'];
