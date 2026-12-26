@@ -439,7 +439,11 @@ body.ujgui .quickbar :is(#skill,#weapon-slots) .cd{inset:4%!important;clip-path:
 #system-content button.cim b{display:block;font-size:14.5px;line-height:1.2;color:var(--c)}#system-content button.cim small{font-size:12.5px;color:#9fb4c8}
 #system-content button.cim:hover:not(:disabled){background:#17304a!important}
 #system-content button.cim.on{background:color-mix(in srgb,var(--c) 22%,#0b1626)!important;box-shadow:0 0 0 1px var(--c) inset}
-#system-content button.cim:disabled{opacity:.82;cursor:default;border-style:dashed!important;background:linear-gradient(to top right,transparent calc(50% - 1.2px),#ff4f4f8c calc(50% - .6px),#ff4f4f8c calc(50% + .6px),transparent calc(50% + 1.2px)),#0b162660!important} /* ami még nincs meg: halvány piros áthúzás (Sanyi 2026-12-26) */
+/* ami megvan: vastag keret; ami még nincs: vékony, ritkán szaggatott (Sanyi 2026-12-26) */
+body.ujgui #system-content button.cim:not(:disabled){--bw:3px;--cs:11px;border-width:3px!important;border-color:color-mix(in srgb,var(--c) 90%,transparent)!important;padding:6px 8px!important}
+body.ujgui #system-content button.cim:not(:disabled)::after{mask:linear-gradient(135deg,#0000 calc(50% - .5px),#000 50%,#000 calc(50% + 3px),#0000 calc(50% + 3.5px)) 0 0/var(--cs) var(--cs) no-repeat,linear-gradient(-45deg,#0000 calc(50% - .5px),#000 50%,#000 calc(50% + 3px),#0000 calc(50% + 3.5px)) 100% 100%/var(--cs) var(--cs) no-repeat}
+#system-content button.cim:disabled{--v:color-mix(in srgb,var(--c) 60%,transparent);opacity:.82;cursor:default;border-color:transparent!important;background:repeating-linear-gradient(90deg,var(--v) 0 12px,#0000 12px 24px) 10px 0/100% 1px no-repeat border-box,repeating-linear-gradient(90deg,var(--v) 0 12px,#0000 12px 24px) 0 100%/calc(100% - 10px) 1px no-repeat border-box,repeating-linear-gradient(0deg,var(--v) 0 12px,#0000 12px 24px) 0 10px/1px 100% no-repeat border-box,repeating-linear-gradient(0deg,var(--v) 0 12px,#0000 12px 24px) 100% 0/1px calc(100% - 10px) no-repeat border-box,#0b162660!important}
+body.ujgui #system-content button.cim:disabled::after{border-color:var(--v)}
 .cim-row.years{grid-template-columns:repeat(5,minmax(0,1fr))}
 #system-content .cim-row.years button.cim{gap:8px}#system-content .cim-row.years button.cim small{white-space:nowrap}#system-content .cim-row.years button.cim svg.wide{margin:0 -8px}
 @media(max-width:760px){.cim-row{grid-template-columns:1fr}.cim-row.years{grid-template-columns:repeat(2,minmax(0,1fr))}}
