@@ -15,6 +15,10 @@ function aiIn(s, fn) { const keep = sector; sector = s; try { return fn(); } fin
 // ----- névsor, mentés -----
 const aiStyles = {bekes:{name:'békés gyűjtögető', icon:'⛏', temper:.12, flee:.5, loot:1.8, hunt:0, boss:.8}, vegyes:{name:'vegyes', icon:'⚖', temper:.45, flee:.3, loot:1, hunt:.7, boss:1}, harcias:{name:'harcias', icon:'⚔', temper:.85, flee:.2, loot:.7, hunt:1.6, boss:1.25}};
 function aiStyle(p) { return p.style ??= ['bekes', 'vegyes', 'harcias', 'bekes', 'vegyes'][(p.id * 7 + 3) % 5]; }
+// Élpilóták (Sanyi 2026-12-26: „mind a 4 frakcióban legyen erősebben fejlődő … lehet 3-3-3-3, arányos legyen”): frakciónként ugyanannyi.
+// Semmit nem kapnak ingyen: ugyanaz az ár, jutalom és felszerelés, csak jobban döntenek. Célratörően vásárolnak, kevesebbet kóvályognak, és okosabban harcolnak (aiElitHarc, aiElitVonz).
+const aiElitDb = 3, aiElitek = new Set([0, 20, 40, 150].flatMap(a => Array.from({length:20}, (_, i) => a + i).filter(id => (id * 7 + 3) % 5 % 3 !== 0).slice(0, aiElitDb)));
+const aiElit = p => Boolean(p) && aiElitek.has(p.id);
 function aiNew(id, faction, name) {
   const stock = {}; for (const [k, n] of Object.entries(startingStock)) if (n) stock[k] = n;
   return {id, faction, name, exp:0, honor:0, battle:0, kills:0, pilotKills:0, deaths:0, boxes:0, bossRuns:0,
@@ -191,7 +195,7 @@ function aiWorth(k) { return .5 * Math.log(k.dps) + .6 * Math.log(k.ehp) + .5 * 
 function aiShop(p) {
   const saving = p.saveKey && !p.keys.bossKey;
   for (let round = 0; round < 14; round++) {
-    const like = k => aiWorth(k) + .7 * aiDice(p.id, 100 + aiShipKeys().indexOf(k.type)) + (aiForms.includes(k.form) ? .2 * aiDice(p.id, 400 + aiForms.indexOf(k.form)) : 0), base = like(aiKit(p)), level = aiLevel(p), opts = [];
+    const like = k => aiWorth(k) + (aiElit(p) ? .1 : .7) * aiDice(p.id, 100 + aiShipKeys().indexOf(k.type)) + (aiForms.includes(k.form) ? .2 * aiDice(p.id, 400 + aiForms.indexOf(k.form)) : 0), base = like(aiKit(p)), level = aiLevel(p), opts = [];
     const add = (name, g, c, make, buy) => { const gain = like(make()) - base; // egyéni ízlés is számít, hogy ne mindenki ugyanazzal repüljön
       if (gain > .002) opts.push({name, g, c, buy, rate:gain / (g + c * aiCsValue)}); };
     const more = key => ({...p.items, [key]:(p.items[key] || 0) + 1}), build = (o = {}) => aiBuild(o.hull || p.hull, o.items || p.items, o.drones || p.drones, 'pet' in o ? o.pet : p.pet, p.plates, p.mod, o.form || p.form);
@@ -218,7 +222,7 @@ function aiShop(p) {
     if (!best) { p.want = ''; p.wantG = 0; return; }
     p.want = best.name; p.wantG = best.g;
     const keepG = 1500, keepC = saving ? 2500 : 0;
-    const pick = reach.find(o => o.g <= p.g - keepG && o.c <= Math.max(0, p.c - keepC) && o.rate >= best.rate * .45);
+    const pick = reach.find(o => o.g <= p.g - keepG && o.c <= Math.max(0, p.c - keepC) && o.rate >= best.rate * (aiElit(p) ? .3 : .45));
     if (!pick) return;
     p.g -= pick.g; p.c -= pick.c; pick.buy(); p.bought = pick.name; aiDirty(p);
   }
@@ -300,7 +304,7 @@ function aiDecide(p) {
       const good = foesIn[s].map(o => aiOdds(k, 1, aiKit(o), o.h)).filter(w => w > aiDare(p));
       if (good.length) v += 1700 / 70 * Math.min(1, good.length / 4) * style.hunt * (good.reduce((a, b) => a + b, 0) / good.length);
     }
-    v *= 360 / (360 + hops * (4200 / k.speed + 3)) * (.8 + Math.random() * .45);
+    v *= 360 / (360 + hops * (4200 / k.speed + 3)) * (aiElit(p) ? .95 + Math.random() * .1 : .8 + Math.random() * .45);
     if (!best || v > best.v) best = {s, v};
   }
   const bv = bm >= 0 && !(p.bossRest > 0) ? aiBossScore(p, bm, crowd) : -1;
@@ -358,7 +362,7 @@ function aiHurt(p, dmg, spot) { // igaz, ha belehalt
 }
 function aiDuel(a, b) {
   const ka = aiKit(a), kb = aiKit(b), w = aiOdds({...ka, dpsP:ka.dpsP * aiDuelPower(a)}, a.h, {...kb, dpsP:kb.dpsP * aiDuelPower(b)}, b.h), win = Math.random() < w ** 2 / (w ** 2 + (1 - w) ** 2), [x, y, kx, ky] = win ? [a, b, ka, kb] : [b, a, kb, ka];
-  const flee = Math.random() < (ky.speed > kx.speed ? .6 : .35); // a vesztes el is menekülhet
+  const flee = Math.random() < (ky.speed > kx.speed ? .6 : .35) + (aiElit(y) ? .25 : 0); // a vesztes el is menekülhet
   x.h = Math.max(.12, x.h - (1 - Math.abs(w - .5) * 2) * .6 * Math.random()); x.s *= .3; aiC(x).quiet = aiC(y).quiet = 0;
   if (flee) { y.h = Math.min(y.h, .15 + Math.random() * .1); y.s = 0; return; }
   const t = {faction:y.faction, heavy:aiLevel(y) >= 10, aiId:y.id};
@@ -395,7 +399,7 @@ function aiOff(p, dt, bySector) {
   c.next = (c.next ?? Math.random() * 15) - dt / Math.max(1, here.length / 10); // ha sokan vannak, lassabban jut mindenkinek szörny
   if (c.next > 0) return;
   aiIn(p.sector, () => {
-    const gap = (200 + Math.random() * 420) / k.speed;
+    const gap = (aiElit(p) ? 160 + Math.random() * 240 : 200 + Math.random() * 420) / k.speed; // az élpilóta a legközelebbi zsákmányt választja
     if (c.job) { // az előbb elkezdett szörny most esett el
       const m = c.job; c.job = null; const fight = m.fight;
       if (aiHurt(p, m.hit * fight / 1.8 * .5 * Math.random() * 2)) return;
@@ -545,6 +549,7 @@ function aiThink(unit, p) {
     const pilot = by === player || by.faction !== undefined, w = pilot ? aiOdds(k, h, by === player ? playerKit() : by.kit || k, by === player ? player.hp / maxHp() : by.hp / by.maxHp) : 1;
     if (w > .42 - style.temper * .15) { unit.combatTarget = by; unit.loot = null; } else { unit.run = elapsed + 5; unit.loot = null; unit.combatTarget = null; }
   }
+  if (aiElit(p) && !boss) aiElitDont(unit, p, k, h, hot);
   if (unit.combatTarget || unit.run > elapsed || p.goal !== null) return;
   if (own && !unit.loot && SZF.aiMegy(unit, p)) return;
   if (unit.loot && drops.includes(unit.loot)) return;
@@ -560,11 +565,50 @@ function aiThink(unit, p) {
       if (o === selected && autoFire) continue; // amit épp te lősz, azt nem veszik el
       const life = o.hp + (o.shield || 0), fight = life / k.dps, hurt = o.hit / 1.8 * .5 * fight, hold = unit.shield + unit.hp + (unit.armor || 0); if (hurt > hold * .7) continue;
       const [g, cs] = killReward(o, false); offer((g + cs * aiCsValue + (o.heavy ? 250 : 100) * aiXpValue) / (fight + Math.max(0, far - 300) / k.speed + 1) * (taken.has(o) ? .4 : 1) / (1 + (hurt / hold) * 2), 'foe', o);
-    } else if (style.hunt) { const w = aiOdds(k, h, o.kit || k, o.hp / o.maxHp); if (w > aiDare(p)) offer((o.heavy ? 3600 : 1750) * style.hunt * w * w / (2 * o.hp / k.dpsP + Math.max(0, far - 300) / k.speed + 6), 'foe', o); }
+    } else if (style.hunt) { const el = aiElit(p), w = Math.min(.97, aiOdds(k, h, o.kit || k, o.hp / o.maxHp) + (el ? aiTarsak(unit, o) * .12 : 0)); if (w > aiDare(p)) offer((el ? aiElitVonz(unit, p, o) : 1) * (o.heavy ? 3600 : 1750) * style.hunt * w * w / (2 * o.hp / k.dpsP + Math.max(0, far - 300) / k.speed + 6), 'foe', o); }
   }
-  if (style.hunt && aiCanHunt(unit) && distance(unit, player) < 1700) { const w = aiOdds(k, h, playerKit(), player.hp / maxHp()); if (w > aiDare(p)) offer((pilotLevel() >= 10 ? 3600 : 1750) * style.hunt * w * w / (2 * player.hp / k.dpsP + distance(unit, player) / k.speed + 6), 'foe', player); }
+  if (style.hunt && aiCanHunt(unit) && distance(unit, player) < 1700) { const el = aiElit(p), w = Math.min(.97, aiOdds(k, h, playerKit(), player.hp / maxHp()) + (el ? aiTarsak(unit, player) * .12 : 0)); if (w > aiDare(p)) offer((el ? aiElitVonz(unit, p, player) : 1) * (pilotLevel() >= 10 ? 3600 : 1750) * style.hunt * w * w / (2 * player.hp / k.dpsP + distance(unit, player) / k.speed + 6), 'foe', player); }
   if (!best) { if (distance(unit, unit.home) < 60) unit.home = farSpot(0); return; }
   if (best.kind === 'loot') unit.loot = best.o; else { unit.combatTarget = best.o; if (best.o === player && !unit.huntWarned) { unit.huntWarned = true; notify('⚠ ' + unit.title + ' (' + unit.level + '. szint) rád vadászik!'); } }
+}
+// ----- az élpilóták fejjel is harcolnak -----
+function aiTarsak(unit, o) { let n = 0; for (const u of targets) if (u !== unit && u.hp > 0 && u.aiId !== undefined && u.faction === unit.faction && u.combatTarget === o && distance(u, o) < 700) n++; return Math.min(2, n); }
+// melyik pilóta éri meg jobban: akit a társa már lő, aki éppen mással van elfoglalva, vagy aki korábban legyőzte
+function aiElitVonz(unit, p, o) {
+  const mas = o === player ? autoFire && selected?.hp > 0 && selected !== unit : o.combatTarget?.hp > 0 && o.combatTarget !== unit;
+  return (1 + aiTarsak(unit, o) * .5) * (mas ? 1.4 : 1) * (aiC(p).bosszu === (o === player ? 'te' : o.aiId) ? 1.6 : 1);
+}
+const aiGyorsabb = (k, o) => k.speed > (o === player ? shipSpeed() : o.kit?.speed || 0) * 1.08; // egyforma gyors elől kár menekülni: utoléri, és közben nem lő vissza
+function aiElitDont(unit, p, k, h, hot) {
+  const cel = unit.combatTarget, pilot = o => o === player || o?.faction !== undefined, ero = o => (o.hp + (o.shield || 0) + (o.armor || 0)); // amennyi még hátravan belőle
+  if (cel?.hp > 0 && pilot(cel) && hot && !(unit.run > elapsed)) { // vesztésre áll: időben kiszáll, rendbe jön, és visszajön érte
+    const kk = cel === player ? playerKit() : cel.kit || k, w = aiOdds(k, ero(unit) / k.ehp, kk, ero(cel) / kk.ehp);
+    if (w + aiTarsak(unit, cel) * .12 < .3 && aiGyorsabb(k, cel)) { unit.hurtBy = cel; unit.run = elapsed + 6; unit.combatTarget = unit.loot = null; aiC(p).bosszu = cel === player ? 'te' : cel.aiId; return; }
+  }
+  if (cel?.hp > 0 && pilot(cel) || unit.run > elapsed || h < .5) return;
+  for (const u of targets) { // a közelben bajba jutott társának segít
+    if (u === unit || u.aiId === undefined || u.faction !== unit.faction || !(u.hp > 0) || elapsed - u.hitAt > 4 || distance(unit, u) > 1200) continue; const o = u.hurtBy;
+    if (!(o?.hp > 0) || !pilot(o) || isMate(unit, o) || o === player && !aiCanHunt(unit) || !aiSafeSpot(unit, o)) continue;
+    if (aiOdds(k, h, o === player ? playerKit() : o.kit || k, o === player ? player.hp / maxHp() : o.hp / o.maxHp) > .25) { unit.combatTarget = o; unit.loot = null; return; } // ketten együtt már jók az esélyeik
+  }
+}
+// Zavaró impulzus, ugyanaz, mint a tiéd: szorult helyzetben elveszítteti a célpontot azokkal, akik lövik, és ő lő tovább
+function aiImpulzus(unit, p) {
+  if (!(p.stock.emp > 0) || unit.empIn > elapsed || unit.hp > unit.maxHp * .5 || elapsed - unit.hitAt > 2) return;
+  const lo = [player, ...targets].filter(o => o !== unit && o.hp > 0 && !isMate(unit, o) && distance(o, unit) < empRange), rad = lo.includes(player) && autoFire && (selected === unit || selected && selected === unit.mira);
+  if (!rad && !lo.some(o => o.faction !== undefined && o.combatTarget === unit)) return;
+  p.stock.emp--; unit.empIn = elapsed + 30; for (const o of lo) if (o !== player) { o.combatTarget = null; o.harag?.clear(); o.nextDecision = 3; o.empVak = elapsed + 3; }
+  for (const s of shots) if (s.target === unit) s.life = 0;
+  if (rad) { selected = null; autoFire = false; refreshSlots(); notify('⚡ ' + unit.title + ' Zavaró impulzust vetett be: elvesztetted a célpontot, jelöld ki újra!'); }
+  snd('impulzus', unit); startWave(unit, empRange, empColor, 1.15, lo); burst(unit.x, unit.y, '#6fb8ff', 14);
+}
+// távolság: a szörnyet a lőtávja szélén tartja; pilóta elől üres pajzzsal kilép, és feltöltött pajzzsal tér vissza. [irány, sebesség]
+function aiElitHarc(unit, target, aim, d, speed, k) {
+  const pilot = target === player || target.faction !== undefined, oldal = unit.phase > 3 ? 1 : -1;
+  if (pilot && !(unit.cselVar > elapsed) && unit.shield < unit.maxShield * .08 && fightShield(target) > .2 && unit.hp > unit.maxHp * .3 && aiGyorsabb(k, target)) { unit.csel = elapsed + 7; unit.cselVar = elapsed + 25; unit.boost ||= 5; }
+  if (unit.csel > elapsed) { if (unit.shield > unit.maxShield * .6 || !pilot) unit.csel = 0; else return [aim + Math.PI + oldal * .35, speed]; }
+  const want = pilot ? 300 : target.worldBoss || target.titan ? 385 : 350, near = clamp((want + 30 - d) / 90, 0, 1);
+  return [aim + Math.PI * (d < want - 60 ? .9 : .62) * near * oldal, speed * (1 - (pilot ? .1 : .2) * near)];
 }
 function isMate(unit, o) { return o.faction !== undefined && o.faction === unit.faction || o === player && isAlly(unit); }
 // Őrség (Sanyi 2026-12-25): amíg a pilóták az anyahajójuknál várnak, a helyükről lövik a lőtávon belül érő idegen pilótákat, téged és a társaidat is.
@@ -612,8 +656,8 @@ function aiBrain(unit, dt) {
   unit.rcool -= dt; unit.cooldown -= dt; if (unit.reload > 0 && (unit.reload -= dt) <= 0) unit.mag = laserMagSize;
   unit.boost = Math.max(0, (unit.boost || 0) - dt); unit.fixIn = (unit.fixIn || 0) - dt; if (p.goal === null) p.stay -= dt;
   c.fixhp = (c.fixhp || 0) - dt; c.fixshield = (c.fixshield || 0) - dt;
-  if (unit.shield < unit.maxShield * .25 && unit.combatTarget && unit.fixIn <= 0) { const n = aiFix(p, 'shield', unit.maxShield); if (n) { unit.fixIn = .65; unit.shield = Math.min(unit.maxShield, unit.shield + n); burst(unit.x, unit.y, '#4fd8ff', 12); } }
-  const mend = unit.hp < unit.maxHp * .5 && unit.fixIn <= 0 ? aiFix(p, 'hp', unit.maxHp) : 0;
+  const elit = aiElit(p); if (unit.shield < unit.maxShield * (elit ? .4 : .25) && unit.combatTarget && unit.fixIn <= 0) { const n = aiFix(p, 'shield', unit.maxShield); if (n) { unit.fixIn = .65; unit.shield = Math.min(unit.maxShield, unit.shield + n); burst(unit.x, unit.y, '#4fd8ff', 12); } }
+  const mend = unit.hp < unit.maxHp * (elit ? .62 : .5) && unit.fixIn <= 0 ? aiFix(p, 'hp', unit.maxHp) : 0;
   if (mend) { unit.fixIn = .65; unit.hp = Math.min(unit.maxHp, unit.hp + mend); for (let i = 0; i < 4; i++) glowSpark(unit.x, unit.y, (Math.random() - .5) * 60, (Math.random() - .5) * 60 - 20, '#4dff8a', .5, 2.5, .7); }
   if ((unit.thinkIn -= dt) <= 0) { unit.thinkIn = .4 + Math.random() * .3; csapatEl(p) ? csapatGond(unit, p) : aiThink(unit, p); k = unit.kit; }
   const kovet = !unit.combatTarget && !unit.loot && p.goal === null && csapatHely(unit, p);
@@ -625,11 +669,13 @@ function aiBrain(unit, dt) {
     unit.jump = (unit.jump ?? 3) - dt; if (unit.jump <= 0) { aiWriteBack(unit, p); if (aiHop(p, hop)) unit.left = true, unit.hp = 0; } return;
   }
   unit.jump = null;
+  if (elit) aiImpulzus(unit, p); if (unit.empVak > elapsed) unit.combatTarget = null;
   const target = unit.combatTarget?.hp > 0 ? unit.combatTarget : null, run = unit.run > elapsed || c.heal && elapsed - unit.hitAt < 5;
   if (run && !unit.boost) unit.boost = 5;
   let goal = target || (unit.run > elapsed && unit.hurtBy ? {x:unit.x * 2 - unit.hurtBy.x, y:unit.y * 2 - unit.hurtBy.y} : gate || unit.loot || unit.home), aim = bearing(unit, goal), d = distance(unit, goal), move = aim;
   let speed = k.speed * (unit.boost > 4.35 ? 2.14 : 1) * (unit.slowed > 0 ? 1 - (unit.slowAmount || .3) : 1);
-  if (target) { const want = (target.worldBoss ? 300 : 230) + unit.phase * 12, near = clamp((want + 70 - d) / 120, 0, 1); move = aim + Math.PI * .72 * near * (unit.phase > 3 ? 1 : -1); speed *= 1 - .35 * near; }
+  if (target && elit) [move, speed] = aiElitHarc(unit, target, aim, d, speed, k);
+  else if (target) { const want = (target.worldBoss ? 300 : 230) + unit.phase * 12, near = clamp((want + 70 - d) / 120, 0, 1); move = aim + Math.PI * .72 * near * (unit.phase > 3 ? 1 : -1); speed *= 1 - .35 * near; }
   else if (d < 12) speed = 0; else speed = Math.min(kovet ? Math.min(speed, 60 + d * 1.6) : speed, d / Math.max(dt, .001));
   const base = maps[sector].base; if (base && base.faction !== unit.faction && csapatEl(p)) [move, speed] = csapatKerul(unit, base, target, goal, move, speed, dt);
   else if (base && base.faction !== unit.faction && distance(unit, base) < (unit.style === 'harcias' && target && unit.hp > unit.maxHp * .4 ? 620 : 800)) move = bearing(base, unit) + .5; // idegen lövegek elől kifordul
@@ -696,11 +742,13 @@ function buildWar(content, text, button, redraw) {
 function buildLadder(content, text, redraw) {
   aiInit(); aiMarks();
   const me = {me:true, top:!!aiTop && !aiTop.p, place:aiMyPlace, index:rankInfo().index, name:'Te · ' + decodeURIComponent(document.documentElement.dataset.callsign || 'Pilóta'), faction:profile.faction, rank:rankPoints(), battle:profile.battle || 0, exp:profile.experience || 0, level:pilotLevel(), ship:models[hull].name, g:profile.credits, c:profile.crystals};
-  const all = [me, ...aiRoster.map(p => ({name:p.name + ' ' + aiStyles[aiStyle(p)].icon, top:aiTop?.p === p, place:aiC(p).place, index:p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p)), faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle), exp:Math.round(p.exp), level:aiLevel(p), ship:models[p.hull].name, g:p.g, c:p.c}))];
+  const all = [me, ...aiRoster.map(p => ({name:p.name + (aiElit(p) ? ' ★ ' : ' ') + aiStyles[aiStyle(p)].icon, top:aiTop?.p === p, place:aiC(p).place, index:p.honor <= traitorHonor ? -1 : rankIndexOf(aiRankPoints(p)), faction:p.faction, rank:aiRankPoints(p), battle:Math.round(p.battle), exp:Math.round(p.exp), level:aiLevel(p), ship:models[p.hull].name, g:p.g, c:p.c}))];
   for (const e of all) e.frak = e.index < 0 ? 0 : frakRang(e.rank, e.place);
   { const row = document.createElement('div'); row.className = 'skill-actions'; const b = document.createElement('button'); b.type = 'button'; b.textContent = '⟳ Frissítés';
     b.title = 'A rangsor újraszámolása a mostani pontokkal'; b.disabled = !redraw; b.addEventListener('click', () => { const top = content.scrollTop; redraw(); content.scrollTop = top; notify('Rangsor frissítve'); });
-    row.append(b); content.append(row); }
+    row.append(b); content.append(row);
+    clearTimeout(buildLadder.ora); const ujra = () => { if (!row.isConnected) return; if (!redraw || document.hidden || mode !== 'play' && mode !== 'pause' || !row.getClientRects().length) { buildLadder.ora = setTimeout(ujra, 5000); return; } const top = content.scrollTop; redraw(); content.scrollTop = top; };
+    buildLadder.ora = setTimeout(ujra, 5000); } // nyitva hagyva is frissül (Sanyi 2026-12-26)
   text(content, 'p', 'Te és a négy frakció ' + aiRoster.length + ' pilótája egy listában. Mindenki nulláról indult, ugyanazokkal a szabályokkal és árakkal, mint te.').className = 'skill-tip';
   const line = (box, e, tail, value) => { const li = document.createElement('li'); if (value) li.value = value; li.textContent = e.name + ' (' + factions[e.faction].letter + ') · ' + tail; li.insertAdjacentHTML('afterbegin', '<span class="rank-badge" title="' + (e.index < 0 ? 'Áruló' : ranks[e.index][0]) + '">' + rankBadge(e.index) + '</span>' + (e.top ? '<span class="rank-badge" title="A galaxis elsője">' + sunBadge() + '</span>' : '') + (e.frak ? '<span class="rank-badge" title="' + frakNevek[e.faction][e.frak - 1] + '">' + frakBadge(e.faction, e.frak) + '</span>' : '') + (e.place && e.frak < 3 ? '<span class="rank-badge" title="A frakciója ' + e.place + '. helyezettje">' + placeBadge(e.place) + '</span>' : '')); li.style.color = factions[e.faction].color; if (e.me) li.className = 'me'; box.append(li); };
   if (aiTop) { const e = all.find(x => x.top); text(content, 'h3', 'A galaxis elsője'); const box = document.createElement('ol'); box.className = 'ladder napor'; line(box, e, 'itt vezet: ' + aiTop.hol.join(', ')); content.append(box); }
@@ -717,7 +765,7 @@ function buildLadder(content, text, redraw) {
   }
   text(content, 'p', 'A galaxis elsője (nap 1-essel): egyetlen pilóta az egész galaxisban, aki a négy lista közül a legtöbben első. Azonos számnál a több rangpont dönt, árulóé nem lehet.').className = 'skill-tip';
   text(content, 'p', 'Számozott hatszög: a saját frakcióján belüli helyezés, arany az 1., ezüst a 2., bronz a 3. Legalább Pilóta rang (150 rangpont) kell hozzá, és te is megszerezheted.').className = 'skill-tip';
-  text(content, 'p', 'Jellem: ⛏ békés gyűjtögető, ⚖ vegyes, ⚔ harcias. A cél mindenkinél ugyanaz: a legjobb hajó és felszerelés.').className = 'skill-tip';
+  text(content, 'p', '★ Élpilóta: frakciónként három; ugyanazok az áraik és jutalmaik, de jobban vásárolnak és ravaszabbul harcolnak. Jellem: ⛏ békés gyűjtögető, ⚖ vegyes, ⚔ harcias. A cél mindenkinél ugyanaz: a legjobb hajó és felszerelés.').className = 'skill-tip';
   text(content, 'p', 'Csatapont: szörny 1 (nehéz 3, főellenség 25, Vezér/Óriás többszörös), pilóta 10 (nehéz 20), a frakció három legjobb gépi pilótája 50, elit betévedő 60. Rangpont (ebből jön a rang): tapasztalat/100 + becsület/10 + csatapont.').className = 'skill-tip';
 }
 

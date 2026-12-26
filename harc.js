@@ -43,7 +43,7 @@ function fightPick(list, stock) { return list.find(a => stock[a] >= 1) || 'laser
 
 // ----- gépi pilóták: a jellemük, a pénzük és a helyzetük dönti el, mennyire spórolnak -----
 function aiSpend(p, desperate) {
-  if (desperate) return 2;
+  if (desperate || aiElit(p) && p.c > 3000 && !(p.saveKey && !p.keys.bossKey)) return 2; // az élpilóta nem ül a pénzén
   let n = {bekes:0, vegyes:1, harcias:2}[aiStyle(p)];
   if (p.c > 15000) n++; if (p.c < 150 || p.saveKey && !p.keys.bossKey) n--;
   return clamp(n, 0, 2);
@@ -55,6 +55,8 @@ function aiFight(unit, p, target) { // [költekezés, egy sima lövés sebzése,
 }
 function aiFireCell(unit, p, target) {
   const [spend, hit, time] = aiFight(unit, p, target);
+  // az élpilóta addig szívja az ellenfele pajzsát, amíg a sajátja nincs tele: amit elvesz, azt meg is kapja
+  if (aiElit(p) && fightKind(target) === 'pilota' && p.stock.ion >= 1 && fightShield(target) > .03 && unit.shield < unit.maxShield * .9) return 'ion';
   const cell = fightPick(fightCells(target, spend, hit, time, unit.kit.cadence * laserBurstPace + laserReloadTime / laserMagSize), p.stock);
   return cell;
 }
@@ -99,6 +101,7 @@ function aiArms(p, buy) {
   buy(market, 'rocket', 20 + 20 * spend, .2); if (p.g > 60000) buy(market, 'rocket2', 20 + 20 * spend, .1);
   if (p.launcher) { buy(market, 'eco', 20 + 20 * spend, .12); if (spend) buy(market, 'sar1', 20, .08); }
   if (p.keys.bossKey) buy(crystalMarket, 'xa', 1500, .5);
+  if (aiElit(p)) buy(market.some(e => e[0] === 'emp') ? market : crystalMarket, 'emp', 6, .06);
   const c = (action, target, share) => buy(crystalMarket, action, target * rich, share);
   if (saving) { c('xa', 300, .12); if (p.c > 800) c('x3', 100, .1); return; } // Bosskulcsra gyűjt: csak a vadászathoz valót veszi
   c('xa', 600, .2); c('x3', 200 + 100 * spend, .14); c('pulse', 200 + 100 * spend, .1);
