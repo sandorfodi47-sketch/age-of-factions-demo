@@ -1696,11 +1696,25 @@ function resize() {
 // Mire kattintott? (Sanyi 2026-12-26: „alig bírok rákattintani a szörnyekre, ha kicsik, ha nagyok”)
 // A teljes látható test számít, a kicsiknél legalább 40 képpont (érintőn 54); a névtábla és a csíkok is. Ha több is ott van, az nyer, amelyiknek a közepéhez arányosan közelebb vagy; az ellenfél megelőzi a társat
 function celMeret(unit) { const v = unit.faction === undefined ? (unit.rank === 8 ? 1.5 : unit.rank === 4 ? 1.25 : 1) : 1, m = models[unit.type] || {}; return Math.max(npcLen3d[unit.type] ? npcLen3d[unit.type] * v * .56 : 0, 24 * (m.size || 1) * v) + 6; }
+// a nagyoknál csak maga a test számít (Sanyi 2026-12-26: „a nagynál túl nagy”): a képük körvonala, a mellette lévő üres hely repülésre marad
+const celMaszkok = {};
+function celMaszk(type) {
+  if (celMaszkok[type] !== undefined) return celMaszkok[type]; const sp = window.ship3d?.sprite('npc_' + type, ''); if (!sp) return null;
+  const n = 96, cv = new OffscreenCanvas(n, n), c = cv.getContext('2d', {willReadFrequently:true}); c.drawImage(sp.img, 0, 0, n, n); const d = c.getImageData(0, 0, n, n).data, bit = new Uint8Array(n * n);
+  for (let i = 0; i < n * n; i++) bit[i] = d[i * 4 + 3] > 40 ? 1 : 0; return celMaszkok[type] = {n, bit, span:sp.span};
+}
+function celTesten(u, dx, dy, tur) { // tur: ennyivel mellé is jó
+  const m = celMaszk(u.type); if (!m) return Math.hypot(dx, dy) < celMeret(u) * .6; // amíg a képe tölt
+  const w = m.span * npcLen3d[u.type] * (u.rank === 8 ? 1.5 : u.rank === 4 ? 1.25 : 1), a = u.viewAngle ?? u.angle, C = Math.cos(a), S = Math.sin(a), ky = Math.cos(viewTilt());
+  for (let i = 0; i < 9; i++) { const q = i * Math.PI / 4, X = dx + (i < 8 ? Math.cos(q) * tur : 0), Y = (dy + (i < 8 ? Math.sin(q) * tur : 0)) / ky, x = Math.floor(((X * C + Y * S) / w + .5) * m.n), y = Math.floor(((Y * C - X * S) / w + .5) * m.n); if (x >= 0 && y >= 0 && x < m.n && y < m.n && m.bit[y * m.n + x]) return true; }
+  return false;
+}
 function celAlatt(world, ujj) {
   const k = 1 / camera.scale, min = (ujj ? 54 : 40) * k; let jo = null, pont = 1;
   const probal = (u, r, alja) => {
     const dx = world.x - u.x, dy = world.y - u.y; let p = Math.hypot(dx, dy) / r;
-    if (p > 1 && alja && dy > 0 && dy < alja && Math.abs(dx) < Math.max(48, r * .8)) p = .97; // névtábla, csíkok
+    if (p <= 1 && r > min && u.faction === undefined && npcLen3d[u.type] && !celTesten(u, dx, dy, (ujj ? 18 : 11) * k)) p = 2;
+    if (p > 1 && alja && dy > alja - 28 && dy < alja && Math.abs(dx) < 52) p = .97; // névtábla, csíkok
     if (p <= 1) { if (u.isMira) p = .25 + p * .75; if (isAlly(u.isMira ? u.owner : u)) p = 1 + p; if (!jo || p < pont) { jo = u; pont = p; } }
   };
   for (const u of targets) if (u.hp > 0 && Math.abs(u.x - world.x) < 400 && Math.abs(u.y - world.y) < 400) {
